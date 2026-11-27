@@ -1321,6 +1321,31 @@ async function listActiveClassDays() {
   return rows.map((r) => r.day_of_week).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
 }
 
+// The days a MEMBER should see as day buttons (a real bug report: Parent
+// Portal Class Registration "is still showing a pill toggle for Monday
+// spring 2026 semester even though I delete [Monday] under the semester
+// settings"). listActiveClassDays above counts every grid ever made -
+// any other semester's, archived semesters', and grids hidden from
+// members - so a day removed from one semester could keep showing. Only
+// grids visible to members in a semester that isn't archived count (plus
+// a no-semester grid that still has classes of its own); with semesterId,
+// only that semester's grids.
+async function listMemberClassDays(semesterId) {
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT cs.day_of_week FROM class_schedules cs
+       LEFT JOIN semesters s ON s.id = cs.semester_id
+       WHERE cs.visible_to_members = 1
+         AND (
+           (cs.semester_id IS NOT NULL AND s.archived_at IS NULL)
+           OR (cs.semester_id IS NULL AND EXISTS (SELECT 1 FROM classes c WHERE c.day = cs.day_of_week AND c.semester_id IS NULL))
+         )
+         ${semesterId ? 'AND cs.semester_id = ?' : ''}`
+    )
+    .all(...(semesterId ? [semesterId] : []));
+  return rows.map((r) => r.day_of_week).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+}
+
 // A real request: "I need to be able to switch between semester views on
 // floaters, setup cleanup, attendance, classes etc. Drop down on all
 // these pages should be fall 2026 - Monday, fall 2026 Wednesday. The
@@ -2966,6 +2991,7 @@ module.exports = {
   listClassSchedules,
   classScheduleIdsForClass,
   listActiveClassDays,
+  listMemberClassDays,
   listScheduleCombos,
   createClassSchedule,
   updateClassSchedule,

@@ -29,7 +29,7 @@ const {
   classImageUrl,
   CLASS_DAY_LABELS_FULL,
   isValidClassDay,
-  listActiveClassDays,
+  listMemberClassDays,
   listSemesters,
   allClassesList,
   attendanceHistoryForRoster,
@@ -347,8 +347,6 @@ function classesBackUrl(day) {
 // grade-list attribute) still works unchanged since it's the identical
 // .class-card markup either way.
 router.get('/classes', requirePortalPermission('view_parent_classes'), async (req, res) => {
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const view = req.query.view === 'list' ? 'list' : 'grid';
   // A real request: "Parent portal should have a semester dropdown picker
   // too" - same All Semesters/one-semester select as Co-op Teacher Portal's own
@@ -359,6 +357,9 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
   const semesters = await listSemesters();
   const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
+  // Only days a current semester actually has (see listMemberClassDays).
+  const activeDays = await listMemberClassDays(selectedSemesterId);
+  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const children = await childrenForAccount(req.portalAccount);
   const childIds = children.map((c) => c.id);
 
@@ -430,7 +431,7 @@ async function resolveSemesterId(semesterId) {
 }
 
 router.get('/classes/needing-staff', requirePortalPermission('view_parent_classes'), async (req, res) => {
-  const activeDays = await listActiveClassDays();
+  const activeDays = await listMemberClassDays();
   const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const combos = await listScheduleCombos();
   const resolvedSemesterId = await resolveSemesterId(comboSemesterId(req));
