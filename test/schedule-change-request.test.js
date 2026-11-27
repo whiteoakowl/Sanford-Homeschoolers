@@ -116,10 +116,17 @@ test('Schedule Changes lists each student\'s classes in day and time order with 
   await setEnrollment(wedLate, [kid]);
   await setEnrollment(monEarly, [kid]);
   await setEnrollment(wedEarly, [kid]);
+  const springSem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Spring 2026 Order') RETURNING id").get()).id;
+  await db.prepare('UPDATE classes SET semester_id = ? WHERE id IN (?, ?, ?)').run(springSem, wedLate, monEarly, wedEarly);
   const agent = request.agent(app);
   await agent.post('/login').type('form').send({ email: 'order@example.com', password: 'testpassword123' });
   const page = (await agent.get('/parent/classes/dashboard')).text;
   const current = page.slice(page.indexOf('Current Class Schedule'), page.indexOf('Replacement Class Options'));
+  // "Next to Monday or Wednesday it should say the semester" - on the
+  // dashboard headings and in the popup's day headings.
+  assert.match(page, /<h2>Monday · Spring 2026 Order<\/h2>/);
+  assert.match(page, /<h2>Wednesday · Spring 2026 Order<\/h2>/);
+  assert.match(current, /<li class="sc-day">Monday &middot; Spring 2026 Order<\/li>/);
   const order = ['<li class="sc-day">Monday', 'Mon Early Class', '<li class="sc-day">Wednesday', 'Wed Early Class', 'Wed Late Class'].map((t) => current.indexOf(t));
   assert.ok(order.every((v) => v >= 0), 'all present');
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'day headings and classes in day/time order');

@@ -210,22 +210,18 @@ function memberHubSection({ withHubButton = false, cards = false } = {}) {
 }
 
 function homePage() {
-  const h1 = text('Welcome to Sanford Homeschoolers!', 'h1', 'h1', 40, 80, 900, white);
-  const intro = text(
-    esc('A secular, inclusive homeschool community in Sanford, North Carolina - 150 families strong, with activities planned every day of the week!'),
-    'p', 'p', 140, 80 + h1.layout.desktop.h + 16, 700, white
-  );
-  const by = intro.layout.desktop.y + intro.layout.desktop.h + 28;
-  const s1 = section('Welcome', [h1, intro, button('Join Us', '/register', 270, by, 200), button('Contact Us', '/contact', 510, by, 200)], hero);
-
-  // A real request: "This should be the main page description."
-  const t2 = text('About Sanford Homeschoolers', 'h2', 'h2', 90, 56, 800, center);
-  const p2 = text(esc(MAIN_DESCRIPTION), 'p', 'p', 110, 56 + t2.layout.desktop.h + 12, 760, center);
-  const p2b = text(
+  // A real request: "About should be under the welcome header on the main
+  // public page" - the mission statement sits right under "Welcome to
+  // Sanford Homeschoolers!" in the welcome banner, followed by the
+  // participation note and the Join/Contact buttons.
+  const h1 = text('Welcome to Sanford Homeschoolers!', 'h1', 'h1', 40, 72, 900, white);
+  const about = text(esc(MAIN_DESCRIPTION), 'p', 'p', 110, 72 + h1.layout.desktop.h + 18, 760, white);
+  const optional = text(
     esc('All group activities are optional, so your family can choose how much you would like to participate. You do NOT have to enroll in co-op classes to be a member of our group.'),
-    'p', 'p', 140, p2.layout.desktop.y + p2.layout.desktop.h + 16, 700, { ...center, fontWeight: 600 }
+    'p', 'p', 140, about.layout.desktop.y + about.layout.desktop.h + 14, 700, { ...white, fontWeight: 700 }
   );
-  const s2 = section('About', [t2, p2, p2b]);
+  const by = optional.layout.desktop.y + optional.layout.desktop.h + 26;
+  const s1 = section('Welcome', [h1, about, optional, button('Join Us', '/register', 270, by, 200), button('Contact Us', '/contact', 510, by, 200)], hero);
 
   const t3 = text('Co-op Classes', 'h2', 'h2', 90, 56, 800, center);
   const when = text('<strong>Wednesdays &middot; 9:00 am &ndash; 2:00 pm</strong>', 'p', 'h3', 190, 56 + t3.layout.desktop.h + 8, 600, { ...center, color: 'theme:primary' }, 'Wednesdays · 9:00 am – 2:00 pm');
@@ -251,7 +247,7 @@ function homePage() {
   const b7 = p7.layout.desktop.y + p7.layout.desktop.h + 24;
   const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 140, b7, 230), button('See Pricing', '/pricing', 390, b7, 200), button('Contact Us', '/contact', 610, b7, 220)], hero);
 
-  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, s2, s3, s4, s5, s6, s7] };
+  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, s3, s4, s5, s6, s7] };
 }
 
 function classesPage() {

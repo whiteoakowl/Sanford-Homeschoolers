@@ -48,7 +48,7 @@
                 <% } else { %>
                   <ul class="sc-list">
                     <% k.current.forEach(function(c, idx) { %>
-                      <% if (idx === 0 || k.current[idx - 1].day !== c.day) { %><li class="sc-day"><%= dayLabels[c.day] || c.day %></li><% } %>
+                      <% if (idx === 0 || k.current[idx - 1].day !== c.day || k.current[idx - 1].semester_id !== c.semester_id) { %><li class="sc-day"><%= dayLabels[c.day] || c.day %><% if (c.semesterTitle) { %> &middot; <%= c.semesterTitle %><% } %></li><% } %>
                       <li>
                         <span class="sc-class"><strong><%= c.class_name %></strong> <span class="hint"><%= c.timeLabel || ('Hour ' + c.hour_position) %><%= c.room ? ' · ' + c.room : '' %></span></span>
                         <label class="sc-cancel"><input type="checkbox" name="drop" value="<%= k.child.id %>:<%= c.id %>" /> Delete</label>
@@ -62,7 +62,7 @@
                 <% } else { %>
                   <ul class="sc-list">
                     <% k.available.forEach(function(c, idx) { %>
-                      <% if (idx === 0 || k.available[idx - 1].day !== c.day) { %><li class="sc-day"><%= dayLabels[c.day] || c.day %></li><% } %>
+                      <% if (idx === 0 || k.available[idx - 1].day !== c.day || k.available[idx - 1].semester_id !== c.semester_id) { %><li class="sc-day"><%= dayLabels[c.day] || c.day %><% if (c.semesterTitle) { %> &middot; <%= c.semesterTitle %><% } %></li><% } %>
                       <li>
                         <label class="sc-add">
                           <input type="checkbox" name="add" value="<%= k.child.id %>:<%= c.id %>" />
@@ -171,7 +171,7 @@
         </p>
       <% } else { %>
         <% days.forEach(function(d) { %>
-          <h2><%= dayLabels[d] %></h2>
+          <h2><%= groupLabels[d] %></h2>
           <div class="class-dash-grid parent-class-dash-grid">
             <% byDay[d].forEach(function(c) { %>
               <%- include('partials/class-dash-card', { c: c, selectedChild: selectedChild, selectedParent: selectedParent }) %>

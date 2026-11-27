@@ -771,12 +771,24 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // person's own classes actually fall on (not just the currently-active
   // Day Settings days), sorted calendar-order, so a class on a since-
   // deactivated day doesn't just vanish from someone already enrolled.
+  // A real request: "Next to Monday or Wednesday it should say the
+  // semester" - one heading per day + semester ("Monday · Spring 2026").
+  const semesterTitles = new Map((await listSemesters({ includeArchived: true })).map((sem) => [sem.id, sem.title]));
   const byHourPosition = (a, b) => a.hour_position - b.hour_position;
   const byDay = {};
+  const groupLabels = {};
+  const groupOrder = {};
   classes.forEach((c) => {
-    (byDay[c.day] = byDay[c.day] || []).push(c);
+    const key = `${c.day}|${c.semester_id || ''}`;
+    if (!byDay[key]) {
+      byDay[key] = [];
+      const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
+      groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
+      groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
+    }
+    byDay[key].push(c);
   });
-  const days = Object.keys(byDay).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+  const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
   days.forEach((d) => byDay[d].sort(byHourPosition));
 
   const withdrawMember = await memberForAccount(req.portalAccount.id);
@@ -789,13 +801,16 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // time (hour slot when there's no time), and grouped by day in the view.
   const dayTimeOrder = (a, b) =>
     (CLASS_DAY_ORDER[a.day] ?? 99) - (CLASS_DAY_ORDER[b.day] ?? 99) ||
+    (a.semester_id || 0) - (b.semester_id || 0) ||
     String(a.start_time || '').localeCompare(String(b.start_time || '')) ||
     (a.hour_position || 0) - (b.hour_position || 0) ||
     String(a.class_name).localeCompare(String(b.class_name));
   const changeKids = [];
   for (const child of children) {
-    const current = (await classesForChild(child.id)).slice().sort(dayTimeOrder);
-    const available = (await scheduleChange.availableClassesFor(child.id)).slice().sort(dayTimeOrder);
+    // "Schedule changes/withdraw should show semester next to the days."
+    const withSem = (list) => list.map((c) => ({ ...c, semesterTitle: c.semester_id ? semesterTitles.get(c.semester_id) || '' : '' })).sort(dayTimeOrder);
+    const current = withSem(await classesForChild(child.id));
+    const available = withSem(await scheduleChange.availableClassesFor(child.id));
     changeKids.push({ child, current, available });
   }
   res.render('parent-class-dashboard', {
@@ -813,6 +828,7 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
     viewerKind,
     days,
     dayLabels: CLASS_DAY_LABELS_FULL,
+    groupLabels,
     byDay,
   });
 });
