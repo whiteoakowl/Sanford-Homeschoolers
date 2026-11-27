@@ -37,6 +37,8 @@ function text(html, tag, style, x, y, w, extraStyle, plain) {
 }
 const button = (label, href, x, y, w, extra) => ({ id: id('e'), type: 'button', name: 'Button', layout: { desktop: { x, y, w: w || 220, h: 52 } }, props: { label, link: { href } }, style: { ...(extra || {}) } });
 const icon = (name, x, y, color, size) => ({ id: id('e'), type: 'icon', name: 'Icon', layout: { desktop: { x, y, w: size || 48, h: size || 48 } }, props: { icon: name }, style: { color: color || 'theme:primary' } });
+// A bordered card (white, thin border, rounded) drawn behind content.
+const box = (x, y, w, h) => ({ id: id('e'), type: 'shape', name: 'Card', layout: { desktop: { x, y, w, h } }, props: {}, style: { bg: '#FFFFFF', borderColor: '#D5DCE5', borderWidth: 1, borderStyle: 'solid', radius: 14, shadow: 'sm' } });
 const widget = (type, x, y, w, h, props) => ({ id: id('e'), type, name: type, layout: { desktop: { x, y, w, h } }, props: props || {}, style: {} });
 
 // Section from elements listed in reading order: desktop positions as
@@ -44,15 +46,30 @@ const widget = (type, x, y, w, h, props) => ({ id: id('e'), type, name: type, la
 function section(name, els, bg, extra) {
   let my = 28;
   let prev = null;
+  let card = null; // { el, top, left: n elements still inside }
+  const closeCard = () => {
+    if (!card) return;
+    // my already includes the 16px gap after the card's last line.
+    card.el.layout.mobile = { x: 8, y: card.top, w: MW - 16, h: my - card.top - 8 };
+    my += 6;
+    card = null;
+  };
+  const inset = () => (card ? 26 : 16);
   els.forEach((el, i) => {
     el.z = i + 1;
     const d = el.layout.desktop;
+    if (el._card) {
+      card = { el, top: my, left: el._card };
+      delete el._card;
+      my += 18;
+      return;
+    }
     // A title beside its icon (featureGrid): same row, to the right.
     if (el._beside && prev) {
       const pm = prev.layout.mobile;
       const x = pm.x + pm.w + ICON_GAP;
       const top = el._mobileTop || 0;
-      el.layout.mobile = { x, y: pm.y + top, w: MW - 16 - x, h: (el._oneLine || pm.h) - top };
+      el.layout.mobile = { x, y: pm.y + top, w: MW - inset() - x, h: (el._oneLine || pm.h) - top };
       my = pm.y + pm.h + 10;
       delete el._mobileTop;
       delete el._beside;
@@ -60,9 +77,10 @@ function section(name, els, bg, extra) {
       delete el._plain;
       delete el._size;
       prev = el;
+      if (card && --card.left === 0) closeCard();
       return;
     }
-    let w = MW - 32;
+    let w = MW - 2 * inset();
     let h = d.h;
     if (el.type === 'icon') w = d.w || 48;
     else if (el.type === 'button') w = Math.min(MW - 32, Math.max(200, d.w));
@@ -73,17 +91,21 @@ function section(name, els, bg, extra) {
     }
     const centered = el.style && el.style.align === 'center';
     const nextIsBeside = els[i + 1] && els[i + 1]._beside;
-    el.layout.mobile = { x: nextIsBeside ? 16 : centered || el.type === 'button' || el.type === 'icon' ? Math.round((MW - w) / 2) : 16, y: my, w, h: el.type === 'icon' ? w : h };
+    el.layout.mobile = { x: nextIsBeside ? inset() : centered || el.type === 'button' || el.type === 'icon' ? Math.round((MW - w) / 2) : inset(), y: my, w, h: el.type === 'icon' ? w : h };
     my += el.layout.mobile.h + (el.type === 'icon' ? 8 : 16);
     delete el._plain;
     delete el._size;
     prev = el;
+    if (card && --card.left === 0) closeCard();
   });
   const desktopH = Math.max(120, ...els.map((e) => e.layout.desktop.y + e.layout.desktop.h)) + 56;
   return { id: id('s'), name, height: { desktop: desktopH, mobile: my + 20 }, bg: bg || { type: 'color' }, elements: els, ...(extra || {}) };
 }
 
 const light = { type: 'color', color: 'theme:light' };
+const BLUE_BG = { type: 'color', color: '#E3EEFB' };
+const PURPLE_BG = { type: 'color', color: '#EFE6F8' };
+const GREEN_BG = { type: 'color', color: '#E3F3E6' };
 const hero = { type: 'gradient', gradient: { from: 'theme:primary', to: 'theme:accent', angle: 135 } };
 const white = { color: '#FFFFFF', align: 'center' };
 const center = { align: 'center' };
@@ -100,7 +122,10 @@ function oneLineSize(title, width) {
   return Math.max(13, Math.min(22, Math.floor(width / (String(title).length * 0.68))));
 }
 
-function featureGrid(items, top) {
+// cards: true (a real request: "On the individual public pages. There
+// should be border around the features cards") draws a bordered card
+// behind each item.
+function featureGrid(items, top, { cards = false } = {}) {
   const els = [];
   const colW = 280;
   const gap = 50;
@@ -115,7 +140,7 @@ function featureGrid(items, top) {
   for (let i = 0; i < items.length; i += 3) {
     const row = items.slice(i, i + 3);
     let rowH = 0;
-    row.forEach(([ic, title, body], j) => {
+    const built = row.map(([ic, title, body], j) => {
       const x = 40 + j * (colW + gap);
       const ico = icon(ic, x, rowY, null, ICON);
       const t = text(esc(title), 'h3', 'h3', x + ICON + ICON_GAP, rowY + titleTop(size), titleW, { fontSize: size });
@@ -125,10 +150,18 @@ function featureGrid(items, top) {
       t._beside = true;
       t._oneLine = ICON;
       const b = text(esc(body), 'p', 'p', x, rowY + ICON + 10, colW);
-      els.push(ico, t, b);
       rowH = Math.max(rowH, ICON + 10 + b.layout.desktop.h);
+      return { x, parts: [ico, t, b] };
     });
-    rowY += rowH + 36;
+    built.forEach(({ x, parts }) => {
+      if (cards) {
+        const card = box(x - 18, rowY - 18, colW + 36, rowH + 36);
+        card._card = parts.length;
+        els.push(card);
+      }
+      els.push(...parts);
+    });
+    rowY += rowH + (cards ? 56 : 36);
   }
   return els;
 }
@@ -167,13 +200,13 @@ const MAIN_DESCRIPTION =
 // page (with a button to the Family Hub page) and, a real request, "At
 // the bottom of family hub page include the your family's homeschool hub
 // resources list from the main public page."
-function memberHubSection({ withHubButton = false } = {}) {
+function memberHubSection({ withHubButton = false, cards = false } = {}) {
   const t5 = text('Your Family\'s Homeschool Hub', 'h2', 'h2', 90, 56, 800, center);
   const p5 = text(esc('Membership includes online tools for parents and students.'), 'p', 'p', 140, 56 + t5.layout.desktop.h + 8, 700, center);
-  const grid5 = featureGrid(MEMBER_FEATURES, p5.layout.desktop.y + p5.layout.desktop.h + 36);
+  const grid5 = featureGrid(MEMBER_FEATURES, p5.layout.desktop.y + p5.layout.desktop.h + (cards ? 54 : 36), { cards });
   const g5Bottom = Math.max(...grid5.map((e) => e.layout.desktop.y + e.layout.desktop.h));
   const extra = withHubButton ? [button('Explore the Family Hub', '/family-hub', 370, g5Bottom + 24, 240)] : [];
-  return section('Member Features', [t5, p5, ...grid5, ...extra], light);
+  return section('Member Features', [t5, p5, ...grid5, ...extra], withHubButton ? GREEN_BG : light);
 }
 
 function homePage() {
@@ -197,13 +230,16 @@ function homePage() {
   const t3 = text('Co-op Classes', 'h2', 'h2', 90, 56, 800, center);
   const when = text('<strong>Wednesdays &middot; 9:00 am &ndash; 2:00 pm</strong>', 'p', 'h3', 190, 56 + t3.layout.desktop.h + 8, 600, { ...center, color: 'theme:primary' }, 'Wednesdays · 9:00 am – 2:00 pm');
   const p3 = text(esc('Parent-led classes for every age, from science and art to writing and more. An optional add-on for group members, with its own semester fee plus each class fee. Members register online through the Parent Portal.'), 'p', 'p', 140, when.layout.desktop.y + when.layout.desktop.h + 10, 700, center);
-  const s3 = section('Co-op Classes', [t3, when, p3, button('Class Information', '/classes', 380, p3.layout.desktop.y + p3.layout.desktop.h + 20, 220)], light);
+  // A real request: "There should be a clear color behind each section on
+  // the main public homepage. Blue for co-op classes, purple for
+  // community, green for family hub."
+  const s3 = section('Co-op Classes', [t3, when, p3, button('Class Information', '/classes', 380, p3.layout.desktop.y + p3.layout.desktop.h + 20, 220)], BLUE_BG);
 
   const t4 = text('Our Community', 'h2', 'h2', 90, 56, 800, center);
   const p4 = text(esc('Something is happening every day of the week.'), 'p', 'p', 140, 56 + t4.layout.desktop.h + 8, 700, center);
   const grid4 = featureGrid(GROUP_FEATURES, p4.layout.desktop.y + p4.layout.desktop.h + 36);
   const g4Bottom = Math.max(...grid4.map((e) => e.layout.desktop.y + e.layout.desktop.h));
-  const s4 = section('Group Activities', [t4, p4, ...grid4, button('Activities & Events', '/community', 380, g4Bottom + 24, 220)]);
+  const s4 = section('Group Activities', [t4, p4, ...grid4, button('Activities & Events', '/community', 380, g4Bottom + 24, 220)], PURPLE_BG);
 
   const s5 = memberHubSection({ withHubButton: true });
 
@@ -239,7 +275,7 @@ function classesPage() {
 function communityPage() {
   const t = text('Something for every family', 'h2', 'h2', 90, 56, 800, center);
   const p = text(esc('All group activities are optional - join in as much or as little as you like. Members see the full calendar and sign up in the Parent Portal.'), 'p', 'p', 140, 56 + t.layout.desktop.h + 10, 700, center);
-  const grid = featureGrid(GROUP_FEATURES, p.layout.desktop.y + p.layout.desktop.h + 36);
+  const grid = featureGrid(GROUP_FEATURES, p.layout.desktop.y + p.layout.desktop.h + 54, { cards: true });
   const s1 = section('Activities', [t, p, ...grid]);
   const t2 = text('Upcoming Events', 'h2', 'h2', 60, 48, 860);
   const s2 = section('Upcoming Events', [t2, widget('events', 60, 48 + t2.layout.desktop.h + 16, 860, 260, { limit: 8 })], light, { autoHide: true });
@@ -295,7 +331,7 @@ function familyHubPage() {
   const s1 = section('About the Family Hub', [t1, ...paras]);
 
   const t2 = text('What your family can do', 'h2', 'h2', 90, 56, 800, center);
-  const grid = featureGrid(FAMILY_HUB_FEATURES, 56 + t2.layout.desktop.h + 36);
+  const grid = featureGrid(FAMILY_HUB_FEATURES, 56 + t2.layout.desktop.h + 54, { cards: true });
   const s2 = section('Family Hub Features', [t2, ...grid], light);
 
   const t3 = text('How it works', 'h2', 'h2', 90, 56, 800, center);
@@ -321,7 +357,7 @@ function familyHubPage() {
     title: 'Family Hub',
     slug: 'family-hub',
     seo: { description: 'Family School Management for Sanford Homeschoolers members: classes, assignments, grades, attendance, planners, transcripts and diplomas in one place.' },
-    sections: [pageHeader('Family Hub', 'Manage your homeschool, classes and assignments in one place.'), s1, s2, s3, s4, memberHubSection()],
+    sections: [pageHeader('Family Hub', 'Manage your homeschool, classes and assignments in one place.'), s1, s2, s3, s4, memberHubSection({ cards: true })],
   };
 }
 
