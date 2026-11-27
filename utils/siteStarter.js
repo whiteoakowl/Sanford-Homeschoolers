@@ -36,19 +36,35 @@ function text(html, tag, style, x, y, w, extraStyle, plain) {
   return { id: id('e'), type: 'text', name: tag === 'p' ? 'Paragraph' : 'Heading', layout: { desktop: { x, y, w, h: textH(p, w, size, lh) } }, props: { tag, textStyle: style, html }, style: { ...(extraStyle || {}) }, _plain: p, _size: style };
 }
 const button = (label, href, x, y, w, extra) => ({ id: id('e'), type: 'button', name: 'Button', layout: { desktop: { x, y, w: w || 220, h: 52 } }, props: { label, link: { href } }, style: { ...(extra || {}) } });
-const icon = (name, x, y, color) => ({ id: id('e'), type: 'icon', name: 'Icon', layout: { desktop: { x, y, w: 48, h: 48 } }, props: { icon: name }, style: { color: color || 'theme:primary' } });
+const icon = (name, x, y, color, size) => ({ id: id('e'), type: 'icon', name: 'Icon', layout: { desktop: { x, y, w: size || 48, h: size || 48 } }, props: { icon: name }, style: { color: color || 'theme:primary' } });
 const widget = (type, x, y, w, h, props) => ({ id: id('e'), type, name: type, layout: { desktop: { x, y, w, h } }, props: props || {}, style: {} });
 
 // Section from elements listed in reading order: desktop positions as
 // given, mobile stacked one under another in that same order.
 function section(name, els, bg, extra) {
   let my = 28;
+  let prev = null;
   els.forEach((el, i) => {
     el.z = i + 1;
     const d = el.layout.desktop;
+    // A title beside its icon (featureGrid): same row, to the right.
+    if (el._beside && prev) {
+      const pm = prev.layout.mobile;
+      const x = pm.x + pm.w + ICON_GAP;
+      const top = el._mobileTop || 0;
+      el.layout.mobile = { x, y: pm.y + top, w: MW - 16 - x, h: (el._oneLine || pm.h) - top };
+      my = pm.y + pm.h + 10;
+      delete el._mobileTop;
+      delete el._beside;
+      delete el._oneLine;
+      delete el._plain;
+      delete el._size;
+      prev = el;
+      return;
+    }
     let w = MW - 32;
     let h = d.h;
-    if (el.type === 'icon') w = 48;
+    if (el.type === 'icon') w = d.w || 48;
     else if (el.type === 'button') w = Math.min(MW - 32, Math.max(200, d.w));
     if (el.type === 'text') {
       const [size, lh] = SIZES[el._size];
@@ -56,10 +72,12 @@ function section(name, els, bg, extra) {
       h = textH(el._plain, w, mobileSize, lh);
     }
     const centered = el.style && el.style.align === 'center';
-    el.layout.mobile = { x: centered || el.type === 'button' || el.type === 'icon' ? Math.round((MW - w) / 2) : 16, y: my, w, h };
-    my += h + (el.type === 'icon' ? 8 : 16);
+    const nextIsBeside = els[i + 1] && els[i + 1]._beside;
+    el.layout.mobile = { x: nextIsBeside ? 16 : centered || el.type === 'button' || el.type === 'icon' ? Math.round((MW - w) / 2) : 16, y: my, w, h: el.type === 'icon' ? w : h };
+    my += el.layout.mobile.h + (el.type === 'icon' ? 8 : 16);
     delete el._plain;
     delete el._size;
+    prev = el;
   });
   const desktopH = Math.max(120, ...els.map((e) => e.layout.desktop.y + e.layout.desktop.h)) + 56;
   return { id: id('s'), name, height: { desktop: desktopH, mobile: my + 20 }, bg: bg || { type: 'color' }, elements: els, ...(extra || {}) };
@@ -71,28 +89,46 @@ const white = { color: '#FFFFFF', align: 'center' };
 const center = { align: 'center' };
 
 // A grid of icon + title + text items, 3 per row; reading order is item
-// by item so a phone shows each one whole.
+// by item so a phone shows each one whole. A real request: "icons should
+// be to the left of the title. Shrink to fit titles on one row" - each
+// title sits beside its icon on one line, its font sized to its length.
+const ICON = 34;
+const ICON_GAP = 10;
+// Font size that fits `title` on one line in `width` px (Montserrat
+// headings run about 0.64em per character), capped at the normal 22px.
+function oneLineSize(title, width) {
+  return Math.max(13, Math.min(22, Math.floor(width / (String(title).length * 0.68))));
+}
+
 function featureGrid(items, top) {
   const els = [];
   const colW = 280;
   const gap = 50;
+  const titleW = colW - ICON - ICON_GAP;
+  const mobileTitleW = MW - 32 - ICON - ICON_GAP;
+  // One size for every title in the grid (the largest that fits the
+  // longest), so they all match.
+  const size = Math.min(...items.map(([, title]) => oneLineSize(title, titleW)));
+  const mobileSize = Math.min(...items.map(([, title]) => oneLineSize(title, mobileTitleW)));
+  const titleTop = (fs) => Math.max(0, Math.round((ICON - fs * 1.25) / 2));
   let rowY = top;
   for (let i = 0; i < items.length; i += 3) {
     const row = items.slice(i, i + 3);
     let rowH = 0;
-    // Every description in a row starts at the same height, under the
-    // tallest title, so the row lines up.
-    const titles = row.map(([, title], j) => text(esc(title), 'h3', 'h3', 40 + j * (colW + gap), rowY + 60, colW));
-    const titleH = Math.max(...titles.map((t) => t.layout.desktop.h));
-    titles.forEach((t) => (t.layout.desktop.h = titleH));
-    row.forEach(([ic, , body], j) => {
+    row.forEach(([ic, title, body], j) => {
       const x = 40 + j * (colW + gap);
-      const t = titles[j];
-      const b = text(esc(body), 'p', 'p', x, rowY + 60 + titleH + 6, colW);
-      els.push(icon(ic, x, rowY), t, b);
-      rowH = Math.max(rowH, 60 + titleH + 6 + b.layout.desktop.h);
+      const ico = icon(ic, x, rowY, null, ICON);
+      const t = text(esc(title), 'h3', 'h3', x + ICON + ICON_GAP, rowY + titleTop(size), titleW, { fontSize: size });
+      t.layout.desktop.h = ICON - titleTop(size);
+      t.styleBy = { mobile: { fontSize: mobileSize } };
+      t._mobileTop = titleTop(mobileSize);
+      t._beside = true;
+      t._oneLine = ICON;
+      const b = text(esc(body), 'p', 'p', x, rowY + ICON + 10, colW);
+      els.push(ico, t, b);
+      rowH = Math.max(rowH, ICON + 10 + b.layout.desktop.h);
     });
-    rowY += rowH + 40;
+    rowY += rowH + 36;
   }
   return els;
 }
