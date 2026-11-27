@@ -38,6 +38,9 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
     assert.match(live.text, s, String(s));
   }
   assert.doesNotMatch(live.text, /Monday/, 'co-op classes are only on Wednesdays');
+  for (const f of [/No Drop-Off/, /Clubs for Moms/, /Neurodivergent Welcome/, /2-4 Classes, Your Choice/, /August - November/, /February - April/, /10-12 Week Semesters/, /Parent-Led Volunteers/]) {
+    assert.match(live.text, f, String(f));
+  }
   const classesPage = (await request(app).get('/classes')).text;
   assert.match(classesPage, /Every Wednesday/);
   assert.match((await request(app).get('/community')).text, /Teen Hangouts/);

@@ -172,6 +172,18 @@ function pageHeader(title, intro) {
   return section('Page header', [h, p], hero);
 }
 
+const COOP_FEATURES = [
+  ['clock', 'Hours', 'Wednesdays, 9:00 am - 2:00 pm.'],
+  ['users', 'Parent-Led Volunteers', 'Classes are taught and run by member parents and volunteers.'],
+  ['home', 'No Drop-Off', 'Parents stay on site during co-op - it\'s a family community, not a drop-off program.'],
+  ['chat', 'Clubs for Moms', 'Moms can connect and join clubs of their own while kids are in class.'],
+  ['heart', 'Neurodivergent Welcome', 'An inclusive space where every kind of learner belongs.'],
+  ['check-circle', '2-4 Classes, Your Choice', 'Choose 2 to 4 classes for each student - whatever fits your family.'],
+  ['leaf', 'Fall Semester', 'August - November.'],
+  ['sun', 'Spring Semester', 'February - April.'],
+  ['calendar', '10-12 Week Semesters', 'Each semester runs 10 to 12 weeks.'],
+];
+
 const GROUP_FEATURES = [
   ['calendar', 'Field Trips', 'Hands-on outings around North Carolina planned by and for our families.'],
   ['gift', 'Events & Holiday Parties', 'Seasonal celebrations, holiday parties and special events all year long.'],
@@ -229,7 +241,14 @@ function homePage() {
   // A real request: "There should be a clear color behind each section on
   // the main public homepage. Blue for co-op classes, purple for
   // community, green for family hub."
-  const s3 = section('Co-op Classes', [t3, when, p3, button('Class Information', '/classes', 380, p3.layout.desktop.y + p3.layout.desktop.h + 20, 220)], BLUE_BG);
+  // A real request: "Co-op classes on public homepage should have
+  // features sections such as hours, parent led volunteers, no drop off,
+  // clubs for mom's, neurodivergent welcome, attendance 2-4 classes, your
+  // choice, fall semester august-november, spring semester february-
+  // april. 10-12 week semesters."
+  const grid3 = featureGrid(COOP_FEATURES, p3.layout.desktop.y + p3.layout.desktop.h + 36);
+  const g3Bottom = Math.max(...grid3.map((e) => e.layout.desktop.y + e.layout.desktop.h));
+  const s3 = section('Co-op Classes', [t3, when, p3, ...grid3, button('Class Information', '/classes', 380, g3Bottom + 24, 220)], BLUE_BG);
 
   const t4 = text('Our Community', 'h2', 'h2', 90, 56, 800, center);
   const p4 = text(esc('Something is happening every day of the week.'), 'p', 'p', 140, 56 + t4.layout.desktop.h + 8, 700, center);
