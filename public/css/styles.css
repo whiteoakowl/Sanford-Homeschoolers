@@ -565,6 +565,27 @@ textarea:focus-visible,
 
 .document-view-frame { width: 100%; height: 100%; border: none; }
 
+/* A PDF drawn as page images (public/js/pdf-pages.js) - each page a
+   white sheet, stacked, full width on a phone. */
+.pdf-pages-list { display: flex; flex-direction: column; gap: 1rem; }
+.pdf-page-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-lg);
+}
+.pdf-pages-loading { padding: 1rem 0; }
+.document-print-pdf-pages { max-width: 900px; margin: 0 auto; padding: 0 1rem 2rem; }
+@media print {
+  .pdf-pages-list { display: block; }
+  .pdf-page-image { border: none; border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; margin: 0; }
+  .pdf-page-image:last-child { page-break-after: auto; break-after: auto; }
+  .document-print-pdf-pages { max-width: none; padding: 0; }
+}
+
 .document-view-image { max-width: 320px; width: 100%; border-radius: var(--radius); display: block; margin-bottom: 0.75rem; }
 
 /* A real request: "Add a print and pdf icons to all document pages." -
@@ -614,10 +635,8 @@ textarea:focus-visible,
    window under a slim header; a .docx is a letter-size .print-page sheet
    whose margins come from the view's own @page rule once printing. */
 .document-print-body { margin: 0; background: var(--brand-soft); color: var(--ink); }
-.document-print-body-pdf { display: flex; flex-direction: column; height: 100vh; }
 .document-print-header { padding: 0.75rem 1rem; margin: 0; }
 .document-print-header h1 { font-size: 1.25rem; margin: 0; }
-.document-print-frame { flex: 1; width: 100%; border: none; }
 .document-print-page { display: block; margin-bottom: 2rem; }
 .document-print-title { margin-top: 0; }
 @media print {
@@ -17631,3 +17650,7 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
   margin-top: 4px;
   font-size: 0.85rem;
 }
+
+/* Parent Portal > Co-op Class Procedures: the uploaded file shown below
+   the written procedures. */
+.procedures-file-view { margin-top: 1.5rem; }

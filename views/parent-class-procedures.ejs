@@ -10,14 +10,35 @@
   <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
   <main id="main-content" tabindex="-1" class="admin-main">
     <p><a href="/parent/classes/info">&larr; Parent Information</a></p>
-    <h1>Co-op Class Procedures</h1>
-    <% if (proceduresFile) { %>
-      <p><a class="roster-action-btn" href="/parent/classes/procedures/file" target="_blank"><svg class="icon"><use href="#icon-download"/></svg> Download <%= proceduresFile.originalName %></a></p>
-    <% } %>
+    <div class="document-view-title-row">
+      <h1>Co-op Class Procedures</h1>
+      <% if (proceduresFile) { %>
+        <%# A real request: "All of the pdfs should be viewable on that
+            page too. Then they have an icon for download and icon for
+            print." %>
+        <div class="document-view-actions">
+          <a class="icon-btn" href="/parent/classes/procedures/print" target="_blank" rel="noopener" aria-label="Print Co-op Class Procedures" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/parent/classes/procedures/file?download=1" download aria-label="Download <%= proceduresFile.originalName %>" title="Download"><svg class="icon"><use href="#icon-download"/></svg></a>
+        </div>
+      <% } %>
+    </div>
     <% if (proceduresHtml) { %>
       <div class="forum-editable-display"><%- proceduresHtml %></div>
     <% } else if (!proceduresFile) { %>
       <p class="roster-empty">The co-op class procedures haven't been posted yet.</p>
+    <% } %>
+    <% if (proceduresFile) { %>
+      <div class="procedures-file-view">
+        <% if (fileKind === 'pdf') { %>
+          <%- include('partials/pdf-pages', { src: '/parent/classes/procedures/file', title: 'Co-op Class Procedures' }) %>
+        <% } else if (fileKind === 'docx' && docxHtml !== null) { %>
+          <div class="document-docx-view document-docx-content"><%- docxHtml %></div>
+        <% } else { %>
+          <div class="document-view-unavailable">
+            <p><%= proceduresFile.originalName %> can't be shown in the browser. Use the download icon to open it in Word or another word processor.</p>
+          </div>
+        <% } %>
+      </div>
     <% } %>
   </main>
 </body>

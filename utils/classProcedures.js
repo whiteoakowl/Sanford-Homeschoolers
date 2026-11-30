@@ -71,13 +71,14 @@ async function removeProceduresFile() {
 
 // Sends the file (a signed link with Supabase Storage). false when there
 // isn't one.
-async function sendProceduresFile(res) {
+// opts.download: save it (attachment) instead of opening it.
+async function sendProceduresFile(res, opts = {}) {
   const file = await getProceduresFile();
   if (!file) return false;
   const client = createStorageClient();
   if (client) {
     try {
-      await redirectToSignedUrl(res, client, BUCKET, file.key);
+      await redirectToSignedUrl(res, client, BUCKET, file.key, { filename: file.originalName, download: !!opts.download });
       return true;
     } catch (err) {
       return false;
@@ -86,7 +87,7 @@ async function sendProceduresFile(res) {
   const p = path.join(LOCAL_DIR, file.key);
   if (!fs.existsSync(p)) return false;
   res.setHeader('Content-Type', file.mimeType || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `inline; filename="${String(file.originalName).replace(/"/g, '')}"`);
+  res.setHeader('Content-Disposition', `${opts.download ? 'attachment' : 'inline'}; filename="${String(file.originalName).replace(/"/g, '')}"`);
   res.send(fs.readFileSync(p));
   return true;
 }

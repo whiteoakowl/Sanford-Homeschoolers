@@ -41,7 +41,7 @@ async function setDocumentRoleKeys(documentId, roleKeys) {
 async function listDocumentsForRole(roleKey) {
   return db
     .prepare(
-      `SELECT d.id, d.title, d.image_path, d.public_token FROM documents d WHERE (
+      `SELECT d.id, d.title, d.image_path, d.public_token, d.original_name, d.mime_type FROM documents d WHERE (
          NOT EXISTS (SELECT 1 FROM document_roles dr WHERE dr.document_id = d.id)
          OR EXISTS (SELECT 1 FROM document_roles dr WHERE dr.document_id = d.id AND dr.role_key = ?)
        ) ORDER BY LOWER(d.title)`

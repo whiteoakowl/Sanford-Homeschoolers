@@ -43,7 +43,7 @@ const { CLASS_DAY_ORDER } = require('../utils/classDays');
 const { comboSemesterId, findComboId } = require('../utils/scheduleComboLinks');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { listDocumentsForRole } = require('../utils/documents');
-const { documentKind } = require('../utils/documentRender');
+const { documentKind, docxHtmlFor } = require('../utils/documentRender');
 const { getTemplate, badgeDataForMembers } = require('../utils/nameTagData');
 const { BADGE_WIDTH, BADGE_HEIGHT } = require('../utils/nameTagBadge');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
@@ -1204,13 +1204,49 @@ router.get('/classes/info', requirePortalPermission('view_parent_classes'), (req
   res.render('parent-classes-info', { title: 'Parent Information' });
 });
 
+// A real request: "When viewing co-op class procedures on parent portal
+// there is a download button. All of the pdfs should be viewable on that
+// page too. Then they have an icon for download and icon for print." The
+// uploaded file shows right on the page - a PDF as page images
+// (views/partials/pdf-pages.ejs), a .docx as its converted text - with a
+// Download icon and a Print icon (the shared document print preview).
+async function proceduresFileView() {
+  const procedures = require('../utils/classProcedures');
+  const file = await procedures.getProceduresFile();
+  if (!file) return { file: null, kind: null, docxHtml: null };
+  const asDoc = { original_name: file.originalName, file_path: file.key, mime_type: file.mimeType };
+  const kind = documentKind(asDoc);
+  return { file, kind, docxHtml: kind === 'docx' ? await docxHtmlFor(asDoc) : null };
+}
+
 router.get('/classes/procedures', requirePortalPermission('view_parent_handbook'), async (req, res) => {
   const procedures = require('../utils/classProcedures');
-  res.render('parent-class-procedures', { title: 'Co-op Class Procedures', proceduresHtml: await procedures.getProceduresHtml(), proceduresFile: await procedures.getProceduresFile() });
+  const view = await proceduresFileView();
+  res.render('parent-class-procedures', {
+    title: 'Co-op Class Procedures',
+    proceduresHtml: await procedures.getProceduresHtml(),
+    proceduresFile: view.file,
+    fileKind: view.kind,
+    docxHtml: view.docxHtml,
+  });
 });
 
 router.get('/classes/procedures/file', requirePortalPermission('view_parent_handbook'), async (req, res) => {
-  if (!(await require('../utils/classProcedures').sendProceduresFile(res))) res.status(404).render('404', { title: 'Not Found' });
+  const download = req.query.download === '1';
+  if (!(await require('../utils/classProcedures').sendProceduresFile(res, { download }))) res.status(404).render('404', { title: 'Not Found' });
+});
+
+router.get('/classes/procedures/print', requirePortalPermission('view_parent_handbook'), async (req, res) => {
+  const view = await proceduresFileView();
+  if (!view.file) return res.redirect('/parent/classes/procedures');
+  res.render('document-print', {
+    title: 'Print Co-op Class Procedures',
+    doc: { title: 'Co-op Class Procedures', public_token: null },
+    kind: view.kind,
+    docxHtml: view.docxHtml,
+    fileUrl: '/parent/classes/procedures/file',
+    downloadUrl: '/parent/classes/procedures/file?download=1',
+  });
 });
 
 // The Policy Handbook subpage became Co-op Class Procedures (a real
@@ -1328,6 +1364,21 @@ router.get('/documents', requirePortalPermission('view_parent_documents'), async
     d.kind = documentKind(d);
   });
   res.render('parent-documents', { title: 'Documents', documents });
+});
+
+// A real request: "Same with document on parent portal. Currently you
+// click on the document and it shows another button that says download
+// pdf. The document should already be an image view." Opens inside
+// Parent Portal (not the bare public /documents/<token> page), with the
+// PDF drawn as page images (views/partials/pdf-pages.ejs) and the same
+// Print/Download icons as the list.
+router.get('/documents/:token', requirePortalPermission('view_parent_documents'), async (req, res) => {
+  // The role-scoped list decides access; the full row has the file type.
+  const listed = (await listDocumentsForRole('parent')).find((d) => d.public_token === req.params.token);
+  const doc = listed ? await db.prepare('SELECT * FROM documents WHERE id = ?').get(listed.id) : null;
+  if (!doc) return res.status(404).render('404', { title: 'Not Found' });
+  const kind = documentKind(doc);
+  res.render('parent-document-view', { title: doc.title, doc, kind, docxHtml: await docxHtmlFor(doc) });
 });
 
 // A real request: "the download should be a pdf of exactly how it

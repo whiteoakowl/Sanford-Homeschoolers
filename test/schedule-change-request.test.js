@@ -166,7 +166,16 @@ test('Schedule Changes lists each student\'s classes in day and time order with 
   const withFile = await admin.get('/admin/settings?tab=procedures');
   assert.match(withFile.text, /Currently posted: <a href="\/admin\/settings\/procedures\/file"[^>]*>Procedures 2026\.pdf</);
   const parentView = (await agent.get('/parent/classes/procedures')).text;
-  assert.match(parentView, /href="\/parent\/classes\/procedures\/file"[\s\S]*?Download Procedures 2026\.pdf/);
+  // "All of the pdfs should be viewable on that page too. Then they have
+  // an icon for download and icon for print."
+  assert.match(parentView, /data-pdf-pages data-src="\/parent\/classes\/procedures\/file"/, 'the PDF shows on the page');
+  assert.match(parentView, /href="\/parent\/classes\/procedures\/file\?download=1" download aria-label="Download Procedures 2026\.pdf"/);
+  assert.match(parentView, /href="\/parent\/classes\/procedures\/print"[^>]*aria-label="Print Co-op Class Procedures"/);
+  const saved = await agent.get('/parent/classes/procedures/file?download=1');
+  assert.match(saved.headers['content-disposition'], /^attachment; filename="Procedures 2026\.pdf"/);
+  const printPage = await agent.get('/parent/classes/procedures/print');
+  assert.equal(printPage.status, 200);
+  assert.match(printPage.text, /data-pdf-pages data-src="\/parent\/classes\/procedures\/file"/);
   const download = await agent.get('/parent/classes/procedures/file');
   assert.equal(download.status, 200);
   assert.match(download.headers['content-type'], /application\/pdf/);
