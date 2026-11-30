@@ -123,7 +123,7 @@ test('Parent Portal homepage: Class Registrations card (and its Classroom Dashbo
 // A real request removed the "View/Cancel Classes" subpage entirely
 // ("Remove view/cancel class page. You can now cancel the class on the
 // classroom dashboard"), dropping the Classes tab from 6 subpages to 5.
-test('Parent Portal: the Classes nav tab has all 5 remaining subpages', async () => {
+test('Parent Portal: the Classes nav tab has its remaining subpages (Co-op Class Procedures lives under Parent Information)', async () => {
   const parent = await createParentWithChild();
   const home = await request(app).get('/parent').set('Cookie', parent.cookie);
   // A real request ("Parent portal is not divided into sections. Tabs
@@ -139,11 +139,12 @@ test('Parent Portal: the Classes nav tab has all 5 remaining subpages', async ()
     ['/parent/classes/dashboard', 'Classroom Dashboard'],
     ['/name-tag', 'Name Tag Form'],
     ['/absence', 'Absence/Late Form'],
-    ['/parent/classes/procedures', 'Co-op Class Procedures'],
   ].forEach(([href, label]) => {
     assert.match(dialog, new RegExp(`class="view-tab" href="${href.replace('/', '\\/')}">${label}<`));
   });
   assert.doesNotMatch(dialog, /View\/Cancel Classes/);
+  // Reached from Parent Information instead (a real request).
+  assert.doesNotMatch(dialog, /Co-op Class Procedures/);
 });
 
 // The Class Registration day-grid's own fragment popup (views/parent-
