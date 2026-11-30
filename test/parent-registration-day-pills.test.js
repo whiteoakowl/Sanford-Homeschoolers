@@ -71,3 +71,34 @@ test('Class Registration shows a student-registration notice and a separate teac
   assert.match(page, /<strong>Student registration<\/strong> isn't open yet - students can be registered starting <strong>12\/15\/2099/);
   assert.match(page, /<strong>Sign-up for teachers and assistants is open now<\/strong> until 1\/31\/2099|<strong>Sign-up for teachers and assistants is open now<\/strong> until 01\/31\/2099/);
 });
+
+// A real request: "When you register for a class it should still stay on
+// that class view. And show the withdraw button now. Same thing with
+// clicking withdraw next to your name on the class."
+test('registering, or joining/leaving as teacher, comes back with that class popup open', async () => {
+  await db.prepare('DELETE FROM registration_windows').run();
+  const sem = await cs.createSemester('Stay Fall');
+  await cs.createClassSchedule({ title: 'Stay Wed', dayOfWeek: 'wednesday', semesterId: sem.id });
+  const classId = await cs.createClass({ day: 'wednesday', hourPosition: 1, className: 'Stay Pottery', semesterId: sem.id, registrationOpen: true });
+  await db.prepare('UPDATE classes SET allow_parent_register = 1, allow_cancel = 1, teacher_slots = 2 WHERE id = ?').run(classId);
+  const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Stay') RETURNING id").get()).id;
+  const parent = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, is_primary_parent, active) VALUES ('Sal Stay', 'SS9', 'parent', ?, 1, 1) RETURNING id").get(fam)).id;
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, active) VALUES ('Sky Stay', 'SK9', 'student', ?, 1) RETURNING id").get(fam)).id;
+  const acct = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'stay@example.com', ?, 'active', now_text()) RETURNING id").get(parent, hashPassword('testpassword123'))).id;
+  await db.prepare("INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, (SELECT id FROM roles WHERE key = 'parent'))").run(acct);
+  const agent = request.agent(app);
+  await agent.post('/login').type('form').send({ email: 'stay@example.com', password: 'testpassword123' });
+  const page = (await agent.get('/parent/classes')).text;
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page)[1];
+  const back = `/parent/classes?day=wednesday&semesterId=${sem.id}&openClass=${classId}&`;
+
+  const reg = await agent.post(`/parent/classes/${classId}/register`).type('form').send({ _csrf: csrf, studentId: kid, day: 'wednesday' });
+  assert.ok(reg.headers.location.startsWith(back), reg.headers.location);
+  const frag = (await agent.get(`/parent/classes/${classId}/fragment?day=wednesday`)).text;
+  assert.match(frag, /data-withdraw-btn>Withdraw<\/button>/, 'the reopened popup shows Withdraw');
+
+  const join = await agent.post(`/parent/classes/${classId}/join`).type('form').send({ _csrf: csrf, memberId: parent, role: 'teacher', day: 'wednesday' });
+  assert.ok(join.headers.location.startsWith(back), join.headers.location);
+  const leave = await agent.post(`/parent/classes/${classId}/leave`).type('form').send({ _csrf: csrf, memberId: parent, day: 'wednesday' });
+  assert.ok(leave.headers.location.startsWith(back), leave.headers.location);
+});

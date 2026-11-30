@@ -321,8 +321,19 @@ router.get('/', async (req, res) => {
 // of resetting to Monday. Returns a URL already ending in `?` or `&` so a
 // caller can always just tack `error=`/`notice=` straight on, regardless
 // of whether a `day` param made it in.
-function classesBackUrl(day) {
-  return isValidClassDay(day) ? `/parent/classes?day=${day}&` : '/parent/classes?';
+// A real request: "When you register for a class it should still stay on
+// that class view. And show the withdraw button now." Back to the same
+// semester/day grid with that class's popup reopened (public/js/parent-
+// class-view.js's ?openClass=), so the child shows as Registered with
+// its Withdraw button.
+async function classViewBackUrl(day, classId) {
+  const cls = await db.prepare('SELECT day, semester_id FROM classes WHERE id = ?').get(classId);
+  const d = isValidClassDay(day) ? day : cls ? cls.day : null;
+  const params = [];
+  if (d) params.push(`day=${d}`);
+  if (cls && cls.semester_id) params.push(`semesterId=${cls.semester_id}`);
+  if (cls) params.push(`openClass=${classId}`);
+  return `/parent/classes?${params.join('&')}${params.length ? '&' : ''}`;
 }
 
 // The room x hour grid, day-tabbed exactly like Co-op Admin's own Class
@@ -609,7 +620,7 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
 router.post('/classes/:id/join', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const role = req.body.role === 'assistant' ? 'assistant' : 'teacher';
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
   // A real request opened this up from "always the signed-in account's
   // own member" to any eligible family member - memberId is request-
   // supplied now, so it MUST be checked against staffEligibleFamilyMembers
@@ -625,7 +636,7 @@ router.post('/classes/:id/join', requirePortalPermission('view_parent_classes'),
 
 router.post('/classes/:id/leave', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
   const eligible = await staffEligibleFamilyMembers(req.portalAccount);
   const member = eligible.find((m) => m.id === parseInt(req.body.memberId, 10));
   if (!member) return res.redirect(back + 'error=' + encodeURIComponent('You can only manage eligible members of your own family.'));
@@ -637,7 +648,7 @@ router.post('/classes/:id/leave', requirePortalPermission('view_parent_classes')
 router.post('/classes/:id/register', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const studentId = parseInt(req.body.studentId, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {
@@ -668,7 +679,7 @@ function isFetch(req) {
 router.post('/classes/:id/unregister', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const studentId = parseInt(req.body.studentId, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {

@@ -5,11 +5,10 @@
 // Class Schedule grid uses for its View popup (public/js/class-schedule-
 // view.js), just with no edit-unlock step since a parent never edits the
 // class itself here. Register/Cancel inside the popup are plain form
-// POSTs (no fetch plumbing) - each redirects back to this same day's
-// grid with a notice, which is a simple, robust choice worth keeping
-// over reimplementing class-schedule-view.js's own in-dialog-refresh
-// trick for an action a parent takes rarely, not repeatedly like an
-// admin building out a roster.
+// POSTs (no fetch plumbing) - each redirects back to this same grid
+// with ?openClass=<id>, which reopens this popup below. A real request:
+// "When you register for a class it should still stay on that class view.
+// And show the withdraw button now."
 (function () {
   const dialog = document.getElementById('parent-class-dialog');
   if (!dialog || !window.loadFragmentIntoDialog) return;
