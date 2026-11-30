@@ -7,6 +7,11 @@ const router = express.Router();
 // content, chat, substitute plans - is refused here, before the route
 // runs. Duplicating it (into an active semester) is still allowed.
 const ARCHIVED_CLASS_MESSAGE = 'This class is in an archived semester, so it is view-only. Unarchive the semester (Settings > Semesters) to make changes.';
+const ARCHIVED_ONLY_CLASS_MESSAGE = 'This class is archived, so it is view-only. Unarchive it (Class Schedules > Archived Classes) to make changes.';
+async function archivedClassMessage(classId) {
+  const row = await db.prepare('SELECT archived_at FROM classes WHERE id = ?').get(classId);
+  return row && row.archived_at ? ARCHIVED_ONLY_CLASS_MESSAGE : ARCHIVED_CLASS_MESSAGE;
+}
 async function classIdForArchiveCheck(kind, id) {
   if (kind === 'classes') return id;
   if (kind === 'assignments') {
@@ -18,12 +23,13 @@ async function classIdForArchiveCheck(kind, id) {
 }
 router.post(/^\/class-schedule\/(classes|assignments|content)\/(\d+)(\/.*)?$/, async (req, res, next) => {
   const [kind, id, rest] = [req.params[0], parseInt(req.params[1], 10), req.params[2] || ''];
-  if (kind === 'classes' && rest === '/duplicate') return next();
+  if (kind === 'classes' && (rest === '/duplicate' || rest === '/unarchive')) return next();
   const classId = await classIdForArchiveCheck(kind, id);
   if (!classId || !(await isClassArchived(classId))) return next();
   const wantsJson = (req.headers.accept && req.headers.accept.includes('application/json')) || req.get('X-Requested-With') === 'fetch';
-  if (wantsJson) return res.status(409).json({ ok: false, error: ARCHIVED_CLASS_MESSAGE });
-  res.redirect(`/admin/class-schedule/classes/${classId}/manage?error=` + encodeURIComponent(ARCHIVED_CLASS_MESSAGE));
+  const message = await archivedClassMessage(classId);
+  if (wantsJson) return res.status(409).json({ ok: false, error: message });
+  res.redirect(`/admin/class-schedule/classes/${classId}/manage?error=` + encodeURIComponent(message));
 });
 const multer = require('multer');
 const path = require('path');
@@ -75,8 +81,11 @@ const { mountSubstitutePlanRoutes } = require('./substitutePlanRoutes');
 const { buildRosterGridData, rosterDates } = require('../utils/rosterGrid');
 const {
   CLASS_DAY_LABELS_FULL,
+  CLASS_DAYS,
   ensureDayRoster,
   isClassArchived,
+  setClassesArchived,
+  listArchivedClasses,
   classGlobalSettings,
   saveColumnOrder,
   HOUR_POSITIONS,
@@ -282,6 +291,71 @@ router.get('/class-schedule/import-template.xlsx', requireFullAdmin, (req, res) 
 router.get('/class-schedule/quiz-review', requireFullAdmin, async (req, res) => {
   const pending = await pendingReviewAnswers();
   res.render('admin-quiz-review', { title: 'Quiz Review', pending, notice: req.query.notice || null });
+});
+
+// A real request: "Add archived classes button on the class schedules
+// page. When you click it you can see a list of all archived classes and
+// filter to filter by semester/day/year and an unarchive button next to
+// each class." Registered before the /:day route below for the same
+// reason as quiz-review above. Each class opens its own class page
+// (view-only while archived) - its Details, Staff & Roster, Lessons,
+// Attendance, Grades and Chat are all kept there as the archive.
+router.get('/class-schedule/archived', requireFullAdmin, async (req, res) => {
+  const all = await listArchivedClasses();
+  const semesters = [...new Map(all.filter((c) => c.semester_id != null).map((c) => [c.semester_id, c.semesterTitle])).entries()]
+    .map(([id, title]) => ({ id, title }));
+  const days = CLASS_DAYS.filter((d) => all.some((c) => c.day === d));
+  const years = [...new Set(all.map((c) => c.year).filter(Boolean))].sort().reverse();
+  const filters = {
+    semesterId: req.query.semesterId || '',
+    day: isValidClassDay(req.query.day) ? req.query.day : '',
+    year: /^\d{4}$/.test(req.query.year || '') ? req.query.year : '',
+  };
+  const classes = all
+    .filter((c) => !filters.semesterId || (filters.semesterId === 'none' ? c.semester_id == null : String(c.semester_id) === filters.semesterId))
+    .filter((c) => !filters.day || c.day === filters.day)
+    .filter((c) => !filters.year || c.year === filters.year)
+    .map((c) => ({ ...c, archivedAtLabel: c.archived_at ? formatFriendlyTimestamp(c.archived_at) : '', dayLabel: CLASS_DAY_LABELS_FULL[c.day] || c.day }));
+  res.render('admin-class-schedule-archived', {
+    title: 'Archived Classes',
+    classes,
+    totalCount: all.length,
+    semesters,
+    hasNoSemester: all.some((c) => c.semester_id == null),
+    days,
+    dayLabels: CLASS_DAY_LABELS_FULL,
+    years,
+    filters,
+    notice: req.query.notice || null,
+    error: req.query.error || null,
+  });
+});
+
+// Archive one class (its own Archive button) or the classes picked in
+// Bulk Edit. Nothing is deleted - see setClassesArchived.
+router.post('/class-schedule/classes/:id/archive', requireFullAdmin, async (req, res) => {
+  const cls = await getClass(parseInt(req.params.id, 10));
+  if (!cls) return res.status(404).send('Not found');
+  await setClassesArchived([cls.id], true);
+  res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(cls.semester_id)}&notice=` + encodeURIComponent(`Archived "${cls.class_name}". It's hidden from every portal - find it under Archived Classes.`));
+});
+
+router.post('/class-schedule/classes/bulk-archive', requireFullAdmin, async (req, res) => {
+  const day = isValidClassDay(req.body.day) ? req.body.day : 'monday';
+  const gridSemesterId = req.body.gridSemesterId || 'none';
+  const ids = String(req.body.classIds || '').split(',').map((v) => parseInt(v, 10)).filter(Boolean);
+  const back = `/admin/schedule?tab=${day}&semesterId=${encodeURIComponent(gridSemesterId)}&`;
+  if (ids.length === 0) return res.redirect(back + 'error=' + encodeURIComponent('No classes were selected.'));
+  const count = await setClassesArchived(ids, true);
+  res.redirect(back + 'notice=' + encodeURIComponent(`Archived ${count} class${count === 1 ? '' : 'es'}. Find ${count === 1 ? 'it' : 'them'} under Archived Classes.`));
+});
+
+router.post('/class-schedule/classes/:id/unarchive', requireFullAdmin, async (req, res) => {
+  const cls = await getClass(parseInt(req.params.id, 10));
+  if (!cls) return res.status(404).send('Not found');
+  await setClassesArchived([cls.id], false);
+  const back = req.body.back === 'class' ? `/admin/class-schedule/classes/${cls.id}/manage?` : '/admin/class-schedule/archived?';
+  res.redirect(back + 'notice=' + encodeURIComponent(`Unarchived "${cls.class_name}". It shows on every portal again.`));
 });
 
 // This used to be its own standalone page (views/admin-class-schedule.ejs,
@@ -596,8 +670,8 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     }
   }
 
-  const archivedSemester = (await isClassArchived(cls.id))
-    ? await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(cls.semester_id)
+  const archivedSemester = cls.semester_id != null
+    ? (await db.prepare('SELECT id, title FROM semesters WHERE id = ? AND archived_at IS NOT NULL').get(cls.semester_id)) || null
     : null;
 
   const lockAllSettings = await classGlobalSettings();
@@ -1405,7 +1479,7 @@ router.post('/class-registrations/:id/cancel', requireFullAdmin, async (req, res
     .get(parseInt(req.params.id, 10));
   if (!registration) return back('error', 'That registration no longer exists.');
   if (registration.status !== 'confirmed' && registration.status !== 'waitlisted') return back('error', 'That registration is already cancelled.');
-  if (await isClassArchived(registration.class_id)) return back('error', ARCHIVED_CLASS_MESSAGE);
+  if (await isClassArchived(registration.class_id)) return back('error', await archivedClassMessage(registration.class_id));
   const cls = await getClass(registration.class_id);
   try {
     if (cls) await setEnrollment(cls.id, cls.students.map((s) => s.id).filter((sid) => sid !== registration.student_id));

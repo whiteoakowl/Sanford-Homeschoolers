@@ -67,8 +67,8 @@
 
     const dialog = document.getElementById(toggle.getAttribute('data-bulk-edit-dialog'));
     if (!dialog) return;
-    const idsField = dialog.querySelector('[data-bulk-edit-ids]');
-    if (idsField) idsField.value = checkedIds.join(',');
+    // Save Changes and Archive Selected each carry the picked ids.
+    dialog.querySelectorAll('[data-bulk-edit-ids]').forEach((idsField) => { idsField.value = checkedIds.join(','); });
     const countEl = dialog.querySelector('[data-bulk-edit-count]');
     if (countEl) countEl.textContent = String(checkedIds.length);
     dialog.showModal();

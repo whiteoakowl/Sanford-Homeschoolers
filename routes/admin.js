@@ -405,7 +405,7 @@ async function renderSettings(req, res, error, success, activeTab) {
   // ?tab= still falls through to the hub rather than erroring.
   const tab = SETTINGS_TABS.includes(activeTab) ? activeTab : null;
   res.render('admin-settings', {
-    title: 'Settings',
+    title: 'Co-op Admin Settings',
     activeTab: tab,
     // A real request: "Kiosk semester control should be under co-op
     // admin portal, gear settings icon at the top. Not under class

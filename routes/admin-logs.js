@@ -159,7 +159,7 @@ async function allClassRegistrations(dateFilter) {
              JOIN members m ON m.id = cr.student_id
              LEFT JOIN families f ON f.id = m.family_id
              JOIN classes c ON c.id = cr.class_id
-             WHERE NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)`;
+             WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`;
   sql += ' ORDER BY cr.created_at DESC';
 
   // Dates are the Eastern calendar day it was registered (same as the

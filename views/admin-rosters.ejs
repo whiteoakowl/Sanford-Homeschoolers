@@ -193,7 +193,12 @@
       </div>
     <% } else { %>
     <% if (classId) { %><p class="subtitle no-print"><a href="/admin/rosters?tab=classes">&larr; All Class Rosters</a></p><% } %>
-    <% if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
+    <% if (typeof archivedClass !== 'undefined' && archivedClass) { %>
+      <div class="alert alert-info archived-semester-banner no-print">
+        <svg class="icon"><use href="#icon-archive"/></svg>
+        <div><strong>View only.</strong> This class is archived, so its roster and attendance can't be changed and don't show on any portal. Unarchive it under <a href="/admin/class-schedule/archived">Archived Classes</a> to edit it.</div>
+      </div>
+    <% } else if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
       <div class="alert alert-info archived-semester-banner no-print">
         <svg class="icon"><use href="#icon-archive"/></svg>
         <div><strong>View only.</strong> This <%= classId ? 'class' : 'roster' %> is in the archived semester <a href="/admin/schedule/semesters/<%= archivedSemester.id %>/archive"><%= archivedSemester.title %></a>, so it can't be changed and doesn't show on any portal. Unarchive the semester under Settings &gt; Semesters to edit it.</div>

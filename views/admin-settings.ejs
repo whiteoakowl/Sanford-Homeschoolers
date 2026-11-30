@@ -6,7 +6,11 @@
 <body class="admin-page">
   <%- include('partials/admin-nav') %>
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Settings</h1>
+    <%# A real request: "When clicking on settings gear on co-op admin
+        portal it should stay in co-op admin portal" - it always opened
+        this Co-op Admin page, but titled just "Settings", the same as
+        Main Admin's own card hub, it read as Main Admin's settings. %>
+    <h1>Co-op Admin Settings</h1>
     <%- include('partials/help/link', { slug: 'coop-admin-settings', label: 'Settings help', base: '/admin-help' }) %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>

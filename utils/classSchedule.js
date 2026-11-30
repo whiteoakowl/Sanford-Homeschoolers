@@ -329,9 +329,9 @@ async function classesForDaySemester(day, semesterId) {
     return db.prepare(`SELECT * FROM classes c WHERE day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL} ORDER BY hour_position, LOWER(class_name)`).all(day);
   }
   if (semesterId === null) {
-    return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id IS NULL ORDER BY hour_position, LOWER(class_name)').all(day);
+    return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id IS NULL AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day);
   }
-  return db.prepare('SELECT * FROM classes WHERE day = ? AND (semester_id = ? OR semester_id IS NULL) ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
+  return db.prepare('SELECT * FROM classes WHERE day = ? AND (semester_id = ? OR semester_id IS NULL) AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
 }
 
 // A real request: archiving a semester means its classes, rosters, class
@@ -339,7 +339,7 @@ async function classesForDaySemester(day, semesterId) {
 // Semesters, semesters.archived_at). Drop into a WHERE clause for any
 // query aliasing classes as `c` - true for a class with no semester, or
 // one whose semester isn't archived.
-const NOT_IN_ARCHIVED_SEMESTER_SQL = 'NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)';
+const NOT_IN_ARCHIVED_SEMESTER_SQL = '(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))';
 
 // Both checks treat "can't tell" (e.g. a database that doesn't have the
 // archived_at column yet) as not archived, so they never block a save -
@@ -355,13 +355,14 @@ async function isSemesterArchived(semesterId) {
   }
 }
 
-// The class's own semester is archived - its pages are view-only.
+// The class itself, or its semester, is archived - its pages are
+// view-only.
 async function isClassArchived(classId) {
   try {
     const row = await db
-      .prepare('SELECT s.archived_at FROM classes c JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?')
+      .prepare('SELECT c.archived_at AS "classArchivedAt", s.archived_at AS "semesterArchivedAt" FROM classes c LEFT JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?')
       .get(classId);
-    return !!(row && row.archived_at);
+    return !!(row && (row.classArchivedAt || row.semesterArchivedAt));
   } catch (err) {
     console.error('isClassArchived failed:', err.message);
     return false;
@@ -373,6 +374,43 @@ async function setSemesterArchived(semesterId, archived) {
   // The cached member schedules drop (or regain) this semester's classes.
   const days = await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id = ?').all(semesterId);
   for (const { day } of days) await syncMemberSchedulesForDay(day);
+}
+
+// A real request: "Each individual class should have an archive button...
+// When a class is archived it no longer appears in searches, on classroom
+// dashboard, class chats are archived, rosters, attendance everything."
+// Only classes.archived_at changes - its roster, chat, attendance,
+// lessons and registrations all stay put, hidden by the same filters an
+// archived semester uses (NOT_IN_ARCHIVED_SEMESTER_SQL, isClassArchived),
+// so Unarchive brings everything back exactly as it was.
+async function setClassesArchived(classIds, archived) {
+  const ids = [...new Set((classIds || []).map((id) => parseInt(id, 10)).filter(Boolean))];
+  if (ids.length === 0) return 0;
+  const ph = ids.map(() => '?').join(',');
+  const result = await db
+    .prepare(`UPDATE classes SET archived_at = ${archived ? 'now_text()' : 'NULL'} WHERE id IN (${ph}) AND archived_at IS ${archived ? 'NULL' : 'NOT NULL'}`)
+    .run(...ids);
+  const days = await db.prepare(`SELECT DISTINCT day FROM classes WHERE id IN (${ph})`).all(...ids);
+  for (const { day } of days) await syncMemberSchedulesForDay(day);
+  return result.changes;
+}
+
+// Every archived class (the Archived Classes page), newest archive first,
+// with its semester/day/year for that page's filters.
+async function listArchivedClasses() {
+  const rows = await db
+    .prepare(
+      `SELECT c.*, s.title AS "semesterTitle", ${HOUR_LABEL_SQL} AS "hourLabel",
+              (SELECT COUNT(*) FROM class_enrollments ce WHERE ce.class_id = c.id) AS "studentCount"
+       FROM classes c LEFT JOIN semesters s ON s.id = c.semester_id
+       WHERE c.archived_at IS NOT NULL
+       ORDER BY c.archived_at DESC, LOWER(c.class_name)`
+    )
+    .all();
+  return rows.map((r) => {
+    const yearMatch = /\b(20\d\d)\b/.exec(r.semesterTitle || '') || /^(\d{4})/.exec(r.archived_at || '');
+    return { ...r, year: yearMatch ? yearMatch[1] : null };
+  });
 }
 
 // Every class on a day, grouped under its hour slot - the shape the
@@ -801,10 +839,10 @@ async function roomGridForDay(day, semesterId) {
 async function roomsForDay(day, semesterId) {
   const named = (
     await db
-      .prepare("SELECT DISTINCT room, LOWER(room) AS \"sortRoom\" FROM classes WHERE day = ? AND room IS NOT NULL AND room != '' ORDER BY \"sortRoom\"")
+      .prepare("SELECT DISTINCT room, LOWER(room) AS \"sortRoom\" FROM classes WHERE day = ? AND archived_at IS NULL AND room IS NOT NULL AND room != '' ORDER BY \"sortRoom\"")
       .all(day)
   ).map((r) => r.room);
-  const hasUnassigned = await db.prepare("SELECT 1 FROM classes WHERE day = ? AND (room IS NULL OR room = '') LIMIT 1").get(day);
+  const hasUnassigned = await db.prepare("SELECT 1 FROM classes WHERE day = ? AND archived_at IS NULL AND (room IS NULL OR room = '') LIMIT 1").get(day);
   const list = hasUnassigned ? [...named, UNASSIGNED_ROOM] : named;
   if (semesterId === undefined) return list;
   const declared = (await declaredRoomsForGrid(day, semesterId)).map((r) => r.name);
@@ -1338,7 +1376,7 @@ async function listMemberClassDays(semesterId) {
        WHERE cs.visible_to_members = 1
          AND (
            (cs.semester_id IS NOT NULL AND s.archived_at IS NULL)
-           OR (cs.semester_id IS NULL AND EXISTS (SELECT 1 FROM classes c WHERE c.day = cs.day_of_week AND c.semester_id IS NULL))
+           OR (cs.semester_id IS NULL AND EXISTS (SELECT 1 FROM classes c WHERE c.day = cs.day_of_week AND c.semester_id IS NULL AND c.archived_at IS NULL))
          )
          ${semesterId ? 'AND cs.semester_id = ?' : ''}`
     )
@@ -2939,6 +2977,8 @@ module.exports = {
   NOT_IN_ARCHIVED_SEMESTER_SQL,
   isSemesterArchived,
   isClassArchived,
+  setClassesArchived,
+  listArchivedClasses,
   setSemesterArchived,
   HOUR_POSITIONS,
   loadHourColumnCount,

@@ -6,7 +6,8 @@ const router = express.Router();
 router.post(/^\/rosters\/class-(\d+)\//, async (req, res, next) => {
   const classId = parseInt(req.params[0], 10);
   if (!(await isClassArchived(classId))) return next();
-  const message = 'This class is in an archived semester, so its roster is view-only.';
+  const own = await db.prepare('SELECT archived_at FROM classes WHERE id = ?').get(classId);
+  const message = own && own.archived_at ? 'This class is archived, so its roster is view-only.' : 'This class is in an archived semester, so its roster is view-only.';
   if (req.get('X-Requested-With') === 'fetch') return res.status(409).json({ ok: false, error: message });
   res.redirect(`/admin/rosters?tab=class-${classId}&error=` + encodeURIComponent(message));
 });
@@ -305,10 +306,12 @@ router.get('/rosters', requireAdmin, async (req, res) => {
   let classSemesterId;
 
   let archivedSemester = null;
+  let archivedClass = false;
   if (classId) {
     const cls = await classRosterInfo(classId);
     if (!cls) return res.redirect('/admin/rosters?tab=classes');
-    if (await isClassArchived(classId)) archivedSemester = await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(cls.semester_id);
+    archivedClass = !!cls.archived_at;
+    if (!archivedClass && (await isClassArchived(classId))) archivedSemester = await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(cls.semester_id);
     day = cls.day;
     tabLabel = `${cls.class_name} (${cls.hourLabel})`;
     classSemesterId = cls.semester_id;
@@ -364,6 +367,7 @@ router.get('/rosters', requireAdmin, async (req, res) => {
   res.render('admin-rosters', {
     title: 'Attendance',
     archivedSemester,
+    archivedClass,
     tab,
     topTab: classId ? 'classes' : day,
     view: 'grid',

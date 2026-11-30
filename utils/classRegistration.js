@@ -106,7 +106,7 @@ async function staffCountsForClass(classId) {
 async function joinClassAsStaff({ classId, member, accountId, portalRoles, role }) {
   if (!member) return { ok: false, error: 'No profile found for your account.' };
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
-  if (!cls || !cls.registration_open) return { ok: false, error: 'Self-signup is not open for that class.' };
+  if (!cls || !cls.registration_open || cls.archived_at) return { ok: false, error: 'Self-signup is not open for that class.' };
   // A real request: "Check box to lock grid to be viewable to members...
   // if these boxes aren't checked then members... can't register."
   const staffGrid = await primaryClassScheduleForClass(cls);
@@ -187,7 +187,7 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
   if (!cls || !cls.registration_open) return { ok: false, error: 'Registration is not open for that class.' };
   // An archived semester's classes take no new registrations.
-  if (cls.semester_id != null && (await db.prepare('SELECT 1 FROM semesters WHERE id = ? AND archived_at IS NOT NULL').get(cls.semester_id))) {
+  if (cls.archived_at || (cls.semester_id != null && (await db.prepare('SELECT 1 FROM semesters WHERE id = ? AND archived_at IS NOT NULL').get(cls.semester_id)))) {
     return { ok: false, error: 'Registration is not open for that class.' };
   }
   // A real request: "Check box to lock grid to be viewable to members...
@@ -512,7 +512,7 @@ async function allClassRegistrationActions() {
        JOIN classes c ON c.id = cr.class_id
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
-       WHERE NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)`
+       WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`
     )
     .all();
 
@@ -592,7 +592,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
        JOIN classes c ON c.id = cr.class_id
-       WHERE ${opts.semesterId ? 'c.semester_id = ' + Number(opts.semesterId) : `NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)`}
+       WHERE ${opts.classId ? 'c.id = ' + Number(opts.classId) : opts.semesterId ? 'c.semester_id = ' + Number(opts.semesterId) : `(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`}
        ORDER BY cr.created_at DESC, cr.id DESC`
     )
     .all();

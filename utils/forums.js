@@ -13,7 +13,7 @@ const { ageFromBirthday } = require('./emailComposer');
 // > Semesters) - hidden from every portal (canAccessCategory) and the
 // admin Chat list; still opens from that semester's own View page.
 const CATEGORY_SELECT = `SELECT c.*, cl.class_name AS "class_name", mo.name AS "moderatorName",
-   EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = cl.semester_id AND arch.archived_at IS NOT NULL) AS "classArchived"
+   (cl.archived_at IS NOT NULL OR EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = cl.semester_id AND arch.archived_at IS NOT NULL)) AS "classArchived"
    FROM forum_categories c
    LEFT JOIN classes cl ON cl.id = c.class_id
    LEFT JOIN members mo ON mo.id = c.moderator_member_id`;

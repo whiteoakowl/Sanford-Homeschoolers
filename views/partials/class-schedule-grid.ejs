@@ -28,6 +28,9 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       <button type="button" class="roster-action-btn" onclick="document.getElementById('add-class-dialog-<%= day %>').showModal()">+ Add Class</button>
       <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-schedule-dialog-<%= day %>').showModal()">Edit Schedule Grids</button>
       <button type="button" class="roster-action-btn" data-bulk-edit-toggle="class-bulk-edit-form-<%= day %>" data-bulk-edit-dialog="bulk-edit-dialog-<%= day %>" aria-pressed="false">Bulk Edit</button>
+      <%# A real request: "Add archived classes button on the class
+          schedules page." %>
+      <a class="roster-action-btn" href="/admin/class-schedule/archived"><svg class="icon"><use href="#icon-archive"/></svg> Archived Classes</a>
     </div>
   <% } %>
   <div class="filter-row">
@@ -839,8 +842,17 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
         dialog at all. %>
     <div class="member-form-full roster-btn-row bulk-edit-dialog-actions">
       <button type="submit" class="primary-btn">Save Changes</button>
+      <%# A real request: "This should also be available in bulk edit. So
+          that you can bulk edit all classes and archive." Submits the
+          separate form below (forms can't nest). %>
+      <button type="submit" class="roster-action-btn" form="bulk-archive-form-<%= day %>"><svg class="icon"><use href="#icon-archive"/></svg> Archive Selected</button>
       <button type="button" class="btn-secondary" onclick="document.getElementById('bulk-edit-dialog-<%= day %>').close()">Cancel</button>
     </div>
+  </form>
+  <form id="bulk-archive-form-<%= day %>" method="POST" action="/admin/class-schedule/classes/bulk-archive" data-confirm="Archive the selected classes? They'll be hidden from every portal, search, classroom dashboard, roster and attendance list. Nothing is deleted - you can unarchive them under Archived Classes." data-confirm-yes-label="Archive" data-confirm-icon="icon-archive">
+    <input type="hidden" name="classIds" data-bulk-edit-ids value="" />
+    <input type="hidden" name="day" value="<%= day %>" />
+    <input type="hidden" name="gridSemesterId" value="<%= typeof selectedSemesterId !== 'undefined' ? selectedSemesterId : '' %>" />
   </form>
 </dialog>
 <script src="/js/class-schedule-bulk-edit.js"></script>

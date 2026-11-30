@@ -16,7 +16,8 @@
         falling back to Settings > Kiosk's active semester. %>
     <p class="subtitle no-print"><a href="/admin/schedule?tab=<%= cls.day %>&semesterId=<%= cls.semester_id == null ? 'none' : cls.semester_id %>">&larr; <%= dayLabel %> Class Schedule</a></p>
 
-    <% var isArchivedClass = typeof archivedSemester !== 'undefined' && !!archivedSemester; %>
+    <% var classItselfArchived = !!cls.archived_at;
+       var isArchivedClass = classItselfArchived || (typeof archivedSemester !== 'undefined' && !!archivedSemester); %>
     <div class="roster-toolbar">
       <div><h1><%= cls.class_name %></h1></div>
       <div class="roster-btn-row no-print">
@@ -34,6 +35,11 @@
               active semesters and starts blank. %>
           <button type="button" class="roster-action-btn" onclick="document.getElementById('duplicate-class-dialog').showModal()"><svg class="icon"><use href="#icon-copy"/></svg> Copy Class</button>
         <% } else { %>
+        <%# A real request: "Each individual class should have an archive
+            button." %>
+        <form method="POST" action="/admin/class-schedule/classes/<%= cls.id %>/archive" data-confirm="Archive &quot;<%= cls.class_name %>&quot;? It will be hidden from every portal, search, classroom dashboard, roster and attendance list. Nothing is deleted - unarchive it anytime under Archived Classes." data-confirm-yes-label="Archive" data-confirm-icon="icon-archive">
+          <button type="submit" class="roster-action-btn"><svg class="icon"><use href="#icon-archive"/></svg> Archive Class</button>
+        </form>
         <form method="POST" action="/admin/class-schedule/classes/<%= cls.id %>/delete" data-confirm="Delete &quot;<%= cls.class_name %>&quot;? This cannot be undone.">
           <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete Class</button>
         </form>
@@ -52,8 +58,19 @@
     </dialog>
     <% if (isArchivedClass) { %><%- include('partials/duplicate-class-dialog', { cls: cls, combos: combos, archived: true }) %><% } %>
 
+    <% if (classItselfArchived) { %>
+      <div class="alert alert-info archived-semester-banner no-print">
+        <svg class="icon"><use href="#icon-archive"/></svg>
+        <div>
+          <strong>Archived class - view only.</strong> It doesn't show on any portal, search, classroom dashboard, roster or attendance list. Its details, staff &amp; roster, lessons, attendance, grades and chat are kept here. <a href="/admin/class-schedule/archived">All Archived Classes</a>
+          <form method="POST" action="/admin/class-schedule/classes/<%= cls.id %>/unarchive" class="inline-block-form" data-confirm="Unarchive &quot;<%= cls.class_name %>&quot;? It will show on every portal again." data-confirm-safe="1" data-confirm-yes-label="Unarchive">
+            <input type="hidden" name="back" value="class" />
+            <button type="submit" class="btn-secondary">Unarchive</button>
+          </form>
+        </div>
+      </div>
     <%# Settings > Semesters: this class's semester is archived - view-only. %>
-    <% if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
+    <% } else if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
       <div class="alert alert-info archived-semester-banner no-print">
         <svg class="icon"><use href="#icon-archive"/></svg>
         <div><strong>View only.</strong> This class is in the archived semester <a href="/admin/schedule/semesters/<%= archivedSemester.id %>/archive"><%= archivedSemester.title %></a>, so it can't be changed and doesn't show on any portal. Unarchive the semester under Settings &gt; Semesters to edit it.</div>

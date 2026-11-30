@@ -17621,3 +17621,13 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .parent-info-buttons { margin-bottom: 1.25rem; }
 .parent-info-steps ol { margin: 0.5rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
 .parent-info-steps li { line-height: 1.5; }
+
+/* Archived Classes page (views/admin-class-schedule-archived.ejs): each
+   class's own archive sections, as small links under its name. */
+.archived-class-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
