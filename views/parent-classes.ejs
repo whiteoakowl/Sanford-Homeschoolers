@@ -27,9 +27,24 @@
     <% if (!hasChildren) { %>
       <p class="roster-empty">No students are linked to your family yet, so there's no one to register. Contact an admin if this looks wrong.</p>
     <% } else if (!windowOpen) { %>
-      <div class="alert alert-info">
-        Registration isn't open for your account yet<% if (nextWindowLabel) { %> - it opens <%= nextWindowLabel %><% } %>.
+      <%# A real request: "It should specify that students can't register
+          until that date." %>
+      <div class="alert alert-info registration-notice">
+        <strong>Student registration</strong> isn't open yet<% if (nextWindowLabel) { %> - students can be registered starting <strong><%= nextWindowLabel %></strong><% } %>.
         You can still open a class below to see or cancel a registration you already have.
+      </div>
+    <% } %>
+    <%# "There is a 2nd registration schedule that is currently open for
+        parents to register as teachers and assistants. There should be a
+        separate notification box for that." %>
+    <% if (typeof staffSignup !== 'undefined' && staffSignup) {
+      var staffWho = staffSignup.roles.length === 2 ? 'teachers and assistants' : staffSignup.roles[0] === 'teacher' ? 'teachers' : 'assistants'; %>
+      <div class="alert <%= staffSignup.open ? 'alert-success' : 'alert-info' %> registration-notice">
+        <% if (staffSignup.open) { %>
+          <strong>Sign-up for <%= staffWho %> is open now</strong><% if (staffSignup.closesLabel) { %> until <%= staffSignup.closesLabel %><% } %>. Open a class below and use <strong>Register as Teacher/Assistant</strong>, or see <a href="/parent/classes/needing-staff?day=<%= day %>">Classes Needing a Teacher or Assistant</a>.
+        <% } else { %>
+          <strong>Sign-up for <%= staffWho %></strong> opens <strong><%= staffSignup.opensLabel %></strong>.
+        <% } %>
       </div>
     <% } %>
 
@@ -40,12 +55,14 @@
         // Portal's own Class Schedule page (views/teacher-classes.ejs).
         const semesterQuery = selectedSemesterId ? `&semesterId=${selectedSemesterId}` : '';
       %>
+      <%# A real request: "remove [the] Monday/Wednesday toggle. Have the
+          drop down for semester show each semester/day." %>
       <div class="category-filter">
         <label for="parent-schedule-semester-select">Semester</label>
         <select id="parent-schedule-semester-select" onchange="window.fullscreenNavigate(this.value)">
-          <option value="/parent/classes?day=<%= day %>&view=<%= view %>" <%= selectedSemesterId === null ? 'selected' : '' %>>All Semesters</option>
-          <% semesters.forEach(function(s) { %>
-            <option value="/parent/classes?day=<%= day %>&view=<%= view %>&semesterId=<%= s.id %>" <%= selectedSemesterId === s.id ? 'selected' : '' %>><%= s.title %></option>
+          <% if (!combos.length) { %><option value="">No class schedules yet</option><% } %>
+          <% combos.forEach(function(c) { %>
+            <option value="/parent/classes?day=<%= c.day %>&view=<%= view %><%= c.semesterId ? '&semesterId=' + c.semesterId : '' %>" <%= selectedComboId === c.id ? 'selected' : '' %>><%= c.label %></option>
           <% }); %>
         </select>
       </div>
@@ -54,11 +71,6 @@
       <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
         <a class="icon-btn<%= view === 'grid' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=grid<%= semesterQuery %>" aria-pressed="<%= view === 'grid' %>" aria-label="Grid view" title="Grid view"><svg class="icon"><use href="#icon-grid"/></svg></a>
         <a class="icon-btn<%= view === 'list' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=list<%= semesterQuery %>" aria-pressed="<%= view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
-      </div>
-      <div class="day-toggle schedule-day-toggle">
-        <% activeDays.forEach(function (d) { %>
-          <a class="day-toggle-option<%= day === d ? ' active' : '' %>" href="/parent/classes?day=<%= d %>&view=<%= view %><%= semesterQuery %>"><%= dayLabels[d] %></a>
-        <% }); %>
       </div>
       <%# A real request: "Parents can filter classes by grade level and
           by their own students, drop down menu. If filtering by their

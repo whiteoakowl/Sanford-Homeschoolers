@@ -354,12 +354,23 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
   // null (All Semesters) becomes undefined for roomGridForDay/
   // classesForDaySemester, same leniency every other caller of that
   // function already gets - the grid's prior, pre-dropdown behavior.
-  const semesters = await listSemesters();
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  // A real request: "remove [the] Monday/Wednesday toggle. Have the drop
+  // down for semester show each semester/day" - one picker of every
+  // current (not archived) semester + day grid members can see.
+  // A no-semester grid (the built-in Monday/Wednesday fallback) only
+  // counts when it really has classes of its own - otherwise a day removed
+  // from every semester would linger here.
+  const unassignedDays = new Set((await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id IS NULL').all()).map((r) => r.day));
+  const combos = (await listScheduleCombos()).filter((c) => c.visibleToMembers && (c.semesterId != null || unassignedDays.has(c.day)));
+  const wantedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  const selectedCombo =
+    combos.find((c) => c.day === req.query.day && (c.semesterId || null) === wantedSemesterId) ||
+    combos.find((c) => c.day === req.query.day) ||
+    combos[0] ||
+    null;
+  const day = selectedCombo ? selectedCombo.day : 'monday';
+  const selectedSemesterId = selectedCombo ? selectedCombo.semesterId || null : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
-  // Only days a current semester actually has (see listMemberClassDays).
-  const activeDays = await listMemberClassDays(selectedSemesterId);
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const children = await childrenForAccount(req.portalAccount);
   const childIds = children.map((c) => c.id);
 
@@ -393,12 +404,12 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
     title: 'Class Registration',
     day,
     view,
-    activeDays,
+    combos,
+    selectedComboId: selectedCombo ? selectedCombo.id : null,
     dayLabels: CLASS_DAY_LABELS_FULL,
     hours: roomGrid ? roomGrid.hours : await hoursForDay(day, gridSemesterId),
     roomGrid,
     classList,
-    semesters,
     selectedSemesterId,
     hasChildren: children.length > 0,
     children,
@@ -406,6 +417,10 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
     enrolledClassIds,
     windowOpen,
     nextWindowLabel: nextWindow ? formatTimestamp(nextWindow.opens_at) : null,
+    staffSignup: await (async () => {
+      const st = await require('../utils/registrationWindows').staffSignupStatus();
+      return st ? { ...st, opensLabel: formatTimestamp(st.opensAt), closesLabel: st.closesAt ? formatTimestamp(st.closesAt) : null } : null;
+    })(),
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
