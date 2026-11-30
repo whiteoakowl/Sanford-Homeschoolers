@@ -9,7 +9,7 @@ const db = require('../db');
 const { byLastName } = require('./members');
 const { familyOf } = require('./members');
 const { arrivalDepartureLabels, arrivalDepartureLabelsForMembers } = require('./schedule');
-const { formatTime, formatDateLabel } = require('./dates');
+const { formatTime, formatDateLabel, todayISO } = require('./dates');
 const { isValidClassDay } = require('./classDays');
 
 // Every roster (each weekday's Parent/Student roster, every class's own
@@ -177,6 +177,12 @@ async function buildRosterGridData(roster, datesOverride) {
     });
   }
 
+  // A real request: "On the attendance sheets at the end of each member
+  // row count how many p, a and no show." A No Show is a session that has
+  // already happened (today or earlier) with nothing marked at all.
+  const today = todayISO();
+  for (const row of rows) row.totals = rowTotals(row.cells, today);
+
   const summary = dates.map((d, i) => {
     let present = 0, late = 0, absent = 0;
     for (const row of rows) {
@@ -197,4 +203,15 @@ async function buildRosterGridData(roster, datesOverride) {
   };
 }
 
-module.exports = { rosterMembers, rosterDates, buildRosterGridData };
+function rowTotals(cells, today) {
+  const totals = { present: 0, late: 0, absent: 0, noShow: 0, today };
+  for (const cell of cells) {
+    if (cell.tag === 'P') totals.present++;
+    else if (cell.tag === 'L') totals.late++;
+    else if (cell.tag === 'A') totals.absent++;
+    else if (cell.date <= today) totals.noShow++;
+  }
+  return totals;
+}
+
+module.exports = { rosterMembers, rosterDates, buildRosterGridData, rowTotals };

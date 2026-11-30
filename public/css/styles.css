@@ -3513,6 +3513,14 @@ form.member-edit-form-page { max-width: 960px; }
 .summary-present { background: var(--green-bg); color: var(--green); }
 .summary-late { background: var(--yellow-bg); color: var(--yellow); }
 .summary-absent { background: var(--red-bg); color: var(--red); }
+.summary-noshow { background: var(--surface-muted, #eef1f5); color: var(--ink); }
+
+/* Per-member Totals at the end of each attendance row (views/partials/
+   attendance-row-totals.ejs): P, L, A and No Show counts, stacked. */
+.roster-row-totals-head { white-space: nowrap; }
+.roster-row-totals { white-space: nowrap; }
+.roster-row-total { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin: 0.1rem 0; }
+.roster-row-total .summary-badge { min-width: 1.6rem; padding: 0.05rem 0.4rem; font-size: 0.8rem; }
 
 .roster-empty-state { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.25rem 1rem; }
 .roster-empty-icon { width: 2.5rem; height: 2.5rem; color: var(--muted); opacity: 0.5; margin-bottom: 0.25rem; }

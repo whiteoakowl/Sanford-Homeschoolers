@@ -1,0 +1,12 @@
+<%# A real request: "On the attendance sheets at the end of each member row
+    count how many p, a and no show." The last cell of a member's row on
+    every attendance grid. A No Show is a session that's already happened
+    with nothing marked. public/js/attendance-grid.js recounts it live as
+    cells are changed. Locals: totals ({ present, late, absent, noShow,
+    today }). %>
+<td class="roster-row-totals" data-row-totals data-today="<%= totals.today %>">
+  <span class="roster-row-total"><span class="summary-badge summary-present" data-total="present"><%= totals.present %></span> P</span>
+  <span class="roster-row-total"><span class="summary-badge summary-late" data-total="late"><%= totals.late %></span> L</span>
+  <span class="roster-row-total"><span class="summary-badge summary-absent" data-total="absent"><%= totals.absent %></span> A</span>
+  <span class="roster-row-total"><span class="summary-badge summary-noshow" data-total="noShow"><%= totals.noShow %></span> No Show</span>
+</td>

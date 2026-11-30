@@ -178,6 +178,7 @@ function archiveRow(row) {
     parentName: row.parentName,
     arrivalLabel: row.arrivalLabel,
     departureLabel: row.departureLabel,
+    totals: row.totals,
     cells: row.cells.map((c) => ({
       date: c.date,
       tag: c.tag,
