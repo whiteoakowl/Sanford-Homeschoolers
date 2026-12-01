@@ -50,7 +50,6 @@ const {
 } = require('../utils/classSchedule');
 const { comboSemesterId, qsSemester, findComboId } = require('../utils/scheduleComboLinks');
 const { assignMissingSemesterData } = require('../utils/semesterAssignment');
-const { cloneTaskListFromMostRecentSemester } = require('../utils/taskList');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
 const { SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { scheduleCardDataForMembers, getScheduleCardTemplate } = require('../utils/scheduleCardData');
@@ -501,11 +500,8 @@ router.post('/schedule/semesters', requireFullAdmin, async (req, res) => {
     for (const day of checkedClassDays(req)) {
       await createClassSchedule({ title: `${semester.title} - ${CLASS_DAY_LABELS[day]}`, dayOfWeek: day, semesterId: semester.id });
     }
-    // A real request: "Setup/cleanup task list should copy over to all
-    // new semesters created." Seeds this brand new semester's own Task
-    // List from whichever semester most recently existed before it -
-    // see cloneTaskListFromMostRecentSemester's own comment.
-    await cloneTaskListFromMostRecentSemester(semester.id);
+    // The Setup/Cleanup task list needs no copy - every semester shares
+    // the same one (utils/taskList.js taskListSectionsForDay).
     // A real request: "also the registration schedule settings [should
     // copy over to new semesters]" - see cloneRegistrationWindowsFromMostRecentSemester's own comment.
     await cloneRegistrationWindowsFromMostRecentSemester(semester.id);

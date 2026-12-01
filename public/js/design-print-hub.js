@@ -329,7 +329,9 @@
       container: list,
       rowSelector: '.member-picker-row',
       checkboxSelector: 'input[name="badgeIds"]',
-      matches: datasetMatcher({ team: 'teamId', semester: 'semesterId', day: 'day' }),
+      // A Setup/Cleanup task badge with no semester belongs to the task
+      // list every semester shares, so it matches any Semester filter.
+      matches: (row, f) => datasetMatcher({ team: 'teamId', day: 'day' })(row, f) && (!f.semester || !row.dataset.semesterId || row.dataset.semesterId === f.semester),
       selectAll,
     });
   });
