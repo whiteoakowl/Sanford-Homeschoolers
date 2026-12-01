@@ -61,7 +61,8 @@ const {
 } = require('../utils/members');
 const { scheduleMembers, memberScheduleTables } = require('../utils/schedule');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
-const { portalStatusForMembers, sectionIdsForMembers, setMemberSections, setMemberRoles, addMemberSections, addMemberRoles } = require('../utils/portalPermissions');
+const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles, addMemberRoles } = require('../utils/portalPermissions');
+const { setFamilySections, addFamilySections } = require('../utils/sections');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
 const { hashPassword, findAccountByEmail, ensurePortalAccountForMember } = require('../utils/portalAuth');
 const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
@@ -846,7 +847,8 @@ router.post('/bulk-archive', async (req, res) => {
 router.post('/bulk-add-sections', async (req, res) => {
   const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
   const sectionIds = [].concat(req.body.sectionIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  for (const memberId of memberIds) await addMemberSections(memberId, sectionIds);
+  // Sections are per family - adding one member adds their whole family.
+  for (const memberId of memberIds) await addFamilySections(memberId, sectionIds);
   res.redirect(membersRedirectUrl(req, { notice: `Added ${memberIds.length} member(s) to ${sectionIds.length} section(s).` }));
 });
 
@@ -1544,10 +1546,12 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   // just for the one member being edited - and unlike Portal Roles,
   // never gated to "self only" for a student (see views/partials/
   // member-portal-roles.ejs's own comment).
-  const sectionsFamilyIds = [id, ...(await familyOf(id)).map((fm) => fm.id)];
-  for (const fmId of sectionsFamilyIds) {
-    const fmSectionIds = [].concat(req.body['sectionIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberSections(fmId, fmSectionIds);
+  // A real request: "On member profiles for add members to sections. The
+  // sections should be per family not per member." One Sections choice
+  // for the whole family (views/partials/member-portal-roles.ejs), saved
+  // onto every member of it (utils/sections.js setFamilySections).
+  if (req.body.familySectionsShown) {
+    await setFamilySections(id, [].concat(req.body.familySectionIds || []).map((v) => parseInt(v, 10)).filter(Boolean));
   }
 
   // A real request: "Don't forget the check box questions. This should

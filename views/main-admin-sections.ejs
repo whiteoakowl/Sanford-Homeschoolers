@@ -40,6 +40,12 @@
         <label>Description
           <input type="text" name="description" placeholder="Optional" />
         </label>
+        <label>Automatically add families registered for classes in
+          <select name="autoClassSemesterId">
+            <option value="">Off - add members by hand only</option>
+            <% (semesters || []).forEach(function(s) { %><option value="<%= s.id %>"><%= s.title %></option><% }); %>
+          </select>
+        </label>
         <div class="notes-dialog-actions">
           <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
           <button type="submit" class="primary-btn">+ Add Section</button>

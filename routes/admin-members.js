@@ -45,7 +45,8 @@ const { buildCardPairs } = require('../utils/cardPairs');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE, memberFamilyGroupKey } = require('../utils/pagination');
 const { listAdminPositions, adminPositionIdsForMember, syncMemberAdminPositions, adminPositionTitlesForMembers } = require('../utils/adminPositions');
-const { portalStatusForMembers, sectionIdsForMembers, setMemberSections, setMemberRoles } = require('../utils/portalPermissions');
+const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles } = require('../utils/portalPermissions');
+const { familySectionNamesForMembers, setFamilySections } = require('../utils/sections');
 const memberImport = require('../utils/memberImport');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
 const { uploadIntakePhotos } = require('../utils/memberIntake');
@@ -219,6 +220,9 @@ async function filteredMembersForPrint(req) {
   if (teacherIds) withRosters = withRosters.filter((m) => teacherIds.has(m.id));
   if (assistantIds) withRosters = withRosters.filter((m) => assistantIds.has(m.id));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
+  // Each row shows its family's sections (not rosters) - a real request.
+  const sectionsByMember = await familySectionNamesForMembers(withRosters);
+  withRosters.forEach((m) => { m.familySections = sectionsByMember[m.id] || []; });
   return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters };
 }
 
@@ -823,9 +827,12 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // lists (and now always saves) every family member regardless of
   // member type or portal-account status.
   const familyIds = [id, ...(await familyOf(id)).map((fm) => fm.id)];
-  for (const fmId of familyIds) {
-    const fmSectionIds = [].concat(req.body['sectionIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberSections(fmId, fmSectionIds);
+  // A real request: "On member profiles for add members to sections. The
+  // sections should be per family not per member." One Sections choice
+  // for the whole family (views/partials/member-portal-roles.ejs), saved
+  // onto every member of it (utils/sections.js setFamilySections).
+  if (req.body.familySectionsShown) {
+    await setFamilySections(id, [].concat(req.body.familySectionIds || []).map((v) => parseInt(v, 10)).filter(Boolean));
   }
   // Portal Roles - see views/partials/member-portal-roles.ejs and
   // routes/main-admin-members.js's own identical POST /:id/edit comment.

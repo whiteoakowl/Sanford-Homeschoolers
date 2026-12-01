@@ -205,7 +205,9 @@ db.ready = schemaReady
   // problem db/bootstrapPg.js's own header comment warns about avoiding)
   // - by the time this .then() callback actually runs, module loading is
   // long since finished and require('../db') resolves normally.
-  .then(() => require('../utils/classSchedule').backfillClassRosterDates());
+  .then(() => require('../utils/classSchedule').backfillClassRosterDates())
+  // Rosters used to mix every semester's classes on a day - fixed once.
+  .then(() => require('../utils/classSchedule').resyncDayRostersBySemesterOnce());
 // A failure here (bad DATABASE_URL, unreachable database, a schema file
 // that doesn't parse) means the app can never serve a correct response -
 // worth logging loudly regardless of context. Deciding what to *do* about

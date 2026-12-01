@@ -88,21 +88,29 @@ var portalRows = selfIsStudent
             <span class="hint">No login yet - saving with a portal selected creates one (password changeme123).</span>
           <% } %>
         </div>
-        <% if (sectionOptions.length > 0) { %>
-          <div class="member-family-portal-control">
-            <span class="member-family-portal-control-label">Sections</span>
-            <%- include('multi-select-checkbox', {
-              name: 'sectionIds_' + row.member.id,
-              options: sectionOptions,
-              selected: Array.from(row.sectionIds || []).map(String),
-              placeholder: 'Select section(s)',
-            }) %>
-          </div>
-        <% } %>
       </div>
     </div>
   <% }); %>
 </div>
-<% if (sectionOptions.length === 0) { %>
+<%# A real request: "On member profiles for add members to sections. The
+    sections should be per family not per member." One Sections choice
+    for the whole family - it starts with every section anyone in the
+    family is in, and saving puts everyone in the family in exactly the
+    chosen sections (utils/sections.js setFamilySections). %>
+<% if (sectionOptions.length > 0) {
+  var familySectionIds = new Set();
+  familyPortalRows.forEach(function(row) { Array.from(row.sectionIds || []).forEach(function(id) { familySectionIds.add(String(id)); }); }); %>
+  <div class="member-family-sections">
+    <input type="hidden" name="familySectionsShown" value="1" />
+    <span class="member-family-portal-control-label">Family Sections</span>
+    <%- include('multi-select-checkbox', {
+      name: 'familySectionIds',
+      options: sectionOptions,
+      selected: Array.from(familySectionIds),
+      placeholder: 'Select section(s)',
+    }) %>
+    <span class="hint">Applies to everyone in this family.</span>
+  </div>
+<% } else { %>
   <p class="hint">No sections defined yet.</p>
 <% } %>

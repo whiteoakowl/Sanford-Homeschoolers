@@ -64,4 +64,115 @@ function memberSatisfiesRestriction(memberSectionIds, restrictionIds) {
   return restrictionIds.some((id) => memberSectionIds.has(id));
 }
 
-module.exports = { sectionIdsForMember, classSectionIds, classSectionIdsForClasses, eventSectionIds, forumCategorySectionIds, memberSatisfiesRestriction };
+// A real request: "Each member row currently shows what roster the family
+// is on. It should just show what sections that family is assigned to."
+// Sections are assigned per family (see setFamilySections) - for each of
+// `members` (rows with id/family_id), the names of every section anyone
+// in that member's family is in, sorted. A member with no family stands
+// alone. { [memberId]: ['Section A', ...] }
+async function familySectionNamesForMembers(members) {
+  const result = {};
+  members.forEach((m) => { result[m.id] = []; });
+  if (members.length === 0) return result;
+  const familyIds = [...new Set(members.map((m) => m.family_id).filter((id) => id != null))];
+  const loneIds = members.filter((m) => m.family_id == null).map((m) => m.id);
+  const clauses = [];
+  const params = [];
+  if (familyIds.length) { clauses.push(`m.family_id IN (${familyIds.map(() => '?').join(',')})`); params.push(...familyIds); }
+  if (loneIds.length) { clauses.push(`m.id IN (${loneIds.map(() => '?').join(',')})`); params.push(...loneIds); }
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT m.id AS "memberId", m.family_id AS "familyId", s.name AS "name"
+       FROM member_sections ms JOIN members m ON m.id = ms.member_id JOIN sections s ON s.id = ms.section_id
+       WHERE ${clauses.join(' OR ')}`
+    )
+    .all(...params);
+  const byKey = {};
+  rows.forEach((r) => {
+    const key = r.familyId != null ? 'f' + r.familyId : 'm' + r.memberId;
+    (byKey[key] = byKey[key] || new Set()).add(r.name);
+  });
+  members.forEach((m) => {
+    const key = m.family_id != null ? 'f' + m.family_id : 'm' + m.id;
+    result[m.id] = [...(byKey[key] || [])].sort((a, b) => a.localeCompare(b));
+  });
+  return result;
+}
+
+// Sections belong to a whole family (a real request: "The sections should
+// be per family not per member") - every member of memberId's family
+// (or just them, with no family) gets exactly `sectionIds`.
+async function familyMemberIds(memberId) {
+  const me = await db.prepare('SELECT id, family_id FROM members WHERE id = ?').get(memberId);
+  if (!me) return [];
+  if (me.family_id == null) return [me.id];
+  return (await db.prepare('SELECT id FROM members WHERE family_id = ?').all(me.family_id)).map((r) => r.id);
+}
+
+async function setFamilySections(memberId, sectionIds) {
+  const ids = await familyMemberIds(memberId);
+  await db.withTransaction(async (tx) => {
+    for (const id of ids) {
+      await tx.prepare('DELETE FROM member_sections WHERE member_id = ?').run(id);
+      for (const sectionId of sectionIds) {
+        await tx.prepare('INSERT INTO member_sections (member_id, section_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(id, sectionId);
+      }
+    }
+  });
+}
+
+// Adds (never removes) sections for memberId's whole family.
+async function addFamilySections(memberId, sectionIds) {
+  for (const id of await familyMemberIds(memberId)) {
+    for (const sectionId of sectionIds) {
+      await db.prepare('INSERT INTO member_sections (member_id, section_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(id, sectionId);
+    }
+  }
+}
+
+// Removes one section from memberId's whole family.
+async function removeFamilySection(memberId, sectionId) {
+  for (const id of await familyMemberIds(memberId)) {
+    await db.prepare('DELETE FROM member_sections WHERE member_id = ? AND section_id = ?').run(id, sectionId);
+  }
+}
+
+// A real request: "Be able to have members automatically added to a
+// section if they register for a class that semester, should be drop
+// down to choose which semester its pulling from." For each section with
+// a semester chosen (sections.auto_class_semester_id), every family with
+// anyone enrolled in, teaching or assisting a class in that semester is
+// added - the whole family, since sections are per family. Only ever
+// adds: someone an admin added by hand, or who later withdraws, is never
+// taken out here. Runs when the setting is saved and whenever class
+// enrollment or staffing changes (utils/classSchedule.js
+// syncDayMemberRosters). sectionId limits it to one section.
+async function applySectionClassSemesterRules(sectionId) {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO member_sections (member_id, section_id)
+         SELECT DISTINCT fm.id, s.id
+         FROM sections s
+         JOIN classes c ON c.semester_id = s.auto_class_semester_id AND c.archived_at IS NULL
+         JOIN (SELECT class_id, student_id AS member_id FROM class_enrollments
+               UNION SELECT class_id, member_id FROM class_staff) reg ON reg.class_id = c.id
+         JOIN members rm ON rm.id = reg.member_id
+         JOIN members fm ON fm.id = rm.id OR (rm.family_id IS NOT NULL AND fm.family_id = rm.family_id)
+         WHERE s.auto_class_semester_id IS NOT NULL ${sectionId ? 'AND s.id = ?' : ''}
+         ON CONFLICT DO NOTHING`
+      )
+      .run(...(sectionId ? [sectionId] : []));
+  } catch (err) {
+    console.error('applySectionClassSemesterRules failed:', err.message);
+  }
+}
+
+module.exports = {
+  applySectionClassSemesterRules,
+  familySectionNamesForMembers,
+  familyMemberIds,
+  setFamilySections,
+  addFamilySections,
+  removeFamilySection,
+  sectionIdsForMember, classSectionIds, classSectionIdsForClasses, eventSectionIds, forumCategorySectionIds, memberSatisfiesRestriction };
