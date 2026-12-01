@@ -6865,7 +6865,13 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .name-tag-prop-row select { padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: var(--control-radius); font-family: inherit; }
 .name-tag-prop-row input[type="range"] { width: 130px; }
 .name-tag-text-area { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--control-radius); font-family: inherit; resize: vertical; margin-bottom: 0.6rem; }
-.name-tag-delete-btn { width: 100%; margin-top: 0.5rem; border-color: var(--red); color: var(--red); }
+/* A real request: "Delete element button on design name tags should just
+   be red with white letters" - solid red, white text (name tag and
+   schedule card editors share this class). */
+.name-tag-delete-btn,
+.btn-secondary.name-tag-delete-btn { width: 100%; margin-top: 0.5rem; background: var(--red); border-color: var(--red); color: #fff; }
+.btn-secondary.name-tag-delete-btn:hover,
+.btn-secondary.name-tag-delete-btn:focus-visible { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .name-tag-prop-divider { border-top: 1px solid var(--border); margin: 0.75rem 0; }
 .name-tag-mini-label { font-size: 0.8rem; font-weight: 600; color: var(--ink); margin: 0 0 0.35rem; }
 .name-tag-mini-btn-row { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
