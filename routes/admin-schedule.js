@@ -276,6 +276,9 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       // Settings tab had the semester list before).
       accountingCategories: await listAccountingCategories(),
       semesters: await listSemesters(),
+      // Create Class's own Lock by grade/age boxes show as locked when
+      // Class Settings locks every class that way.
+      classSettings: await classGlobalSettings(),
       error: req.query.error || null,
       notice: req.query.notice || null,
     });

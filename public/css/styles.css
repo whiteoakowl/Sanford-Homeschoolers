@@ -8635,6 +8635,9 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .class-form-field input[type="text"]::placeholder { color: var(--muted); }
 
 .class-form-section-label { margin: 0.2rem 0 0.9rem; font-weight: 700; font-size: 0.88rem; }
+/* Create Class: Lock class by grade / age side by side (a real request). */
+.class-form-lock-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.9rem 0 0.25rem; }
+.class-form-lock-hint { margin: 0 0 1rem; }
 .class-form-section-label.required::after { content: " *"; color: var(--red); font-weight: 700; }
 .class-form-section-hint { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.82rem; }
 

@@ -523,6 +523,14 @@ router.post('/class-schedule/classes/new', requireFullAdmin, async (req, res) =>
     registrationOpen: req.body.registrationOpen === undefined ? true : req.body.registrationOpen === '1',
     description: sanitizePostBody(req.body.description || ''),
     ...registrationFieldsFromBody(req.body),
+    // A real request: "When creating a class it should ask for sections.
+    // It should include semester and lock by age or grade selections."
+    // Semester: the dialog's own picker ('none' = no semester); a form
+    // without it keeps the old newest-semester default. A checked lock
+    // box posts '1' after its hidden '0' (last value wins).
+    ...(req.body.semesterId !== undefined ? { semesterId: req.body.semesterId === 'none' ? null : parseInt(req.body.semesterId, 10) || null } : {}),
+    ...(req.body.lockByGrade !== undefined ? { lockByGrade: [].concat(req.body.lockByGrade).pop() === '1' } : {}),
+    ...(req.body.lockByAge !== undefined ? { lockByAge: [].concat(req.body.lockByAge).pop() === '1' } : {}),
   });
 
   const teacherId = parseInt(req.body.teacherId, 10);
@@ -536,7 +544,9 @@ router.post('/class-schedule/classes/new', requireFullAdmin, async (req, res) =>
   // Land back on the day's schedule grid (where the dialog was opened
   // from) instead of jumping to the class's own Manage page - the dialog
   // just closes and the newly created class shows up on the grid.
-  res.redirect(`/admin/class-schedule/${day}?semesterId=${gridSemesterId}&notice=` + encodeURIComponent(`"${className}" created.`));
+  // Land on the semester the class was created in (its own picker).
+  const landSemester = req.body.semesterId !== undefined ? (req.body.semesterId === 'none' ? 'none' : String(parseInt(req.body.semesterId, 10) || 'none')) : gridSemesterId;
+  res.redirect(`/admin/class-schedule/${day}?semesterId=${landSemester}&notice=` + encodeURIComponent(`"${className}" created.`));
 });
 
 // Powers the "View" button's dialog on the day grid - fetched as an HTML

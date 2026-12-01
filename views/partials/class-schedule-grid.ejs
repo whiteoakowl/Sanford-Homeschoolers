@@ -214,6 +214,24 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       </div>
     </div>
 
+    <%# A real request: "When creating a class it should ask for sections.
+        It should include semester and lock by age or grade selections."
+        Semester starts on the semester whose grid is open. %>
+    <% var addSemesters = typeof semesters !== 'undefined' && semesters ? semesters : [];
+       var addSemesterDefault = typeof selectedSemesterId !== 'undefined' ? String(selectedSemesterId) : ''; %>
+    <% if (addSemesters.length) { %>
+      <div class="class-form-row">
+        <div class="class-form-field">
+          <span class="class-form-field-label required">Semester</span>
+          <select name="semesterId" required>
+            <% addSemesters.forEach(function(s) { %>
+              <option value="<%= s.id %>" <%= String(s.id) === addSemesterDefault ? 'selected' : '' %>><%= s.title %></option>
+            <% }); %>
+            <option value="none" <%= addSemesterDefault === 'none' ? 'selected' : '' %>>No Semester</option>
+          </select>
+        </div>
+      </div>
+    <% } %>
     <div class="class-form-row">
       <div class="class-form-field">
         <span class="class-form-field-label required">Class Day</span>
@@ -270,6 +288,42 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       selected: [],
       placeholder: 'All ages',
     }) %>
+
+    <%# Lock by grade/age - same two boxes as the class's own Details tab
+        (on by default, like every new class). When Class Settings locks
+        all classes that way, the box shows checked and can't be changed
+        here. %>
+    <% var addLockAllGrade = typeof classSettings !== 'undefined' && classSettings && !!classSettings.defaultLockByGrade;
+       var addLockAllAge = typeof classSettings !== 'undefined' && classSettings && !!classSettings.defaultLockByAge; %>
+    <div class="class-form-lock-row">
+      <% if (addLockAllGrade) { %>
+        <input type="hidden" name="lockByGrade" value="1" />
+        <label class="checkbox-option"><input type="checkbox" checked disabled /> Lock class by grade <span class="hint">(locked for all classes)</span></label>
+      <% } else { %>
+        <input type="hidden" name="lockByGrade" value="0" />
+        <label class="checkbox-option"><input type="checkbox" name="lockByGrade" value="1" checked /> Lock class by grade</label>
+      <% } %>
+      <% if (addLockAllAge) { %>
+        <input type="hidden" name="lockByAge" value="1" />
+        <label class="checkbox-option"><input type="checkbox" checked disabled /> Lock class by age <span class="hint">(locked for all classes)</span></label>
+      <% } else { %>
+        <input type="hidden" name="lockByAge" value="0" />
+        <label class="checkbox-option"><input type="checkbox" name="lockByAge" value="1" checked /> Lock class by age</label>
+      <% } %>
+    </div>
+    <p class="hint class-form-lock-hint">Locked: only students in the chosen grades/ages can register.</p>
+
+    <span class="class-form-section-label">Sections <span class="optional-tag">(leave empty to allow every section)</span></span>
+    <% if (typeof sections !== 'undefined' && sections.length) { %>
+      <%- include('multi-select-checkbox', {
+        name: 'sectionIds',
+        options: sections.map(function(s) { return { value: s.id, label: s.name }; }),
+        selected: [],
+        placeholder: 'All sections',
+      }) %>
+    <% } else { %>
+      <p class="hint">No sections yet - add them under Main Admin &gt; Sections.</p>
+    <% } %>
 
     <div class="class-form-row">
       <div class="class-form-field">
@@ -356,14 +410,6 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       </div>
     </div>
 
-    <% if (typeof sections !== 'undefined' && sections.length) { %>
-      <span class="class-form-section-label">Sections <span class="optional-tag">(leave all unchecked to allow every section)</span></span>
-      <div class="grade-pill-grid">
-        <% sections.forEach(function(s) { %>
-          <label class="grade-pill"><input type="checkbox" name="sectionIds" value="<%= s.id %>" /> <%= s.name %></label>
-        <% }); %>
-      </div>
-    <% } %>
 
     <%# A real bug report: "When duplicating classes, editing a class,
         etc it should stay on that semester. It keeps falling back to
