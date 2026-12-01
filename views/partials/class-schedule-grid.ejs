@@ -28,9 +28,6 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       <button type="button" class="roster-action-btn" onclick="document.getElementById('add-class-dialog-<%= day %>').showModal()">+ Add Class</button>
       <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-schedule-dialog-<%= day %>').showModal()">Edit Schedule Grids</button>
       <button type="button" class="roster-action-btn" data-bulk-edit-toggle="class-bulk-edit-form-<%= day %>" data-bulk-edit-dialog="bulk-edit-dialog-<%= day %>" aria-pressed="false">Bulk Edit</button>
-      <%# A real request: "Add archived classes button on the class
-          schedules page." %>
-      <a class="roster-action-btn" href="/admin/class-schedule/archived"><svg class="icon"><use href="#icon-archive"/></svg> Archived Classes</a>
     </div>
   <% } %>
   <div class="filter-row">
@@ -175,6 +172,11 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
     <a class="icon-btn" href="/admin/class-schedule/<%= day %>/export.csv<%= gridSemesterQs %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
     <a class="icon-btn" href="/admin/class-schedule/<%= day %>/download.pdf<%= gridSemesterQs %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
     <a class="icon-btn" href="/admin/class-schedule/<%= day %>/print<%= gridSemesterQs %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+    <%# A real request: "archived classes should be an icon next to
+        print and pdf." %>
+    <% if (!gridReadOnly) { %>
+      <a class="icon-btn" href="/admin/class-schedule/archived" aria-label="Archived Classes" title="Archived Classes"><svg class="icon"><use href="#icon-archive"/></svg></a>
+    <% } %>
   </div>
 </div>
 
