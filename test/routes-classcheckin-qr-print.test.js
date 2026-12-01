@@ -73,7 +73,9 @@ test('Class Check-In QR Codes picker lists every class, with no description text
   // None/Filter, not a separate row below the picker list - a real
   // request: "the print button should be moved to the top right of the
   // page with the other buttons."
-  assert.match(res.text, /id="classcheckin-qr-filter-btn"[\s\S]*?name-tag-bulk-submit"[\s\S]*?Print/);
+  // A later request: "Row should be filter button, print button and pdf
+  // download button. Fit to text side by side."
+  assert.match(res.text, /<div class="print-action-row">\s*<button type="button" class="roster-action-btn" id="classcheckin-qr-filter-btn">Filter<\/button>\s*<button type="submit" class="primary-btn">Print<\/button>/);
 
   // Filter button + popup (Day/Room selects, Save button) that narrows the
   // class list - a real request: "Class QR code printing filter should be

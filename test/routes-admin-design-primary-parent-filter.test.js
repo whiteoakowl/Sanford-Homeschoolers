@@ -75,7 +75,7 @@ test('Design/Print hub offers Primary Parents Only on every member-based print p
 // A real request: "search dropdown menu should be next to search bar.
 // Search bar doesn't need search title because it has a description in
 // the text bar."
-test('Schedule Cards search: the Filter button and search box share one group, and the Search label is screen-reader only', async () => {
+test('Schedule Cards: Filter, Print and PDF share one row, and the Search label is screen-reader only', async () => {
   const loginRes = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL || 'mainadmin@coop.local', password: process.env.MAIN_ADMIN_PASSWORD || 'changeme123' });
   const cookie = loginRes.headers['set-cookie'];
 
@@ -84,8 +84,8 @@ test('Schedule Cards search: the Filter button and search box share one group, a
   assert.match(res.text, /<label for="schedule-print-search-input" class="sr-only">Search<\/label>/);
   assert.match(
     res.text,
-    /<div class="schedule-search-group">\s*<button type="button" class="roster-action-btn" id="schedule-print-filter-btn">Filter<\/button>/,
-    'the Filter button and the search box should share one wrapper, next to each other'
+    /<div class="print-action-row">\s*<button type="button" class="roster-action-btn" id="schedule-print-filter-btn">Filter<\/button>\s*<button type="submit" class="primary-btn">Print<\/button>\s*<button type="submit" formaction="[^"]*\/download\.pdf"/,
+    'a later request: "Row should be filter button, print button and pdf download button" - Filter, Print and PDF side by side, search on the row below'
   );
 });
 
@@ -98,7 +98,7 @@ test('Main Admin Name Tags page: same search-group fix as Co-op Admin', async ()
   assert.match(res.text, /<label for="schedule-print-search-input" class="sr-only">Search<\/label>/);
   assert.match(
     res.text,
-    /<div class="schedule-search-group">\s*<button type="button" class="roster-action-btn" id="schedule-print-filter-btn">Filter<\/button>/,
-    'the Filter button and the search box should share one wrapper, next to each other'
+    /<div class="print-action-row">\s*<button type="button" class="roster-action-btn" id="schedule-print-filter-btn">Filter<\/button>\s*<button type="submit" class="primary-btn">Print<\/button>\s*<button type="submit" formaction="[^"]*\/download\.pdf"/,
+    'a later request: "Row should be filter button, print button and pdf download button" - Filter, Print and PDF side by side, search on the row below'
   );
 });

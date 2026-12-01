@@ -36,51 +36,39 @@ const badgeFilterFields = isTaskDerived ? [
 ] : [];
 %>
 <form method="POST" action="<%= badgeBasePath %>/badges/<%= type %>/print" target="_blank" id="<%= type %>-badge-print-form" data-bulk-print-refresh>
-  <div class="roster-toolbar no-print">
-    <div class="schedule-filters">
-      <label class="checkbox-option schedule-print-select-all">
-        <input type="checkbox" class="<%= type %>-badge-select-all-checkbox" />
-        Select All
-      </label>
+  <%# Custom badges' own Import / Sample File, on their own row. %>
+  <% if (!isTaskDerived) { %>
+    <div class="roster-btn-row no-print" data-fixed-columns="2">
+      <button type="button" class="roster-action-btn file-action-btn" onclick="document.getElementById('<%= type %>-badge-import-dialog').showModal()">Import</button>
+      <a class="roster-action-btn file-action-btn" href="<%= badgeBasePath %>/badges/<%= type %>/import-template.xlsx">Sample File</a>
     </div>
-    <%# A real request: "icons and buttons should not be in columns, they
-        should be in rows" - this row's own .roster-action-btn (Import/
-        Sample File/Filter) IS counted by public/js/roster-btn-row-
-        grid.js's own column-count calc, but the trailing .primary-btn
-        (Print) and, when shown, .icon-btn (Download PDF) are not, so for
-        'setupCleanup' (only one counted item - Filter) that calc set the
-        row to a single column, stacking all 3 real buttons instead of
-        laying them out side by side. The real count differs by
-        isTaskDerived (Import+Sample File+Print+PDF vs. Filter+Print+PDF),
-        same as the buttons themselves are conditionally rendered just
-        below. %>
-    <div class="roster-btn-row" data-fixed-columns="<%= isTaskDerived ? 3 : 4 %>">
-      <% if (!isTaskDerived) { %>
-        <button type="button" class="roster-action-btn file-action-btn" onclick="document.getElementById('<%= type %>-badge-import-dialog').showModal()">Import</button>
-        <a class="roster-action-btn file-action-btn" href="<%= badgeBasePath %>/badges/<%= type %>/import-template.xlsx">Sample File</a>
-      <% } %>
-      <%# A real request: "print setup/cleanup badges. Add a filter
-          button. Filter popup included dropdown to select team and
-          dropdown to select semester or all." Only meaningful for
-          setupCleanup - 'custom' badges have no team/semester concept at
-          all (see their own task_item_id schema comment). %>
-      <% if (isTaskDerived) { %>
-        <%- include('print-filter-popup', { prefix: type + '-badge', title: 'Filter ' + label + ' Badges', parts: ['button'], fields: badgeFilterFields }) %>
-      <% } %>
-      <button type="submit" class="primary-btn">Print</button>
-      <%# Download PDF renders admin-misc-badges-print.ejs/main-admin-
-          misc-badges-print.ejs through utils/pdfRender.js's headless
-          Chromium - both Co-op Admin's own routes/admin-misc-badges.js
-          and Main Admin's routes/main-admin-name-tags.js now have the
-          matching .../badges/:type/download.pdf route. %>
-      <% if (badgeBasePath === '/admin/design' || (typeof downloadPdf !== 'undefined' && downloadPdf)) { %>
-        <button type="submit" formaction="<%= badgeBasePath %>/badges/<%= type %>/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
-      <% } %>
-    </div>
-  </div>
-  <% if (isTaskDerived) { %>
-    <%- include('print-filter-popup', { prefix: type + '-badge', title: 'Filter ' + label + ' Badges', parts: ['summary'], fields: badgeFilterFields }) %>
   <% } %>
+  <%# A real request: "Row should be filter button, print button and pdf
+      download button. Fit to text side by side." The Filter popup (team /
+      semester / day) only exists for Setup/Cleanup - a real request:
+      "print setup/cleanup badges. Add a filter button..." - custom badges
+      have no team/semester at all. Download PDF renders admin-misc-
+      badges-print.ejs/main-admin-misc-badges-print.ejs through utils/
+      pdfRender.js (routes/admin-misc-badges.js and routes/main-admin-
+      name-tags.js each have the matching .../download.pdf route). %>
+  <div class="print-action-row no-print">
+    <% if (isTaskDerived) { %>
+      <%- include('print-filter-popup', { prefix: type + '-badge', title: 'Filter ' + label + ' Badges', parts: ['button'], fields: badgeFilterFields }) %>
+    <% } %>
+    <button type="submit" class="primary-btn">Print</button>
+    <% if (badgeBasePath === '/admin/design' || (typeof downloadPdf !== 'undefined' && downloadPdf)) { %>
+      <button type="submit" formaction="<%= badgeBasePath %>/badges/<%= type %>/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+    <% } %>
+  </div>
+  <div class="print-options-row no-print">
+    <% if (isTaskDerived) { %>
+      <%- include('print-filter-popup', { prefix: type + '-badge', title: 'Filter ' + label + ' Badges', parts: ['summary'], fields: badgeFilterFields }) %>
+    <% } %>
+    <label class="checkbox-option schedule-print-select-all">
+      <input type="checkbox" class="<%= type %>-badge-select-all-checkbox" />
+      Select All
+    </label>
+  </div>
 
   <% if (badges.length === 0) { %>
     <p class="hint"><%= isTaskDerived ? 'No tasks added to the Task List yet - add one under Setup/Cleanup > Tasks.' : `No ${label} badges imported yet.` %></p>

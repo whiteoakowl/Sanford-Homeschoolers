@@ -646,11 +646,12 @@ router.post('/print-barcode-labels/download.pdf', async (req, res) => {
 // Print - schedule cards, combined, duplex
 // ---------------------------------------------------------------------
 
-router.post('/print-cards', async (req, res) => {
-  const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  if (memberIds.length === 0) {
-    return res.redirect('/main-admin/name-tags?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
-  }
+// The selected members' schedule cards, for Print and its PDF (a real
+// request: "Row should be filter button, print button and pdf download
+// button"). null when nobody is selected.
+async function scheduleCardPrintLocals(body) {
+  const memberIds = [].concat(body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
+  if (memberIds.length === 0) return null;
 
   const placeholders = memberIds.map(() => '?').join(',');
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
@@ -664,13 +665,25 @@ router.post('/print-cards', async (req, res) => {
     bgCss,
   }));
 
-  res.render('main-admin-schedule-print-cards', {
+  return {
     title: 'Print Schedule Cards',
     cards,
     cardWidth: CARD_WIDTH,
     cardHeight: CARD_HEIGHT,
     SCHEDULE_CARD_SAFE_INSET,
-  });
+  };
+}
+
+router.post('/print-cards', async (req, res) => {
+  const locals = await scheduleCardPrintLocals(req.body);
+  if (!locals) return res.redirect('/main-admin/name-tags?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
+  res.render('main-admin-schedule-print-cards', locals);
+});
+
+router.post('/print-cards/download.pdf', async (req, res) => {
+  const locals = await scheduleCardPrintLocals(req.body);
+  if (!locals) return res.redirect('/main-admin/name-tags?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
+  sendPdf(res, 'schedule-cards.pdf', await renderViewToPdf(req, 'main-admin-schedule-print-cards', { ...locals, isFullAdmin: res.locals.isFullAdmin }));
 });
 
 router.post('/print-duplex', async (req, res) => {
