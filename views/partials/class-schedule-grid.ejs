@@ -776,7 +776,7 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
     own column when the admin actually filled that field in - leaving a
     field blank means "don't change this" rather than clobbering every
     selected class's existing value with an empty one. %>
-<dialog id="bulk-edit-dialog-<%= day %>" class="class-form-dialog">
+<dialog id="bulk-edit-dialog-<%= day %>" class="class-form-dialog bulk-edit-dialog">
   <form method="POST" action="/admin/class-schedule/<%= day %>/bulk-edit" class="member-form-grid">
     <input type="hidden" name="classIds" data-bulk-edit-ids value="" />
     <%# gridSemesterId (distinct from this dialog's own Semester <select>
@@ -888,13 +888,15 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
         of the dialog's own scroll area (see .bulk-edit-dialog-actions,
         styles.css) keeps it in view as soon as the admin scrolls the
         dialog at all. %>
-    <div class="member-form-full roster-btn-row bulk-edit-dialog-actions">
-      <button type="submit" class="primary-btn">Save Changes</button>
-      <%# A real request: "This should also be available in bulk edit. So
-          that you can bulk edit all classes and archive." Submits the
-          separate form below (forms can't nest). %>
-      <button type="submit" class="roster-action-btn" form="bulk-archive-form-<%= day %>"><svg class="icon"><use href="#icon-archive"/></svg> Archive Selected</button>
-      <button type="button" class="btn-secondary" onclick="document.getElementById('bulk-edit-dialog-<%= day %>').close()">Cancel</button>
+    <%# A real request: "All buttons at the bottom, cancel, save changes
+        and archive classes should be the same size buttons on 1 row.
+        Double check mobile view." Archive Classes submits the separate
+        form below (forms can't nest) - "This should also be available in
+        bulk edit. So that you can bulk edit all classes and archive." %>
+    <div class="member-form-full bulk-edit-dialog-actions">
+      <button type="button" class="btn-secondary bulk-edit-action-btn" onclick="document.getElementById('bulk-edit-dialog-<%= day %>').close()">Cancel</button>
+      <button type="submit" class="primary-btn bulk-edit-action-btn">Save Changes</button>
+      <button type="submit" class="roster-action-btn bulk-edit-action-btn" form="bulk-archive-form-<%= day %>">Archive Classes</button>
     </div>
   </form>
   <form id="bulk-archive-form-<%= day %>" method="POST" action="/admin/class-schedule/classes/bulk-archive" data-confirm="Archive the selected classes? They'll be hidden from every portal, search, classroom dashboard, roster and attendance list. Nothing is deleted - you can unarchive them under Archived Classes." data-confirm-yes-label="Archive" data-confirm-icon="icon-archive">

@@ -8573,6 +8573,34 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
   padding: 0.9rem 2rem 1.75rem;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  /* Cancel / Save Changes / Archive Classes: three equal buttons, one row
+     (a real request), on a phone too. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.bulk-edit-dialog-actions .bulk-edit-action-btn {
+  width: 100%;
+  min-width: 0;
+  height: 2.6rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.crl-stats-top { margin: 0 0 1rem; }
+.crl-footer { justify-content: flex-end; }
+@media (max-width: 640px) {
+  /* Narrower side padding on a phone so the three buttons get room; a
+     label that still doesn't fit wraps inside its (same-size) button. */
+  .bulk-edit-dialog.class-form-dialog { padding: 1.25rem 1rem; }
+  .bulk-edit-dialog .bulk-edit-dialog-actions { bottom: -1.25rem; margin: 1.25rem -1rem -1.25rem; padding: 0.75rem 1rem 1.25rem; gap: 0.4rem; }
+  .bulk-edit-dialog-actions .bulk-edit-action-btn { height: 2.9rem; font-size: 0.85rem; padding: 0 0.35rem; white-space: normal; text-align: center; }
 }
 /* A real bug report: "Record in person sale. X to close windows overlaps
    title and it shouldn't." .class-form-dialog-close (below) is

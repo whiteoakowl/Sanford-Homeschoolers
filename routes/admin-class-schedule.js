@@ -1149,7 +1149,7 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
   const className = (req.body.className || '').trim();
   const hourPosition = parseInt(req.body.hourPosition, 10);
   if (!className || !HOUR_POSITIONS.includes(hourPosition)) {
-    return res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(cls.semester_id)}&error=` + encodeURIComponent('Class name and hour are required.'));
+    return res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&error=` + encodeURIComponent('Class name and hour are required.'));
   }
 
   try {
@@ -1224,9 +1224,11 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
     // underlying setRosterMembership bug, now fixed at its source).
     // Surfacing the real reason here too if anything else ever goes
     // wrong in this same save path.
-    return res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(cls.semester_id)}&error=` + encodeURIComponent(`Could not save class: ${err.message}`));
+    return res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&error=` + encodeURIComponent(`Could not save class: ${err.message}`));
   }
-  res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(newSemesterId)}&notice=` + encodeURIComponent(`"${className}" updated.`));
+  // A real request: "When editing a class and click save. It should stay
+  // on the class, not refresh back to the whole schedule."
+  res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&notice=` + encodeURIComponent(`"${className}" updated.`));
 });
 
 // A real request: "Add bulk edit button on classes, class schedules...
@@ -1369,10 +1371,13 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
   const copyFinance = req.body.copyFinance === '1';
 
   const existingSectionIds = await classSectionIds(id);
+  // A real request: "When a class is duplicated, the title should say
+  // copy, admin will then edit it."
+  const copyName = `${cls.class_name} (Copy)`;
   const newId = await createClass({
     day: target.day,
     hourPosition: cls.hour_position,
-    className: cls.class_name,
+    className: copyName,
     room: cls.room,
     ageGroup: cls.age_group,
     numericAges: cls.numeric_ages,
@@ -1418,7 +1423,7 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
   }
 
   const verb = (await isClassArchived(id)) ? 'Copied' : 'Duplicated';
-  res.redirect(`/admin/class-schedule/classes/${newId}/manage?notice=` + encodeURIComponent(`${verb} as "${cls.class_name}" on ${target.label}.`));
+  res.redirect(`/admin/class-schedule/classes/${newId}/manage?notice=` + encodeURIComponent(`${verb} as "${copyName}" on ${target.label}. Edit the title and details below.`));
 });
 
 

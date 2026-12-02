@@ -58,7 +58,7 @@ async function setupFallAndSpring() {
   return { fall, spring };
 }
 
-test('editing a class on a non-active semester redirects back to that semester, not the active (Fall) one', async () => {
+test('saving a class on a non-active semester stays on that class, whose Back link is that semester, not the active (Fall) one', async () => {
   const admin = await loginAsAdmin();
   const { spring } = await setupFallAndSpring();
   const classId = await createClass({ day: 'monday', hourPosition: 1, className: 'Spring Pottery', semesterId: spring.id });
@@ -69,10 +69,15 @@ test('editing a class on a non-active semester redirects back to that semester, 
     .type('form')
     .send({ className: 'Spring Pottery', hourPosition: '1', semesterId: String(spring.id), _csrf: admin.csrfToken });
   assert.equal(res.status, 302);
-  assert.match(res.headers.location, new RegExp(`semesterId=${spring.id}\\b`));
+  // A later request: "When editing a class and click save. It should stay
+  // on the class, not refresh back to the whole schedule." The class's own
+  // page links back to its own semester's grid.
+  assert.match(res.headers.location, new RegExp(`^/admin/class-schedule/classes/${classId}/manage\\?tab=details&notice=`));
+  const page = await request(app).get(res.headers.location).set('Cookie', admin.cookie);
+  assert.match(page.text, new RegExp(`href="/admin/schedule\\?tab=monday&semesterId=${spring.id}"`));
 });
 
-test('moving a class to a different semester via its own Edit form redirects to the NEW semester, not the old one', async () => {
+test('moving a class to a different semester via its own Edit form stays on the class, now linked back to the NEW semester', async () => {
   const admin = await loginAsAdmin();
   const { spring } = await setupFallAndSpring();
   // Starts untagged (no semester) - the edit below moves it to Spring.
@@ -84,7 +89,10 @@ test('moving a class to a different semester via its own Edit form redirects to 
     .type('form')
     .send({ className: 'Moving Class', hourPosition: '2', semesterId: String(spring.id), _csrf: admin.csrfToken });
   assert.equal(res.status, 302);
-  assert.match(res.headers.location, new RegExp(`semesterId=${spring.id}\\b`));
+  // Stays on the class (a later request); its Back link now points at the NEW semester.
+  assert.match(res.headers.location, new RegExp(`^/admin/class-schedule/classes/${classId}/manage\\?tab=details&notice=`));
+  const page = await request(app).get(res.headers.location).set('Cookie', admin.cookie);
+  assert.match(page.text, new RegExp(`href="/admin/schedule\\?tab=monday&semesterId=${spring.id}"`));
 });
 
 test('deleting a class on a non-active semester redirects back to that semester', async () => {

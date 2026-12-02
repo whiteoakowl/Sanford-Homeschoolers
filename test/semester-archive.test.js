@@ -114,7 +114,7 @@ test('archive a semester: hidden everywhere, viewable read-only, and unarchive b
   assert.match(decodeURIComponent(noTarget.headers.location), /Choose a semester\/day/);
   const springCombo = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Spring 2027 - Monday', 'monday', ?) RETURNING id").get(spring)).id;
   const copy = await request(app).post(`/admin/class-schedule/classes/${oldClass}/duplicate`).set('Cookie', admin).type('form').send({ _csrf: csrfOf(manage.text), targetComboId: springCombo, copyDescription: '1' });
-  assert.match(decodeURIComponent(copy.headers.location), /Copied as "Old Fall Pottery"/);
+  assert.match(decodeURIComponent(copy.headers.location), /Copied as "Old Fall Pottery \(Copy\)"/);
   const copiedId = parseInt(/classes\/(\d+)\/manage/.exec(copy.headers.location)[1], 10);
   const copied = await db.prepare('SELECT semester_id, class_name FROM classes WHERE id = ?').get(copiedId);
   assert.equal(copied.semester_id, spring);
