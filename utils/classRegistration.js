@@ -481,6 +481,56 @@ async function adminAddStudentToClass(classId, studentId, adminAccountId) {
   return { ok: true, status };
 }
 
+// A real request: "[the class's own page] doesn't show who is on its wait
+// list or in what order... Add a Wait List section to each class's Staff
+// & Roster tab showing everyone in order, with buttons to move someone
+// into the class or remove them." Waiting students, first in line first.
+async function waitlistForClass(classId) {
+  return db
+    .prepare(
+      `SELECT cr.id, cr.student_id AS "studentId", cr.waitlist_position AS "position", cr.created_at AS "createdAt",
+              m.name AS "studentName", m.grade_level AS "gradeLevel", f.name AS "familyName"
+       FROM class_registrations cr
+       JOIN members m ON m.id = cr.student_id
+       LEFT JOIN families f ON f.id = m.family_id
+       WHERE cr.class_id = ? AND cr.status = 'waitlisted'
+       ORDER BY cr.waitlist_position ASC, cr.id ASC`
+    )
+    .all(classId);
+}
+
+// An admin moving one wait-listed student into the class - whichever spot
+// they're in, even when the class is full (an admin choosing to is the
+// decision). Charged like any confirmed registration; everyone behind
+// them moves up a spot; the family is told. The caller adds the class
+// enrollment itself (setEnrollment, for its roster syncing).
+// { ok: false, error } or { ok: true, studentId, studentName }
+async function adminPromoteWaitlisted(registrationId, adminAccountId) {
+  const reg = await db.prepare("SELECT * FROM class_registrations WHERE id = ? AND status = 'waitlisted'").get(registrationId);
+  if (!reg) return { ok: false, error: 'That student is no longer on the wait list.' };
+  const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(reg.class_id);
+  const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(reg.student_id);
+  if (!cls || !student) return { ok: false, error: 'Class or student not found.' };
+  await db.withTransaction(async (tx) => {
+    const chargeId = await chargeForConfirmedRegistration(tx, cls, student, reg.registered_by_account_id || adminAccountId);
+    await tx.prepare("UPDATE class_registrations SET status = 'confirmed', waitlist_position = NULL, charge_id = ? WHERE id = ?").run(chargeId, reg.id);
+    if (reg.waitlist_position != null) {
+      await tx
+        .prepare("UPDATE class_registrations SET waitlist_position = waitlist_position - 1 WHERE class_id = ? AND status = 'waitlisted' AND waitlist_position > ?")
+        .run(reg.class_id, reg.waitlist_position);
+    }
+  });
+  if (reg.registered_by_account_id) {
+    const rendered = await renderTemplate('class_waitlist_promoted', { className: cls.class_name, studentName: student.name });
+    await notifications.notify(reg.registered_by_account_id, 'class_waitlist_promoted', {
+      title: rendered.subject,
+      body: rendered.body,
+      linkUrl: '/parent/classes',
+    });
+  }
+  return { ok: true, studentId: student.id, studentName: student.name };
+}
+
 // A real request: "add a subapage called class registration log[,] setup
 // the same way as I described the new event log[:] record every time a
 // member registers for a class or cancels[,] organized by date and then
@@ -670,6 +720,8 @@ module.exports = {
   unregisterFromClass,
   adminRemoveStudentFromClass,
   adminAddStudentToClass,
+  waitlistForClass,
+  adminPromoteWaitlisted,
   joinClassAsStaff,
   leaveClassAsStaff,
   staffCountsForClass,

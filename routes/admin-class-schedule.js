@@ -71,7 +71,7 @@ const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../ut
 // category" - reuses Events' own admin-managed accounting category list
 // (utils/events.js) rather than standing up a second, parallel list.
 const { listAccountingCategories } = require('../utils/events');
-const { adminRemoveStudentFromClass } = require('../utils/classRegistration');
+const { adminRemoveStudentFromClass, waitlistForClass, adminPromoteWaitlisted } = require('../utils/classRegistration');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const { toCsvRow, sendCsv, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { spreadsheetFileFilter, imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
@@ -704,6 +704,8 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     selectedAges: ageGroupList(cls.numeric_ages),
     availableStudents: (await activeStudents()).filter((s) => !enrolledIds.includes(s.id)),
     enrolledStudents: await enrichRosterStudents(cls.students),
+    // The class's Wait List, first in line first (Staff & Roster tab).
+    waitlist: (await waitlistForClass(cls.id)).map((w) => ({ ...w, addedLabel: w.createdAt ? formatFriendlyTimestamp(w.createdAt) : '' })),
     availableStaff: (await activeMembersForStaff()).filter((p) => !staffIds.includes(p.id)),
     semesters: await listSemesters({ includeArchived: true }),
     accountingCategories: await listAccountingCategories(),
@@ -1481,6 +1483,32 @@ router.post('/class-schedule/classes/:id/enrollment/add', requireFullAdmin, asyn
 // to whichever log it came from. Only an active (confirmed/waitlisted)
 // registration can be cancelled.
 const CLASS_REG_LOG_RETURN = /^\/admin\/(logs\?tab=classregistration|schedule\?tab=classregistrationlog)(&[\w=%.+-]*)*$/;
+// A class's own Wait List (Staff & Roster tab) - a real request: "Add a
+// Wait List section to each class's Staff & Roster tab showing everyone
+// in order, with buttons to move someone into the class or remove them."
+router.post('/class-schedule/classes/:id/waitlist/:registrationId/promote', requireFullAdmin, async (req, res) => {
+  const classId = parseInt(req.params.id, 10);
+  const back = (key, msg) => res.redirect(`/admin/class-schedule/classes/${classId}/manage?tab=staffRoster&${key}=` + encodeURIComponent(msg));
+  const reg = await db.prepare('SELECT class_id FROM class_registrations WHERE id = ?').get(parseInt(req.params.registrationId, 10));
+  if (!reg || reg.class_id !== classId) return back('error', 'That student is no longer on the wait list.');
+  const result = await adminPromoteWaitlisted(parseInt(req.params.registrationId, 10), req.portalAccount ? req.portalAccount.id : null);
+  if (!result.ok) return back('error', result.error);
+  const cls = await getClass(classId);
+  await setEnrollment(classId, [...new Set([...cls.students.map((s) => s.id), result.studentId])]);
+  back('notice', `Moved ${result.studentName} from the wait list into the class.`);
+});
+
+router.post('/class-schedule/classes/:id/waitlist/:registrationId/remove', requireFullAdmin, async (req, res) => {
+  const classId = parseInt(req.params.id, 10);
+  const back = (key, msg) => res.redirect(`/admin/class-schedule/classes/${classId}/manage?tab=staffRoster&${key}=` + encodeURIComponent(msg));
+  const reg = await db
+    .prepare("SELECT cr.*, m.name AS student_name FROM class_registrations cr JOIN members m ON m.id = cr.student_id WHERE cr.id = ? AND cr.status = 'waitlisted'")
+    .get(parseInt(req.params.registrationId, 10));
+  if (!reg || reg.class_id !== classId) return back('error', 'That student is no longer on the wait list.');
+  await adminRemoveStudentFromClass(classId, reg.student_id, req.portalAccount ? req.portalAccount.id : null);
+  back('notice', `Removed ${reg.student_name} from the wait list.`);
+});
+
 router.post('/class-registrations/:id/cancel', requireFullAdmin, async (req, res) => {
   const returnTo = CLASS_REG_LOG_RETURN.test(String(req.body.returnTo || '')) ? req.body.returnTo : '/admin/schedule?tab=classregistrationlog';
   const back = (key, msg) => res.redirect(`${returnTo}${returnTo.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}`);

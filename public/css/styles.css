@@ -17720,3 +17720,12 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .print-options-row .print-filter-summary:empty { display: none; }
 .print-options-row .schedule-search { flex: 1 1 14rem; max-width: 22rem; }
 .print-options-row .schedule-search input { width: 100%; }
+
+/* A class's Wait List (Staff & Roster tab): Move into Class + trash side
+   by side, sized to their text. */
+.class-waitlist-table .actions-cell { white-space: nowrap; }
+.class-waitlist-table .actions-cell .inline-block-form { display: inline-flex; vertical-align: middle; margin-right: 0.35rem; }
+/* On a phone, Family/Added drop off so the buttons stay on screen. */
+@media (max-width: 640px) {
+  .class-waitlist-table .waitlist-col-wide { display: none; }
+}
