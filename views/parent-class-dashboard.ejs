@@ -42,7 +42,11 @@
             <% changeKids.forEach(function(k) { %>
               <section class="sc-student">
                 <h4><%= k.child.name %></h4>
-                <p class="sc-sub">Current Class Schedule <span class="hint">(check any class to delete)</span></p>
+                <%# A real request: "There should be a different hour color for
+                    replacement classes, clear division line between current
+                    and replacement choices and clear bold title of each
+                    section." %>
+                <p class="sc-sub sc-sub-title">Current Class Schedule <span class="hint">(check any class to delete)</span></p>
                 <% if (k.current.length === 0) { %>
                   <p class="hint">Not in any classes right now.</p>
                 <% } else { %>
@@ -56,11 +60,12 @@
                     <% }); %>
                   </ul>
                 <% } %>
-                <p class="sc-sub">Replacement Class Options <span class="hint">(classes with room)</span></p>
+                <hr class="sc-divider" />
+                <p class="sc-sub sc-sub-title">Replacement Class Options <span class="hint">(classes with room)</span></p>
                 <% if (k.available.length === 0) { %>
                   <p class="hint">No classes with open seats right now.</p>
                 <% } else { %>
-                  <ul class="sc-list">
+                  <ul class="sc-list sc-list-replacement">
                     <% k.available.forEach(function(c, idx) { %>
                       <% if (idx === 0 || k.available[idx - 1].day !== c.day || k.available[idx - 1].semester_id !== c.semester_id) { %><li class="sc-day"><%= dayLabels[c.day] || c.day %><% if (c.semesterTitle) { %> &middot; <%= c.semesterTitle %><% } %></li><% } %>
                       <li>
