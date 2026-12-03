@@ -180,6 +180,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/photos', icon: 'image', label: 'Photos', perm: 'manage_publications', subpages: [
     { href: '/main-admin/photos', label: 'Photos' },
     { href: '/main-admin/photos?tab=archive', label: 'Archive', perm: 'view_admin_photos_archive' },
+    { href: '/main-admin/photos?tab=yearbook', label: 'Yearbook' },
   ] },
   { href: '/main-admin/resource-links', icon: 'book', label: 'Resource Links', mobileLabel: 'Resource<br>Links', perm: 'manage_resources', subpages: [
     { href: '/main-admin/resource-links', label: 'Resources' },
@@ -338,7 +339,12 @@ const PARENT_NAV_LINKS = [
   { href: '/parent/resources', icon: 'book', label: 'Resources', perm: 'view_parent_resources' },
   { href: '/parent/documents', icon: 'file-text', label: 'Documents', perm: 'view_parent_documents' },
   { href: '/store', icon: 'grid', label: 'Store', perm: 'view_parent_store' },
-  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos', perm: 'view_parent_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_parent_photos', subpages: [
+    { href: '/photos?portal=parent', label: 'Photos' },
+    { href: '/photos/yearbook?portal=parent', label: 'Yearbook' },
+  ] },
   { href: '/parent/name-tags', icon: 'badge', label: 'Name Tags', mobileLabel: 'Name<br>Tags', perm: 'view_parent_name_tags' },
   { href: '/parent/babysitters', icon: 'user', label: 'Babysitters', perm: 'view_parent_babysitters' },
   // A real request: "remove library log sub page. It is now a button on
@@ -418,7 +424,12 @@ const TEACHER_NAV_LINKS = [
   // class's own page (Lessons/Grades tabs, Add/Edit Lesson Plan) covers
   // them now. Dropped from the nav, not from the route table.
   { href: '/forums?portal=teacher', icon: 'users', label: 'Chat', perm: 'view_teacher_chat' },
-  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos', perm: 'view_teacher_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_teacher_photos', subpages: [
+    { href: '/photos?portal=teacher', label: 'Photos' },
+    { href: '/photos/yearbook?portal=teacher', label: 'Yearbook' },
+  ] },
   // A real request: "Teachers can edit their instructor profile on the
   // teacher portal if they are given permission to view that portal and
   // if their profile has been enabled" - the link is always offered to
@@ -537,7 +548,12 @@ const STUDENT_NAV_LINKS = [
   ] },
   { href: '/forums?portal=student', icon: 'users', label: 'Chat', perm: 'view_student_chat' },
   { href: '/student/resources', icon: 'book', label: 'Resources', perm: 'view_student_resources' },
-  { href: '/photos?portal=student', icon: 'camera', label: 'Photos', perm: 'view_student_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=student', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_student_photos', subpages: [
+    { href: '/photos?portal=student', label: 'Photos' },
+    { href: '/photos/yearbook?portal=student', label: 'Yearbook' },
+  ] },
   { href: '/student/babysitter', icon: 'user', label: 'Babysitter Profile', mobileLabel: 'Babysitter<br>Profile', perm: 'view_student_babysitter_profile' },
 ];
 // Section 2, labeled "Activities" (classLinksTitle below) - Achievements

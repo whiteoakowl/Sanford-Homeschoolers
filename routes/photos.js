@@ -61,12 +61,12 @@ async function sendImage(res, imageKey) {
   if (!imageKey) return res.status(404).render('404', { title: 'Not Found' });
   if (storageClient) {
     const buffer = await downloadFile(storageClient, PHOTOS_BUCKET, imageKey);
-    res.setHeader('Content-Type', 'image/*');
+    if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'image/*');
     return res.send(buffer);
   }
   const filePath = path.join(PHOTOS_DIR, path.basename(imageKey));
   if (!fs.existsSync(filePath)) return res.status(404).render('404', { title: 'Not Found' });
-  res.sendFile(filePath);
+  res.sendFile(filePath, res.getHeader('Content-Disposition') ? { headers: { 'Content-Disposition': res.getHeader('Content-Disposition') } } : undefined);
 }
 
 router.get('/', async (req, res) => {
@@ -81,6 +81,17 @@ router.get('/', async (req, res) => {
 // upload.array below); this route just gives the picker its own page
 // instead of the <dialog> that used to live on photos-list.ejs. Must be
 // registered before GET /:id or "add" would be swallowed as an album id.
+// Photos/Yearbook > Yearbook - a real request: "Yearbook has a
+// description and link to order yearbook. Photo albums link for family
+// photos for yearbook." Set by Main Admin under Photos > Yearbook. Must
+// be registered before GET /:id.
+router.get('/yearbook', requirePortalAuth, async (req, res) => {
+  const settings = await db.prepare('SELECT * FROM site_settings WHERE id = 1').get();
+  const yb = await require('../utils/yearbook').getYearbookSettings();
+  const album = yb.albumId ? await photos.getAlbum(yb.albumId) : null;
+  res.render('photos-list', { title: 'Yearbook', settings, albums: [], yearbook: { ...yb, album: album && (await canView(req, album)) ? album : null } });
+});
+
 router.get('/add', requirePortalAuth, async (req, res) => {
   const albums = await photos.listAlbums(req.portalAccount ? {} : { visibility: 'public' });
   const settings = await db.prepare('SELECT * FROM site_settings WHERE id = 1').get();
@@ -115,6 +126,12 @@ router.get('/:albumId/image/:photoId', async (req, res) => {
   }
   const photo = await photos.getPhoto(req.params.photoId);
   if (!photo || photo.album_id !== album.id) return res.status(404).render('404', { title: 'Not Found' });
+  // A real request: "Be able to download the entire album or individual
+  // photos." ?download=1 saves the photo instead of showing it.
+  if (req.query.download === '1') {
+    const base = (photo.caption || `${album.title || 'photo'}-${photo.id}`).replace(/[^a-z0-9-_ ]+/gi, '').trim() || `photo-${photo.id}`;
+    res.attachment(`${base}${path.extname(photo.image_key) || '.jpg'}`);
+  }
   await sendImage(res, photo.image_key);
 });
 

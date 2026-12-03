@@ -10,7 +10,7 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
-      <h1><%= activeTab === 'archive' ? 'Archive' : 'Photos' %></h1>
+      <h1><%= activeTab === 'archive' ? 'Archive' : activeTab === 'yearbook' ? 'Yearbook' : 'Photos' %></h1>
       <% if (activeTab === 'photos') { %>
         <button type="button" class="roster-action-btn" onclick="document.getElementById('new-album-dialog').showModal()">+ New Album</button>
       <% } %>
@@ -22,6 +22,28 @@
         section. %>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+
+    <%# A real request: "Yearbook has a description and link to order
+        yearbook. Photo albums link for family photos for yearbook." What
+        members see on Photos/Yearbook > Yearbook. %>
+    <% if (activeTab === 'yearbook') { %>
+      <form method="POST" action="/main-admin/photos/yearbook" class="member-form-grid manage-section">
+        <label class="member-form-full">Description
+          <textarea name="description" rows="4" placeholder="About this year's yearbook..."><%= yearbook.description %></textarea>
+        </label>
+        <label class="member-form-full">Link to order the yearbook
+          <input type="url" name="orderUrl" value="<%= yearbook.orderUrl %>" placeholder="https://..." />
+        </label>
+        <label class="member-form-full">Album for family yearbook photos
+          <select name="albumId">
+            <option value="">None</option>
+            <% albums.forEach(function(a) { %><option value="<%= a.id %>" <%= yearbook.albumId === a.id ? 'selected' : '' %>><%= a.title %></option><% }); %>
+          </select>
+          <span class="hint">Families can upload to it when the album allows member uploads (album settings).</span>
+        </label>
+        <div class="member-form-full"><button type="submit" class="primary-btn">Save Yearbook</button></div>
+      </form>
+    <% } else { %>
 
     <%# Item 6 - Main Admin homepage links straight to #pending-photos so
         approving a submission is one click from the pending-requests
@@ -142,6 +164,7 @@
         </div>
       </form>
     </dialog>
+    <% } %>
   </main>
 </body>
 </html>
