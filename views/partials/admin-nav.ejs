@@ -251,10 +251,10 @@
       <input id="admin-corner-search-input" type="search" name="q" placeholder="Search&hellip;" />
     </form>
   <% } %>
-  <a class="admin-corner-link" href="/portal">
-    <svg class="icon"><use href="#icon-monitor"/></svg>
-    My Portals
-  </a>
+  <%# Same button order in every portal (a real request: "the buttons at
+      the top of every portal... stay in the same order for each portal.
+      My portals should be the last button"): My Profile, Settings,
+      Help, then My Portals last. %>
   <a class="admin-corner-link" href="/portal/profile">
     <svg class="icon"><use href="#icon-user-circle"/></svg>
     My Profile
@@ -266,6 +266,10 @@
   <a class="admin-corner-link" href="/admin-help?portal=coop_admin">
     <svg class="icon"><use href="#icon-help-circle"/></svg>
     Help
+  </a>
+  <a class="admin-corner-link" href="/portal">
+    <svg class="icon"><use href="#icon-monitor"/></svg>
+    My Portals
   </a>
 </header>
 
@@ -279,13 +283,13 @@
       <% if (isFullAdmin) { %>
         <a class="admin-nav-right-link" href="/admin/search" aria-label="Search"><svg class="icon"><use href="#icon-search"/></svg></a>
       <% } %>
-      <a class="admin-nav-right-link" href="/portal" aria-label="My Portals"><svg class="icon"><use href="#icon-monitor"/></svg></a>
       <a class="admin-nav-right-link" href="/portal/profile" aria-label="My Profile"><svg class="icon"><use href="#icon-user-circle"/></svg></a>
       <a class="admin-nav-right-link" href="/admin/settings" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <a class="admin-nav-right-link" href="/admin-help?portal=coop_admin" aria-label="Admin Help Center"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
       <form method="POST" action="/logout" class="logout-form">
         <button type="submit" class="admin-nav-right-link" aria-label="Log out"><svg class="icon"><use href="#icon-log-out"/></svg></button>
       </form>
+      <a class="admin-nav-right-link" href="/portal" aria-label="My Portals"><svg class="icon"><use href="#icon-monitor"/></svg></a>
     </div>
   </div>
 </div>

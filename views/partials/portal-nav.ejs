@@ -843,7 +843,7 @@ const communityLinksTitle = 'Community';
   </div>
 </aside>
 
-<%# Corner header: My Profile, Settings, Switch Portal - a real request:
+<%# Corner header: Contact Admins, My Profile, Settings, Help, Switch Portal (always last) - a real request:
     "Switch portal, profile icon, settings icon should all be top right
     of screen." Settings and Switch Portal used to live at the bottom of
     the left sidebar (.admin-sidebar-bottom, still Log Out's home) -
@@ -894,6 +894,9 @@ const communityLinksTitle = 'Community';
       that way (My Profile/Settings above are already plain links, and
       the mobile topbar's own Switch Portal icon right below was already
       a plain link too - this now matches both). %>
+  <%# Switch Portal (My Portals in Co-op Admin) is always the last button, in every portal (a real
+      request: "the buttons at the top of every portal... stay in the
+      same order for each portal. My portals should be the last button"). %>
   <% if (showSwitcher) { %>
     <a class="admin-corner-link" href="/portal">
       <svg class="icon"><use href="#icon-monitor"/></svg>
@@ -917,12 +920,12 @@ const communityLinksTitle = 'Community';
         <a class="admin-nav-right-link" href="<%= settingsHref %><%= cornerPortalQuery %>" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <% } %>
       <a class="admin-nav-right-link" href="<%= helpHref %>" aria-label="<%= portalTitle === 'Main Admin' ? 'Admin Help Center' : 'Help & Support' %>"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
-      <% if (showSwitcher) { %>
-        <a class="admin-nav-right-link" href="/portal" aria-label="Switch Portal"><svg class="icon"><use href="#icon-monitor"/></svg></a>
-      <% } %>
       <form method="POST" action="/logout" class="logout-form">
         <button type="submit" class="admin-nav-right-link" aria-label="Log out"><svg class="icon"><use href="#icon-log-out"/></svg></button>
       </form>
+      <% if (showSwitcher) { %>
+        <a class="admin-nav-right-link" href="/portal" aria-label="Switch Portal"><svg class="icon"><use href="#icon-monitor"/></svg></a>
+      <% } %>
     </div>
   </div>
 </div>

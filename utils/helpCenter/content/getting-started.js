@@ -56,13 +56,13 @@ module.exports = {
         { h: 'On a computer' },
         { list: [
           'The menu down the left side lists the pages in the portal you\'re in. Some items, like **Co-op Classes**, open to show more pages.',
-          'The top corner has **Contact Admins**, **My Profile**, **Settings** (gear icon), **Help** and, if you have more than one portal, a monitor icon to switch portals.',
+          'The top corner has, in order: **Contact Admins**, **My Profile**, **Settings** (gear icon), **Help**, and last **Switch Portal** (if you have more than one portal).',
           '**Log out** is at the bottom of the left menu.',
         ] },
         { h: 'On a phone or tablet' },
         { list: [
           'The main pages are in the bar along the bottom of the screen. Swipe it sideways to see more.',
-          'The icons across the top are Contact Admins (envelope), My Profile (person), Settings (gear), Help (question mark), Switch Portal (monitor) and Log out.',
+          'The icons across the top are, in order: Contact Admins (envelope), My Profile (person), Settings (gear), Help (question mark), Log out, and Switch Portal (monitor).',
         ] },
         { h: 'Switching portals' },
         { p: 'If you\'re a parent who also teaches, or a parent with Family School Management, select the monitor icon (or **My Portals**) and choose the portal you want.' },
