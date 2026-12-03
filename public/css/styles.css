@@ -17757,3 +17757,61 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 @media (max-width: 640px) {
   .class-waitlist-table .waitlist-col-wide { display: none; }
 }
+
+/* Parent Portal home, desktop - a real request: "the row should be
+   upcoming events, classifieds and business directory. Reading challenge
+   should be the next row" - three across, then the Reading Challenge
+   card the full width below them. */
+@media (min-width: 1100px) {
+  .parent-home-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.parent-home-reading-wide { grid-column: 1 / -1; }
+
+/* "...be more of a fun whimsical chart of top adult readers and top
+   student readers" - two little bar charts side by side, each bar a
+   candy-striped ribbon (with a book riding its end) sized to that
+   reader's hours; gold/silver/bronze medals for the top three. */
+.reading-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+.reading-chart {
+  position: relative;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 18px;
+  border: 2px dashed rgba(0, 0, 0, 0.08);
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.9) 0 6px, transparent 7px),
+    radial-gradient(circle at 84% 22%, rgba(255, 255, 255, 0.7) 0 3px, transparent 4px),
+    var(--reading-bg);
+}
+.reading-chart-adult { --reading-bg: #fff4e3; --reading-a: #f5a24b; --reading-b: #f8c27e; --reading-ink: #8a4b10; }
+.reading-chart-student { --reading-bg: #eaf3ff; --reading-a: #6a9ff0; --reading-b: #a9c8f7; --reading-ink: #24508f; }
+.reading-chart-title { margin: 0 0 0.8rem; font-size: 1.1rem; color: var(--reading-ink); transform: rotate(-1deg); }
+.reading-chart-empty { margin: 0; color: var(--reading-ink); font-style: italic; }
+.reading-chart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.reading-chart-row { display: grid; grid-template-columns: 2rem minmax(5rem, 9rem) 1fr auto; align-items: center; gap: 0.6rem; }
+.reading-chart-rank { font-size: 1.25rem; text-align: center; font-weight: 800; color: var(--reading-ink); }
+.reading-chart-name { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-chart-track { position: relative; height: 1.15rem; border-radius: 999px; background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08); }
+.reading-chart-bar {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, var(--reading-a) 0 10px, var(--reading-b) 10px 20px);
+  animation: reading-grow 0.9s ease-out both;
+}
+.reading-chart-book { position: absolute; right: -0.55rem; top: 50%; transform: translateY(-50%) rotate(-8deg); font-size: 1.15rem; line-height: 1; }
+.reading-chart-hours { font-weight: 800; color: var(--reading-ink); white-space: nowrap; padding-left: 0.5rem; }
+@keyframes reading-grow { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .reading-chart-bar { animation: none; }
+}
+@media (max-width: 640px) {
+  .reading-chart-row { grid-template-columns: 1.6rem minmax(4rem, 7rem) 1fr auto; gap: 0.45rem; }
+}
+
+/* Event calendar: the month as a bold title right above the grid (a real
+   request) - "December 2026". */
+.event-calendar-month-title { margin: 1rem 0 0.6rem; font-size: 1.5rem; font-weight: 800; text-align: center; color: var(--ink); }
+@media print {
+  .event-calendar-month-title { margin-top: 0; }
+}

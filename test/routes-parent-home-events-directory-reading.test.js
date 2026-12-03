@@ -138,7 +138,7 @@ test('Parent Portal homepage: Join a Committee is a Forms item, not its own card
   assert.doesNotMatch(page.text, /<h2>Quick Links<\/h2>/);
 });
 
-test('Parent Portal homepage: Reading Challenge card shows a plain ranked leaderboard', async () => {
+test('Parent Portal homepage: Reading Challenge card shows a chart of top grown-up and student readers', async () => {
   const { cookie, parentId } = await loginAsPortalParent();
   await db.prepare("INSERT INTO reading_logs (member_id, book_title, hours, log_date) VALUES (?, 'A Book', 3, now_text())").run(parentId);
 
@@ -148,8 +148,12 @@ test('Parent Portal homepage: Reading Challenge card shows a plain ranked leader
   // bar, no "Top Reader" callout, no Log Reading button, just the ranked
   // list (see views/parent-home.ejs's own comment).
   assert.match(page.text, /<h2>Reading Challenge<\/h2>/);
-  assert.match(page.text, /parent-home-leaderboard-list/);
-  assert.match(page.text, /parent-home-rank-badge">#1</);
+  // A later request: "Reading challenge should be the next row and be
+  // more of a fun whimsical chart of top adult readers and top student
+  // readers."
+  assert.match(page.text, /Top Grown-Up Readers/);
+  assert.match(page.text, /Top Student Readers/);
+  assert.match(page.text, /class="reading-chart-bar" style="width: 100%;"/, 'the top reader\'s bar is full width');
   assert.match(page.text, /Cards Parent/);
   assert.match(page.text, /<a class="parent-home-card-v2-viewall" href="\/parent\/leaderboard">/);
   assert.doesNotMatch(page.text, /Top Reader/);
@@ -228,7 +232,7 @@ test('Parent Portal homepage: every card is the same blue, no other colors', asy
   const { cookie } = await loginAsPortalParent();
   const page = await request(app).get('/parent').set('Cookie', cookie);
   assert.equal(page.status, 200);
-  const cardClasses = [...page.text.matchAll(/class="parent-home-card-v2 (parent-home-card-v2-\w+)"/g)].map((m) => m[1]);
+  const cardClasses = [...page.text.matchAll(/class="parent-home-card-v2 (parent-home-card-v2-\w+)[" ]/g)].map((m) => m[1]);
   assert.ok(cardClasses.length >= 6, `expected at least 6 cards, found ${cardClasses.length}`);
   assert.ok(cardClasses.every((c) => c === 'parent-home-card-v2-blue'), `expected every card to be blue, got: ${cardClasses.join(', ')}`);
 });

@@ -618,7 +618,10 @@
       // member button" - signed out it's Become a Member (Join on phones)
       // with a small Log in link under it for existing members.
       case 'login':
-        if (ctx.portalAccount) return `<a class="wx-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a>`;
+        // A real request: "My portals button on homepage should be fit to
+        // text to match the menu row better" - sized to its label, not the
+        // whole header slot (site.css .wx-portals-btn).
+        if (ctx.portalAccount) return `<div class="wx-portals-wrap"><a class="wx-btn wx-portals-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a></div>`;
         return `<div class="wx-login-stack"><a class="wx-btn wx-join-btn" href="/register"><span class="wx-join-long">${esc(p.memberLabel || 'Become a Member')}</span><span class="wx-join-short">Join</span></a><a class="wx-login-link" href="/login">${esc(p.loginLabel || 'Log in')}</a></div>`;
       case 'menu': {
         // burgerAt: below which device the menu collapses into a ☰ button

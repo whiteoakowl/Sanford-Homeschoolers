@@ -1063,6 +1063,25 @@
   text-transform: uppercase;
 }
 
+/* Header login element, signed in: My Portals, only as wide as its text,
+   vertically centered on the menu row (a real request). */
+.wx-portals-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+}
+
+.wx-el-login .wx-portals-wrap .wx-portals-btn {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 7px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 /* Header login element, signed out: Become a Member + a small Log in link. */
 .wx-login-stack {
   display: flex;

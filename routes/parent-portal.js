@@ -195,7 +195,7 @@ router.get('/', async (req, res) => {
   // of one at a time. Only visibilityFlags (needs `upcoming` + `family`)
   // and trainingAssignments (needs `member`) have a real dependency, so
   // those stay in a second batch below.
-  const [siteRows, personalRows, family, upcoming, businessDirectoryListingsRaw, classifiedsListingsRaw, readingLeaders, member] =
+  const [siteRows, personalRows, family, upcoming, businessDirectoryListingsRaw, classifiedsListingsRaw, readingLeaders, member, studentReadingLeaders] =
     await Promise.all([
       // Two real sources merged into one feed, newest first - a real
       // request: "notifications should be announcements and show up on
@@ -228,6 +228,10 @@ router.get('/', async (req, res) => {
       // renders, scoped to memberType 'parent' (utils/reading.js).
       reading.leaderboard(5, 'parent'),
       memberForAccount(req.portalAccount.id),
+      // A real request: "Reading challenge should be the next row and be
+      // more of a fun whimsical chart of top adult readers and top student
+      // readers."
+      reading.leaderboard(5, 'student'),
     ]);
 
   const announcements = [
@@ -310,6 +314,7 @@ router.get('/', async (req, res) => {
     businessDirectoryListings,
     classifiedsListings,
     readingLeaders,
+    studentReadingLeaders,
     trainingAssignments,
     notice: req.query.notice || null,
   });
