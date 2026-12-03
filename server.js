@@ -265,6 +265,7 @@ const searchRouter = require('./routes/search');
 const teacherPortalRouter = require('./routes/teacher-portal');
 const teacherReimbursementsRouter = require('./routes/teacher-reimbursements');
 const studentPortalRouter = require('./routes/student-portal');
+const studentGamesOnlineRouter = require('./routes/student-games-online');
 const studentFamilySchoolRouter = require('./routes/student-family-school');
 const { loadPortalSession } = require('./middleware/portalAuth');
 const { hasCoopAdminAccess } = require('./middleware/requireAdmin');
@@ -628,6 +629,7 @@ app.use('/main-admin/audit-log', adminAuditLogRouter);
 app.use('/search', searchRouter);
 app.use('/teacher', teacherPortalRouter);
 app.use('/', teacherReimbursementsRouter);
+app.use('/student/games/online', studentGamesOnlineRouter);
 app.use('/student', studentPortalRouter);
 app.use('/student', studentFamilySchoolRouter);
 // contact-admins.js and membership.js (both mounted below) gate every one

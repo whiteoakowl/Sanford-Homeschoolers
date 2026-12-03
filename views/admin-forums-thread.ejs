@@ -17,10 +17,23 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <p><a href="/main-admin/forums/<%= category.id %>">&larr; <%= category.name %></a></p>
+    <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (category.moderation_locked) { %>
+      <div class="alert alert-error chat-moderation-locked" role="status">
+        <strong>Locked by a trigger word</strong><%= category.moderation_lock_reason ? ': ' + category.moderation_lock_reason : '' %>. The message is below, marked Removed.
+        <form method="POST" action="/main-admin/forums/<%= category.id %>/moderation-unlock" class="inline-block-form">
+          <input type="hidden" name="back" value="thread" /><input type="hidden" name="threadId" value="<%= thread.id %>" />
+          <button type="submit" class="roster-action-btn">Unlock Chat</button>
+        </form>
+      </div>
+    <% } %>
 
     <div class="grid-box-header">
       <% if (category.is_chat_room) { %>
         <h1><%= category.name %> <span class="badge-pill badge-pill-green">Live Chat Room</span></h1>
+        <%# Chat rooms open straight on their feed, so their settings
+            (incl. Moderation) are reached from here. %>
+        <a class="roster-action-btn" href="/main-admin/forums/<%= category.id %>/edit">Edit</a>
       <% } else { %>
         <h1><%= thread.title %>
           <% if (thread.is_pinned) { %> <span class="badge-pill">Pinned</span><% } %>
@@ -53,9 +66,8 @@
         </div>
         <% if (p.status === 'active') { %>
           <div class="forum-post-body"><%- p.body_html %></div>
-        <% } else { %>
-          <p class="hint">This post was removed.</p>
         <% } %>
+        <%- include('partials/chat-post-moderator-view', { p: p, postRevisions: revisions[p.id] }) %>
         <%# A real request (chat room specifically): "make the delete
             button a trash icon and edit button an icon as well. Bottom
             right corner." A normal (non-chat-room) thread/comment keeps

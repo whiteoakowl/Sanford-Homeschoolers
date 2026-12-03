@@ -1,0 +1,31 @@
+<%# "Students online" panel for the Games list and each game page.
+    Filled in by public/js/game-lobby.js. lobbyGames: [{key,title}] the
+    invite picker offers (Games list only); lobbyGame: the game this page
+    is for (game pages - the invite is for this game). %>
+<section id="game-lobby-panel" class="game-lobby" aria-labelledby="game-lobby-heading"
+  data-game="<%= typeof lobbyGame !== 'undefined' && lobbyGame ? lobbyGame.key : '' %>"
+  data-games="<%= JSON.stringify((typeof lobbyGames !== 'undefined' ? lobbyGames : []).map((g) => ({ key: g.key, title: g.title }))) %>">
+  <div class="game-lobby-head">
+    <h2 id="game-lobby-heading"><span class="game-lobby-dot" aria-hidden="true"></span> Students online</h2>
+    <label class="game-lobby-switch">
+      <input type="checkbox" class="game-lobby-visible" checked />
+      <span>Show me online for game invites</span>
+    </label>
+  </div>
+  <p class="game-lobby-status muted"></p>
+  <%- include('../help/link', { slug: 'play-games-with-friends', label: 'How game invites work' }) %>
+  <% if (typeof lobbyGame !== 'undefined' && lobbyGame) { %>
+    <p class="game-lobby-hint">Tap <strong>Invite</strong> to ask a friend to play <%= lobbyGame.title %> with you.<% if (lobbyGame.online) { %> You'll each play on your own device and take turns.<% } %></p>
+  <% } else { %>
+    <label class="game-lobby-hint">Game to play:
+      <select class="game-lobby-game">
+        <% (lobbyGames || []).forEach((g) => { %>
+          <option value="<%= g.key %>"><%= g.title %><%= g.online ? ' (play together online)' : '' %></option>
+        <% }) %>
+      </select>
+    </label>
+  <% } %>
+  <ul class="game-lobby-list" aria-live="polite">
+    <li class="game-lobby-empty">Looking for students online…</li>
+  </ul>
+</section>

@@ -1,0 +1,24 @@
+<%# For moderators/admins only: a hidden post's text and why it's hidden,
+    and the earlier versions of an edited post. A real request:
+    "Moderator should be able to see the removed post and anything someone
+    tries to delete." Locals: p (the post), postRevisions (array or
+    undefined). %>
+<% if (p.status !== 'active') { %>
+  <p class="chat-hidden-reason">
+    <% if (p.removed_reason === 'blocked_word') { %>Not posted - it had a blocked or curse word. Only moderators can see this.
+    <% } else if (p.removed_reason === 'trigger_word') { %>Hidden - it had a trigger word and locked the chat. Only moderators can see this.
+    <% } else { %>Removed - only moderators can see this.<% } %>
+  </p>
+  <div class="forum-post-body"><%- p.body_html %></div>
+<% } %>
+<% if (postRevisions && postRevisions.length) { %>
+  <details class="chat-post-history">
+    <summary>Earlier version<%= postRevisions.length === 1 ? '' : 's' %> (<%= postRevisions.length %>) - only moderators can see this</summary>
+    <% postRevisions.slice().reverse().forEach(function(r) { %>
+      <div class="chat-post-revision">
+        <p class="hint">Before the edit on <%= r.editedAtLabel %><%= r.editorName ? ' by ' + r.editorName : '' %>:</p>
+        <div class="forum-post-body"><%- r.body_html %></div>
+      </div>
+    <% }); %>
+  </details>
+<% } %>

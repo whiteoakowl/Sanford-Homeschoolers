@@ -90,6 +90,7 @@ module.exports = {
           ['**Install App**', 'Install the site on this device.', 'Select **Install App**, or follow the steps for your device.'],
           ['**Kiosk**', '**Kiosk Semester**: which semester the kiosk uses for rosters and classes.', 'Choose the **Active Kiosk Semester** and select **Save**.'],
           ['**Class Check-In PIN**', 'The 4-digit PIN for unlocking kiosks, Class Check In & Out, and leaving kiosk mode.', 'Type a **New PIN** and select **Update PIN**. Tell your staff.'],
+          ['**Co-op Class Procedures**', 'What parents read under **Co-op Classes**, **Parent Information**.', 'Edit the text and select **Save Procedures**. Under **Procedures Document**, **Upload** an optional PDF/Word file or **Remove File**.'],
           ['**Semesters**', 'The co-op\'s semesters. Classes, rosters and registration are grouped by semester.', 'Add one under **Add a Semester** (**Title**, days), edit it and **Save**, or **Archive** an old one. Archived ones are under **Archived Semesters**, where you can **Unarchive** them.'],
         ] } },
         { note: 'Wrong PIN entries are limited to 5 every 15 minutes per network.' },

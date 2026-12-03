@@ -30,7 +30,7 @@ module.exports = {
           ['**Training**', 'Build and assign training.'],
           ['**Fun**', 'Nature News, reading challenges, games, vocabulary game and pets.'],
         ] } },
-        { p: 'The top corner has **My Profile**, **Settings** (gear), Help and **Switch Portal**.' },
+        { p: 'The top corner has, in order: **My Profile**, **Settings** (gear), **Help** and **Switch Portal**.' },
       ],
       related: ['main-admin-settings-hub', 'main-admin-admins'],
     },

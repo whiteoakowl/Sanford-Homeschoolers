@@ -34,7 +34,7 @@ async function makeAccount(email, roleKeys, memberType = 'parent') {
 
 // Admin guides live only in the Admin Help Center (/admin-help).
 const ADMIN_ONLY_SLUGS = [...require('../utils/helpCenter/admin').ARTICLES.keys()];
-const INTERNAL_WORDS = /supabase|stripe|api key|database|service_role|vapid|netlify|main admin portal/i;
+const INTERNAL_WORDS = /supabase|api key|secret key|database|service_role|vapid|netlify|main admin portal|sk_(live|test)|rk_(live|test)|whsec_|webhook/i;
 
 test('signed-out visitors are sent to log in and returned to the Help Center', async () => {
   for (const url of ['/help', '/help/faq', '/help/search?q=class', '/help/a/register-for-a-class', '/help/c/classes']) {

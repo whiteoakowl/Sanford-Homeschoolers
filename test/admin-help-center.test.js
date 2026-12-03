@@ -91,7 +91,7 @@ test('Main Admin guides follow page permissions', () => {
 test('content: every related link and FAQ resolves, and no server internals are documented', () => {
   for (const a of adminHelp.ARTICLES.values()) {
     for (const r of a.related || []) assert.ok(adminHelp.ARTICLES.has(r), `${a.slug} -> ${r}`);
-    assert.doesNotMatch(JSON.stringify(a), /supabase|stripe|api key|service_role|vapid|netlify|database password|\.env/i, a.slug);
+    assert.doesNotMatch(JSON.stringify(a), /supabase|api key|secret key|service_role|vapid|netlify|database password|\.env|sk_(live|test)|rk_(live|test)|whsec_/i, a.slug);
   }
   for (const f of adminHelp.FAQS) assert.ok(adminHelp.ARTICLES.has(f.article), f.q);
 });

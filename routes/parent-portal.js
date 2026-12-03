@@ -15,6 +15,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');
+const gameLobby = require('../utils/gameLobby');
 const { isClassArchived, classGlobalSettings } = require('../utils/classSchedule');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
@@ -1872,6 +1873,31 @@ router.get('/annual-calendar', async (req, res) => {
     keys,
     months,
   });
+});
+
+// Game invites per child. A real request had Student Portal games show
+// other students online and let them invite each other to play (see
+// utils/gameLobby.js); the site owner chose "students can hide
+// themselves, and parents can turn it off for a child". Turning it off
+// here hides the child from the online list and stops them sending or
+// getting invites, and the child can't turn it back on.
+router.get('/game-invites', async (req, res) => {
+  const children = await childrenForAccount(req.portalAccount);
+  const rows = [];
+  for (const child of children) {
+    const settings = await gameLobby.settingsForMember(child.id);
+    rows.push({ id: child.id, name: child.name, allowed: !settings.parentBlocked, hidden: settings.studentHidden });
+  }
+  res.render('parent-game-invites', { title: 'Game Invites', children: rows, saved: req.query.saved === '1' });
+});
+
+router.post('/game-invites', async (req, res) => {
+  const children = await childrenForAccount(req.portalAccount);
+  const allowed = new Set([].concat(req.body.allowed || []).map(String));
+  for (const child of children) {
+    await gameLobby.setParentBlocked(child.id, !allowed.has(String(child.id)));
+  }
+  res.redirect('/parent/game-invites?saved=1');
 });
 
 module.exports = router;

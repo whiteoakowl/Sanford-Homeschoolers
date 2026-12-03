@@ -56,13 +56,13 @@ module.exports = {
         { h: 'On a computer' },
         { list: [
           'The menu down the left side lists the pages in the portal you\'re in. Some items, like **Co-op Classes**, open to show more pages.',
-          'The top corner has **Contact Admins**, **My Profile**, **Settings** (gear icon), **Help** and, if you have more than one portal, a monitor icon to switch portals.',
+          'The top corner has, in order: **Contact Admins**, **My Profile**, **Settings** (gear icon), **Help**, and last **Switch Portal** (if you have more than one portal).',
           '**Log out** is at the bottom of the left menu.',
         ] },
         { h: 'On a phone or tablet' },
         { list: [
           'The main pages are in the bar along the bottom of the screen. Swipe it sideways to see more.',
-          'The icons across the top are Contact Admins (envelope), My Profile (person), Settings (gear), Help (question mark), Switch Portal (monitor) and Log out.',
+          'The icons across the top are, in order: Contact Admins (envelope), My Profile (person), Settings (gear), Help (question mark), Log out, and Switch Portal (monitor).',
         ] },
         { h: 'Switching portals' },
         { p: 'If you\'re a parent who also teaches, or a parent with Family School Management, select the monitor icon (or **My Portals**) and choose the portal you want.' },
@@ -114,7 +114,7 @@ module.exports = {
       keywords: ['handbook', 'policy', 'documents', 'calendar', 'contact', 'information', 'resources'],
       body: [
         { table: { head: ['Looking for', 'Where to find it'], rows: [
-          ['Co-op rules and policies', '**Co-op Classes** then **Policy Handbook**'],
+          ['How co-op days run, and the steps for co-op classes', '**Co-op Classes**, then **Parent Information** (with **Co-op Class Procedures**)'],
           ['Forms and files from the co-op', '**Documents**'],
           ['Helpful websites and local resources', '**Resources**'],
           ['Co-op days and breaks for the year', 'Home page, **Forms**, then **Annual Calendar**'],
@@ -177,7 +177,7 @@ module.exports = {
             'Otherwise follow the steps shown for your device: **Android (Chrome / Edge)**, **iPhone / iPad (Safari)** or **Desktop (Chrome / Edge)**.',
           ],
         },
-        { p: 'The Student Portal has no Settings gear. Students can use their browser\'s own **Install** or **Add to Home Screen** option instead.' },
+        { p: 'Students: open **Settings** in the Student Portal menu, then **Download App**.' },
         { tip: 'On iPhone and iPad, push notifications only work in the installed app.' },
       ],
       related: ['push-notifications'],

@@ -41,23 +41,21 @@
     </div>
 
     <div class="filter-row no-print">
+      <%# A real request: "Get rid of the Monday/Wednesday pill toggle. It
+          should just be a dropdown menu showing semester and day." One
+          entry per semester + day, same as Parent Class Registration. %>
       <div class="category-filter">
         <label for="student-schedule-semester-select">Semester</label>
         <select id="student-schedule-semester-select" onchange="window.fullscreenNavigate(this.value)">
-          <option value="/student/classes?day=<%= day %>&view=<%= view %>" <%= selectedSemesterId === null ? 'selected' : '' %>>All Semesters</option>
-          <% semesters.forEach(function(s) { %>
-            <option value="/student/classes?day=<%= day %>&view=<%= view %>&semesterId=<%= s.id %>" <%= selectedSemesterId === s.id ? 'selected' : '' %>><%= s.title %></option>
+          <% if (!combos.length) { %><option value="">No class schedules yet</option><% } %>
+          <% combos.forEach(function(c) { %>
+            <option value="/student/classes?day=<%= c.day %>&view=<%= view %><%= c.semesterId ? '&semesterId=' + c.semesterId : '' %>" <%= selectedComboId === c.id ? 'selected' : '' %>><%= c.label %></option>
           <% }); %>
         </select>
       </div>
       <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
         <a class="icon-btn<%= view === 'grid' ? ' icon-btn-active' : '' %>" href="/student/classes?day=<%= day %>&view=grid<%= semesterQuery %>" aria-pressed="<%= view === 'grid' %>" aria-label="Grid view" title="Grid view"><svg class="icon"><use href="#icon-grid"/></svg></a>
         <a class="icon-btn<%= view === 'list' ? ' icon-btn-active' : '' %>" href="/student/classes?day=<%= day %>&view=list<%= semesterQuery %>" aria-pressed="<%= view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
-      </div>
-      <div class="day-toggle schedule-day-toggle">
-        <% activeDays.forEach(function (d) { %>
-          <a class="day-toggle-option<%= day === d ? ' active' : '' %>" href="/student/classes?day=<%= d %>&view=<%= view %><%= semesterQuery %>"><%= dayLabels[d] %></a>
-        <% }); %>
       </div>
     </div>
 

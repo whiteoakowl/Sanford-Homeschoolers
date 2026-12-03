@@ -17,6 +17,8 @@ module.exports = {
           'Select a class to manage it. Its page has **Class Details**, **Slots**, **Teachers & Assistants** (**Add Teacher/Assistant**), **Student Roster** (**Add Students**), **Lessons**, **Attendance**, **Grades** and **Chat**.',
           'Change details and select **Save Changes**. Slots (times and rooms) save with **Save Slots**.',
           '**Print Roster** prints the class list. **Copy Class** and **Duplicate Class** make a copy. **Delete Class** removes it.',
+          '**Archive Class** (or check several and **Archive Selected**) puts finished classes away. **Archived Classes** lists them with **Semester**, **Day** and **Year** filters, and **Unarchive** brings one back.',
+          'Lesson items can be marked **Teacher only**: teachers, substitutes and admins see them, students and parents never do.',
         ] },
         { note: 'Removing a student or deleting a class may credit the family\'s account, depending on the cancellation setting in **Classes**, **Settings**.' },
       ],

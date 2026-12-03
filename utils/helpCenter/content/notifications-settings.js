@@ -11,15 +11,16 @@ module.exports = {
       audiences: ['member'],
       keywords: ['settings', 'gear', 'preferences', 'options'],
       body: [
-        { p: 'Select **Settings** (the gear icon) in the top corner. Depending on your portal, you\'ll see:' },
+        { p: 'Select **Settings** (the gear icon) in the top corner. In the Student Portal, **Settings** is a tab in the menu instead. Depending on your portal, you\'ll see:' },
         { table: { head: ['Card', 'What it does'], rows: [
           ['**Family School Settings** (parents)', 'Your homeschool\'s name, ID, logo and colors for printed records.'],
           ['**Notifications** (parents)', 'Choose email, text and push for each kind of message.'],
           ['**My Privacy**', 'Choose whether your family appears in the Member Directory.'],
           ['**Download App**', 'Install the site on your phone or computer.'],
+          ['**Delete Account** (parents, in red)', 'Close your account for good. See **Deleting your account**.'],
         ] } },
         { p: 'Your name, contact details, photo and password are under **My Profile**, **Edit**.' },
-        { note: 'The Student Portal has no Settings gear. Students change their details and password from **My Profile**.' },
+        { note: 'Students change their name, details and password from **My Profile**.' },
       ],
       related: ['notification-preferences', 'directory-privacy', 'edit-your-profile'],
     },
@@ -78,6 +79,23 @@ module.exports = {
         { p: 'Which details are shown (photo, phone, email, address, grade level, family name) is set by the co-op for everyone, not per person.' },
       ],
       related: ['member-directory', 'who-can-see-what'],
+    },
+    {
+      slug: 'delete-account',
+      title: 'Deleting your account',
+      summary: 'Close your account from Settings. This can\'t be undone.',
+      audiences: ['parent'],
+      keywords: ['delete account', 'close account', 'leave', 'remove account', 'cancel membership'],
+      body: [
+        { steps: [
+          'Select **Settings** (gear icon) in the Parent Portal.',
+          'Select the red **Delete Account** card.',
+          'Read the warning and confirm.',
+        ] },
+        { note: 'Your account closes right away and you\'re signed out. This can\'t be reversed: to come back, you\'d register as a new family. The co-op then removes your records, and any balance owed stays on file.' },
+        { p: 'Just taking a break from classes? Use **Schedule Changes/Withdraw** on the **Classroom Dashboard** instead.' },
+      ],
+      related: ['membership-status'],
     },
   ],
 };

@@ -5,6 +5,19 @@ module.exports = {
   description: 'Finding classes, registering your children, waitlists, withdrawing and the Classroom Dashboard.',
   articles: [
     {
+      slug: 'parent-information',
+      title: 'Parent Information: getting started with co-op classes',
+      summary: 'The steps for taking part in co-op classes, with links to everything you need.',
+      audiences: ['parent'],
+      permission: 'view_parent_classes',
+      keywords: ['parent information', 'steps', 'co-op classes', 'getting started', 'procedures', 'floater', 'setup', 'cleanup'],
+      body: [
+        { p: 'Open **Co-op Classes**, then **Parent Information**. It walks through **Steps for Participating in Co-op Classes**: keeping your group membership active, reading the **Co-op Class Procedures**, registering your students under **Class Registration**, and paying your fees on your account.' },
+        { p: 'It also links to **Floater Assignments**, **Setup/Cleanup Assignments**, the **Teacher Interest Form** and **Co-op Class Procedures**.' },
+      ],
+      related: ['register-for-a-class', 'policy-handbook', 'volunteer-assignments'],
+    },
+    {
       slug: 'find-classes',
       title: 'Finding classes',
       summary: 'Browse classes by day, semester, student and grade on Class Registration.',
@@ -14,8 +27,8 @@ module.exports = {
       body: [
         { steps: [
           'In the Parent Portal, open **Co-op Classes**, then **Class Registration**.',
-          'Pick a co-op day tab at the top.',
-          'Use **Filter** to narrow the list by **Semester**, **My Student** (only classes that child can take) or **Grade Level**.',
+          'Choose the semester and day from the **Semester** dropdown at the top.',
+          'Use **Filter** to narrow the list by **My Student** (only classes that child can take) or **Grade Level**.',
           'Switch between grid and list views with the buttons near the top.',
           'Select a class to see its details.',
         ] },

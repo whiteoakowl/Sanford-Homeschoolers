@@ -16,12 +16,28 @@
       <span class="game-tile-category game-tile-category-<%= game.category %>"><%= categoryLabels[game.category] %></span>
     </div>
 
+    <% if (matchId) { %>
+      <div id="game-online-bar" class="game-online-bar" data-match="<%= matchId %>" data-game="<%= game.key %>" aria-live="polite">
+        <span class="game-online-players"></span>
+        <span class="game-online-status">Connecting…</span>
+        <span class="game-online-actions">
+          <button type="button" class="primary-btn game-online-rematch" hidden>Play again</button>
+          <button type="button" class="btn-secondary game-online-leave">Leave game</button>
+        </span>
+      </div>
+    <% } %>
+
     <div class="game-play-stage">
       <%- include('partials/games/' + game.key) %>
     </div>
+
+    <% if (!matchId) { %>
+      <%- include('partials/games/online-panel', { lobbyGame, lobbyGames: [] }) %>
+    <% } %>
   </main>
 
   <script src="/js/games/game-score.js" defer></script>
+  <% if (matchId) { %><script src="/js/games/game-online.js" defer></script><% } %>
   <script src="/js/games/<%= game.script %>" defer></script>
 </body>
 </html>

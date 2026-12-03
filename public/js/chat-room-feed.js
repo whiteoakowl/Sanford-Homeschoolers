@@ -36,7 +36,14 @@
     div.className = 'forum-post' + (p.status === 'removed' ? ' forum-post-removed' : '');
     div.setAttribute('data-post-id', p.id);
     var authorTitle = p.authorAdminTitle ? '<span class="badge-pill forum-post-admin-badge" title="Admin Position">' + escapeHtml(p.authorAdminTitle) + '</span>' : '';
-    var body = p.status === 'active' ? '<div class="forum-post-body">' + p.body_html + '</div>' : '<p class="hint">This post was removed by a moderator.</p>';
+    // Moderators get a hidden post's text from feed.json (everyone else
+    // gets it blank) - show it to them with why it's hidden.
+    var reason = p.removed_reason === 'blocked_word' ? 'Not posted - it had a blocked or curse word. Only moderators can see this.'
+      : p.removed_reason === 'trigger_word' ? 'Hidden - it had a trigger word and locked the chat. Only moderators can see this.'
+      : 'Removed - only moderators can see this.';
+    var body = p.status === 'active' ? '<div class="forum-post-body">' + p.body_html + '</div>'
+      : p.body_html ? '<p class="chat-hidden-reason">' + reason + '</p><div class="forum-post-body">' + p.body_html + '</div>'
+      : '<p class="hint">This post was removed by a moderator.</p>';
     div.innerHTML =
       '<div class="forum-post-header">' +
       '<div class="forum-post-name-row"><span class="forum-post-author">' +
@@ -88,7 +95,14 @@
       e.preventDefault();
       var editable = form.querySelector('[data-forum-editable]');
       var hidden = form.querySelector('[data-forum-body-input]');
-      var body = editable ? editable.innerHTML : hidden ? hidden.value : '';
+      // The rich-text editor (public/js/forum-editor.js, TipTap) mounts
+      // inside [data-forum-editable] and keeps itself on its own element.
+      // Use it to read and clear the message: wiping the box's HTML used
+      // to delete the editor too, so a second message couldn't be typed
+      // until the page was reloaded.
+      var pm = editable ? editable.querySelector('.ProseMirror') : null;
+      var editor = pm && pm.editor ? pm.editor : null;
+      var body = editor ? editor.getHTML() : editable ? editable.innerHTML : hidden ? hidden.value : '';
       var plainText = editable ? editable.textContent : '';
       if (!plainText || !plainText.trim()) return;
 
@@ -109,7 +123,8 @@
             if (data.post.id > maxSeenId) maxSeenId = data.post.id;
             list.appendChild(renderMessage(data.post));
             window.scrollTo(0, document.body.scrollHeight);
-            if (editable) editable.innerHTML = '';
+            if (editor) editor.commands.clearContent(true);
+            else if (editable) editable.innerHTML = '';
             if (hidden) hidden.value = '';
           } else if (data && data.error) {
             window.alert(data.error);

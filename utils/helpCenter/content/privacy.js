@@ -32,5 +32,22 @@ module.exports = {
       ],
       related: ['directory-privacy', 'account-security-tips'],
     },
+    {
+      slug: 'game-invites-for-your-child',
+      title: 'Turn game invites on or off for your child',
+      summary: 'Choose whether your child can play games with other students online.',
+      audiences: ['parent'],
+      keywords: ['games', 'game invites', 'online', 'play with friends', 'parental control', 'student games', 'hide'],
+      body: [
+        { p: 'In the Student Portal **Games** page, students can see other students who are online and invite them to play. Only a first name and last initial are shown, and there\'s no chat.' },
+        { list: [
+          'Open **Settings** and select the **Game Invites** card.',
+          'Uncheck a child to turn game invites off for them, then select **Save**. They won\'t show as online, and they can\'t send or get invites.',
+          'Check them again and select **Save** to turn it back on.',
+        ] },
+        { p: 'Your child can also hide themselves with **Show me online for game invites** on the Games page.' },
+      ],
+      related: ['who-can-see-what', 'play-games-with-friends'],
+    },
   ],
 };

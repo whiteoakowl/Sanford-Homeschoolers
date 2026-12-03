@@ -23,6 +23,12 @@
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (category.moderation_locked) { %>
+      <div class="alert alert-error chat-moderation-locked" role="status">
+        <strong>Locked by a trigger word</strong><%= category.moderation_lock_reason ? ': ' + category.moderation_lock_reason : '' %>. Nobody but moderators can post until you unlock it. The message is kept as Removed in the chat so you can read it.
+        <form method="POST" action="/main-admin/forums/<%= category.id %>/moderation-unlock" class="inline-block-form"><button type="submit" class="roster-action-btn">Unlock Chat</button></form>
+      </div>
+    <% } %>
 
     <div class="manage-section">
       <div class="roster-btn-row">
@@ -148,6 +154,34 @@
               placeholder: 'Every portal',
             }) %>
           </div>
+        </div>
+      </div>
+
+      <%# A real request: "Add moderation settings to chat room and chat
+          groups. Be able to select words that trigger a notification to
+          the moderator. Immediately lock the chat room or group if the
+          trigger words is said. Lock it to where curse words can't be
+          used." utils/chatModeration.js does the checking. %>
+      <div class="manage-section chat-moderation-settings">
+        <div class="grid-box-header"><h2>Moderation</h2></div>
+        <label class="checkbox-option">
+          <input type="checkbox" name="blockProfanity" <%= category.block_profanity ? 'checked' : '' %> />
+          Block curse words - a message with a curse word isn't posted, and the person is asked to reword it.
+        </label>
+        <label class="member-form-full chat-moderation-field">Other words to block <span class="hint">(one per line - also not allowed in this chat)</span>
+          <textarea name="blockedWords" rows="3"><%= blockedWords.join('\n') %></textarea>
+        </label>
+        <div class="chat-moderation-field">
+          <span class="roster-checkbox-label">Trigger words</span>
+          <p class="hint">If anyone uses one of these, the chat locks right away (only moderators can post), the message is hidden, and this chat's moderator and the Main Admins get a notification. Unlock it here or from the chat when you're done reviewing.</p>
+          <div class="chat-trigger-suggestions">
+            <% suggestedTriggers.forEach(function(w) { %>
+              <label class="checkbox-option"><input type="checkbox" name="suggestedTriggers" value="<%= w %>" <%= triggerWords.indexOf(w) !== -1 ? 'checked' : '' %> /> <%= w %></label>
+            <% }); %>
+          </div>
+          <label class="member-form-full">Your own trigger words <span class="hint">(one per line)</span>
+            <textarea name="triggerWords" rows="3"><%= triggerWords.filter(function(w) { return suggestedTriggers.indexOf(w) === -1; }).join('\n') %></textarea>
+          </label>
         </div>
       </div>
 

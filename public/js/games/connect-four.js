@@ -1,6 +1,9 @@
 // Student Portal > Games > Connect Four - 7x6 drop board, local
 // pass-and-play (see views/student-games.ejs's own header comment).
+// Opened from an accepted game invite (?match=ID) it plays online
+// instead - see public/js/games/game-online.js. Yellow (1) is player 1.
 (function () {
+  var online = window.GameOnline && window.GameOnline.active ? window.GameOnline : null;
   var boardEl = document.getElementById('c4-board');
   if (!boardEl) return;
   var resetBtn = document.getElementById('c4-reset');
@@ -74,16 +77,26 @@
 
   function drop(col) {
     if (over) return;
+    if (online && !online.canMove()) return;
     var row = lowestEmptyRow(col);
     if (row === -1) return;
     grid[row][col] = turn;
     cellEls[row][col].dataset.piece = String(turn);
 
-    if (checkWinFrom(row, col, turn)) return endGame(turn);
-    if (grid[0].every(function (v) { return v !== 0; })) return endGame('draw');
+    if (checkWinFrom(row, col, turn)) {
+      endGame(turn);
+      if (online) online.moved(turn);
+      return;
+    }
+    if (grid[0].every(function (v) { return v !== 0; })) {
+      endGame('draw');
+      if (online) online.moved(0);
+      return;
+    }
 
     turn = turn === 1 ? 2 : 1;
     updatePills();
+    if (online) online.moved(null);
   }
 
   function endGame(winner) {
@@ -91,10 +104,41 @@
     updatePills();
     banner = document.createElement('div');
     banner.className = 'game-win-banner';
-    banner.textContent = winner === 'draw' ? "It's a Draw!" : (winner === 1 ? 'You Win!' : 'Opponent Wins!');
+    banner.textContent = online
+      ? online.resultText(winner === 'draw' ? 0 : winner)
+      : winner === 'draw' ? "It's a Draw!" : (winner === 1 ? 'You Win!' : 'Opponent Wins!');
     card.insertBefore(banner, resetBtn);
+  }
+
+  // Online: draw whatever board the server has (winner null = game on).
+  function setState(saved, winner) {
+    newGame();
+    if (!saved || !Array.isArray(saved.grid) || saved.grid.length !== ROWS) return;
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var v = saved.grid[r] && saved.grid[r][c];
+        grid[r][c] = v === 1 || v === 2 ? v : 0;
+        if (grid[r][c]) cellEls[r][c].dataset.piece = String(grid[r][c]);
+      }
+    }
+    turn = saved.turn === 2 ? 2 : 1;
+    updatePills();
+    if (winner != null) endGame(winner === 0 ? 'draw' : winner);
+  }
+
+  function setLabel(pill, text) {
+    var last = pill.lastChild;
+    if (last && last.nodeType === 3) last.textContent = ' ' + text;
   }
 
   resetBtn.addEventListener('click', newGame);
   newGame();
+  if (online) {
+    online.register({
+      onlineMode: function () { resetBtn.hidden = true; },
+      getState: function () { return { grid: grid.map(function (row) { return row.slice(); }), turn: turn }; },
+      setState: setState,
+      labelPlayers: function (one, two) { setLabel(pill1, one); setLabel(pill2, two); },
+    });
+  }
 })();

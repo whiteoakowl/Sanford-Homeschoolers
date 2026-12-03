@@ -25,6 +25,7 @@ const router = express.Router();
 const { requirePortalAuth, requireAnyPortalPermission } = require('../middleware/portalAuth');
 const { memberForAccount, familyForAccount } = require('../utils/portalAuth');
 const forums = require('../utils/forums');
+const chatModeration = require('../utils/chatModeration');
 const notifications = require('../utils/notifications');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
 
@@ -109,6 +110,35 @@ async function loadThread(req, res, next) {
   next();
 }
 
+// Chat moderation (utils/chatModeration.js): a chat locked by a trigger
+// word refuses everyone but moderators; a message with a trigger word
+// locks the chat and alerts its moderators (a moderator's own message
+// never does); a message with a blocked/curse word isn't posted.
+// Returns null when the message can go ahead, else the error to show.
+// `onTrigger` runs after the chat is locked (e.g. to keep the message,
+// hidden, for the moderator to read).
+async function moderateMessage(req, moderator, texts, { threadId = null, onTrigger = null, onBlocked = null } = {}) {
+  if (req.category.moderation_locked && !moderator) return chatModeration.LOCKED_MESSAGE;
+  const result = chatModeration.check(req.category, ...texts);
+  if (result.trigger && !moderator) {
+    const self = await memberForAccount(req.portalAccount.id);
+    const keptThreadId = onTrigger ? await onTrigger(self) : null;
+    await chatModeration.lockForTrigger(req.category, {
+      word: result.trigger,
+      authorName: self ? self.name : null,
+      excerpt: texts.filter(Boolean).join(' - '),
+      threadId: keptThreadId || threadId,
+      actorAccountId: req.portalAccount.id,
+    });
+    return chatModeration.LOCKED_MESSAGE;
+  }
+  if (result.blocked) {
+    if (onBlocked) await onBlocked(await memberForAccount(req.portalAccount.id));
+    return chatModeration.BLOCKED_MESSAGE;
+  }
+  return null;
+}
+
 router.get('/', async (req, res) => {
   const family = await familyForAccount(req.portalAccount.id);
   const categories = await forums.accessibleCategories(family, req.portalRoles.map((r) => r.key));
@@ -127,8 +157,8 @@ router.get('/:categoryId', loadCategory, async (req, res) => {
 router.get('/:categoryId/new', loadCategory, async (req, res) => {
   const portal = portalParam(req);
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
-  if (req.category.is_locked && !(await canModerate(req))) {
-    return res.status(403).render('403', { title: 'Not Authorized', message: 'This chat is locked - only moderators can start new threads.', backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
+  if ((req.category.is_locked || req.category.moderation_locked) && !(await canModerate(req))) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: req.category.moderation_locked ? chatModeration.LOCKED_MESSAGE : 'This chat is locked - only moderators can start new threads.', backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
   }
   res.render('forums-new-thread', { title: `New Thread - ${req.category.name}`, category: req.category, error: req.query.error || null, portalParam: portal });
 });
@@ -144,13 +174,23 @@ router.post('/:categoryId/threads', loadCategory, async (req, res) => {
   if (!title || !body) {
     return res.redirect(withPortal(`/forums/${req.category.id}/new?error=` + encodeURIComponent('Title and a message are both required.'), portal));
   }
+  const problem = await moderateMessage(req, await canModerate(req), [title, body]);
+  if (problem) return res.redirect(withPortal(`/forums/${req.category.id}/new?error=` + encodeURIComponent(problem), portal));
   const self = await memberForAccount(req.portalAccount.id);
   const threadId = await forums.createThread(req.category.id, title, body, self.id, req.portalAccount.id);
   res.redirect(withPortal(`/forums/threads/${threadId}`, portal));
 });
 
+// Messages that never went out (blocked word) or that locked the chat
+// (trigger word) are only ever shown to moderators - other members don't
+// even see a "removed" placeholder for them. A post a moderator removed
+// still shows its placeholder, same as before.
+function visiblePosts(posts, moderator) {
+  return moderator ? posts : posts.filter((p) => !(p.status === 'removed' && (p.removed_reason === 'blocked_word' || p.removed_reason === 'trigger_word')));
+}
+
 router.get('/threads/:threadId', loadThread, async (req, res) => {
-  const allPosts = await forums.listPosts(req.thread.id);
+  const allPosts = visiblePosts(await forums.listPosts(req.thread.id), await canModerate(req));
   const self = await memberForAccount(req.portalAccount.id);
   const portal = portalParam(req);
   // Same "default to the newest page, not page 1" behavior as the admin
@@ -171,6 +211,8 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
+    // Earlier versions of edited posts - moderators only.
+    revisions: (await canModerate(req)) ? await forums.revisionsForThread(req.thread.id) : {},
     selfMemberId: self ? self.id : null,
     error: req.query.error || null,
     portalParam: portal,
@@ -194,7 +236,10 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
 // before pagination existed - the client's own initial-render seenIds
 // seeding still protects against double-rendering those.
 router.get('/threads/:threadId/feed.json', loadThread, async (req, res) => {
-  const posts = await forums.listPosts(req.thread.id);
+  const moderator = await canModerate(req);
+  // A removed post's text only ever goes to moderators - everyone else
+  // just gets "removed" (the page itself already worked this way).
+  const posts = visiblePosts(await forums.listPosts(req.thread.id), moderator).map((p) => (p.status === 'active' || moderator ? p : { ...p, body_html: '' }));
   const afterId = parseInt(req.query.afterId, 10);
   res.json({ posts: Number.isInteger(afterId) ? posts.filter((p) => p.id > afterId) : posts });
 });
@@ -220,6 +265,24 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
     const message = 'A message is required.';
     if (wantsJson(req)) return res.status(422).json({ ok: false, error: message });
     return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
+  }
+  // The message with a trigger word is kept but hidden (Removed) so the
+  // moderator can read it in place.
+  const problem = await moderateMessage(req, moderator, [body], {
+    threadId: req.thread.id,
+    onTrigger: async (author) => {
+      await forums.addHiddenPost(req.thread.id, body, author.id, req.portalAccount.id, 'trigger_word');
+      return req.thread.id;
+    },
+    // A message refused for a curse/blocked word is kept hidden too, so
+    // moderators can see what someone tried to post.
+    onBlocked: async (author) => {
+      await forums.addHiddenPost(req.thread.id, body, author.id, req.portalAccount.id, 'blocked_word');
+    },
+  });
+  if (problem) {
+    if (wantsJson(req)) return res.status(422).json({ ok: false, error: problem });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(problem), portal));
   }
   const self = await memberForAccount(req.portalAccount.id);
   const postId = await forums.addPost(req.thread.id, body, self.id, req.portalAccount.id);
@@ -252,7 +315,16 @@ router.post('/threads/:threadId/posts/:postId/edit', loadThread, async (req, res
   }
   const body = (req.body.body || '').trim();
   if (!body) return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent('A message is required.'), portal));
-  await forums.editPost(post.id, body);
+  const problem = await moderateMessage(req, moderator, [body], {
+    threadId: req.thread.id,
+    onTrigger: async () => {
+      await forums.editPost(post.id, body, req.portalAccount.id);
+      await forums.removePost(post.id, req.portalAccount.id, 'trigger_word');
+      return req.thread.id;
+    },
+  });
+  if (problem) return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(problem), portal));
+  await forums.editPost(post.id, body, req.portalAccount.id);
   if (!isAuthor) await forums.logEdit(req.portalAccount.id, post.id);
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
 });
@@ -295,6 +367,14 @@ router.post('/threads/:threadId/archive', loadThread, requireModerator, async (r
 router.post('/threads/:threadId/unarchive', loadThread, requireModerator, async (req, res) => {
   await forums.setThreadArchived(req.thread.id, false, req.portalAccount.id);
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
+});
+
+// Unlock a chat a trigger word locked (chat's moderator or manage_forum).
+router.post('/:categoryId/moderation-unlock', loadCategory, requireModerator, async (req, res) => {
+  await chatModeration.unlock(req.category.id, req.portalAccount.id);
+  const portal = portalParam(req);
+  const back = req.category.is_chat_room ? `/forums/threads/${req.category.room_thread_id}` : `/forums/${req.category.id}`;
+  res.redirect(withPortal(back, portal));
 });
 
 router.post('/threads/:threadId/move', loadThread, requireModerator, async (req, res) => {

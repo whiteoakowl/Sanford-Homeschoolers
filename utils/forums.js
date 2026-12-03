@@ -336,8 +336,47 @@ async function getPostWithAuthor(id) {
   return row ? { ...row, createdAtLabel: formatChatTimestamp(row.created_at) } : row;
 }
 
-async function editPost(id, bodyHtml) {
-  await db.prepare("UPDATE forum_posts SET body_html = ?, updated_at = now_text(), edited_at = now_text() WHERE id = ?").run(sanitizePostBody(bodyHtml), id);
+// Every edit keeps the earlier version (forum_post_revisions) so a
+// moderator can still see what was there - a real request: "Moderator
+// should be able to see the removed post and anything someone tries to
+// delete." Editing a post down to nothing is the only way a member can
+// "delete" their own words.
+async function editPost(id, bodyHtml, actorAccountId = null) {
+  const before = await db.prepare('SELECT body_html FROM forum_posts WHERE id = ?').get(id);
+  const after = sanitizePostBody(bodyHtml);
+  if (before && before.body_html !== after) {
+    await db.prepare('INSERT INTO forum_post_revisions (post_id, body_html, edited_by_account_id) VALUES (?, ?, ?)').run(id, before.body_html, actorAccountId);
+  }
+  await db.prepare("UPDATE forum_posts SET body_html = ?, updated_at = now_text(), edited_at = now_text() WHERE id = ?").run(after, id);
+}
+
+// Earlier versions of every post in a thread, for moderators:
+// { postId: [{ body_html, created_at, editorName }, ...oldest first] }.
+async function revisionsForThread(threadId) {
+  const rows = await db
+    .prepare(
+      `SELECT r.post_id, r.body_html, r.created_at, m.name AS "editorName"
+       FROM forum_post_revisions r
+       JOIN forum_posts p ON p.id = r.post_id
+       LEFT JOIN member_accounts ma ON ma.id = r.edited_by_account_id
+       LEFT JOIN members m ON m.id = ma.member_id
+       WHERE p.thread_id = ? ORDER BY r.id`
+    )
+    .all(threadId);
+  const byPost = {};
+  for (const r of rows) {
+    (byPost[r.post_id] = byPost[r.post_id] || []).push({ body_html: r.body_html, created_at: r.created_at, editedAtLabel: formatChatTimestamp(r.created_at), editorName: r.editorName });
+  }
+  return byPost;
+}
+
+// A message that never went out (curse/blocked word): kept hidden so
+// moderators can see what someone tried to post.
+async function addHiddenPost(threadId, bodyHtml, memberId, accountId, reason) {
+  const info = await db
+    .prepare("INSERT INTO forum_posts (thread_id, member_id, account_id, body_html, status, removed_reason) VALUES (?, ?, ?, ?, 'removed', ?)")
+    .run(threadId, memberId, accountId, sanitizePostBody(bodyHtml), reason);
+  return info.lastInsertRowid;
 }
 
 // --- Moderation (handoff's own "an audit trail for moderation actions"
@@ -348,13 +387,13 @@ async function logModeration(actorAccountId, action, targetType, targetId, detai
   await db.prepare('INSERT INTO forum_moderation_actions (actor_account_id, action, target_type, target_id, detail) VALUES (?, ?, ?, ?, ?)').run(actorAccountId, action, targetType, targetId, detail || null);
 }
 
-async function removePost(id, actorAccountId) {
-  await db.prepare("UPDATE forum_posts SET status = 'removed', updated_at = now_text() WHERE id = ?").run(id);
-  await logModeration(actorAccountId, 'remove', 'post', id, null);
+async function removePost(id, actorAccountId, reason = 'moderator') {
+  await db.prepare("UPDATE forum_posts SET status = 'removed', removed_reason = ?, updated_at = now_text() WHERE id = ?").run(reason, id);
+  await logModeration(actorAccountId, 'remove', 'post', id, reason === 'moderator' ? null : reason);
 }
 
 async function restorePost(id, actorAccountId) {
-  await db.prepare("UPDATE forum_posts SET status = 'active', updated_at = now_text() WHERE id = ?").run(id);
+  await db.prepare("UPDATE forum_posts SET status = 'active', removed_reason = NULL, updated_at = now_text() WHERE id = ?").run(id);
   await logModeration(actorAccountId, 'restore', 'post', id, null);
 }
 
@@ -441,6 +480,8 @@ module.exports = {
   getPost,
   getPostWithAuthor,
   editPost,
+  revisionsForThread,
+  addHiddenPost,
   removePost,
   restorePost,
   setThreadPinned,
