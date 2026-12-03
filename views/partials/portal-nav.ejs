@@ -58,7 +58,7 @@ const settingsHref = portalTitle === 'Main Admin' ? '/main-admin/settings'
 // first precedence would silently resolve it back to the Parent hub
 // instead, the exact "always guess Parent first" bug class this whole
 // query-tagging mechanism exists to prevent.
-const cornerPortalQuery = portalTitle === 'Parent Portal' ? '?portal=parent' : portalTitle === 'Student Portal' ? '?portal=student' : portalTitle === 'Co-op Teacher Portal' ? '?portal=teacher' : '';
+const cornerPortalQuery = portalTitle === 'Parent Portal' ? '?portal=parent' : portalTitle === 'Student Portal' ? '?portal=student' : portalTitle === 'Co-op Teacher Portal' ? '?portal=teacher' : portalTitle === 'Main Admin' ? '?portal=main_admin' : '';
 // A real request: "Student Portal should not have a settings gear." -
 // settingsHref above (/portal/settings-hub for Student) only ever opens
 // a card linking to the generic account-settings page (views/portal-

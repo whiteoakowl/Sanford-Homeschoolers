@@ -9133,6 +9133,18 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 }
 .needing-staff-row:hover, .needing-staff-row:focus-visible { box-shadow: 0 0 0 2px var(--brand) inset; }
 .needing-staff-row-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* A real request: "On desktop, classes needing an assistant or teacher
+   page the name of the class and the red bubbles should be closer
+   together." Badges sit right after the name instead of at the far end. */
+@media (min-width: 641px) {
+  .needing-staff-row { justify-content: flex-start; column-gap: 1rem; }
+}
+/* Class Registration: the Classes Needing a Teacher or Assistant button
+   on the semester/filter row, pushed all the way right (a real request). */
+.filter-row .needing-staff-btn { margin-left: auto; white-space: nowrap; flex: 0 0 auto; width: auto; }
+@media (max-width: 640px) {
+  .filter-row .needing-staff-btn { margin-left: 0; white-space: normal; }
+}
 .class-card-row { display: flex; flex-wrap: wrap; gap: 1rem; }
 .class-card {
   flex: 1 1 220px;

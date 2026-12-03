@@ -18,9 +18,6 @@
         grid's own per-class popups, for a parent who just wants to see
         where help is still needed without opening every class one at a
         time. %>
-    <div class="roster-btn-row no-print">
-      <a class="roster-action-btn" href="/parent/classes/needing-staff?day=<%= day %>">Classes Needing a Teacher or Assistant</a>
-    </div>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
@@ -101,6 +98,10 @@
           </div>
         </details>
       <% } %>
+      <%# A real request: "Desktop, classes needed a teacher or assistant
+          button should be on the same row as the semester picker and
+          filters buttons all the way to the right." %>
+      <a class="roster-action-btn needing-staff-btn" href="/parent/classes/needing-staff?day=<%= day %><%= semesterQuery %>">Classes Needing a Teacher or Assistant</a>
     </div>
 
     <%- include('partials/member-class-schedule-grid', { roomGrid, classList, day, view, enrolledClassIds }) %>

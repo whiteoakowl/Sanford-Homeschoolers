@@ -64,6 +64,16 @@ async function loadPortalSession(req, res, next) {
   // from BOTH portals' own nav (Chat, Photos - see portal-nav.ejs) needed
   // to start tagging their own href with it, the exact same way Events'
   // nav links already do.
+  // A real bug report: "While in main admin portal, I click the settings
+  // button and it goes to family school management portal and settings.
+  // It should stay in main admin portal and settings." A shared page
+  // (My Profile, Settings, Chat...) reached from a portal's own nav
+  // carries ?portal=; it's remembered for the session so the page's own
+  // tabs/links/redirects (which drop the query) keep that same portal's
+  // menu - and its gear - instead of guessing Parent for a dual-role
+  // account. main_admin is now one of those portals too.
+  const SHARED_PORTALS = ['parent', 'student', 'teacher', 'main_admin'];
+  if (req.method === 'GET' && SHARED_PORTALS.includes(req.query.portal) && req.session) req.session.sharedPortal = req.query.portal;
   res.locals.sharedPortalTitle = function (fallback) {
     const roles = res.locals.portalRoles || [];
     const hasParent = roles.some((r) => r.key === 'parent');
@@ -77,7 +87,9 @@ async function loadPortalSession(req, res, next) {
     // their own sidebar - the exact same "wrong portal" bug this function
     // was built to prevent for parent/student.
     const hasTeacher = roles.some((r) => r.key === 'teacher');
-    const requestedPortal = req.query.portal;
+    const requestedPortal = SHARED_PORTALS.includes(req.query.portal) ? req.query.portal : req.session && req.session.sharedPortal;
+    const hasMainAdmin = res.locals.isMasterAccount || roles.some((r) => r.key === 'main_admin');
+    if (requestedPortal === 'main_admin' && hasMainAdmin) return 'Main Admin';
     if (requestedPortal === 'parent' && hasParent) return 'Parent Portal';
     if (requestedPortal === 'student' && hasStudent) return 'Student Portal';
     if (requestedPortal === 'teacher' && hasTeacher) return 'Co-op Teacher Portal';
