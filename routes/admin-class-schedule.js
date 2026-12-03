@@ -37,6 +37,7 @@ const fs = require('fs');
 const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
+const { colorKeyEntries, saveColorKey } = require('../utils/classColorKey');
 const { memberForAccount } = require('../utils/portalAuth');
 const { ageFromBirthday, formatFriendlyTimestamp, formatDateNumeric, formatDateLabel, isValidISODate, formatClockTime } = require('../utils/dates');
 const { qsSemester, comboSemesterId } = require('../utils/scheduleComboLinks');
@@ -300,6 +301,15 @@ router.get('/class-schedule/quiz-review', requireFullAdmin, async (req, res) => 
 // reason as quiz-review above. Each class opens its own class page
 // (view-only while archived) - its Details, Staff & Roster, Lessons,
 // Attendance, Grades and Chat are all kept there as the archive.
+// A real request: "Be able to create a color key on the class schedule
+// page" - one label per class color (utils/classColorKey.js). Returns
+// to the grid it was saved from.
+router.post('/class-schedule/color-key', requireFullAdmin, async (req, res) => {
+  await saveColorKey(COLOR_PALETTE, req.body);
+  const back = typeof req.body.back === 'string' && req.body.back.startsWith('/admin/schedule') ? req.body.back : '/admin/schedule';
+  res.redirect(back + (back.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent('Color key saved.'));
+});
+
 router.get('/class-schedule/archived', requireFullAdmin, async (req, res) => {
   const all = await listArchivedClasses();
   const semesters = [...new Map(all.filter((c) => c.semester_id != null).map((c) => [c.semester_id, c.semesterTitle])).entries()]
@@ -2010,6 +2020,7 @@ router.get('/class-schedule/:day/print', requireAdmin, requireClassDay, async (r
     // hour-only gridForDay - so the printout keeps room number as its own
     // grid column instead of just a line of text inside each card.
     roomGrid: await roomGridForDay(day, sem.semesterId),
+    colorKey: await colorKeyEntries(COLOR_PALETTE),
   });
 });
 
@@ -2024,6 +2035,7 @@ router.get('/class-schedule/:day/download.pdf', requireAdmin, requireClassDay, a
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     semesterTitle: sem.title,
     roomGrid: await roomGridForDay(day, sem.semesterId),
+    colorKey: await colorKeyEntries(COLOR_PALETTE),
     // See the roster/download.pdf route's own comment above on why this
     // has to be passed through by hand for req.app.render().
     isFullAdmin: res.locals.isFullAdmin,

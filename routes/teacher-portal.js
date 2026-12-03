@@ -54,7 +54,7 @@ const {
 const { formatDateLabel, formatFriendlyTimestamp, todayISO, formatDateLong } = require('../utils/dates');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const { instructorProfile, saveInstructorProfile } = require('../utils/instructorProfiles');
-const { buildRosterGridData } = require('../utils/rosterGrid');
+const { buildRosterGridData, rosterDates } = require('../utils/rosterGrid');
 const { lessonAttachmentFileFilter } = require('../utils/uploads');
 const notifications = require('../utils/notifications');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
@@ -317,14 +317,22 @@ function teacherClassTabs(req) {
 
 // Today's attendance grid for one class - GET /classes/:id/attendance and
 // the class page's Attendance tab.
+// A real request: "Teacher portal Class attendance, dates will match what
+// is on the attendance for that day of co-op, whatever day that class is
+// assigned to." Same dates Co-op Admin's own class attendance tab and the
+// class QR code page use: every session date on the class's own day's
+// Student roster (for the class's own semester), one column each. Falls
+// back to today only when that day has no dates set up yet.
 async function todayAttendanceForClass(cls) {
   const today = todayISO();
-  const empty = { dateLabel: formatDateLong(today), rows: [], summary: { present: 0, late: 0, absent: 0 } };
+  const empty = { dateLabel: formatDateLong(today), rows: [], dateLabels: [], summary: [] };
   if (!cls.roster_id) return empty;
   const roster = await db.prepare('SELECT * FROM rosters WHERE id = ?').get(cls.roster_id);
   if (!roster) return empty;
-  const grid = await buildRosterGridData(roster, [today]);
-  return { dateLabel: formatDateLong(today), rows: grid.rows, summary: grid.summary[0] || empty.summary };
+  let dates = await rosterDates(await ensureDayRoster(cls.day, 'student', cls.semester_id === undefined ? undefined : cls.semester_id));
+  if (!dates.length) dates = [today];
+  const grid = await buildRosterGridData(roster, dates);
+  return { dateLabel: formatDateLong(today), rows: grid.rows, dateLabels: grid.dateLabels, summary: grid.summary };
 }
 
 async function gradesForClass(classId) {
@@ -431,7 +439,14 @@ router.get('/content/:id', requirePortalPermission('view_teacher_assignments'), 
   if (item.type === 'quiz') return res.status(404).render('404', { title: 'Not Found' });
   const nextItem = nextContentItemAfter(lessons, item.id);
   const nextItemHref = nextItem && nextItem.type !== 'quiz' ? `/teacher/content/${nextItem.id}` : null;
-  res.render('teacher-lesson-content', { title: item.title || 'Assignment', cls, lesson, item, nextItem, nextItemHref });
+  // Opened from Attendance > View Lesson Plan: the back link returns there.
+  const fromPlan = req.query.from === 'plan';
+  res.render('teacher-lesson-content', {
+    title: item.title || 'Assignment', cls, lesson, item, nextItem,
+    nextItemHref: nextItemHref && fromPlan ? nextItemHref + '?from=plan' : nextItemHref,
+    backHref: fromPlan ? `/teacher/classes/${cls.id}/view-lesson-plan` : `/teacher/classes/${cls.id}?tab=lessons`,
+    backLabel: fromPlan ? `${cls.class_name} Lesson Plan` : `${cls.class_name} Lessons`,
+  });
 });
 
 async function ownClassForTeacher(req) {

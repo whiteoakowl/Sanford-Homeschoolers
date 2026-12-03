@@ -347,7 +347,14 @@ router.get('/', requireAdmin, async (req, res) => {
     countOf('SELECT COUNT(*) AS n FROM teacher_interest_submissions WHERE seen_at IS NULL'),
   ]);
 
+  // A real request: Co-op Admin homepage "First row, announcements, then
+  // co-op member counts" - the current site announcements, newest first.
+  const announcements = (
+    await db.prepare("SELECT id, title, body, published_at FROM announcements WHERE (expires_at IS NULL OR expires_at > now_text()) ORDER BY published_at DESC LIMIT 4").all()
+  ).map((a) => ({ ...a, dateLabel: a.published_at ? formatTimestamp(a.published_at) : '' }));
+
   res.render('admin-dashboard', {
+    announcements,
     scheduleChangeCount,
     coopWithdrawCount,
     teacherInterestCount,

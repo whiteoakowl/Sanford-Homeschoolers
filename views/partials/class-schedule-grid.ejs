@@ -28,6 +28,7 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       <button type="button" class="roster-action-btn" onclick="document.getElementById('add-class-dialog-<%= day %>').showModal()">+ Add Class</button>
       <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-schedule-dialog-<%= day %>').showModal()">Edit Schedule Grids</button>
       <button type="button" class="roster-action-btn" data-bulk-edit-toggle="class-bulk-edit-form-<%= day %>" data-bulk-edit-dialog="bulk-edit-dialog-<%= day %>" aria-pressed="false">Bulk Edit</button>
+      <button type="button" class="roster-action-btn" onclick="document.getElementById('color-key-dialog-<%= day %>').showModal()">Color Key</button>
     </div>
   <% } %>
   <div class="filter-row">
@@ -186,6 +187,34 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       class-schedule-bulk-edit.js's own query selectors key off of. The
       actual POST happens from the Bulk Edit dialog's own form below. %>
   <form id="class-bulk-edit-form-<%= day %>" onsubmit="return false;"></form>
+<% } %>
+
+<% var keyRows = typeof colorKeyRows !== 'undefined' && colorKeyRows ? colorKeyRows : []; %>
+<% if (!gridReadOnly) { %>
+<%# A real request: "Be able to create a color key on the class schedule
+    page. This will also show up in print. Colors should match the colors
+    available for classes." A name for each class color; only named
+    colors show in the key (utils/classColorKey.js). %>
+<dialog id="color-key-dialog-<%= day %>" class="member-picker-dialog color-key-dialog">
+  <form method="POST" action="/admin/class-schedule/color-key">
+    <h3>Color Key</h3>
+    <p class="hint">Name the class colors you use. Only named colors show in the key under the schedule and on its print and PDF.</p>
+    <input type="hidden" name="back" value="<%= gridBasePath %>" />
+    <div class="color-key-edit-list">
+      <% keyRows.forEach(function(r, i) { %>
+        <label class="color-key-edit-row">
+          <span class="class-color-key-swatch" style="background: <%= r.color %>;"></span>
+          <span class="sr-only">Name for color <%= r.color %></span>
+          <input type="text" name="label_<%= i %>" value="<%= r.label %>" maxlength="60" placeholder="e.g. Art, Science, Teens" />
+        </label>
+      <% }); %>
+    </div>
+    <div class="notes-dialog-actions">
+      <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="primary-btn">Save</button>
+    </div>
+  </form>
+</dialog>
 <% } %>
 
 <% if (!gridReadOnly) { %>
@@ -679,6 +708,7 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
     </tbody>
   </table>
 </div>
+<%- include('class-color-key', { entries: keyRows.filter(function (r) { return r.label; }) }) %>
 
 <%
   // List view - a real request: "grid view and list view... when you

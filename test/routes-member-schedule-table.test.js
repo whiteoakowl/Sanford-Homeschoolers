@@ -147,10 +147,12 @@ async function loginAsParent(parentId, n) {
 function assertStudentTable(html, f) {
   assert.match(html, new RegExp(`<h[12] class="member-schedule-name">(<a [^>]*>)?Eden Vanderbilt ${f.n}(</a>)?</h[12]>`));
   assert.match(html, /<h[23] class="member-schedule-subheading">Signed Up<\/h[23]>/);
-  assert.match(html, /<th scope="col">Class Details<\/th>\s*<th scope="col">Location\/ Instructor<\/th>/);
+  // A real request: Time first, then Class Details, with Location and
+  // Teacher as their own separate columns.
+  assert.match(html, /<th scope="col">Time<\/th>\s*<th scope="col">Class Details<\/th>\s*<th scope="col">Location<\/th>\s*<th scope="col">Teacher<\/th>/);
   assert.match(html, new RegExp(`class="member-schedule-class-title"[^>]*>PE &amp; Health ${f.n}<`));
   assert.match(html, /Aug\. 24, 2026 – Nov\. 16, 2026/, 'date range from the class\'s semester+day grid');
-  assert.match(html, /Mon 10:00 AM – 10:45 AM/);
+  assert.match(html, /data-schedule-day="monday"[\s\S]*?member-schedule-daytime">10:00 AM – 10:45 AM</);
   // Room and teacher on their own lines (a real request: one single row
   // for each item, so a phone's narrow column doesn't cut them off).
   assert.match(html, /<span class="member-schedule-line member-schedule-room"[^>]*>Room 3<\/span>/);
@@ -162,7 +164,7 @@ function assertStudentTable(html, f) {
   assert.doesNotMatch(html, /\$15\.00/);
   // The class's own Start/End Date wins over its grid's.
   assert.match(html, /Aug\. 26, 2026 – Nov\. 18, 2026/);
-  assert.match(html, /Wed 9:00 AM – 9:45 AM/);
+  assert.match(html, /data-schedule-day="wednesday"[\s\S]*?member-schedule-daytime">9:00 AM – 9:45 AM</);
   const studentIdx = html.search(new RegExp(`class="member-schedule-name">(<a [^>]*>)?Eden Vanderbilt ${f.n}<`));
   const peIdx = html.indexOf(`PE &amp; Health ${f.n}`, studentIdx);
   const artIdx = html.indexOf(`Art Studio ${f.n}`, studentIdx);

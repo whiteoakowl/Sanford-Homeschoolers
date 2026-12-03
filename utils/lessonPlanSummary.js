@@ -17,7 +17,7 @@ async function lessonPlanSummary(classId, { approvedOnly = true } = {}) {
       ...lesson,
       openDateLabel: lesson.open_date ? formatDateLong(lesson.open_date) : null,
       closeDateLabel: lesson.close_date ? formatDateLong(lesson.close_date) : null,
-      contentItems: items.map((i) => ({ title: i.title, type: i.type, teacherOnly: !!i.teacher_only, dueDateLabel: i.due_date ? formatDateLong(i.due_date) : null })),
+      contentItems: items.map((i) => ({ id: i.id, title: i.title, type: i.type, teacherOnly: !!i.teacher_only, dueDateLabel: i.due_date ? formatDateLong(i.due_date) : null })),
     });
   }
   return lessons;

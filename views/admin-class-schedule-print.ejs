@@ -69,6 +69,7 @@
           </tbody>
         </table>
       </div>
+      <%- include('partials/class-color-key', { entries: typeof colorKey !== 'undefined' ? colorKey : [] }) %>
     </div>
   </main>
   <script src="/js/print-shrink-to-fit.js"></script>

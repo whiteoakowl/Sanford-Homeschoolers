@@ -1690,6 +1690,8 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
       SCHEDULE_CARD_SAFE_INSET,
+      portalTitle: 'Parent Portal',
+      backHref: '/parent/name-tags',
     });
   }
 
@@ -1713,6 +1715,8 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
     badges,
     badgeWidth: BADGE_WIDTH,
     badgeHeight: BADGE_HEIGHT,
+    portalTitle: 'Parent Portal',
+    backHref: '/parent/name-tags',
   });
 });
 

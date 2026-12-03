@@ -19,7 +19,7 @@
     <% if (family.length === 0) { %>
       <p class="roster-empty">No family members found on your account.</p>
     <% } else { %>
-      <form method="POST" action="/parent/name-tags/print" target="_blank">
+      <form method="POST" action="/parent/name-tags/print">
         <div class="member-picker-list">
           <% family.forEach(function(m) { %>
             <label class="member-picker-row">

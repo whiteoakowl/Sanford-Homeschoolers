@@ -168,13 +168,16 @@ test('Schedules tab is grouped by family member, each member\'s classes sorted b
   // like this [image]") swapped the per-day tables for the shared member
   // schedule table: one section per member, each class's own day+time
   // ("Mon 9:00 AM – 10:00 AM") on its row, sorted Monday before Wednesday.
+  // Each day is its own table (Time column first, then the class).
   const kidIndex = page.text.indexOf('<h2 class="member-schedule-name">Profile Test Kid');
-  const mondayArtIndex = page.text.indexOf('Monday Art');
-  const mondayTimeIndex = page.text.indexOf('Mon 9:00 AM – 10:00 AM');
-  const wednesdayScienceIndex = page.text.indexOf('Wednesday Science');
-  const wednesdayTimeIndex = page.text.indexOf('Wed 11:00 AM – 12:00 PM');
-  assert.ok(kidIndex !== -1 && mondayArtIndex !== -1 && mondayTimeIndex !== -1 && wednesdayScienceIndex !== -1 && wednesdayTimeIndex !== -1, 'the member heading and both classes with their day/time must be present');
-  assert.ok(kidIndex < mondayArtIndex && mondayArtIndex < mondayTimeIndex && mondayTimeIndex < wednesdayScienceIndex && wednesdayScienceIndex < wednesdayTimeIndex, 'the member section must come first, then the Monday class, then the Wednesday class');
+  const mondayIndex = page.text.indexOf('data-schedule-day="monday"', kidIndex);
+  const mondayTimeIndex = page.text.indexOf('9:00 AM – 10:00 AM', mondayIndex);
+  const mondayArtIndex = page.text.indexOf('Monday Art', mondayIndex);
+  const wednesdayIndex = page.text.indexOf('data-schedule-day="wednesday"', kidIndex);
+  const wednesdayTimeIndex = page.text.indexOf('11:00 AM – 12:00 PM', wednesdayIndex);
+  const wednesdayScienceIndex = page.text.indexOf('Wednesday Science', wednesdayIndex);
+  assert.ok(kidIndex !== -1 && mondayIndex !== -1 && mondayTimeIndex !== -1 && mondayArtIndex !== -1 && wednesdayIndex !== -1 && wednesdayTimeIndex !== -1 && wednesdayScienceIndex !== -1, 'the member heading and both classes with their day/time must be present');
+  assert.ok(kidIndex < mondayIndex && mondayTimeIndex < mondayArtIndex && mondayArtIndex < wednesdayIndex && wednesdayTimeIndex < wednesdayScienceIndex, 'the member section must come first, then the Monday class, then the Wednesday class');
 
   // The parent themselves has no enrollments/staff rows - their own
   // section still renders, just with the "no classes" fallback instead

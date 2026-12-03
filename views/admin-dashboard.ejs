@@ -18,6 +18,31 @@
       <a class="roster-action-btn" href="/kiosk" target="_blank"><svg class="icon"><use href="#icon-barcode"/></svg> Kiosk</a>
     </div>
 
+    <%# A real request: "Co-op admin portal homepage. Desktop. First row,
+        announcements, then co-op member counts. 2nd row. Today's
+        attendance and then pending requests. 3rd row is the alert log." %>
+    <div class="coop-dash-row">
+      <section class="coop-dash-announcements">
+        <div class="family-student-counts-header">
+          <svg class="icon"><use href="#icon-bell"/></svg>
+          <h2>Announcements</h2>
+          <a class="pr-card-viewall" href="/admin/announcements">View All <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
+        </div>
+        <% if (announcements.length === 0) { %>
+          <p class="roster-empty">No announcements right now.</p>
+        <% } else { %>
+          <ul class="coop-dash-announcement-list">
+            <% announcements.forEach(function(an) { %>
+              <li>
+                <span class="coop-dash-announcement-date"><%= an.dateLabel %></span>
+                <strong><%= an.title %></strong>
+                <div class="coop-dash-announcement-body forum-editable-display"><%- an.body %></div>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      </section>
+      <div class="coop-dash-col">
     <%# A real request: match a provided design - "Co-op Member Counts"
         (was "Family & Student Counts"), a date picker in its own header
         (drives Today's Attendance/the Alert Log below - see routes/
@@ -62,18 +87,11 @@
       </div>
     </div>
 
-    <%- include('partials/pending-requests-card', {
-      viewAllHref: '/admin/lesson-plans/approval',
-      compact: true,
-      items: [
-        { icon: 'clipboard-list', color: 'blue', label: 'Lesson Plan Approvals', value: lessonApprovalsCount, href: '/admin/lesson-plans/approval' },
-        { icon: 'coin', color: 'green', label: 'Teacher Reimbursements', value: reimbursementsCount, href: '/admin/teachers/reimbursements?status=submitted' },
-        { icon: 'badge', color: 'orange', label: 'Name Tag Requests', value: nameTagRequestsCount, href: '/admin/design?tab=requests' },
-        { icon: 'shuffle', color: 'purple', label: 'Schedule Change Requests', value: scheduleChangeCount, href: '/admin/schedule-changes' },
-        { icon: 'log-out', color: 'gold', label: 'Co-op Withdraw', value: coopWithdrawCount, href: '/admin/coop-withdraw' },
-        { icon: 'lightbulb', color: 'teal', label: 'Teacher Interest Forms', value: teacherInterestCount, href: '/admin/teachers/interest-form' },
-      ],
-    }) %>
+      </div>
+    </div>
+
+    <div class="coop-dash-row">
+      <div class="coop-dash-col">
     <%# A real request: match a provided design - 4 status rows (Checked
         In/Checked Out/Absent/Late), each showing Students + Parents
         together, instead of the previous Parents-column/Students-column
@@ -109,6 +127,23 @@
           <svg class="icon attendance-status-chevron"><use href="#icon-chevron-down"/></svg>
         </a>
       <% }); %>
+    </div>
+
+      </div>
+      <div class="coop-dash-col">
+    <%- include('partials/pending-requests-card', {
+      viewAllHref: '/admin/lesson-plans/approval',
+      compact: true,
+      items: [
+        { icon: 'clipboard-list', color: 'blue', label: 'Lesson Plan Approvals', value: lessonApprovalsCount, href: '/admin/lesson-plans/approval' },
+        { icon: 'coin', color: 'green', label: 'Teacher Reimbursements', value: reimbursementsCount, href: '/admin/teachers/reimbursements?status=submitted' },
+        { icon: 'badge', color: 'orange', label: 'Name Tag Requests', value: nameTagRequestsCount, href: '/admin/design?tab=requests' },
+        { icon: 'shuffle', color: 'purple', label: 'Schedule Change Requests', value: scheduleChangeCount, href: '/admin/schedule-changes' },
+        { icon: 'log-out', color: 'gold', label: 'Co-op Withdraw', value: coopWithdrawCount, href: '/admin/coop-withdraw' },
+        { icon: 'lightbulb', color: 'teal', label: 'Teacher Interest Forms', value: teacherInterestCount, href: '/admin/teachers/interest-form' },
+      ],
+    }) %>
+      </div>
     </div>
 
     <%

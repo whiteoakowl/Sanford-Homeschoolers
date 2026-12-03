@@ -6275,7 +6275,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    the title/button row on the one page that has one. */
 .print-preview-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 1.5rem; text-align: left; }
 .print-preview-header h1 { order: 1; flex: 1 1 auto; min-width: 0; margin: 0; }
-.print-preview-header .print-action-btn { order: 2; flex-shrink: 0; }
+.print-preview-header .print-action-btn { order: 2; flex: 0 0 auto; width: auto; min-width: 0; padding: 0.45rem 0.9rem; }
 .print-preview-header .hint { order: 3; flex-basis: 100%; margin: 0; }
 
 /* Each .badge-sheet-page is sized and inset exactly like the physical US
@@ -17565,9 +17565,11 @@ dialog form:has(.permission-section) > h3,
 .help-breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.75rem; padding: 0; font-size: 0.9rem; color: var(--muted-dark); }
 .help-breadcrumbs li + li::before { content: "\203A"; margin-right: 0.35rem; color: var(--muted); }
 .help-breadcrumbs a { color: var(--brand-dark); }
-.help-search-form { display: flex; gap: 0.5rem; margin: 0 0 1.25rem; }
-.help-search-form input[type="search"] { flex: 1 1 auto; min-width: 0; padding: var(--control-padding); font-size: 1rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
-.help-search-form button { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; min-height: 44px; }
+.help-search-form { display: flex; align-items: stretch; gap: 0.4rem; max-width: 520px; margin: 0 0 1.25rem; }
+.help-search-form input[type="search"] { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0.35rem 0.7rem; font-size: 0.95rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
+/* A real request: "Help center search bar should be smaller and fit the
+   row and search button right next to it fit to size of the row." */
+.help-search-form button { flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; height: 38px; min-height: 0; padding: 0 0.85rem; font-size: 0.9rem; }
 .help-hero { margin-bottom: 1.25rem; }
 .help-hero h1, .help-article h1 { margin-bottom: 0.35rem; }
 .help-section-title { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
@@ -17609,8 +17611,8 @@ dialog form:has(.permission-section) > h3,
 .help-context-link:hover, .help-context-link:focus-visible { background: var(--brand); color: var(--ink); }
 .help-context-link .icon { width: 1rem; height: 1rem; }
 @media (max-width: 640px) {
-  .help-search-form { flex-direction: column; }
-  .help-search-form button { justify-content: center; }
+  .help-search-form { max-width: none; }
+  .help-search-form input[type="search"] { font-size: 16px; }
   .help-article { padding: var(--card-padding-compact); }
   /* Tables become stacked cards so nothing needs sideways scrolling. */
   .help-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -17654,11 +17656,9 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .store-cart-checkout .hint { margin-top: 0.4rem; }
 
 /* Parent Settings > Delete Account (red card). */
-.settings-delete-account-form { margin: 0; height: 100%; }
-.settings-delete-account-card { width: 100%; height: 100%; font: inherit; cursor: pointer; border: 2px solid var(--red); background: var(--red-bg); color: var(--red); }
-.settings-delete-account-card .team-info-icon, .settings-delete-account-card .team-info-title { color: var(--red); }
-.settings-delete-account-card:hover, .settings-delete-account-card:focus-visible { background: var(--red); color: #fff; }
-.settings-delete-account-card:hover .team-info-icon, .settings-delete-account-card:hover .team-info-title, .settings-delete-account-card:focus-visible .team-info-icon, .settings-delete-account-card:focus-visible .team-info-title { color: #fff; }
+.settings-delete-account-form { margin: 2.5rem 0 0; }
+.settings-delete-account-btn { flex: 0 0 auto; width: auto; min-width: 0; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+.settings-delete-account-btn .icon { width: 0.95rem; height: 0.95rem; }
 
 /* Pay Online: pay part of a charge now (accounting-home.ejs). */
 .pay-now-partial { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: -0.2rem 0 0.5rem 1.9rem; font-size: 0.9rem; }
@@ -17872,3 +17872,151 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .yearbook-album-title { margin: 1.5rem 0 0.75rem; }
 .photo-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
 .photo-card-foot .hint { margin: 0; }
+
+/* A real request: "Contact admins tab. Desktop shrink the width of the
+   form by half." */
+@media screen and (min-width: 861px) {
+  .contact-admins-section { max-width: max(50%, 520px); }
+}
+
+/* Member schedule table's Time / Class Details / Location / Teacher
+   columns (views/partials/member-schedule-table.ejs) - each teacher's
+   name sits above their own email/phone, with a clear gap and a light
+   rule between two teachers. */
+.member-schedule-time { white-space: nowrap; }
+.member-schedule-none { color: var(--muted); }
+.member-schedule-teacher { font-weight: 600; }
+.member-schedule-teacher-block + .member-schedule-teacher-block {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--table-border);
+}
+@media (max-width: 640px) {
+  .member-schedule-table td.member-schedule-time::before,
+  .member-schedule-table td.member-schedule-room-cell::before { content: none; }
+  .member-schedule-table td.member-schedule-time { font-weight: 600; }
+  .member-schedule-table td.member-schedule-room-cell,
+  .member-schedule-table td.member-schedule-location { border-top: 1px solid var(--table-border); font-size: 0.8rem; }
+  .member-schedule-table td.member-schedule-room-cell { border-left: none; }
+}
+
+/* A real request: "My profile, schedules... Desktop shrink the schedule
+   view by a lot for easier viewing in one window" plus "adequate spacing
+   between the tabs and icons". */
+.portal-profile-schedules .member-schedule-actions { margin-top: 1rem; margin-bottom: 1.25rem; }
+@media screen and (min-width: 861px) {
+  .member-schedule-compact .member-schedule { margin-bottom: 1.25rem; }
+  .member-schedule-compact .member-schedule-name { font-size: 1.25rem; margin-bottom: 0.2rem; }
+  .member-schedule-compact .member-schedule-subheading { font-size: 0.95rem; margin: 0.5rem 0 0.3rem; }
+  .member-schedule-compact .member-schedule-semester-title { font-size: 0.85rem; margin: 0.5rem 0 0.15rem; }
+  .member-schedule-compact .member-schedule-day-title { font-size: 0.8rem; margin: 0.45rem 0 0.3rem; padding: 0.2rem 0.6rem; }
+  .member-schedule-compact .member-schedule-table { font-size: 0.8rem; }
+  .member-schedule-compact .member-schedule-table th,
+  .member-schedule-compact .member-schedule-table td { padding: 0.3rem 0.55rem; }
+  .member-schedule-compact .member-schedule-details { min-width: 9rem; }
+  .member-schedule-compact .member-schedule-teacher-block + .member-schedule-teacher-block { margin-top: 0.35rem; padding-top: 0.35rem; }
+}
+
+/* A print preview that shows its branded header on screen too, so the
+   preview looks like the actual printed sheet. */
+.print-header.print-header-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #000;
+}
+.print-header.print-header-preview img { height: 48px; width: 48px; border-radius: 50%; }
+.print-header-preview .print-header-title { font-size: 1.25rem; font-weight: 800; margin: 0; color: #000; }
+.print-header-preview .print-header-sub { font-size: 0.95rem; margin: 0.1rem 0 0; color: #333; }
+.member-schedule-print-page .print-page { gap: 0.75rem; }
+.member-schedule-print-page .member-schedule-table { font-size: 0.82rem; }
+.member-schedule-print-page .member-schedule-table th,
+.member-schedule-print-page .member-schedule-table td { padding: 0.3rem 0.55rem; }
+.member-schedule-print-page .member-schedule-name { font-size: 1.3rem; }
+@media print {
+  .member-schedule-print-page .print-page { padding: 0.5in; }
+}
+
+/* A real request: "Teacher portal, viewing class, edit lesson plan, add
+   lesson plans, sub plans all of these pages. Shrink buttons to fit to
+   text" and "Take attendance button fit to text". Every button on these
+   Teacher Portal pages sizes to its own label instead of stretching to
+   fill its row (or an equal-width mobile grid column). */
+.teacher-fit-btns .roster-btn-row { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.teacher-fit-btns .roster-btn-row > form { flex: 0 0 auto; min-width: 0; }
+.teacher-fit-btns .roster-action-btn,
+.teacher-fit-btns .primary-btn,
+.teacher-fit-btns .btn-secondary,
+.teacher-fit-btns .danger-btn {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  align-self: flex-start;
+}
+.teacher-fit-btns .training-lesson-row-main .roster-action-btn { margin-left: auto; align-self: center; white-space: nowrap; }
+.kiosk-plan-item-link { color: var(--brand-dark); font-weight: 600; }
+
+/* Class schedule color key (views/partials/class-color-key.ejs) and its
+   editor dialog. */
+.class-color-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0.75rem 0 1rem; font-size: 0.85rem; }
+.class-color-key-title { font-weight: 700; }
+.class-color-key-list { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0; padding: 0; list-style: none; }
+.class-color-key-list li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.class-color-key-swatch { display: inline-block; flex: 0 0 auto; width: 1rem; height: 1rem; border-radius: 4px; border: 1px solid rgba(28, 37, 48, 0.25); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.color-key-edit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; margin: 0.75rem 0 1rem; }
+.color-key-edit-row { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.color-key-edit-row .class-color-key-swatch { width: 1.6rem; height: 1.6rem; border-radius: 6px; }
+.color-key-edit-row input { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 640px) {
+  .color-key-edit-list { grid-template-columns: 1fr; }
+}
+.class-schedule-print-page .class-color-key { margin: 0; font-size: 9pt; }
+
+/* A button that always sizes to its own label - a real request: "Volunteer
+   hours, add hours button, shrink to text". */
+.roster-action-btn.btn-fit-text { flex: 0 0 auto; width: auto; min-width: 0; white-space: nowrap; }
+
+/* Main Admin homepage - a real request: "Desktop, shrink everything for
+   better viewing. The cards are huge on desktop." */
+@media screen and (min-width: 1100px) {
+  .mah-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 1100px; }
+  .mah-grid > .mah-card,
+  .mah-grid > .pr-card { max-width: none; margin-top: 1.25rem; }
+  .mah-grid .mah-card { padding: 0.9rem 1rem 1rem; border-radius: var(--radius); }
+  .mah-grid .mah-card-header-orange,
+  .mah-grid .mah-card-header-blue { margin: -0.9rem -1rem 0.85rem; padding: 0.6rem 1rem; }
+  .mah-grid .mah-card-header h2 { font-size: 1.05rem; }
+  .mah-grid .mah-card-header > .icon { width: 20px; height: 20px; }
+  .mah-grid .mah-viewall { font-size: 0.85rem; }
+  .mah-grid .mah-member-icon { width: 38px; height: 38px; margin-bottom: 0.25rem; }
+  .mah-grid .mah-member-icon .icon { width: 18px; height: 18px; }
+  .mah-grid .mah-member-value { font-size: 1.05rem; }
+  .mah-grid .mah-member-label { font-size: 0.75rem; }
+}
+
+/* Co-op Admin homepage rows - a real request: "First row, announcements,
+   then co-op member counts. 2nd row. Today's attendance and then pending
+   requests. 3rd row is the alert log." */
+.coop-dash-announcements {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.25rem;
+  margin-top: 1.5rem;
+}
+.coop-dash-announcements .family-student-counts-header .pr-card-viewall { margin-left: auto; font-size: 0.85rem; }
+.coop-dash-announcement-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.coop-dash-announcement-list li { padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.coop-dash-announcement-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.coop-dash-announcement-date { display: block; font-size: 0.75rem; color: var(--muted); }
+.coop-dash-announcement-body { font-size: 0.85rem; max-height: 4.5em; overflow: hidden; }
+.coop-dash-col > .pr-card { margin-top: 1.5rem; }
+@media screen and (min-width: 1100px) {
+  .coop-dash-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 1100px; }
+  .coop-dash-row .family-student-counts-card,
+  .coop-dash-row .dashboard-analytics-card,
+  .coop-dash-row .pr-card { max-width: none; }
+}

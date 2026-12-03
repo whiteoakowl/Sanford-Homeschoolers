@@ -49,6 +49,7 @@ const {
   allClassesList,
 } = require('../utils/classSchedule');
 const { comboSemesterId, qsSemester, findComboId } = require('../utils/scheduleComboLinks');
+const { colorKeyRows } = require('../utils/classColorKey');
 const { assignMissingSemesterData } = require('../utils/semesterAssignment');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
 const { SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
@@ -267,6 +268,7 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       gradeLevels: GRADE_LEVELS,
       ageOptions: AGE_OPTIONS,
       colorPalette: COLOR_PALETTE,
+      colorKeyRows: await colorKeyRows(COLOR_PALETTE),
       availableStaff: await activeMembersForStaff(),
       sections: await db.prepare('SELECT * FROM sections ORDER BY name').all(),
       selectedDate,

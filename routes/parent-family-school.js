@@ -1803,7 +1803,11 @@ function uploadSchoolLogo(req, res, next) {
 }
 
 router.get('/family-school/settings-hub', (req, res) => {
-  res.render('parent-family-school-settings-hub', { title: 'Settings' });
+  // A real request: "When in parent portal, clicking settings should stay
+  // in parent portal, not go to homeschool management portal" - the
+  // Parent Portal gear passes ?portal=parent.
+  const navPortalTitle = req.query.portal === 'parent' ? 'Parent Portal' : 'Family School Management';
+  res.render('parent-family-school-settings-hub', { title: 'Settings', navPortalTitle });
 });
 
 router.get('/family-school/settings', async (req, res) => {

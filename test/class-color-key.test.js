@@ -1,0 +1,51 @@
+// A real request: "Be able to create a color key on the class schedule
+// page. This will also show up in print. Colors should match the colors
+// available for classes."
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const testDbPath = path.join(os.tmpdir(), `class-color-key-test-db-${process.pid}.db`);
+const testUploadsDir = path.join(os.tmpdir(), `class-color-key-test-uploads-${process.pid}`);
+process.env.DB_PATH = testDbPath;
+process.env.UPLOADS_DIR = testUploadsDir;
+process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
+
+const request = require('supertest');
+const app = require('../server');
+const { COLOR_PALETTE } = require('../utils/classSchedule');
+
+test.before(() => app.ready);
+test.after(() => {
+  fs.rmSync(testDbPath, { force: true });
+  fs.rmSync(`${testDbPath}-wal`, { force: true });
+  fs.rmSync(`${testDbPath}-shm`, { force: true });
+  fs.rmSync(testUploadsDir, { recursive: true, force: true });
+});
+
+const csrfOf = (html) => /name="csrf-token" content="([^"]*)"/.exec(html)[1];
+
+test('Co-op Admin names class colors; the key shows under the grid and on the print', async () => {
+  const admin = request.agent(app);
+  await admin.post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
+  const page = await admin.get('/admin/schedule?tab=monday');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /id="color-key-dialog-monday"/);
+  // Every class color is offered, in the class color order.
+  for (const c of COLOR_PALETTE) assert.match(page.text, new RegExp(`background: ${c};`));
+
+  const saved = await admin.post('/admin/class-schedule/color-key').type('form').send({ _csrf: csrfOf(page.text), back: '/admin/schedule?tab=monday', label_0: 'Art', label_5: 'Science' });
+  assert.equal(saved.status, 302);
+  assert.match(saved.headers.location, /^\/admin\/schedule\?tab=monday&notice=/);
+
+  const after = await admin.get('/admin/schedule?tab=monday');
+  const key = /<div class="class-color-key"[\s\S]*?<\/div>/.exec(after.text)[0];
+  assert.match(key, new RegExp(`background: ${COLOR_PALETTE[0]};"></span>Art`));
+  assert.match(key, new RegExp(`background: ${COLOR_PALETTE[5]};"></span>Science`));
+  assert.doesNotMatch(key, new RegExp(COLOR_PALETTE[1]));
+
+  const print = await admin.get('/admin/class-schedule/monday/print');
+  assert.match(print.text, /class="class-color-key"[\s\S]*Art[\s\S]*Science/);
+});

@@ -56,6 +56,10 @@
       { icon: 'coin', color: 'green', label: 'Refund Approvals', value: typeof refundRequestsCount !== 'undefined' ? refundRequestsCount : 0, href: '/main-admin/accounting/refunds' },
     ];
     %>
+    <%# A real request: "Main admin portal homepage. Desktop, shrink
+        everything for better viewing. The cards are huge on desktop" -
+        both cards side by side in the compact size. %>
+    <div class="mah-grid">
     <section class="mah-card">
       <div class="mah-card-header mah-card-header-orange">
         <svg class="icon"><use href="#icon-users"/></svg>
@@ -73,7 +77,8 @@
       </div>
     </section>
 
-    <%- include('partials/pending-requests-card', { items: mahRequests, viewAllHref: '/main-admin/members?tab=approvals' }) %>
+    <%- include('partials/pending-requests-card', { items: mahRequests, viewAllHref: '/main-admin/members?tab=approvals', compact: true }) %>
+    </div>
   </main>
 </body>
 </html>
