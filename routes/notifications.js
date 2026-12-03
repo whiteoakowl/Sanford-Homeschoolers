@@ -43,10 +43,21 @@ router.post('/read-all', async (req, res) => {
   res.redirect('/notifications');
 });
 
+// A real request: "Main admin portal and co-op admin portal update the
+// notifications under settings to look like notifications under parent
+// portal." Same per-account preferences page every portal's Settings
+// card opens; ?portal=main_admin / coop_admin only picks which portal's
+// own menu it renders inside (the form carries it back on Save).
+const PREF_PORTALS = ['main_admin', 'coop_admin'];
+function prefPortal(value) {
+  return PREF_PORTALS.includes(value) ? value : null;
+}
+
 router.get('/preferences', async (req, res) => {
   const preferences = await notifications.preferencesForAccount(req.portalAccount.id);
   res.render('notifications-preferences', {
     title: 'Notification Preferences',
+    navPortal: prefPortal(req.query.portal),
     preferences,
     notice: req.query.notice || null,
     pushConfigured: pushProvider.isConfigured(),
@@ -94,7 +105,8 @@ router.post('/preferences', async (req, res) => {
     if (type.sms_enabled) await notifications.setPreference(req.portalAccount.id, type.key, 'sms', req.body[`sms_${type.key}`] === '1');
     await notifications.setPreference(req.portalAccount.id, type.key, 'push', req.body[`push_${type.key}`] === '1');
   }
-  res.redirect('/notifications/preferences?notice=' + encodeURIComponent('Saved.'));
+  const portal = prefPortal(req.body.portal);
+  res.redirect('/notifications/preferences?' + (portal ? `portal=${portal}&` : '') + 'notice=' + encodeURIComponent('Saved.'));
 });
 
 module.exports = router;

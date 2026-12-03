@@ -4,6 +4,12 @@
   <%- include('partials/head', { title }) %>
 </head>
 <body>
+  <% const navPortal = typeof locals.navPortal !== 'undefined' ? locals.navPortal : null; %>
+  <% if (navPortal === 'coop_admin') { %>
+  <%- include('partials/admin-nav') %>
+  <% } else if (navPortal === 'main_admin') { %>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <% } else { %>
   <%- include('partials/portal-nav', {
     portalTitle: 'Notifications',
     navLinks: [
@@ -12,8 +18,10 @@
       { href: '/notifications/preferences', icon: 'sliders', label: 'Preferences' },
     ],
   }) %>
+  <% } %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
+    <% if (navPortal) { %><p class="subtitle no-print"><a href="<%= navPortal === 'coop_admin' ? '/admin/settings' : '/main-admin/settings' %>">&larr; Back to Settings</a></p><% } %>
     <h1>Notification Preferences</h1>
     <%- include('partials/help/link', { slug: 'notification-preferences', label: 'Notification help' }) %>
 
@@ -31,6 +39,7 @@
     </section>
 
     <form method="POST" action="/notifications/preferences">
+      <% if (navPortal) { %><input type="hidden" name="portal" value="<%= navPortal %>" /><% } %>
       <div class="roster-scroll">
         <table class="roster-table members-table condensed-table">
           <thead>
