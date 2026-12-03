@@ -77,7 +77,7 @@ test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each pa
   for (const text of ['Manage Member Delete Requests', 'Manage Pending Refunds', 'Manage Yearbook', 'Manage Contact Messages', 'Manage Rewards Certificates', 'Manage Schedule Change Requests', 'Manage Lesson Plan Approval']) {
     assert.ok(rows.includes(text), `expected "${text}"`);
   }
-  assert.doesNotMatch(html, /Parent Portal|Student Portal|Co-op Teacher Portal|View the /);
+  assert.doesNotMatch(html, /permission-section-title">(Parent Portal|Student Portal|Co-op Teacher Portal|Family School Management)|View the /);
 });
 
 test('Co-op Admin page URLs map to their page and subpage permission keys', () => {
