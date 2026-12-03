@@ -88,7 +88,14 @@
       e.preventDefault();
       var editable = form.querySelector('[data-forum-editable]');
       var hidden = form.querySelector('[data-forum-body-input]');
-      var body = editable ? editable.innerHTML : hidden ? hidden.value : '';
+      // The rich-text editor (public/js/forum-editor.js, TipTap) mounts
+      // inside [data-forum-editable] and keeps itself on its own element.
+      // Use it to read and clear the message: wiping the box's HTML used
+      // to delete the editor too, so a second message couldn't be typed
+      // until the page was reloaded.
+      var pm = editable ? editable.querySelector('.ProseMirror') : null;
+      var editor = pm && pm.editor ? pm.editor : null;
+      var body = editor ? editor.getHTML() : editable ? editable.innerHTML : hidden ? hidden.value : '';
       var plainText = editable ? editable.textContent : '';
       if (!plainText || !plainText.trim()) return;
 
@@ -109,7 +116,8 @@
             if (data.post.id > maxSeenId) maxSeenId = data.post.id;
             list.appendChild(renderMessage(data.post));
             window.scrollTo(0, document.body.scrollHeight);
-            if (editable) editable.innerHTML = '';
+            if (editor) editor.commands.clearContent(true);
+            else if (editable) editable.innerHTML = '';
             if (hidden) hidden.value = '';
           } else if (data && data.error) {
             window.alert(data.error);

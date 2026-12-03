@@ -24,13 +24,26 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
       <h1><%= category.name %></h1>
-      <% if (!category.is_locked || canModerate) { %>
+      <% if ((!category.is_locked && !category.moderation_locked) || canModerate) { %>
         <a class="roster-action-btn" href="/forums/<%= category.id %>/new<%= portalParam ? '?portal=' + portalParam : '' %>">+ New Thread</a>
       <% } %>
     </div>
     <p><a href="/forums<%= portalParam ? '?portal=' + portalParam : '' %>">&larr; All Chats</a></p>
     <% if (category.description) { %><p class="hint"><%= category.description %></p><% } %>
     <% if (category.is_locked) { %><p class="hint">This chat is locked - only moderators can start new threads.</p><% } %>
+    <%# Chat moderation: a trigger word locked this chat (utils/chatModeration.js). %>
+    <% if (category.moderation_locked) { %>
+      <div class="alert alert-error chat-moderation-locked" role="status">
+        <strong>This chat is locked.</strong>
+        <% if (canModerate) { %>
+          A trigger word was used<%= category.moderation_lock_reason ? ': ' + category.moderation_lock_reason : '' %>. The message is hidden below as Removed. Unlock the chat when you're done reviewing.
+          <form method="POST" action="/forums/<%= category.id %>/moderation-unlock<%= portalParam ? '?portal=' + portalParam : '' %>" class="inline-block-form"><button type="submit" class="roster-action-btn">Unlock Chat</button></form>
+        <% } else { %>
+          A moderator is taking a look. Please check back later.
+        <% } %>
+      </div>
+    <% } %>
+
 
     <% if (threads.length === 0) { %>
       <p class="roster-empty">No threads yet &mdash; start one above.</p>

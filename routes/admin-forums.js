@@ -40,6 +40,7 @@ const router = express.Router();
 const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const forums = require('../utils/forums');
+const chatModeration = require('../utils/chatModeration');
 const { activeMemberOptions, membersWithDetails, avatarColorFor, allFamilies } = require('../utils/members');
 const { forumCategorySectionIds } = require('../utils/sections');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
@@ -180,7 +181,21 @@ router.post('/:id/settings', async (req, res) => {
     ageRestriction,
   });
   await forums.setSubscribers(req.params.id, notifyMemberIds);
+  // Moderation (utils/chatModeration.js): curse-word block, extra blocked
+  // words, and trigger words (ticked suggestions + the admin's own).
+  await chatModeration.saveSettings(req.params.id, {
+    blockProfanity: req.body.blockProfanity === 'on',
+    blockedWords: req.body.blockedWords || '',
+    triggerWords: [].concat(req.body.suggestedTriggers || []).concat(chatModeration.parseWordList(req.body.triggerWords || '')),
+  });
   res.redirect(`/main-admin/forums/${req.params.id}/edit?notice=` + encodeURIComponent('Chat group settings updated.'));
+});
+
+// Unlock a chat a trigger word locked.
+router.post('/:id/moderation-unlock', async (req, res) => {
+  await chatModeration.unlock(req.params.id, req.portalAccount.id);
+  const back = req.body.back === 'thread' && req.body.threadId ? `/main-admin/forums/threads/${parseInt(req.body.threadId, 10)}` : `/main-admin/forums/${req.params.id}/edit`;
+  res.redirect(`${back}?notice=` + encodeURIComponent('Chat unlocked.'));
 });
 
 // A real request: "next to edit button should be add thread button. A
@@ -283,6 +298,9 @@ router.get('/:id/edit', async (req, res) => {
     avatarColorFor,
     allFamilies: allFamiliesList,
     allowedFamilyIds,
+    suggestedTriggers: chatModeration.SUGGESTED_TRIGGERS,
+    triggerWords: chatModeration.parseWordList(category.trigger_words),
+    blockedWords: chatModeration.parseWordList(category.blocked_words),
     notice: req.query.notice || null,
     error: req.query.error || null,
   });
@@ -312,6 +330,7 @@ router.get('/threads/:threadId', async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref: `/main-admin/forums/threads/${thread.id}?`,
     error: req.query.error || null,
+    notice: req.query.notice || null,
   });
 });
 

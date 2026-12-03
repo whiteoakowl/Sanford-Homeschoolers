@@ -17722,3 +17722,9 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .game-invites-row label { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; }
 .game-invites-row input { width: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }
 .game-invites-row .hint { display: block; margin: .3rem 0 0 1.75rem; }
+
+/* Chat moderation (utils/chatModeration.js) */
+.chat-moderation-locked form { display: inline-block; margin: 0 0 0 .5rem; vertical-align: middle; }
+.chat-moderation-field { display: block; margin-top: 1rem; }
+.chat-moderation-field textarea { width: 100%; }
+.chat-trigger-suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin: .5rem 0 .75rem; }

@@ -23,7 +23,7 @@ module.exports = {
       title: 'Using Chat',
       summary: 'Join a chat group, start a thread, and reply.',
       audiences: ['parent', 'student', 'teacher'],
-      keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group'],
+      keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group', 'curse words', 'locked'],
       body: [
         { h: 'Read and reply' },
         { steps: [
@@ -36,6 +36,11 @@ module.exports = {
         { h: 'Edit your own post' },
         { p: 'Select **Edit** on your post, make changes, and select **Save**.' },
         { p: 'Some groups are **Live Chat Room**s, where new messages appear as they\'re posted, like texting.' },
+        { h: 'Keeping chat kind' },
+        { list: [
+          'Some chats don\'t allow curse words. If your message has one, it isn\'t posted. Reword it and try again.',
+          'Some words lock a chat right away so a moderator can check on things. If a chat says **This chat is locked**, check back later.',
+        ] },
         { note: 'You only see the chat groups the co-op has opened to your family, role or class.' },
       ],
       related: ['chat-formatting', 'class-chat', 'chat-moderation'],
@@ -86,6 +91,8 @@ module.exports = {
           '**Remove** / **Restore**: hide or bring back a post.',
         ] },
         { p: 'If you don\'t see these buttons, you aren\'t a moderator of that group.' },
+        { h: 'Trigger words' },
+        { p: 'The co-op can set words that lock a chat as soon as someone uses them. Its moderator gets a **Chat locked** notification. Open the chat to read the hidden message, then select **Unlock Chat**.' },
       ],
       related: ['use-chat'],
     },
