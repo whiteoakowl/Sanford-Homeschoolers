@@ -74,14 +74,16 @@ async function rolesForAccount(accountId) {
 // `permissions.has('manage_classes')`, never a role-name comparison.
 // A real request: "An admin should not have automatic access by default
 // to every page. Even if they are added to the co-op admin or main admin
-// portal i should be able to lock them from... certain features." Main
-// Admin / Co-op Admin page permissions (permissions.portal) come ONLY
+// portal i should be able to lock them from... certain features." Holding
+// the main_admin/coop_admin role only opens that portal - its pages come
 // from the admin positions this member holds (Main Admin > Settings >
-// Admins), never from simply holding the main_admin/coop_admin role -
-// the role only opens the portal itself. The master account keeps every
+// Admins), never from the role's own blanket grants. The master account keeps every
 // permission so it can never lock itself out. Member portal permissions
-// (parent/student/teacher/family_school) still come from roles as before.
-const ADMIN_PERMISSION_PORTALS = ['main_admin', 'coop_admin'];
+// (parent/student/teacher/family_school) still come from roles as before,
+// and so does anything a Main Admin deliberately grants to any OTHER role
+// (e.g. a custom Moderator role holding manage_forum) - only the blanket
+// defaults that come with the main_admin/coop_admin roles are ignored.
+const ADMIN_ROLE_KEYS = ['main_admin', 'coop_admin'];
 
 async function permissionsForAccount(accountId) {
   if (accountId && accountId === (await masterAccountId())) {
@@ -94,8 +96,9 @@ async function permissionsForAccount(accountId) {
        FROM permissions p
        JOIN role_permissions rp ON rp.permission_id = p.id
        JOIN member_account_roles mar ON mar.role_id = rp.role_id
+       JOIN roles r ON r.id = mar.role_id
        WHERE mar.member_account_id = ?
-         AND (p.portal IS NULL OR p.portal NOT IN ('${ADMIN_PERMISSION_PORTALS.join("', '")}'))
+         AND r.key NOT IN ('${ADMIN_ROLE_KEYS.join("', '")}')
        UNION
        SELECT DISTINCT p.key
        FROM permissions p

@@ -19,7 +19,13 @@ const router = express.Router();
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const T = require('../utils/training');
 
-router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_training'));
+// Scoped to /training: this router is mounted at /main-admin itself
+// (server.js), so an unscoped router.use() would demand manage_training
+// for EVERY Main Admin page registered after it - invisible while every
+// admin held every permission, a lockout once admin positions decide
+// access ("An admin should not have automatic access by default to every
+// page").
+router.use('/training', requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_training'));
 
 function backToBuilder(res, trainingId, extra) {
   const qs = extra ? '?' + new URLSearchParams(extra).toString() : '';
