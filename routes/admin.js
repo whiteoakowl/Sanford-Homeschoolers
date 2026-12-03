@@ -394,7 +394,7 @@ router.get('/import-template/names.xlsx', requireAdmin, (req, res) => {
 // A real request: "Remove text/email notifications" from Co-op Admin's
 // gear - those same messages are still edited from Main Admin's own
 // /main-admin/notifications page.
-const SETTINGS_TABS = ['classcheckin', 'kiosk', 'semesters', 'quicklinks', 'install'];
+const SETTINGS_TABS = ['classcheckin', 'kiosk', 'semesters', 'quicklinks', 'install', 'procedures'];
 
 async function renderSettings(req, res, error, success, activeTab) {
   // A real request: "change co-op admin settings gear to cards for each
@@ -405,7 +405,7 @@ async function renderSettings(req, res, error, success, activeTab) {
   // ?tab= still falls through to the hub rather than erroring.
   const tab = SETTINGS_TABS.includes(activeTab) ? activeTab : null;
   res.render('admin-settings', {
-    title: 'Settings',
+    title: 'Co-op Admin Settings',
     activeTab: tab,
     // A real request: "Kiosk semester control should be under co-op
     // admin portal, gear settings icon at the top. Not under class
@@ -425,6 +425,8 @@ async function renderSettings(req, res, error, success, activeTab) {
     classDays: tab === 'semesters' ? CLASS_DAYS : null,
     classDayLabels: tab === 'semesters' ? CLASS_DAY_LABELS_FULL : null,
     classSchedules: tab === 'semesters' ? await listClassSchedules() : null,
+    proceduresHtml: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresHtml() : null,
+    proceduresFile: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresFile() : null,
     error,
     success,
   });
@@ -442,6 +444,41 @@ router.get('/settings', requireAdmin, async (req, res) => {
 // Assignments, Setup/Cleanup, and Class Check-In/Check-Out all resolve
 // this same setting (see utils/kioskSettings.js) and scope their own
 // data to whichever semester is picked here.
+// A real request: "Add co-op class procedures under settings on co-op
+// admin portal" - parents read it from Parent Information.
+// "Class procedures should have an upload for pdf and documents too."
+const proceduresFileUpload = require('multer')({ storage: require('multer').memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 }, fileFilter: require('../utils/uploads').documentFileFilter });
+function proceduresUpload(req, res, next) {
+  proceduresFileUpload.single('file')(req, res, (err) => {
+    if (err) return res.redirect('/admin/settings?tab=procedures&error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large - the limit is 20MB.' : 'Upload a PDF or Word document.'));
+    next();
+  });
+}
+
+router.post('/settings/procedures/file', requireAdmin, requireFullAdmin, proceduresUpload, async (req, res) => {
+  if (!req.file) return res.redirect('/admin/settings?tab=procedures&error=' + encodeURIComponent('Choose a PDF or Word file to upload.'));
+  try {
+    await require('../utils/classProcedures').saveProceduresFile(req.file);
+  } catch (err) {
+    return res.redirect('/admin/settings?tab=procedures&error=' + encodeURIComponent(`Upload failed: ${err.message}`));
+  }
+  res.redirect('/admin/settings?tab=procedures&notice=' + encodeURIComponent('Procedures document uploaded.'));
+});
+
+router.get('/settings/procedures/file', requireAdmin, async (req, res) => {
+  if (!(await require('../utils/classProcedures').sendProceduresFile(res))) res.status(404).send('Not found');
+});
+
+router.post('/settings/procedures/file/delete', requireAdmin, requireFullAdmin, async (req, res) => {
+  await require('../utils/classProcedures').removeProceduresFile();
+  res.redirect('/admin/settings?tab=procedures&notice=' + encodeURIComponent('Procedures document removed.'));
+});
+
+router.post('/settings/procedures', requireAdmin, requireFullAdmin, async (req, res) => {
+  await require('../utils/classProcedures').saveProceduresHtml(req.body.proceduresHtml);
+  res.redirect('/admin/settings?tab=procedures&notice=' + encodeURIComponent('Co-op Class Procedures saved.'));
+});
+
 router.post('/settings/kiosk-semester', requireAdmin, requireFullAdmin, async (req, res) => {
   const semesterId = parseInt(req.body.semesterId, 10);
   if (!semesterId) {

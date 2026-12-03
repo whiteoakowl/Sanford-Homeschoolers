@@ -29,7 +29,7 @@ const {
   classImageUrl,
   CLASS_DAY_LABELS_FULL,
   isValidClassDay,
-  listActiveClassDays,
+  listMemberClassDays,
   listSemesters,
   allClassesList,
   attendanceHistoryForRoster,
@@ -43,8 +43,7 @@ const { CLASS_DAY_ORDER } = require('../utils/classDays');
 const { comboSemesterId, findComboId } = require('../utils/scheduleComboLinks');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { listDocumentsForRole } = require('../utils/documents');
-const { documentKind } = require('../utils/documentRender');
-const { getHandbookHtml } = require('../utils/membershipHandbook');
+const { documentKind, docxHtmlFor } = require('../utils/documentRender');
 const { getTemplate, badgeDataForMembers } = require('../utils/nameTagData');
 const { BADGE_WIDTH, BADGE_HEIGHT } = require('../utils/nameTagBadge');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
@@ -65,13 +64,13 @@ const {
   lessonsForStudentView,
   isLessonLockedForStudent,
   nextContentItemAfter,
-  getContentItem,
   getQuizAttempt,
   submitQuizAttempt,
   submitAssignment,
   saveSubmissionFile,
   existingSubmissionFileKey,
   contentItemsForAssignment,
+  getStudentVisibleContentItem,
   markLessonItemComplete,
   TRANSCRIPT_GRADE_LETTERS,
   transcriptBuilderForStudent,
@@ -322,8 +321,19 @@ router.get('/', async (req, res) => {
 // of resetting to Monday. Returns a URL already ending in `?` or `&` so a
 // caller can always just tack `error=`/`notice=` straight on, regardless
 // of whether a `day` param made it in.
-function classesBackUrl(day) {
-  return isValidClassDay(day) ? `/parent/classes?day=${day}&` : '/parent/classes?';
+// A real request: "When you register for a class it should still stay on
+// that class view. And show the withdraw button now." Back to the same
+// semester/day grid with that class's popup reopened (public/js/parent-
+// class-view.js's ?openClass=), so the child shows as Registered with
+// its Withdraw button.
+async function classViewBackUrl(day, classId) {
+  const cls = await db.prepare('SELECT day, semester_id FROM classes WHERE id = ?').get(classId);
+  const d = isValidClassDay(day) ? day : cls ? cls.day : null;
+  const params = [];
+  if (d) params.push(`day=${d}`);
+  if (cls && cls.semester_id) params.push(`semesterId=${cls.semester_id}`);
+  if (cls) params.push(`openClass=${classId}`);
+  return `/parent/classes?${params.join('&')}${params.length ? '&' : ''}`;
 }
 
 // The room x hour grid, day-tabbed exactly like Co-op Admin's own Class
@@ -348,8 +358,6 @@ function classesBackUrl(day) {
 // grade-list attribute) still works unchanged since it's the identical
 // .class-card markup either way.
 router.get('/classes', requirePortalPermission('view_parent_classes'), async (req, res) => {
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const view = req.query.view === 'list' ? 'list' : 'grid';
   // A real request: "Parent portal should have a semester dropdown picker
   // too" - same All Semesters/one-semester select as Co-op Teacher Portal's own
@@ -357,8 +365,22 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
   // null (All Semesters) becomes undefined for roomGridForDay/
   // classesForDaySemester, same leniency every other caller of that
   // function already gets - the grid's prior, pre-dropdown behavior.
-  const semesters = await listSemesters();
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  // A real request: "remove [the] Monday/Wednesday toggle. Have the drop
+  // down for semester show each semester/day" - one picker of every
+  // current (not archived) semester + day grid members can see.
+  // A no-semester grid (the built-in Monday/Wednesday fallback) only
+  // counts when it really has classes of its own - otherwise a day removed
+  // from every semester would linger here.
+  const unassignedDays = new Set((await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id IS NULL').all()).map((r) => r.day));
+  const combos = (await listScheduleCombos()).filter((c) => c.visibleToMembers && (c.semesterId != null || unassignedDays.has(c.day)));
+  const wantedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  const selectedCombo =
+    combos.find((c) => c.day === req.query.day && (c.semesterId || null) === wantedSemesterId) ||
+    combos.find((c) => c.day === req.query.day) ||
+    combos[0] ||
+    null;
+  const day = selectedCombo ? selectedCombo.day : 'monday';
+  const selectedSemesterId = selectedCombo ? selectedCombo.semesterId || null : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
   const children = await childrenForAccount(req.portalAccount);
   const childIds = children.map((c) => c.id);
@@ -393,12 +415,12 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
     title: 'Class Registration',
     day,
     view,
-    activeDays,
+    combos,
+    selectedComboId: selectedCombo ? selectedCombo.id : null,
     dayLabels: CLASS_DAY_LABELS_FULL,
     hours: roomGrid ? roomGrid.hours : await hoursForDay(day, gridSemesterId),
     roomGrid,
     classList,
-    semesters,
     selectedSemesterId,
     hasChildren: children.length > 0,
     children,
@@ -406,6 +428,10 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
     enrolledClassIds,
     windowOpen,
     nextWindowLabel: nextWindow ? formatTimestamp(nextWindow.opens_at) : null,
+    staffSignup: await (async () => {
+      const st = await require('../utils/registrationWindows').staffSignupStatus();
+      return st ? { ...st, opensLabel: formatTimestamp(st.opensAt), closesLabel: st.closesAt ? formatTimestamp(st.closesAt) : null } : null;
+    })(),
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
@@ -431,7 +457,7 @@ async function resolveSemesterId(semesterId) {
 }
 
 router.get('/classes/needing-staff', requirePortalPermission('view_parent_classes'), async (req, res) => {
-  const activeDays = await listActiveClassDays();
+  const activeDays = await listMemberClassDays();
   const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const combos = await listScheduleCombos();
   const resolvedSemesterId = await resolveSemesterId(comboSemesterId(req));
@@ -594,7 +620,7 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
 router.post('/classes/:id/join', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const role = req.body.role === 'assistant' ? 'assistant' : 'teacher';
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
   // A real request opened this up from "always the signed-in account's
   // own member" to any eligible family member - memberId is request-
   // supplied now, so it MUST be checked against staffEligibleFamilyMembers
@@ -610,7 +636,7 @@ router.post('/classes/:id/join', requirePortalPermission('view_parent_classes'),
 
 router.post('/classes/:id/leave', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
   const eligible = await staffEligibleFamilyMembers(req.portalAccount);
   const member = eligible.find((m) => m.id === parseInt(req.body.memberId, 10));
   if (!member) return res.redirect(back + 'error=' + encodeURIComponent('You can only manage eligible members of your own family.'));
@@ -622,7 +648,7 @@ router.post('/classes/:id/leave', requirePortalPermission('view_parent_classes')
 router.post('/classes/:id/register', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const studentId = parseInt(req.body.studentId, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {
@@ -653,7 +679,7 @@ function isFetch(req) {
 router.post('/classes/:id/unregister', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const studentId = parseInt(req.body.studentId, 10);
-  const back = classesBackUrl(req.body.day);
+  const back = await classViewBackUrl(req.body.day, classId);
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {
@@ -771,19 +797,56 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // person's own classes actually fall on (not just the currently-active
   // Day Settings days), sorted calendar-order, so a class on a since-
   // deactivated day doesn't just vanish from someone already enrolled.
+  // A real request: "Next to Monday or Wednesday it should say the
+  // semester" - one heading per day + semester ("Monday · Spring 2026").
+  const semesterTitles = new Map((await listSemesters({ includeArchived: true })).map((sem) => [sem.id, sem.title]));
   const byHourPosition = (a, b) => a.hour_position - b.hour_position;
   const byDay = {};
+  const groupLabels = {};
+  const groupOrder = {};
   classes.forEach((c) => {
-    (byDay[c.day] = byDay[c.day] || []).push(c);
+    const key = `${c.day}|${c.semester_id || ''}`;
+    if (!byDay[key]) {
+      byDay[key] = [];
+      const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
+      groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
+      groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
+    }
+    byDay[key].push(c);
   });
-  const days = Object.keys(byDay).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+  const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
   days.forEach((d) => byDay[d].sort(byHourPosition));
 
   const withdrawMember = await memberForAccount(req.portalAccount.id);
+  // A real request: "schedule change request form shouldn't be a subpage
+  // it should be a button on the classroom dashboard. It should say
+  // schedule changes/withdraw." Everything the popup needs: each child's
+  // current classes (to delete) and classes with room (to replace them).
+  // A real request: "the classes should be in day and time order for easy
+  // reading... Clear division between days" - sorted by day, then start
+  // time (hour slot when there's no time), and grouped by day in the view.
+  const dayTimeOrder = (a, b) =>
+    (CLASS_DAY_ORDER[a.day] ?? 99) - (CLASS_DAY_ORDER[b.day] ?? 99) ||
+    (a.semester_id || 0) - (b.semester_id || 0) ||
+    String(a.start_time || '').localeCompare(String(b.start_time || '')) ||
+    (a.hour_position || 0) - (b.hour_position || 0) ||
+    String(a.class_name).localeCompare(String(b.class_name));
+  const changeKids = [];
+  for (const child of children) {
+    // "Schedule changes/withdraw should show semester next to the days."
+    const withSem = (list) => list.map((c) => ({ ...c, semesterTitle: c.semester_id ? semesterTitles.get(c.semester_id) || '' : '' })).sort(dayTimeOrder);
+    const current = withSem(await classesForChild(child.id));
+    const available = withSem(await scheduleChange.availableClassesFor(child.id));
+    changeKids.push({ child, current, available });
+  }
   res.render('parent-class-dashboard', {
     title: 'Class Dashboard',
     pendingWithdrawal: withdrawMember ? await coopWithdrawal.pendingForFamily(withdrawMember.family_id) : null,
     withdrawNotice: req.query.notice || null,
+    changeError: req.query.error || null,
+    openChanges: req.query.changes === '1',
+    changeKids,
+    changeHistory: withdrawMember ? await scheduleChange.requestsForFamily(withdrawMember.family_id, withdrawMember.id) : [],
     children,
     parents,
     selectedChild,
@@ -791,6 +854,7 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
     viewerKind,
     days,
     dayLabels: CLASS_DAY_LABELS_FULL,
+    groupLabels,
     byDay,
   });
 });
@@ -809,30 +873,19 @@ router.post('/classes/withdraw', requirePortalPermission('view_parent_classroom_
 // Schedule Change Request (utils/scheduleChange.js) - each child's
 // current classes with Cancel boxes, then classes with room to add, and a
 // note; a Co-op Admin approves it on Classes > Schedule Change Requests.
-router.get('/classes/schedule-change', requirePortalPermission('view_parent_classes'), async (req, res) => {
-  const children = await childrenForAccount(req.portalAccount);
-  const member = await memberForAccount(req.portalAccount.id);
-  const kids = [];
-  for (const child of children) {
-    kids.push({ child, current: await classesForChild(child.id), available: await scheduleChange.availableClassesFor(child.id) });
-  }
-  res.render('parent-schedule-change', {
-    title: 'Schedule Change Request',
-    kids,
-    dayLabels: CLASS_DAY_LABELS_FULL,
-    history: member ? await scheduleChange.requestsForFamily(member.family_id, member.id) : [],
-    notice: req.query.notice || null,
-    error: req.query.error || null,
-  });
+// The old Schedule Change Request page now lives in the Classroom
+// Dashboard's Schedule Changes/Withdraw popup - old links open it there.
+router.get('/classes/schedule-change', requirePortalPermission('view_parent_classes'), (req, res) => {
+  res.redirect('/parent/classes/dashboard?changes=1');
 });
 
 router.post('/classes/schedule-change', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const children = await childrenForAccount(req.portalAccount);
   const member = await memberForAccount(req.portalAccount.id);
-  if (!member) return res.redirect('/parent/classes/schedule-change');
+  if (!member) return res.redirect('/parent/classes/dashboard');
   const result = await scheduleChange.submitRequest({ member, accountId: req.portalAccount.id, children, body: req.body });
-  if (!result.ok) return res.redirect('/parent/classes/schedule-change?error=' + encodeURIComponent(result.error));
-  res.redirect('/parent/classes/schedule-change?notice=' + encodeURIComponent('Your schedule change request was sent to the co-op admins.'));
+  if (!result.ok) return res.redirect('/parent/classes/dashboard?changes=1&error=' + encodeURIComponent(result.error));
+  res.redirect('/parent/classes/dashboard?notice=' + encodeURIComponent('Your schedule change request was sent to the co-op admins. Nothing changes until they approve it.'));
 });
 
 // A real request: "Remove assignment tab from classroom dashboard" -
@@ -1001,7 +1054,7 @@ router.post('/classes/dashboard/:id/chat', requirePortalPermission('view_parent_
 // read-only result via partials/lesson-content-detail).
 router.get('/content/:id', requirePortalPermission('view_parent_classroom_dashboard'), async (req, res) => {
   const contentItemId = parseInt(req.params.id, 10);
-  const contentItem = await getContentItem(contentItemId);
+  const contentItem = await getStudentVisibleContentItem(contentItemId);
   if (!contentItem) return res.status(404).render('404', { title: 'Not Found' });
   const assignment = await db.prepare('SELECT * FROM class_assignments WHERE id = ?').get(contentItem.assignment_id);
   if (!assignment) return res.status(404).render('404', { title: 'Not Found' });
@@ -1058,7 +1111,7 @@ router.get('/content/:id', requirePortalPermission('view_parent_classroom_dashbo
 // complete_lessons on - either failing gets the same 404 a nonexistent
 // quiz would, so this route can't be used to probe which classes exist.
 async function contentItemForParent(req, contentItemId, { requireQuiz = true } = {}) {
-  const contentItem = await getContentItem(contentItemId);
+  const contentItem = await getStudentVisibleContentItem(contentItemId);
   if (!contentItem) return null;
   if (requireQuiz && contentItem.type !== 'quiz') return null;
   if (!requireQuiz && contentItem.type === 'quiz') return null;
@@ -1141,8 +1194,65 @@ router.post('/content/:id/submit', requirePortalPermission('view_parent_classroo
 // account membership application already shows (views/portal-
 // register.ejs), just as a plain read-only page for an already-signed-in
 // parent rather than the scroll-to-agree checkbox flow that page needs.
-router.get('/handbook', requirePortalPermission('view_parent_handbook'), async (req, res) => {
-  res.render('parent-handbook', { title: 'Policy Handbook', handbookHtml: await getHandbookHtml() });
+// A real request: "Parent portal co-op classes. There should be a
+// subpage called parent information. Here there is a button for floater
+// assignments and a button for setup/cleanup assignments and a button for
+// policy handbook. Listed below are steps for participating in co-op
+// classes." Floater/Setup-Cleanup open the same member-facing day pages
+// the Quick Links use (routes/volunteers.js, routes/setup.js).
+router.get('/classes/info', requirePortalPermission('view_parent_classes'), (req, res) => {
+  res.render('parent-classes-info', { title: 'Parent Information' });
+});
+
+// A real request: "When viewing co-op class procedures on parent portal
+// there is a download button. All of the pdfs should be viewable on that
+// page too. Then they have an icon for download and icon for print." The
+// uploaded file shows right on the page - a PDF as page images
+// (views/partials/pdf-pages.ejs), a .docx as its converted text - with a
+// Download icon and a Print icon (the shared document print preview).
+async function proceduresFileView() {
+  const procedures = require('../utils/classProcedures');
+  const file = await procedures.getProceduresFile();
+  if (!file) return { file: null, kind: null, docxHtml: null };
+  const asDoc = { original_name: file.originalName, file_path: file.key, mime_type: file.mimeType };
+  const kind = documentKind(asDoc);
+  return { file, kind, docxHtml: kind === 'docx' ? await docxHtmlFor(asDoc) : null };
+}
+
+router.get('/classes/procedures', requirePortalPermission('view_parent_handbook'), async (req, res) => {
+  const procedures = require('../utils/classProcedures');
+  const view = await proceduresFileView();
+  res.render('parent-class-procedures', {
+    title: 'Co-op Class Procedures',
+    proceduresHtml: await procedures.getProceduresHtml(),
+    proceduresFile: view.file,
+    fileKind: view.kind,
+    docxHtml: view.docxHtml,
+  });
+});
+
+router.get('/classes/procedures/file', requirePortalPermission('view_parent_handbook'), async (req, res) => {
+  const download = req.query.download === '1';
+  if (!(await require('../utils/classProcedures').sendProceduresFile(res, { download }))) res.status(404).render('404', { title: 'Not Found' });
+});
+
+router.get('/classes/procedures/print', requirePortalPermission('view_parent_handbook'), async (req, res) => {
+  const view = await proceduresFileView();
+  if (!view.file) return res.redirect('/parent/classes/procedures');
+  res.render('document-print', {
+    title: 'Print Co-op Class Procedures',
+    doc: { title: 'Co-op Class Procedures', public_token: null },
+    kind: view.kind,
+    docxHtml: view.docxHtml,
+    fileUrl: '/parent/classes/procedures/file',
+    downloadUrl: '/parent/classes/procedures/file?download=1',
+  });
+});
+
+// The Policy Handbook subpage became Co-op Class Procedures (a real
+// request) - old links land there.
+router.get('/handbook', requirePortalPermission('view_parent_handbook'), (req, res) => {
+  res.redirect('/parent/classes/procedures');
 });
 
 // Library - a real request: "Page should show a list of all the library
@@ -1254,6 +1364,21 @@ router.get('/documents', requirePortalPermission('view_parent_documents'), async
     d.kind = documentKind(d);
   });
   res.render('parent-documents', { title: 'Documents', documents });
+});
+
+// A real request: "Same with document on parent portal. Currently you
+// click on the document and it shows another button that says download
+// pdf. The document should already be an image view." Opens inside
+// Parent Portal (not the bare public /documents/<token> page), with the
+// PDF drawn as page images (views/partials/pdf-pages.ejs) and the same
+// Print/Download icons as the list.
+router.get('/documents/:token', requirePortalPermission('view_parent_documents'), async (req, res) => {
+  // The role-scoped list decides access; the full row has the file type.
+  const listed = (await listDocumentsForRole('parent')).find((d) => d.public_token === req.params.token);
+  const doc = listed ? await db.prepare('SELECT * FROM documents WHERE id = ?').get(listed.id) : null;
+  if (!doc) return res.status(404).render('404', { title: 'Not Found' });
+  const kind = documentKind(doc);
+  res.render('parent-document-view', { title: doc.title, doc, kind, docxHtml: await docxHtmlFor(doc) });
 });
 
 // A real request: "the download should be a pdf of exactly how it

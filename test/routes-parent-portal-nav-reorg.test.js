@@ -126,7 +126,13 @@ test('GET /parent/documents lists documents linking to their public URL', async 
   const res = await request(app).get('/parent/documents').set('Cookie', cookie);
   assert.equal(res.status, 200);
   assert.match(res.text, /Parent Handbook/);
-  assert.match(res.text, /href="\/documents\/doc-public-token-1"/);
+  // Opens inside Parent Portal, the PDF shown as page images.
+  assert.match(res.text, /href="\/parent\/documents\/doc-public-token-1"/);
+  const view = await request(app).get('/parent/documents/doc-public-token-1').set('Cookie', cookie);
+  assert.equal(view.status, 200);
+  assert.match(view.text, /data-pdf-pages data-src="\/documents\/doc-public-token-1\/file"/);
+  assert.match(view.text, /href="\/documents\/doc-public-token-1\/print"/);
+  assert.match(view.text, /href="\/documents\/doc-public-token-1\/download\.pdf"/);
 });
 
 test('signing out and hitting /parent/resources or /parent/documents redirects to login', async () => {

@@ -123,7 +123,7 @@ test('Parent Portal homepage: Class Registrations card (and its Classroom Dashbo
 // A real request removed the "View/Cancel Classes" subpage entirely
 // ("Remove view/cancel class page. You can now cancel the class on the
 // classroom dashboard"), dropping the Classes tab from 6 subpages to 5.
-test('Parent Portal: the Classes nav tab has all 5 remaining subpages', async () => {
+test('Parent Portal: the Classes nav tab has its remaining subpages (Co-op Class Procedures lives under Parent Information)', async () => {
   const parent = await createParentWithChild();
   const home = await request(app).get('/parent').set('Cookie', parent.cookie);
   // A real request ("Parent portal is not divided into sections. Tabs
@@ -139,11 +139,12 @@ test('Parent Portal: the Classes nav tab has all 5 remaining subpages', async ()
     ['/parent/classes/dashboard', 'Classroom Dashboard'],
     ['/name-tag', 'Name Tag Form'],
     ['/absence', 'Absence/Late Form'],
-    ['/parent/handbook', 'Policy Handbook'],
   ].forEach(([href, label]) => {
     assert.match(dialog, new RegExp(`class="view-tab" href="${href.replace('/', '\\/')}">${label}<`));
   });
   assert.doesNotMatch(dialog, /View\/Cancel Classes/);
+  // Reached from Parent Information instead (a real request).
+  assert.doesNotMatch(dialog, /Co-op Class Procedures/);
 });
 
 // The Class Registration day-grid's own fragment popup (views/parent-
@@ -187,16 +188,19 @@ test('Class Registration day grid: the fragment popup withdraws via fetch (JSON)
   assert.deepEqual(cancelRes.body, { ok: true });
 });
 
-test('Policy Handbook page renders the admin-edited handbook content', async () => {
+// A real request: the Policy Handbook subpage "should say co-op class
+// procedures and show that document" - old /parent/handbook links go there.
+test('Co-op Class Procedures page renders the Co-op Admin\'s procedures; the old handbook link goes there', async () => {
   const parent = await createParentWithChild();
-  const emptyPage = await request(app).get('/parent/handbook').set('Cookie', parent.cookie);
+  const old = await request(app).get('/parent/handbook').set('Cookie', parent.cookie);
+  assert.equal(old.headers.location, '/parent/classes/procedures');
+  const emptyPage = await request(app).get('/parent/classes/procedures').set('Cookie', parent.cookie);
   assert.equal(emptyPage.status, 200);
-  assert.match(emptyPage.text, /hasn't been published yet/);
+  assert.match(emptyPage.text, /haven't been posted yet/);
 
-  const { setHandbookHtml } = require('../utils/membershipHandbook');
-  await setHandbookHtml('<p>Be kind. Show up on time.</p>');
+  await require('../utils/classProcedures').saveProceduresHtml('<p>Be kind. Show up on time.</p>');
 
-  const page = await request(app).get('/parent/handbook').set('Cookie', parent.cookie);
+  const page = await request(app).get('/parent/classes/procedures').set('Cookie', parent.cookie);
   assert.match(page.text, /Be kind\. Show up on time\./);
 });
 

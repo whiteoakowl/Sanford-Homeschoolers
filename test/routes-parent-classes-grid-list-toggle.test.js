@@ -108,11 +108,14 @@ test('Parent Portal Class Registration: list view flattens classes sorted by sta
   assert.ok(morningIdx < afternoonIdx, 'Morning Class (9am) should list before Afternoon Class (1pm)');
 });
 
-test('Parent Portal Class Registration: the day toggle preserves the current view', async () => {
+// A later real request removed the Monday/Wednesday toggle - the
+// Semester dropdown lists each semester/day instead, and keeps the view.
+test('Parent Portal Class Registration: the semester/day dropdown preserves the current view', async () => {
   const admin = await loginAsAdmin();
   await createClass(admin, { className: 'Day Toggle Class', hourPosition: '1', startTime: '9:00 AM', endTime: '9:45 AM' });
   const cookie = await createParentAccount();
 
   const page = await request(app).get('/parent/classes?day=monday&view=list').set('Cookie', cookie);
-  assert.match(page.text, /class="day-toggle-option active" href="\/parent\/classes\?day=monday&view=list"/);
+  assert.doesNotMatch(page.text, /day-toggle-option/);
+  assert.match(page.text, /<option value="\/parent\/classes\?day=monday&view=list[^"]*" selected>/);
 });

@@ -50,8 +50,8 @@ test('Class Schedules toolbar: Add Class, Edit Schedule Grids and Bulk Edit shar
   const page = await request(app).get('/admin/schedule?tab=monday').set('Cookie', cookie);
   assert.equal(page.status, 200);
 
-  const rowMatch = /<div class="roster-btn-row">\s*<button type="button" class="roster-action-btn" onclick="document\.getElementById\('add-class-dialog-monday'\)\.showModal\(\)">\+ Add Class<\/button>\s*<button type="button" class="roster-action-btn" onclick="document\.getElementById\('edit-schedule-dialog-monday'\)\.showModal\(\)">Edit Schedule Grids<\/button>\s*<button type="button" class="roster-action-btn" data-bulk-edit-toggle="class-bulk-edit-form-monday"[^>]*>Bulk Edit<\/button>\s*<\/div>/.exec(page.text);
-  assert.ok(rowMatch, 'expected + Add Class, Edit Schedule Grids and Bulk Edit to be the only three buttons in their own roster-btn-row, side by side');
+  const rowMatch = /<div class="roster-btn-row">\s*<button type="button" class="roster-action-btn" onclick="document\.getElementById\('add-class-dialog-monday'\)\.showModal\(\)">\+ Add Class<\/button>\s*<button type="button" class="roster-action-btn" onclick="document\.getElementById\('edit-schedule-dialog-monday'\)\.showModal\(\)">Edit Schedule Grids<\/button>\s*<button type="button" class="roster-action-btn" data-bulk-edit-toggle="class-bulk-edit-form-monday"[^>]*>Bulk Edit<\/button>\s*<a class="roster-action-btn" href="\/admin\/class-schedule\/archived">[^<]*<svg[^]*?<\/svg> Archived Classes<\/a>\s*<\/div>/.exec(page.text.replace(/<!--[^]*?-->/g, ''));
+  assert.ok(rowMatch, 'expected + Add Class, Edit Schedule Grids, Bulk Edit and Archived Classes side by side in their own roster-btn-row');
 });
 
 test('Class Schedules toolbar: Filter, Select All, and the Grid/List view toggle share the filter-row, in that order (Bulk Edit moved up)', async () => {

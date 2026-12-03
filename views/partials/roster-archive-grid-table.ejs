@@ -26,6 +26,7 @@
             <% grid.dateLabels.forEach(function(label) { %>
               <th><%= label %></th>
             <% }); %>
+            <% if (grid.rows.length && grid.rows[0].totals) { %><th class="roster-row-totals-head">Totals</th><% } %>
           </tr>
         </thead>
         <tbody>
@@ -44,6 +45,7 @@
                   </div>
                 </td>
               <% }); %>
+              <% if (row.totals) { %><%- include('attendance-row-totals', { totals: row.totals }) %><% } %>
             </tr>
           <% }); %>
         </tbody>
@@ -52,16 +54,19 @@
             <td class="roster-summary-label">Present</td>
             <td></td><td></td>
             <% grid.summary.forEach(function(s) { %><td><span class="summary-badge summary-present"><%= s.present %></span></td><% }); %>
+            <% if (grid.rows.length && grid.rows[0].totals) { %><td></td><% } %>
           </tr>
           <tr class="roster-summary-row">
             <td class="roster-summary-label">Late</td>
             <td></td><td></td>
             <% grid.summary.forEach(function(s) { %><td><span class="summary-badge summary-late"><%= s.late %></span></td><% }); %>
+            <% if (grid.rows.length && grid.rows[0].totals) { %><td></td><% } %>
           </tr>
           <tr class="roster-summary-row">
             <td class="roster-summary-label">Absent</td>
             <td></td><td></td>
             <% grid.summary.forEach(function(s) { %><td><span class="summary-badge summary-absent"><%= s.absent %></span></td><% }); %>
+            <% if (grid.rows.length && grid.rows[0].totals) { %><td></td><% } %>
           </tr>
         </tfoot>
       </table>

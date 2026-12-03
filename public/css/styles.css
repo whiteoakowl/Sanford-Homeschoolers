@@ -565,6 +565,27 @@ textarea:focus-visible,
 
 .document-view-frame { width: 100%; height: 100%; border: none; }
 
+/* A PDF drawn as page images (public/js/pdf-pages.js) - each page a
+   white sheet, stacked, full width on a phone. */
+.pdf-pages-list { display: flex; flex-direction: column; gap: 1rem; }
+.pdf-page-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-lg);
+}
+.pdf-pages-loading { padding: 1rem 0; }
+.document-print-pdf-pages { max-width: 900px; margin: 0 auto; padding: 0 1rem 2rem; }
+@media print {
+  .pdf-pages-list { display: block; }
+  .pdf-page-image { border: none; border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; margin: 0; }
+  .pdf-page-image:last-child { page-break-after: auto; break-after: auto; }
+  .document-print-pdf-pages { max-width: none; padding: 0; }
+}
+
 .document-view-image { max-width: 320px; width: 100%; border-radius: var(--radius); display: block; margin-bottom: 0.75rem; }
 
 /* A real request: "Add a print and pdf icons to all document pages." -
@@ -614,10 +635,8 @@ textarea:focus-visible,
    window under a slim header; a .docx is a letter-size .print-page sheet
    whose margins come from the view's own @page rule once printing. */
 .document-print-body { margin: 0; background: var(--brand-soft); color: var(--ink); }
-.document-print-body-pdf { display: flex; flex-direction: column; height: 100vh; }
 .document-print-header { padding: 0.75rem 1rem; margin: 0; }
 .document-print-header h1 { font-size: 1.25rem; margin: 0; }
-.document-print-frame { flex: 1; width: 100%; border: none; }
 .document-print-page { display: block; margin-bottom: 2rem; }
 .document-print-title { margin-top: 0; }
 @media print {
@@ -3494,6 +3513,14 @@ form.member-edit-form-page { max-width: 960px; }
 .summary-present { background: var(--green-bg); color: var(--green); }
 .summary-late { background: var(--yellow-bg); color: var(--yellow); }
 .summary-absent { background: var(--red-bg); color: var(--red); }
+.summary-noshow { background: var(--surface-muted, #eef1f5); color: var(--ink); }
+
+/* Per-member Totals at the end of each attendance row (views/partials/
+   attendance-row-totals.ejs): P, L, A and No Show counts, stacked. */
+.roster-row-totals-head { white-space: nowrap; }
+.roster-row-totals { white-space: nowrap; }
+.roster-row-total { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin: 0.1rem 0; }
+.roster-row-total .summary-badge { min-width: 1.6rem; padding: 0.05rem 0.4rem; font-size: 0.8rem; }
 
 .roster-empty-state { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.25rem 1rem; }
 .roster-empty-icon { width: 2.5rem; height: 2.5rem; color: var(--muted); opacity: 0.5; margin-bottom: 0.25rem; }
@@ -17533,3 +17560,105 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .help-subnav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.75rem; }
 .help-subnav a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); text-decoration: none; font-size: 0.9rem; min-height: 36px; }
 .help-subnav a:hover, .help-subnav a:focus-visible { background: var(--brand); color: var(--ink); }
+/* Pay Online (views/accounting-home.ejs) - Stripe Checkout. */
+.pay-now-list { list-style: none; margin: 0 0 0.8rem; padding: 0; }
+.pay-now-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.pay-now-desc { flex: 1; min-width: 0; }
+.pay-now-amount { font-weight: 700; white-space: nowrap; }
+.pay-now-totals { display: grid; gap: 0.25rem; max-width: 22rem; margin-left: auto; }
+.pay-now-totals div { display: flex; justify-content: space-between; gap: 1rem; }
+.pay-now-total { border-top: 2px solid var(--ink); padding-top: 0.3rem; font-size: 1.1rem; }
+.pay-now-btn { margin-top: 0.6rem; }
+.refund-actions { white-space: nowrap; }
+.refund-actions form { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0.3rem 0.3rem 0; }
+.refund-to-card { font-size: 0.85rem; }
+.refund-table .refund-reason { white-space: normal; min-width: 10rem; }
+.refund-table td { vertical-align: top; }
+
+/* Due dates on the member Accounting page (semester class fees due date). */
+.pay-now-due { display: block; font-size: 0.8rem; }
+.pay-now-due.is-overdue, .accounting-overdue { color: var(--red); font-weight: 700; }
+
+/* Pay-by countdown on the event ticket / store checkout page. */
+.held-checkout-timer { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; margin: 0 0 1rem; border-radius: 999px; background: var(--brand-soft); color: var(--ink); font-size: 1.05rem; }
+.held-checkout-timer strong { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
+.held-checkout-timer.is-low { background: var(--red-bg); color: var(--red); }
+.held-checkout-actions { margin-top: 0.8rem; gap: 0.6rem; }
+
+/* Store cart (routes/store.js). */
+.store-cart-checkout { margin-top: 0.9rem; text-align: right; }
+.store-cart-checkout .hint { margin-top: 0.4rem; }
+
+/* Parent Settings > Delete Account (red card). */
+.settings-delete-account-form { margin: 0; height: 100%; }
+.settings-delete-account-card { width: 100%; height: 100%; font: inherit; cursor: pointer; border: 2px solid var(--red); background: var(--red-bg); color: var(--red); }
+.settings-delete-account-card .team-info-icon, .settings-delete-account-card .team-info-title { color: var(--red); }
+.settings-delete-account-card:hover, .settings-delete-account-card:focus-visible { background: var(--red); color: #fff; }
+.settings-delete-account-card:hover .team-info-icon, .settings-delete-account-card:hover .team-info-title, .settings-delete-account-card:focus-visible .team-info-icon, .settings-delete-account-card:focus-visible .team-info-title { color: #fff; }
+
+/* Pay Online: pay part of a charge now (accounting-home.ejs). */
+.pay-now-partial { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: -0.2rem 0 0.5rem 1.9rem; font-size: 0.9rem; }
+.pay-now-partial input { width: 6.5rem; }
+
+/* Teacher-only lesson items (hidden from students and parents). */
+.teacher-only-badge { margin-left: 0.35rem; vertical-align: middle; font-size: 0.72rem; }
+.teacher-only-option { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+
+/* Classroom Dashboard > Schedule Changes/Withdraw popup. */
+.schedule-changes-dialog { width: min(640px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; }
+.schedule-changes-choices { display: grid; gap: 0.5rem; margin: 0.4rem 0 0.9rem; }
+.schedule-changes-choices .checkbox-option { padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 600; }
+.schedule-changes-dialog .sc-student { margin-bottom: 0.9rem; }
+.schedule-changes-dialog .sc-student h4 { margin: 0.4rem 0 0.2rem; }
+.schedule-changes-dialog .sc-note { display: block; margin-top: 0.6rem; }
+.schedule-changes-dialog .sc-note textarea { width: 100%; }
+.sc-final-warning { margin-bottom: 0.8rem; }
+.sc-history-details { margin-top: 0.8rem; }
+.sc-history-details summary { cursor: pointer; font-weight: 600; }
+.schedule-changes-dialog .notes-dialog-actions { flex-wrap: wrap; }
+.schedule-changes-dialog .notes-dialog-actions .roster-action-btn { width: auto; flex: 0 1 auto; }
+.schedule-changes-choices .checkbox-option { display: flex; align-items: center; gap: 0.55rem; }
+.schedule-changes-choices .checkbox-option input { flex: none; margin: 0; }
+.schedule-changes-dialog .sc-add { display: flex; flex-direction: row; align-items: center; gap: 0.55rem; }
+.schedule-changes-dialog .sc-add input, .schedule-changes-dialog .sc-cancel input { flex: none; margin: 0; }
+.schedule-changes-dialog .sc-cancel { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+/* Day headings in the Schedule Changes lists - a clear break between days. */
+.schedule-changes-dialog .sc-list li.sc-day { display: block; margin-top: 0.55rem; padding: 0.3rem 0.55rem; border: 0; border-radius: 6px; background: var(--brand-soft); color: var(--brand-dark); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.03em; text-transform: uppercase; }
+.schedule-changes-dialog .sc-list li.sc-day:first-child { margin-top: 0; }
+@media (max-width: 640px) {
+  /* "Shrink a lot more for mobile view." */
+  .schedule-changes-dialog { padding: 0.8rem; font-size: 0.82rem; }
+  .schedule-changes-dialog h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+  .schedule-changes-choices { gap: 0.35rem; margin: 0.2rem 0 0.6rem; }
+  .schedule-changes-choices .checkbox-option { padding: 0.4rem 0.55rem; font-size: 0.82rem; }
+  .schedule-changes-dialog .sc-student h4 { font-size: 0.95rem; margin: 0.2rem 0 0.1rem; }
+  .schedule-changes-dialog .sc-sub { font-size: 0.8rem; margin: 0.45rem 0 0.2rem; }
+  .schedule-changes-dialog .sc-list li { padding: 0.22rem 0; gap: 0.4rem; }
+  .schedule-changes-dialog .sc-list li.sc-day { padding: 0.2rem 0.45rem; font-size: 0.7rem; margin-top: 0.4rem; }
+  .schedule-changes-dialog .sc-class { gap: 0 0.35rem; line-height: 1.25; }
+  .schedule-changes-dialog .sc-class .hint, .schedule-changes-dialog .sc-spots { font-size: 0.72rem; }
+  .schedule-changes-dialog .sc-cancel { font-size: 0.75rem; }
+  .schedule-changes-dialog textarea { min-height: 2.6rem; }
+  .schedule-changes-dialog .notes-dialog-actions { margin-top: 0.6rem; }
+  .schedule-changes-dialog .notes-dialog-actions button { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
+  .sc-final-warning { font-size: 0.8rem; padding: 0.55rem 0.7rem; }
+}
+
+/* Parent Portal > Co-op Classes > Parent Information. */
+.parent-info-buttons { margin-bottom: 1.25rem; }
+.parent-info-steps ol { margin: 0.5rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.6rem; }
+.parent-info-steps li { line-height: 1.5; }
+
+/* Archived Classes page (views/admin-class-schedule-archived.ejs): each
+   class's own archive sections, as small links under its name. */
+.archived-class-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+/* Parent Portal > Co-op Class Procedures: the uploaded file shown below
+   the written procedures. */
+.procedures-file-view { margin-top: 1.5rem; }

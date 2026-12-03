@@ -195,6 +195,7 @@
 
 .wx-widget .wx-btn,
 .wx-form-card .wx-btn,
+.wx-price-card .wx-btn,
 .wx-cookie .wx-btn,
 .wx-el-login .wx-btn {
   width: auto;
@@ -931,5 +932,185 @@
     border: 0;
     box-shadow: none;
     padding-left: 16px;
+  }
+}
+
+/* Public contact form (site element 'contactform', routes/contact.js). */
+.wx-contact-form {
+  display: grid;
+  gap: 12px;
+}
+
+.wx-contact-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.wx-contact-form input,
+.wx-contact-form select,
+.wx-contact-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  color: #1f2933;
+}
+
+.wx-contact-form .wx-btn {
+  justify-self: start;
+}
+
+.wx-contact-form .wx-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Pricing (site element 'pricing', Main Admin > Settings > Pricing). */
+.wx-pricing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.wx-price-card {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-top: 6px solid var(--hp-primary);
+  border-radius: 14px;
+  background: var(--hp-cards);
+  color: var(--hp-text);
+}
+
+.wx-price-card + .wx-price-card {
+  border-top-color: var(--hp-accent);
+}
+
+.wx-price-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--hp-font-heading);
+}
+
+.wx-price {
+  margin: 0;
+}
+
+.wx-price-amount {
+  font-family: var(--hp-font-heading);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.wx-price-period {
+  font-size: 16px;
+  opacity: 0.75;
+}
+
+.wx-price-note {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.wx-price-features {
+  flex: 1;
+  margin: 18px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.wx-price-features li {
+  position: relative;
+  padding: 5px 0 5px 26px;
+}
+
+.wx-price-features li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--hp-primary);
+  font-weight: 800;
+}
+
+.wx-price-card .wx-btn {
+  align-self: flex-start;
+}
+
+.wx-price-footnote {
+  margin: 18px 0 0;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.wx-price-label {
+  align-self: flex-start;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--hp-light, #f5f7fa);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Header login element, signed out: Become a Member + a small Log in link. */
+.wx-login-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+}
+
+.wx-el-login .wx-login-stack .wx-join-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 0;
+  padding: 7px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.wx-login-link {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+}
+
+.wx-join-short {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .wx-join-long {
+    display: none;
+  }
+
+  .wx-join-short {
+    display: inline;
+  }
+
+  .wx-el-login .wx-login-stack .wx-join-btn {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+
+  .wx-login-link {
+    font-size: 11px;
   }
 }

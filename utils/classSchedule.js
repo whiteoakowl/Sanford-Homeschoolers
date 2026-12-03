@@ -329,9 +329,9 @@ async function classesForDaySemester(day, semesterId) {
     return db.prepare(`SELECT * FROM classes c WHERE day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL} ORDER BY hour_position, LOWER(class_name)`).all(day);
   }
   if (semesterId === null) {
-    return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id IS NULL ORDER BY hour_position, LOWER(class_name)').all(day);
+    return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id IS NULL AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day);
   }
-  return db.prepare('SELECT * FROM classes WHERE day = ? AND (semester_id = ? OR semester_id IS NULL) ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
+  return db.prepare('SELECT * FROM classes WHERE day = ? AND (semester_id = ? OR semester_id IS NULL) AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
 }
 
 // A real request: archiving a semester means its classes, rosters, class
@@ -339,7 +339,7 @@ async function classesForDaySemester(day, semesterId) {
 // Semesters, semesters.archived_at). Drop into a WHERE clause for any
 // query aliasing classes as `c` - true for a class with no semester, or
 // one whose semester isn't archived.
-const NOT_IN_ARCHIVED_SEMESTER_SQL = 'NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)';
+const NOT_IN_ARCHIVED_SEMESTER_SQL = '(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))';
 
 // Both checks treat "can't tell" (e.g. a database that doesn't have the
 // archived_at column yet) as not archived, so they never block a save -
@@ -355,13 +355,14 @@ async function isSemesterArchived(semesterId) {
   }
 }
 
-// The class's own semester is archived - its pages are view-only.
+// The class itself, or its semester, is archived - its pages are
+// view-only.
 async function isClassArchived(classId) {
   try {
     const row = await db
-      .prepare('SELECT s.archived_at FROM classes c JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?')
+      .prepare('SELECT c.archived_at AS "classArchivedAt", s.archived_at AS "semesterArchivedAt" FROM classes c LEFT JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?')
       .get(classId);
-    return !!(row && row.archived_at);
+    return !!(row && (row.classArchivedAt || row.semesterArchivedAt));
   } catch (err) {
     console.error('isClassArchived failed:', err.message);
     return false;
@@ -373,6 +374,43 @@ async function setSemesterArchived(semesterId, archived) {
   // The cached member schedules drop (or regain) this semester's classes.
   const days = await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id = ?').all(semesterId);
   for (const { day } of days) await syncMemberSchedulesForDay(day);
+}
+
+// A real request: "Each individual class should have an archive button...
+// When a class is archived it no longer appears in searches, on classroom
+// dashboard, class chats are archived, rosters, attendance everything."
+// Only classes.archived_at changes - its roster, chat, attendance,
+// lessons and registrations all stay put, hidden by the same filters an
+// archived semester uses (NOT_IN_ARCHIVED_SEMESTER_SQL, isClassArchived),
+// so Unarchive brings everything back exactly as it was.
+async function setClassesArchived(classIds, archived) {
+  const ids = [...new Set((classIds || []).map((id) => parseInt(id, 10)).filter(Boolean))];
+  if (ids.length === 0) return 0;
+  const ph = ids.map(() => '?').join(',');
+  const result = await db
+    .prepare(`UPDATE classes SET archived_at = ${archived ? 'now_text()' : 'NULL'} WHERE id IN (${ph}) AND archived_at IS ${archived ? 'NULL' : 'NOT NULL'}`)
+    .run(...ids);
+  const days = await db.prepare(`SELECT DISTINCT day FROM classes WHERE id IN (${ph})`).all(...ids);
+  for (const { day } of days) await syncMemberSchedulesForDay(day);
+  return result.changes;
+}
+
+// Every archived class (the Archived Classes page), newest archive first,
+// with its semester/day/year for that page's filters.
+async function listArchivedClasses() {
+  const rows = await db
+    .prepare(
+      `SELECT c.*, s.title AS "semesterTitle", ${HOUR_LABEL_SQL} AS "hourLabel",
+              (SELECT COUNT(*) FROM class_enrollments ce WHERE ce.class_id = c.id) AS "studentCount"
+       FROM classes c LEFT JOIN semesters s ON s.id = c.semester_id
+       WHERE c.archived_at IS NOT NULL
+       ORDER BY c.archived_at DESC, LOWER(c.class_name)`
+    )
+    .all();
+  return rows.map((r) => {
+    const yearMatch = /\b(20\d\d)\b/.exec(r.semesterTitle || '') || /^(\d{4})/.exec(r.archived_at || '');
+    return { ...r, year: yearMatch ? yearMatch[1] : null };
+  });
 }
 
 // Every class on a day, grouped under its hour slot - the shape the
@@ -801,10 +839,10 @@ async function roomGridForDay(day, semesterId) {
 async function roomsForDay(day, semesterId) {
   const named = (
     await db
-      .prepare("SELECT DISTINCT room, LOWER(room) AS \"sortRoom\" FROM classes WHERE day = ? AND room IS NOT NULL AND room != '' ORDER BY \"sortRoom\"")
+      .prepare("SELECT DISTINCT room, LOWER(room) AS \"sortRoom\" FROM classes WHERE day = ? AND archived_at IS NULL AND room IS NOT NULL AND room != '' ORDER BY \"sortRoom\"")
       .all(day)
   ).map((r) => r.room);
-  const hasUnassigned = await db.prepare("SELECT 1 FROM classes WHERE day = ? AND (room IS NULL OR room = '') LIMIT 1").get(day);
+  const hasUnassigned = await db.prepare("SELECT 1 FROM classes WHERE day = ? AND archived_at IS NULL AND (room IS NULL OR room = '') LIMIT 1").get(day);
   const list = hasUnassigned ? [...named, UNASSIGNED_ROOM] : named;
   if (semesterId === undefined) return list;
   const declared = (await declaredRoomsForGrid(day, semesterId)).map((r) => r.name);
@@ -934,7 +972,7 @@ async function updateClassTeacherFields(id, { className, description, supplyList
   await db.prepare('UPDATE classes SET class_name = ?, description = ?, supply_list = ? WHERE id = ?').run(className, description || null, supplyList || null, id);
 }
 
-async function updateClass(id, fields) {
+async function updateClass(id, fields, { skipSync = false } = {}) {
   const before = await db.prepare('SELECT roster_id, day FROM classes WHERE id = ?').get(id);
   await db.prepare(
     `UPDATE classes SET day = ?, hour_position = ?, class_name = ?, room = ?, age_group = ?, numeric_ages = ?, color = ?, start_time = ?, end_time = ?, start_date = ?, end_date = ?, capacity = ?, registration_open = ?, description = ?, supply_list = ?,
@@ -982,6 +1020,9 @@ async function updateClass(id, fields) {
   // Re-derive roster membership + member_schedules for whichever day(s)
   // are affected - both the old day (in case this class just moved off
   // it) and the new one.
+  // skipSync: a caller saving many classes at once (bulkUpdateClasses)
+  // syncs each affected day once itself, afterwards.
+  if (skipSync) return;
   await syncDayMemberRosters(fields.day);
   if (before && before.day && before.day !== fields.day) await syncDayMemberRosters(before.day);
 }
@@ -996,11 +1037,23 @@ async function updateClass(id, fields) {
 // own current value rather than silently resetting to a default, which
 // is exactly what this does: load each selected class, overlay just the
 // patched keys on top of its current values, and save that merged row.
+// A real bug report: "Inactivity timeout when editing all classes." Each
+// class's save used to rebuild its whole day's member rosters, once per
+// selected class - dozens of identical day-wide syncs for one Save, long
+// enough for the request to time out. Each class is now saved with
+// skipSync and every affected day is synced exactly once at the end; the
+// class row is read directly (no roster/staff lists - not needed here).
 async function bulkUpdateClasses(ids, patch) {
   let updated = 0;
-  for (const id of ids) {
-    const cls = await getClass(id);
-    if (!cls) continue;
+  const daysToSync = new Set();
+  // A real request: "Bulk edit on 60-80 classes" - classes are saved 8 at
+  // a time (each its own few queries, in parallel over the connection
+  // pool) rather than strictly one after another, so a large selection
+  // still finishes well inside the host's request time limit.
+  const saveOne = async (id) => {
+    const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(id);
+    if (!cls) return;
+    daysToSync.add(cls.day);
     await updateClass(id, {
       day: cls.day,
       hourPosition: patch.hourPosition !== undefined ? patch.hourPosition : cls.hour_position,
@@ -1013,31 +1066,36 @@ async function bulkUpdateClasses(ids, patch) {
       endTime: patch.endTime !== undefined ? patch.endTime : cls.end_time,
       startDate: patch.startDate !== undefined ? patch.startDate : cls.start_date,
       endDate: patch.endDate !== undefined ? patch.endDate : cls.end_date,
-      capacity: cls.capacity,
+      capacity: patch.capacity !== undefined ? patch.capacity : cls.capacity,
       registrationOpen: patch.registrationOpen !== undefined ? patch.registrationOpen : !!cls.registration_open,
       description: patch.description !== undefined ? patch.description : cls.description,
       supplyList: cls.supply_list,
       allowParentRegister: !!cls.allow_parent_register,
       allowTeacherRegister: !!cls.allow_teacher_register,
       allowStudentRegister: !!cls.allow_student_register,
-      teacherSlots: cls.teacher_slots,
-      assistantSlots: cls.assistant_slots,
+      teacherSlots: patch.teacherSlots !== undefined ? patch.teacherSlots : cls.teacher_slots,
+      assistantSlots: patch.assistantSlots !== undefined ? patch.assistantSlots : cls.assistant_slots,
       minCapacity: cls.min_capacity,
       allowCancel: !!cls.allow_cancel,
       autoRefundOnCancel: !!cls.auto_refund_on_cancel,
-      priceCents: cls.price_cents,
-      pricePer: cls.price_per,
-      accountingCategoryId: cls.accounting_category_id,
-      lockByGrade: !!cls.lock_by_grade,
-      lockByAge: !!cls.lock_by_age,
-      allowParentCompleteLessons: !!cls.allow_parent_complete_lessons,
-      allowParentChat: !!cls.allow_parent_chat,
-    });
+      priceCents: patch.priceCents !== undefined ? patch.priceCents : cls.price_cents,
+      pricePer: patch.pricePer !== undefined ? patch.pricePer : cls.price_per,
+      accountingCategoryId: patch.accountingCategoryId !== undefined ? patch.accountingCategoryId : cls.accounting_category_id,
+      lockByGrade: patch.lockByGrade !== undefined ? patch.lockByGrade : !!cls.lock_by_grade,
+      lockByAge: patch.lockByAge !== undefined ? patch.lockByAge : !!cls.lock_by_age,
+      allowParentCompleteLessons: patch.allowParentCompleteLessons !== undefined ? patch.allowParentCompleteLessons : !!cls.allow_parent_complete_lessons,
+      allowParentChat: patch.allowParentChat !== undefined ? patch.allowParentChat : !!cls.allow_parent_chat,
+    }, { skipSync: true });
     if (patch.semesterId !== undefined) {
       await setClassSemester(id, patch.semesterId);
     }
     updated++;
+  };
+  const BATCH = 8;
+  for (let start = 0; start < ids.length; start += BATCH) {
+    await Promise.all(ids.slice(start, start + BATCH).map(saveOne));
   }
+  for (const day of daysToSync) await syncDayMemberRosters(day);
   return updated;
 }
 
@@ -1127,6 +1185,28 @@ async function createSemester(title) {
   const trimmed = (title || '').trim();
   if (!trimmed) throw new Error('A semester title is required.');
   return db.prepare('INSERT INTO semesters (title) VALUES (?) RETURNING *').get(trimmed);
+}
+
+// A semester's fees due date (YYYY-MM-DD, or '' / null to clear). Saving
+// it also moves the due date on every still-unpaid class charge for a
+// class in this semester, so families see the new date straight away.
+// Students stay registered either way - a due date never unregisters.
+function normalizeDueDate(value) {
+  const v = String(value || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+
+async function setSemesterFeesDueDate(id, value) {
+  const due = normalizeDueDate(value);
+  await db.prepare('UPDATE semesters SET fees_due_date = ? WHERE id = ?').run(due, id);
+  await db
+    .prepare(
+      `UPDATE payment_charges SET due_date = ?, updated_at = now_text()
+       WHERE source_type = 'class_registration' AND status = 'pending'
+         AND source_id IN (SELECT id FROM classes WHERE semester_id = ?)`
+    )
+    .run(due, id);
+  return due;
 }
 
 async function deleteSemester(id) {
@@ -1256,11 +1336,17 @@ async function publicShowcaseClasses() {
         startTime: cls.start_time,
         endTime: cls.end_time,
         color: cls.color,
+        hourPosition: cls.hour_position,
       });
     }
   }
+  // Day, then time - falling back to the class period when no time is set.
   return results.sort(
-    (a, b) => CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day] || (a.startTime || '').localeCompare(b.startTime || '') || a.className.localeCompare(b.className)
+    (a, b) =>
+      CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day] ||
+      (a.startTime || '').localeCompare(b.startTime || '') ||
+      (a.hourPosition || 0) - (b.hourPosition || 0) ||
+      a.className.localeCompare(b.className)
   );
 }
 
@@ -1270,6 +1356,31 @@ async function publicShowcaseClasses() {
 // rather than always at the end).
 async function listActiveClassDays() {
   const rows = await db.prepare('SELECT DISTINCT day_of_week FROM class_schedules').all();
+  return rows.map((r) => r.day_of_week).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+}
+
+// The days a MEMBER should see as day buttons (a real bug report: Parent
+// Portal Class Registration "is still showing a pill toggle for Monday
+// spring 2026 semester even though I delete [Monday] under the semester
+// settings"). listActiveClassDays above counts every grid ever made -
+// any other semester's, archived semesters', and grids hidden from
+// members - so a day removed from one semester could keep showing. Only
+// grids visible to members in a semester that isn't archived count (plus
+// a no-semester grid that still has classes of its own); with semesterId,
+// only that semester's grids.
+async function listMemberClassDays(semesterId) {
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT cs.day_of_week FROM class_schedules cs
+       LEFT JOIN semesters s ON s.id = cs.semester_id
+       WHERE cs.visible_to_members = 1
+         AND (
+           (cs.semester_id IS NOT NULL AND s.archived_at IS NULL)
+           OR (cs.semester_id IS NULL AND EXISTS (SELECT 1 FROM classes c WHERE c.day = cs.day_of_week AND c.semester_id IS NULL AND c.archived_at IS NULL))
+         )
+         ${semesterId ? 'AND cs.semester_id = ?' : ''}`
+    )
+    .all(...(semesterId ? [semesterId] : []));
   return rows.map((r) => r.day_of_week).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
 }
 
@@ -2860,11 +2971,14 @@ async function membersForSectionRaw(listId, sectionId) {
 }
 
 module.exports = {
+  setSemesterFeesDueDate,
   getColumnOrder,
   saveColumnOrder,
   NOT_IN_ARCHIVED_SEMESTER_SQL,
   isSemesterArchived,
   isClassArchived,
+  setClassesArchived,
+  listArchivedClasses,
   setSemesterArchived,
   HOUR_POSITIONS,
   loadHourColumnCount,
@@ -2917,6 +3031,7 @@ module.exports = {
   listClassSchedules,
   classScheduleIdsForClass,
   listActiveClassDays,
+  listMemberClassDays,
   listScheduleCombos,
   createClassSchedule,
   updateClassSchedule,

@@ -22,7 +22,7 @@ const db = require('../db');
 const { sectionIdsForMember, classSectionIds, memberSatisfiesRestriction } = require('./sections');
 const { ageGroupList, classGlobalSettings, classScheduleIdsForClass, primaryClassScheduleForClass, CLASS_DAY_LABELS_FULL } = require('./classSchedule');
 const { ageAsOfDate, todayISO, formatDateLabel } = require('./dates');
-const { createCharge, amountPaidForCharge, cancelCharge, recordPayment } = require('./payments');
+const { createCharge, amountPaidForCharge, cancelCharge } = require('./payments');
 const { lastNameOf } = require('./members');
 const { toCsvRow } = require('./spreadsheet');
 const { primaryParentForBilling } = require('./members');
@@ -106,7 +106,7 @@ async function staffCountsForClass(classId) {
 async function joinClassAsStaff({ classId, member, accountId, portalRoles, role }) {
   if (!member) return { ok: false, error: 'No profile found for your account.' };
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
-  if (!cls || !cls.registration_open) return { ok: false, error: 'Self-signup is not open for that class.' };
+  if (!cls || !cls.registration_open || cls.archived_at) return { ok: false, error: 'Self-signup is not open for that class.' };
   // A real request: "Check box to lock grid to be viewable to members...
   // if these boxes aren't checked then members... can't register."
   const staffGrid = await primaryClassScheduleForClass(cls);
@@ -187,7 +187,7 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
   if (!cls || !cls.registration_open) return { ok: false, error: 'Registration is not open for that class.' };
   // An archived semester's classes take no new registrations.
-  if (cls.semester_id != null && (await db.prepare('SELECT 1 FROM semesters WHERE id = ? AND archived_at IS NOT NULL').get(cls.semester_id))) {
+  if (cls.archived_at || (cls.semester_id != null && (await db.prepare('SELECT 1 FROM semesters WHERE id = ? AND archived_at IS NOT NULL').get(cls.semester_id)))) {
     return { ok: false, error: 'Registration is not open for that class.' };
   }
   // A real request: "Check box to lock grid to be viewable to members...
@@ -298,13 +298,19 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
 // students are removed from a class by PARENT or when class is
 // cancelled by SYSTEM..." vs "...for any reason by ADMIN" - see
 // adminRemoveStudentFromClass below for the admin-initiated path.
-async function settleChargeOnCancel(chargeId, accountId, autoCredit) {
-  if (!chargeId) return;
-  const paid = await amountPaidForCharge(chargeId);
-  if (paid <= 0) {
-    await cancelCharge(chargeId);
-  } else if (autoCredit) {
-    await recordPayment(chargeId, -paid, 'manual', accountId, 'Automatic credit adjustment: class registration removed.');
+async function settleChargeOnCancel(rootChargeId, accountId, autoCredit) {
+  if (!rootChargeId) return;
+  // Every part of a split invoice is settled the same way.
+  for (const chargeId of await require('./payments').chargeParts(rootChargeId)) {
+    const paid = await amountPaidForCharge(chargeId);
+    if (paid <= 0) {
+      await cancelCharge(chargeId);
+    } else if (autoCredit) {
+      // A real request: "Admin must approve all refunds, even if the system
+      // automated a refund." Queued for approval (Main Admin > Accounting >
+      // Pending Refunds) instead of recorded on the spot.
+      await require('./refundRequests').requestRefund({ chargeId, amountCents: paid, reason: 'Automatic credit adjustment: class registration removed.', source: 'automatic', accountId });
+    }
   }
 }
 
@@ -506,7 +512,7 @@ async function allClassRegistrationActions() {
        JOIN classes c ON c.id = cr.class_id
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
-       WHERE NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)`
+       WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`
     )
     .all();
 
@@ -586,7 +592,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
        JOIN classes c ON c.id = cr.class_id
-       WHERE ${opts.semesterId ? 'c.semester_id = ' + Number(opts.semesterId) : `NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL)`}
+       WHERE ${opts.classId ? 'c.id = ' + Number(opts.classId) : opts.semesterId ? 'c.semester_id = ' + Number(opts.semesterId) : `(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`}
        ORDER BY cr.created_at DESC, cr.id DESC`
     )
     .all();

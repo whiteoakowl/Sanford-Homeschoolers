@@ -219,7 +219,12 @@ function contentFields(el) {
       break;
     }
     case 'login':
-      out.push(field('Signed-out text', textInput(p.loginLabel, set('loginLabel'), { placeholder: 'Log in' })), field('Signed-in text', textInput(p.portalLabel, set('portalLabel'), { placeholder: 'My Portals' })), h('p.wxe-hint', null, 'Links to the app\'s existing member login (/login) and portals.'));
+      out.push(
+        field('Signed-out button', textInput(p.memberLabel, set('memberLabel'), { placeholder: 'Become a Member' })),
+        field('Signed-out login link', textInput(p.loginLabel, set('loginLabel'), { placeholder: 'Log in' })),
+        field('Signed-in text', textInput(p.portalLabel, set('portalLabel'), { placeholder: 'My Portals' })),
+        h('p.wxe-hint', null, 'Signed out: the button goes to Member Registration (it says "Join" on phones) with a small Log in link under it. Signed in: My Portals.')
+      );
       break;
     case 'menu':
       out.push(
@@ -251,6 +256,17 @@ function contentFields(el) {
     case 'announcements':
     case 'events':
       out.push(field('How many to show', slider(p.limit || (el.type === 'events' ? 4 : 3), set('limit', 'limit'), { min: 1, max: 12 })), h('p.wxe-hint', null, el.type === 'events' ? 'Upcoming, public, published events.' : 'Announcements marked public.'));
+      break;
+    case 'pricing':
+      out.push(toggle('Show "Become a Member" / "See Co-op Classes" buttons', p.showButtons !== false, set('showButtons')), h('p.wxe-hint', null, 'Prices and what\'s included come from Main Admin > Settings > Pricing.'));
+      break;
+    case 'contactform':
+      out.push(
+        field('Title', textInput(p.title, set('title'))),
+        field('Intro text', textInput(p.description, set('description'))),
+        field('Button text', textInput(p.buttonLabel, set('buttonLabel'), { placeholder: 'Send Message' })),
+        h('p.wxe-hint', null, 'Anyone can send this - messages arrive in Main Admin > Support > Contact Messages.')
+      );
       break;
     case 'faq':
       out.push(h('p.wxe-hint', null, 'Lists FAQs marked public (Main Admin > FAQ).'));

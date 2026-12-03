@@ -24,7 +24,7 @@
 
   // Element types that grow with their content: rendered with min-height
   // so long text/live data pushes the section taller instead of clipping.
-  const FLOW_TYPES = new Set(['text', 'accordion', 'tabs', 'classes', 'announcements', 'faq', 'events', 'form', 'menu']);
+  const FLOW_TYPES = new Set(['text', 'accordion', 'tabs', 'classes', 'announcements', 'faq', 'events', 'form', 'contactform', 'pricing', 'menu']);
 
   const WIDGET_TYPES = new Set(['classes', 'announcements', 'faq', 'events']);
 
@@ -579,6 +579,27 @@
         if (ctx.editor) return `<iframe class="wx-embed" sandbox="" srcdoc="${esc(p.html)}" title="${esc(p.title || 'Embedded content')}" tabindex="-1"></iframe>`;
         return `<iframe class="wx-embed" sandbox="allow-scripts allow-popups" srcdoc="${esc(p.html)}" title="${esc(p.title || 'Embedded content')}" loading="lazy"></iframe>`;
       }
+      // A real request: "Contact button and page." A public contact form
+      // anyone can send (routes/contact.js) - messages land in Main
+      // Admin > Support > Contact Messages.
+      // A real request: "Pricing page. $20 annual group membership and
+      // features. Co-op $45/semester + additional class fees." Prices and
+      // features come from Main Admin > Settings > Pricing.
+      case 'pricing': {
+        const pr = data.pricing;
+        if (!pr) return placeholder(ctx, 'Pricing - set it in Main Admin > Settings > Pricing');
+        const card = (plan, href, label) =>
+          `<div class="wx-price-card">${plan.label ? `<span class="wx-price-label">${esc(plan.label)}</span>` : ''}<h3>${esc(plan.title)}</h3><p class="wx-price"><span class="wx-price-amount">${plan.price ? '$' + esc(plan.price) : ''}</span>${plan.period ? ` <span class="wx-price-period">${esc(plan.period)}</span>` : ''}</p>${plan.note ? `<p class="wx-price-note">${esc(plan.note)}</p>` : ''}<ul class="wx-price-features">${(plan.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>${p.showButtons === false ? '' : `<a class="wx-btn" href="${href}">${esc(label)}</a>`}</div>`;
+        return `<div class="wx-pricing">${card(pr.membership, '/register', 'Become a Member')}${card(pr.coop, '/classes', 'See Co-op Classes')}</div>${pr.footnote ? `<p class="wx-price-footnote">${esc(pr.footnote)}</p>` : ''}`;
+      }
+      case 'contactform': {
+        if (ctx.contactSent) {
+          return `<div class="wx-form-card wx-contact-form" id="contact-form"><h3>Thank you!</h3><p>Your message was sent. We'll get back to you soon.</p></div>`;
+        }
+        const topics = ['Membership', 'Co-op Classes', 'Events & Activities', 'Volunteering', 'Something else'];
+        const dis = ctx.editor ? ' disabled' : '';
+        return `<form class="wx-form-card wx-contact-form" id="contact-form" method="POST" action="/contact/send">${p.title ? `<h3>${esc(p.title)}</h3>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}<input type="hidden" name="back" value="${esc(ctx.pagePath || '/contact')}" /><label class="wx-hp" aria-hidden="true">Leave blank<input type="text" name="website" tabindex="-1" autocomplete="off" /></label><label>Your name<input type="text" name="name" required maxlength="120" autocomplete="name"${dis} /></label><label>Email<input type="email" name="email" required maxlength="200" autocomplete="email"${dis} /></label><label>Phone (optional)<input type="tel" name="phone" maxlength="40" autocomplete="tel"${dis} /></label><label>What's this about?<select name="topic"${dis}>${topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label><label>Message<textarea name="message" rows="5" required maxlength="4000"${dis}></textarea></label><button type="submit" class="wx-btn"${dis}>${esc(p.buttonLabel || 'Send Message')}</button></form>`;
+      }
       case 'form': {
         const form = (data.forms || []).find((f) => String(f.id) === String(p.formId));
         if (!form) return placeholder(ctx, 'Form - choose one of your Custom Forms');
@@ -593,8 +614,12 @@
       }
       case 'sitename':
         return `<a class="wx-sitename" href="/">${esc(p.text || (ctx.site && ctx.site.orgName) || 'Site name')}</a>`;
+      // A real request: "Not logged in my portals buttons becomes become
+      // member button" - signed out it's Become a Member (Join on phones)
+      // with a small Log in link under it for existing members.
       case 'login':
-        return ctx.portalAccount ? `<a class="wx-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a>` : `<a class="wx-btn" href="/login">${esc(p.loginLabel || 'Log in')}</a>`;
+        if (ctx.portalAccount) return `<a class="wx-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a>`;
+        return `<div class="wx-login-stack"><a class="wx-btn wx-join-btn" href="/register"><span class="wx-join-long">${esc(p.memberLabel || 'Become a Member')}</span><span class="wx-join-short">Join</span></a><a class="wx-login-link" href="/login">${esc(p.loginLabel || 'Log in')}</a></div>`;
       case 'menu': {
         // burgerAt: below which device the menu collapses into a ☰ button
         // (Wix's mobile hamburger), per menu element.

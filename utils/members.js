@@ -311,7 +311,7 @@ async function rostersForMember(memberId) {
     .prepare(
       `SELECT r.* FROM rosters r
        JOIN roster_members rm ON rm.roster_id = r.id
-       WHERE rm.member_id = ? ORDER BY LOWER(r.name)`
+       WHERE rm.member_id = ? AND NOT EXISTS (SELECT 1 FROM classes ac WHERE ac.roster_id = r.id AND ac.archived_at IS NOT NULL) ORDER BY LOWER(r.name)`
     )
     .all(memberId);
 }
@@ -329,7 +329,7 @@ async function rostersByMemberIds(memberIds) {
     .prepare(
       `SELECT rm.member_id AS "memberId", r.* FROM rosters r
        JOIN roster_members rm ON rm.roster_id = r.id
-       WHERE rm.member_id IN (${placeholders}) ORDER BY LOWER(r.name)`
+       WHERE rm.member_id IN (${placeholders}) AND NOT EXISTS (SELECT 1 FROM classes ac WHERE ac.roster_id = r.id AND ac.archived_at IS NOT NULL) ORDER BY LOWER(r.name)`
     )
     .all(...memberIds);
   for (const row of rows) {

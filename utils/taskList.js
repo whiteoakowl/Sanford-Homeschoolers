@@ -89,10 +89,14 @@ async function refreshBadgesForTeam(teamId) {
 // setup_teams row (see task_list_sections.team_id), so that team's own
 // numbered tasks can print on its card too (item 31 - see
 // tasksForTeam/routes' print handler).
-// A real request: "the kiosk can be changed each semester seamlessly" -
-// scoped to the active Kiosk semester (utils/kioskSettings.js), same as
-// utils/setup.js's own teamsForDay, so a brand new semester's Task List
-// page doesn't still show every past semester's own sections.
+// A real request: "The setup/cleanup task list should be the same each
+// semester and it edits across all semesters." A day has ONE shared task
+// list (task_list_sections.semester_id NULL - see the migration
+// 20261231320000_shared_task_list.sql) that every semester shows and
+// edits. Setup/Cleanup Teams are still per semester, so semesterId only
+// decides which team a list shows as linked to: the list's own team when
+// it belongs to that semester, otherwise that semester's team with the
+// same name (Team 1 is Team 1 every semester - see teamForSemester).
 async function taskListSectionsForDay(day, semesterId) {
   const sid = semesterId !== undefined ? semesterId : await getActiveKioskSemesterId();
   const sections = await db
@@ -100,13 +104,29 @@ async function taskListSectionsForDay(day, semesterId) {
       `SELECT ts.*, st.title AS "teamTitle"
        FROM task_list_sections ts
        LEFT JOIN setup_teams st ON st.id = ts.team_id
-       WHERE ts.day = ? AND ts.semester_id IS NOT DISTINCT FROM ?
+       WHERE ts.day = ? AND ts.semester_id IS NULL
        ORDER BY ts.position, ts.id`
     )
-    .all(day, sid);
+    .all(day);
   const result = [];
-  for (const s of sections) result.push({ ...s, items: await itemsForSection(s.id) });
+  for (const s of sections) {
+    const team = s.team_id ? await teamForSemester(s.team_id, sid) : null;
+    result.push({ ...s, team_id: team ? team.id : s.team_id, teamTitle: team ? team.title : s.teamTitle, items: await itemsForSection(s.id) });
+  }
   return result;
+}
+
+// The team in semesterId with the same name and day as teamId (itself
+// when it's already in that semester). null when that semester has none.
+async function teamForSemester(teamId, semesterId) {
+  const team = await db.prepare('SELECT id, title, day, semester_id FROM setup_teams WHERE id = ?').get(teamId);
+  if (!team) return null;
+  if (semesterId == null || team.semester_id === semesterId) return team;
+  return (
+    (await db
+      .prepare('SELECT id, title, day, semester_id FROM setup_teams WHERE semester_id = ? AND day = ? AND LOWER(title) = LOWER(?) ORDER BY id LIMIT 1')
+      .get(semesterId, team.day, team.title)) || null
+  );
 }
 
 async function itemsForSection(sectionId) {
@@ -146,48 +166,17 @@ async function getSection(id) {
   return db.prepare('SELECT * FROM task_list_sections WHERE id = ?').get(id);
 }
 
-async function nextSectionPosition(day, semesterId) {
-  const sid = semesterId !== undefined ? semesterId : await getActiveKioskSemesterId();
-  const row = await db.prepare('SELECT MAX(position) AS "maxPos" FROM task_list_sections WHERE day = ? AND semester_id IS NOT DISTINCT FROM ?').get(day, sid);
+async function nextSectionPosition(day) {
+  const row = await db.prepare('SELECT MAX(position) AS "maxPos" FROM task_list_sections WHERE day = ? AND semester_id IS NULL').get(day);
   return (row && row.maxPos != null ? row.maxPos : -1) + 1;
 }
 
-async function createSection(day, title, teamId, semesterId) {
-  const sid = semesterId !== undefined ? semesterId : await getActiveKioskSemesterId();
+// Always a shared (every-semester) list - see taskListSectionsForDay.
+async function createSection(day, title, teamId) {
   const info = await db
-    .prepare('INSERT INTO task_list_sections (day, title, team_id, position, semester_id) VALUES (?, ?, ?, ?, ?)')
-    .run(day, title, teamId || null, await nextSectionPosition(day, sid), sid);
+    .prepare('INSERT INTO task_list_sections (day, title, team_id, position, semester_id) VALUES (?, ?, ?, ?, NULL)')
+    .run(day, title, teamId || null, await nextSectionPosition(day));
   return info.lastInsertRowid;
-}
-
-// A real request: "Setup/cleanup task list should copy over to all new
-// semesters created. If the task list is edited or added to on a
-// specific semester it will not change the task list on another
-// semester." Each semester's own task_list_sections/items are already
-// fully independent rows (semester_id-scoped) - this just seeds a brand
-// new semester's copy from whichever semester most recently existed
-// before it, via createSection/addItem (never raw INSERTs, so position/
-// barcode/badge-stamping all stay exactly as correct as creating each
-// one by hand would), so the new semester starts from a known-good
-// template instead of empty, and any edit after this point only ever
-// touches ITS OWN copy - the other semester's rows are untouched.
-// team_id is deliberately NOT copied - a brand new semester has no
-// Setup/Cleanup Teams of its own yet either (a separate, still-blank-
-// slate concept this doesn't touch), and badgeContextForSection already
-// falls back to the section's own title when team_id is null, so the
-// copy still displays/prints fine; an admin can re-link it to a real
-// team (once they've created one for this semester) the same way they'd
-// link any other section.
-async function cloneTaskListFromMostRecentSemester(newSemesterId) {
-  const previous = await db.prepare('SELECT id FROM semesters WHERE id != ? ORDER BY id DESC LIMIT 1').get(newSemesterId);
-  if (!previous) return;
-  const sections = await db.prepare('SELECT * FROM task_list_sections WHERE semester_id = ? ORDER BY day, position').all(previous.id);
-  for (const section of sections) {
-    const newSectionId = await createSection(section.day, section.title, null, newSemesterId);
-    for (const item of await itemsForSection(section.id)) {
-      await addItem(newSectionId, item.description);
-    }
-  }
 }
 
 async function updateSection(id, fields) {
@@ -207,11 +196,10 @@ async function deleteSection(id) {
 
 // Drag-free reordering - swaps this section's position with its
 // immediate up/down neighbor (a no-op at either end of the stack).
-async function swapSectionPosition(day, sectionId, direction, semesterId) {
-  const sid = semesterId !== undefined ? semesterId : await getActiveKioskSemesterId();
+async function swapSectionPosition(day, sectionId, direction) {
   const sections = await db
-    .prepare('SELECT id, position FROM task_list_sections WHERE day = ? AND semester_id IS NOT DISTINCT FROM ? ORDER BY position, id')
-    .all(day, sid);
+    .prepare('SELECT id, position FROM task_list_sections WHERE day = ? AND semester_id IS NULL ORDER BY position, id')
+    .all(day);
   const idx = sections.findIndex((s) => s.id === sectionId);
   const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
   if (idx === -1 || swapIdx < 0 || swapIdx >= sections.length) return;
@@ -231,9 +219,8 @@ async function swapSectionPosition(day, sectionId, direction, semesterId) {
 // same thing. Any id not belonging to this day is ignored, so a stale/
 // tampered request can't move another day's section into this one's
 // position numbering.
-async function reorderSections(day, orderedIds, semesterId) {
-  const sid = semesterId !== undefined ? semesterId : await getActiveKioskSemesterId();
-  const existing = await db.prepare('SELECT id FROM task_list_sections WHERE day = ? AND semester_id IS NOT DISTINCT FROM ?').all(day, sid);
+async function reorderSections(day, orderedIds) {
+  const existing = await db.prepare('SELECT id FROM task_list_sections WHERE day = ? AND semester_id IS NULL').all(day);
   const validIds = new Set(existing.map((s) => s.id));
   let position = 0;
   for (const id of orderedIds) {
@@ -298,8 +285,22 @@ async function reorderItems(sectionId, orderedIds) {
 // The one task list section (if any) linked to this team, numbered items
 // included - used to print a team's own numbered task list on its card
 // (item 31).
+// A team's task list: the shared list linked to it, or else the shared
+// list linked to the same-named team on the same day in another semester
+// (the list is shared by every semester - see taskListSectionsForDay).
 async function taskSectionForTeam(teamId) {
-  const section = await db.prepare('SELECT * FROM task_list_sections WHERE team_id = ?').get(teamId);
+  let section = await db.prepare('SELECT * FROM task_list_sections WHERE team_id = ? AND semester_id IS NULL').get(teamId);
+  if (!section) {
+    section = await db
+      .prepare(
+        `SELECT ts.* FROM task_list_sections ts
+         JOIN setup_teams linked ON linked.id = ts.team_id
+         JOIN setup_teams mine ON mine.id = ? AND mine.day = linked.day AND LOWER(mine.title) = LOWER(linked.title)
+         WHERE ts.semester_id IS NULL
+         ORDER BY ts.position, ts.id LIMIT 1`
+      )
+      .get(teamId);
+  }
   if (!section) return null;
   return { ...section, items: await itemsForSection(section.id) };
 }
@@ -376,7 +377,6 @@ module.exports = {
   taskNumbersByItemId,
   getSection,
   createSection,
-  cloneTaskListFromMostRecentSemester,
   updateSection,
   deleteSection,
   swapSectionPosition,

@@ -1,0 +1,11 @@
+<%# A PDF shown as page images (public/js/pdf-pages.js) instead of an
+    <iframe>, which phones replace with a bare "Download PDF" button.
+    Locals: src (the PDF's URL), title. Without JavaScript it falls back
+    to the old embedded viewer. %>
+<div class="pdf-pages" data-pdf-pages data-src="<%= src %>" data-title="<%= title %>">
+  <p class="hint pdf-pages-loading" data-pdf-status>Loading <%= title %>&hellip;</p>
+  <noscript>
+    <div class="document-view-frame-wrap"><iframe class="document-view-frame" src="<%= src %>" title="<%= title %>"></iframe></div>
+  </noscript>
+</div>
+<script src="/js/pdf-pages.js" defer></script>

@@ -18,7 +18,7 @@
       <div class="landing-grid documents-grid landing-card-rect">
         <% documents.forEach(function(d, i) { %>
           <div class="document-card-wrap document-card-wrap-actions">
-            <a class="landing-card <%= docColors[i % docColors.length] %>" href="/documents/<%= d.public_token %>">
+            <a class="landing-card <%= docColors[i % docColors.length] %>" href="/parent/documents/<%= d.public_token %>">
               <% if (d.image_path) { %>
                 <img class="landing-card-image" src="/documents/<%= d.public_token %>/image" alt="" />
               <% } else { %>

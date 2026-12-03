@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<%# One document inside Parent Portal (routes/parent-portal.js GET
+    /parent/documents/:token) - a PDF shows as page images, a .docx as
+    its converted text, with Print and Download icons. %>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main document-view-main">
+    <p class="subtitle no-print"><a href="/parent/documents">&larr; Documents</a></p>
+    <div class="document-view-title-row">
+      <h1><%= doc.title %></h1>
+      <div class="document-view-actions">
+        <%- include('partials/document-actions', { doc, kind }) %>
+      </div>
+    </div>
+    <% if (doc.image_path) { %>
+      <img class="document-view-image" src="/documents/<%= doc.public_token %>/image" alt="" />
+    <% } %>
+    <%- include('partials/document-body', { doc, kind, docxHtml, fileUrl: '/documents/' + doc.public_token + '/file' }) %>
+  </main>
+</body>
+</html>

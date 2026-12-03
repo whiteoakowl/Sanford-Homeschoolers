@@ -6,7 +6,11 @@
 <body class="admin-page">
   <%- include('partials/admin-nav') %>
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Settings</h1>
+    <%# A real request: "When clicking on settings gear on co-op admin
+        portal it should stay in co-op admin portal" - it always opened
+        this Co-op Admin page, but titled just "Settings", the same as
+        Main Admin's own card hub, it read as Main Admin's settings. %>
+    <h1>Co-op Admin Settings</h1>
     <%- include('partials/help/link', { slug: 'coop-admin-settings', label: 'Settings help', base: '/admin-help' }) %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
@@ -52,6 +56,12 @@
           <a class="team-info-card" href="/admin/settings?tab=classcheckin">
             <span class="team-info-icon"><svg class="icon"><use href="#icon-badge"/></svg></span>
             <h2 class="team-info-title">Class Check-In PIN</h2>
+          </a>
+        </div>
+        <div class="team-col">
+          <a class="team-info-card" href="/admin/settings?tab=procedures">
+            <span class="team-info-icon"><svg class="icon"><use href="#icon-clipboard-list"/></svg></span>
+            <h2 class="team-info-title">Co-op Class Procedures</h2>
           </a>
         </div>
         <div class="team-col">
@@ -103,6 +113,37 @@
             already honors wherever its forms' own back field points. %>
         <h2>Semesters</h2>
         <%- include('partials/semester-manager', { semesters, classDays, classDayLabels, classSchedules, backUrl: '/admin/settings?tab=semesters' }) %>
+      <% } else if (activeTab === 'procedures') { %>
+        <%# A real request: "Add co-op class procedures under settings on
+            co-op admin portal. Parent information page policies links to
+            this instead." Parents read it at /parent/classes/procedures. %>
+        <div class="manage-section">
+          <h2>Co-op Class Procedures</h2>
+          <p class="hint">What parents see from <strong>Parent Portal &rarr; Co-op Classes &rarr; Parent Information</strong>. <a href="/parent/classes/procedures" target="_blank">Preview the parent page</a></p>
+          <form method="POST" action="/admin/settings/procedures" class="stack-form" data-forum-editor>
+            <%- include('partials/forum-editor-toolbar') %>
+            <div class="forum-editable" data-forum-editable contenteditable="true"><%- proceduresHtml %></div>
+            <input type="hidden" name="proceduresHtml" data-forum-body-input />
+            <button type="submit" class="primary-btn">Save Procedures</button>
+          </form>
+        </div>
+        <div class="manage-section">
+          <h2>Procedures Document <span class="hint">(optional PDF/Word download)</span></h2>
+          <% if (proceduresFile) { %>
+            <p class="hint">Currently posted: <a href="/admin/settings/procedures/file" target="_blank"><%= proceduresFile.originalName %></a></p>
+            <form method="POST" action="/admin/settings/procedures/file/delete" class="inline-block-form" data-confirm="Remove the uploaded procedures document? Parents will no longer be able to download it.">
+              <button type="submit" class="roster-action-btn roster-action-btn-danger">Remove File</button>
+            </form>
+          <% } else { %>
+            <p class="hint">No document uploaded yet.</p>
+          <% } %>
+          <form method="POST" action="/admin/settings/procedures/file" enctype="multipart/form-data" class="stack-form stack-form-narrow">
+            <label>Upload <%= proceduresFile ? 'a Replacement' : 'a' %> File
+              <input type="file" name="file" accept=".pdf,.doc,.docx" required />
+            </label>
+            <button type="submit" class="primary-btn">Upload</button>
+          </form>
+        </div>
       <% } else if (activeTab === 'install') { %>
         <div class="manage-section">
           <h2>Install as an App</h2>
@@ -147,7 +188,7 @@
           <%# A real request: "Quick links is added under the quicklink
               links tab in settings for co-op admin" - the parent's own
               Schedule Change Request form. %>
-          <a class="admin-card" href="/parent/classes/schedule-change" target="_blank">Schedule Change Request</a>
+          <a class="admin-card" href="/parent/classes/dashboard?changes=1" target="_blank">Schedule Changes/Withdraw</a>
           <%# A real request: "under quicklinks for main admin portal
               and co-op portal add a link for the public website
               homepage." Main Admin's own Quick Links (views/main-admin-

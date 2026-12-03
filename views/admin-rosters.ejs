@@ -193,7 +193,12 @@
       </div>
     <% } else { %>
     <% if (classId) { %><p class="subtitle no-print"><a href="/admin/rosters?tab=classes">&larr; All Class Rosters</a></p><% } %>
-    <% if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
+    <% if (typeof archivedClass !== 'undefined' && archivedClass) { %>
+      <div class="alert alert-info archived-semester-banner no-print">
+        <svg class="icon"><use href="#icon-archive"/></svg>
+        <div><strong>View only.</strong> This class is archived, so its roster and attendance can't be changed and don't show on any portal. Unarchive it under <a href="/admin/class-schedule/archived">Archived Classes</a> to edit it.</div>
+      </div>
+    <% } else if (typeof archivedSemester !== 'undefined' && archivedSemester) { %>
       <div class="alert alert-info archived-semester-banner no-print">
         <svg class="icon"><use href="#icon-archive"/></svg>
         <div><strong>View only.</strong> This <%= classId ? 'class' : 'roster' %> is in the archived semester <a href="/admin/schedule/semesters/<%= archivedSemester.id %>/archive"><%= archivedSemester.title %></a>, so it can't be changed and doesn't show on any portal. Unarchive the semester under Settings &gt; Semesters to edit it.</div>
@@ -362,13 +367,14 @@
               <% dateLabels.forEach(function(label) { %>
                 <th><%= label %></th>
               <% }); %>
+              <th class="roster-row-totals-head">Totals</th>
               <th class="no-print"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             <% if (rows.length === 0) { %>
               <tr>
-                <td colspan="<%= dateLabels.length + 2 %>" class="roster-empty">
+                <td colspan="<%= dateLabels.length + 3 %>" class="roster-empty">
                   <div class="roster-empty-state">
                     <svg class="icon roster-empty-icon"><use href="#icon-users"/></svg>
                     <p class="roster-empty-title">No members on this roster yet</p>
@@ -407,6 +413,7 @@
                     </div>
                   </td>
                 <% }); %>
+                <%- include('partials/attendance-row-totals', { totals: row.totals }) %>
                 <td class="actions-cell no-print">
                   <form method="POST" action="/admin/rosters/<%= tab %>/remove-member/<%= row.member.id %><%= selectedSemesterId ? '?semesterId=' + selectedSemesterId : '' %>" class="inline-block-form" data-confirm="Remove <%= row.member.name %> from this roster?">
                     <button type="submit" class="icon-btn roster-remove-btn" aria-label="Remove <%= row.member.name %>" title="Remove"><svg class="icon"><use href="#icon-trash"/></svg></button>
@@ -420,16 +427,19 @@
               <tr class="roster-summary-row">
                 <td class="roster-summary-label">Present</td>
                 <% summary.forEach(function(s) { %><td><span class="summary-badge summary-present"><%= s.present %></span></td><% }); %>
+                <td></td>
                 <td class="no-print"></td>
               </tr>
               <tr class="roster-summary-row">
                 <td class="roster-summary-label">Late</td>
                 <% summary.forEach(function(s) { %><td><span class="summary-badge summary-late"><%= s.late %></span></td><% }); %>
+                <td></td>
                 <td class="no-print"></td>
               </tr>
               <tr class="roster-summary-row">
                 <td class="roster-summary-label">Absent</td>
                 <% summary.forEach(function(s) { %><td><span class="summary-badge summary-absent"><%= s.absent %></span></td><% }); %>
+                <td></td>
                 <td class="no-print"></td>
               </tr>
             </tfoot>

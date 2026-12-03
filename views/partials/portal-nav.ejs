@@ -123,6 +123,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/members?tab=approvals', label: 'Approvals', perm: 'view_members_approvals' },
     { href: '/main-admin/members?tab=archive', label: 'Archive', perm: 'view_members_archive' },
     { href: '/main-admin/members?tab=locked', label: 'Locked', perm: 'view_members_locked' },
+    { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests' },
     { href: '/main-admin/members?tab=settings', label: 'Settings', perm: 'view_members_settings' },
   ] },
   // A real request: "add subpages under accounting - accounts, accounting
@@ -138,6 +139,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/accounting/invoices', label: 'Invoices', perm: 'view_accounting_invoices' },
     { href: '/main-admin/accounting/payments', label: 'Payments', perm: 'view_accounting_payments' },
     { href: '/main-admin/accounting/adjustments', label: 'Adjustments', perm: 'view_accounting_adjustments' },
+    { href: '/main-admin/accounting/refunds', label: 'Pending Refunds', perm: 'view_accounting_adjustments' },
     { href: '/main-admin/accounting/reports', label: 'Reports', perm: 'view_accounting_reports' },
     { href: '/main-admin/accounting/transactions', label: 'Transactions', perm: 'view_accounting_transactions' },
     { href: '/main-admin/accounting/receipts', label: 'Receipts', perm: 'view_accounting_receipts' },
@@ -221,6 +223,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/support', icon: 'message-square', label: 'Support', perm: 'manage_support', subpages: [
     { href: '/main-admin/support', label: 'Website Feedback' },
     { href: '/main-admin/support/requests', label: 'Support', perm: 'view_support_requests' },
+    { href: '/main-admin/support/contact', label: 'Contact Messages', perm: 'view_support_requests' },
   ] },
   // A real request: "Main admin portal, remove academics tab and
   // features. Only parent portal has those pages and admin doesn't need
@@ -305,14 +308,18 @@ const PARENT_NAV_LINKS = [
   // way there now.
   { href: '/events?view=calendar&portal=parent', icon: 'calendar-check', label: 'Events', perm: 'view_parent_events' },
   { href: '/parent/classes', icon: 'graduation-cap', label: 'Co-op Classes', mobileLabel: 'Co-op<br>Classes', subpages: [
+    // A real request: "Parent information should be the first subpage
+    // under co-op classes."
+    { href: '/parent/classes/info', label: 'Parent Information', perm: 'view_parent_classes' },
     { href: '/parent/classes', label: 'Class Registration', perm: 'view_parent_classes' },
     // A real request: "This form can be found on the parent portal under
     // class registration tab as a subpage."
-    { href: '/parent/classes/schedule-change', label: 'Schedule Change Request', perm: 'view_parent_classes' },
     { href: '/parent/classes/dashboard', label: 'Classroom Dashboard', perm: 'view_parent_classroom_dashboard' },
     { href: '/name-tag', label: 'Name Tag Form', perm: 'view_parent_name_tag_form' },
     { href: '/absence', label: 'Absence/Late Form', perm: 'view_parent_absence_form' },
-    { href: '/parent/handbook', label: 'Policy Handbook', perm: 'view_parent_handbook' },
+    // Co-op Class Procedures is reached from Parent Information (a real
+    // request: "should not be a subpage. That information is already
+    // under parent information").
   ] },
   // A real request: "Homeschool family management tab on parent
   // portal. It needs to become its own portal and all the subpages

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-nav') %>
+  <%# A real request: "Add archived classes button on the class schedules
+      page. When you click it you can see a list of all archived classes
+      and filter to filter by semester/day/year and an unarchive button
+      next to each class." Each class's own page keeps its archive -
+      Details, Staff & Roster, Lessons, Attendance, Grades and Chat, all
+      view-only until it's unarchived. %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/admin/schedule">&larr; Class Schedules</a></p>
+    <h1>Archived Classes</h1>
+    <p class="hint">Archived classes don't show on any portal, search, classroom dashboard, roster or attendance list. Nothing is deleted - open a class to view its archive, or Unarchive it to bring everything back.</p>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <form method="GET" action="/admin/class-schedule/archived" class="filter-row no-print archived-classes-filters">
+      <div class="category-filter">
+        <label for="archived-semester">Semester</label>
+        <select id="archived-semester" name="semesterId" onchange="this.form.submit()">
+          <option value="">All Semesters</option>
+          <% semesters.forEach(function(s) { %><option value="<%= s.id %>" <%= String(s.id) === filters.semesterId ? 'selected' : '' %>><%= s.title %></option><% }); %>
+          <% if (hasNoSemester) { %><option value="none" <%= filters.semesterId === 'none' ? 'selected' : '' %>>No Semester</option><% } %>
+        </select>
+      </div>
+      <div class="category-filter">
+        <label for="archived-day">Day</label>
+        <select id="archived-day" name="day" onchange="this.form.submit()">
+          <option value="">All Days</option>
+          <% days.forEach(function(d) { %><option value="<%= d %>" <%= d === filters.day ? 'selected' : '' %>><%= dayLabels[d] %></option><% }); %>
+        </select>
+      </div>
+      <div class="category-filter">
+        <label for="archived-year">Year</label>
+        <select id="archived-year" name="year" onchange="this.form.submit()">
+          <option value="">All Years</option>
+          <% years.forEach(function(y) { %><option value="<%= y %>" <%= y === filters.year ? 'selected' : '' %>><%= y %></option><% }); %>
+        </select>
+      </div>
+      <noscript><button type="submit" class="roster-action-btn">Filter</button></noscript>
+    </form>
+
+    <% if (totalCount === 0) { %>
+      <p class="roster-empty">No archived classes yet. Use a class's Archive button, or Bulk Edit on the class schedule, to archive classes.</p>
+    <% } else if (classes.length === 0) { %>
+      <p class="roster-empty">No archived classes match these filters.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table members-table archived-classes-table">
+          <thead>
+            <tr><th>Class</th><th>Semester</th><th>Day</th><th>Hour</th><th>Students</th><th>Archived</th><th class="no-print"></th></tr>
+          </thead>
+          <tbody>
+            <% classes.forEach(function(c) { var base = '/admin/class-schedule/classes/' + c.id + '/manage'; %>
+              <tr>
+                <td>
+                  <a href="<%= base %>"><strong><%= c.class_name %></strong></a>
+                  <div class="archived-class-sections no-print">
+                    <a href="<%= base %>?tab=staffRoster">Roster</a>
+                    <a href="<%= base %>?tab=attendance">Attendance</a>
+                    <a href="<%= base %>?tab=assignments">Lessons</a>
+                    <a href="<%= base %>?tab=grades">Grades</a>
+                    <a href="<%= base %>?tab=chat">Chat</a>
+                  </div>
+                </td>
+                <td data-label="Semester"><%= c.semesterTitle || 'No Semester' %></td>
+                <td data-label="Day"><%= c.dayLabel %></td>
+                <td data-label="Hour"><%= c.hourLabel || ('Hour ' + c.hour_position) %></td>
+                <td data-label="Students"><%= c.studentCount %></td>
+                <td data-label="Archived"><%= c.archivedAtLabel %></td>
+                <td class="no-print">
+                  <form method="POST" action="/admin/class-schedule/classes/<%= c.id %>/unarchive" class="inline-block-form" data-confirm="Unarchive &quot;<%= c.class_name %>&quot;? It will show on every portal again." data-confirm-safe="1" data-confirm-yes-label="Unarchive">
+                    <button type="submit" class="roster-action-btn">Unarchive</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

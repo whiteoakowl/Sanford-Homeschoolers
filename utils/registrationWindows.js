@@ -281,7 +281,34 @@ async function cloneRegistrationWindowsFromMostRecentSemester(newSemesterId) {
   }
 }
 
+// A real request: "There is a 2nd registration schedule that is currently
+// open for parents to register as teachers and assistants. There should be
+// a separate notification box for that." Only windows that specifically
+// cover teacher/assistant sign-up count (a window with no action boxes
+// ticked isn't "the teacher schedule"). Returns null when there's no such
+// window still to come, else { open, roles: ['teacher','assistant'],
+// opensAt, closesAt } for the one open now (or the next to open).
+async function staffSignupStatus() {
+  const nowText = (await db.prepare('SELECT now_text() AS now').get()).now;
+  const windows = (await db.prepare('SELECT * FROM registration_windows').all()).filter(
+    (w) => (w.open_for_parent_teacher || w.open_for_parent_assistant) && (!w.closes_at || nowText < w.closes_at)
+  );
+  if (!windows.length) return null;
+  const isOpen = (w) => w.opens_at <= nowText;
+  const openNow = windows.filter(isOpen);
+  const pick = openNow.length
+    ? openNow.reduce((a, b) => (!a.closes_at ? a : !b.closes_at ? b : a.closes_at > b.closes_at ? a : b))
+    : windows.reduce((a, b) => (a.opens_at < b.opens_at ? a : b));
+  const roles = [];
+  for (const w of openNow.length ? openNow : [pick]) {
+    if (w.open_for_parent_teacher && !roles.includes('teacher')) roles.push('teacher');
+    if (w.open_for_parent_assistant && !roles.includes('assistant')) roles.push('assistant');
+  }
+  return { open: openNow.length > 0, roles, opensAt: pick.opens_at, closesAt: pick.closes_at || null };
+}
+
 module.exports = {
+  staffSignupStatus,
   listWindows,
   createWindow,
   updateWindow,

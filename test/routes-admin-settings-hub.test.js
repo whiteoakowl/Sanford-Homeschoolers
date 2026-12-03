@@ -39,7 +39,7 @@ test('GET /admin/settings with no tab renders a card for every settings destinat
   const cookie = await loginAsAdmin();
   const res = await request(app).get('/admin/settings').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /<h1>Settings<\/h1>/);
+  assert.match(res.text, /<h1>Co-op Admin Settings<\/h1>/, 'named so it reads as Co-op Admin, not Main Admin');
   assert.match(res.text, /<div class="team-card-grid settings-hub-card-grid">/);
 
   // A real request: "Main admin log in settings should be moved from

@@ -199,6 +199,36 @@ const MEMBERS_TAB_PERMISSION = {
   settings: 'view_members_settings',
 };
 
+// A real request: "Member delete requests is a subpage under members."
+// Accounts a member deleted themselves from Parent Portal Settings - the
+// account is already closed; Delete Records removes the member and their
+// login for good, Dismiss keeps the records (the account stays closed).
+router.get('/delete-requests', async (req, res) => {
+  const memberDeleteRequests = require('../utils/memberDeleteRequests');
+  const { formatFriendlyTimestamp } = require('../utils/dates');
+  const requests = (await memberDeleteRequests.listRequests()).map((r) => ({ ...r, createdLabel: formatFriendlyTimestamp(r.created_at), decidedLabel: r.decided_at ? formatFriendlyTimestamp(r.decided_at) : null }));
+  res.render('main-admin-member-delete-requests', { title: 'Member Delete Requests', requests, formatCents: require('../utils/payments').formatCents, notice: req.query.notice || null });
+});
+
+router.post('/delete-requests/:id/complete', async (req, res) => {
+  const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'deleted', req.portalAccount.id);
+  let notice = 'Already handled.';
+  if (decided) {
+    if (decided.account_id) await db.prepare("DELETE FROM member_accounts WHERE id = ? AND status = 'closed'").run(decided.account_id);
+    notice = `Deleted ${decided.member_name}'s records.`;
+    if (decided.member_id) {
+      const removed = await deleteMemberById(decided.member_id);
+      if (removed && removed.archivedInstead) notice = `Removed ${decided.member_name}'s login. Their member record was archived (not deleted) to keep their accounting history.`;
+    }
+  }
+  res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(notice));
+});
+
+router.post('/delete-requests/:id/dismiss', async (req, res) => {
+  const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'dismissed', req.portalAccount.id);
+  res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(decided ? 'Dismissed - their records were kept and the account stays closed.' : 'Already handled.'));
+});
+
 router.get('/', async (req, res) => {
   rememberMemberListUrl(req, '/main-admin/members');
   const activeTab = MEMBERS_TABS.includes(req.query.tab) ? req.query.tab : 'members';
@@ -1556,18 +1586,19 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
 // --- Delete / archive (single row and Select-All-across-pages bulk,
 // mirroring routes/admin-members.js's identical mechanics). ---
 
+// A real request: "Accounting information for each member never
+// disappears" - a member with invoices on file is archived instead of
+// deleted (utils/memberRemoval.js); result.archived says which happened.
 async function deleteMemberById(id) {
-  const member = await db.prepare('SELECT * FROM members WHERE id = ?').get(id);
-  if (!member) return null;
-  await db.prepare('DELETE FROM members WHERE id = ?').run(id);
-  await deletePhotoFile(member.photo_path);
-  return member;
+  const result = await require('../utils/memberRemoval').removeMember(id, (m) => deletePhotoFile(m.photo_path));
+  if (!result.member) return null;
+  return { ...result.member, archivedInstead: result.archived };
 }
 
 router.post('/:id/delete', async (req, res) => {
   const member = await deleteMemberById(parseInt(req.params.id, 10));
   if (isFetch(req)) return res.json({ ok: true });
-  res.redirect('/main-admin/members?notice=' + encodeURIComponent(member ? `Deleted "${member.name}".` : 'Member deleted.'));
+  res.redirect('/main-admin/members?notice=' + encodeURIComponent(!member ? 'Member deleted.' : member.archivedInstead ? `"${member.name}" has accounting history, so they were archived instead of deleted - their invoices and payments are kept.` : `Deleted "${member.name}".`));
 });
 
 // A real request: "add an icon that shows sending something. when you

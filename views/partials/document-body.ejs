@@ -12,6 +12,8 @@
     <p><%= kind === 'doc' ? 'This is an older Word (.doc) file, which can\'t be shown in the browser.' : 'This Word file couldn\'t be shown in the browser.' %> Download it to open it in Word or another word processor.</p>
     <a class="primary-btn" href="/documents/<%= doc.public_token %>/download.pdf" download>Download</a>
   </div>
+<% } else if (kind === 'pdf') { %>
+  <%- include('pdf-pages', { src: fileUrl, title: doc.title }) %>
 <% } else { %>
   <div class="document-view-frame-wrap">
     <iframe class="document-view-frame" src="<%= fileUrl %>" title="<%= doc.title %>"></iframe>

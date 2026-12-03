@@ -25,7 +25,7 @@ async function availableClassesFor(studentId) {
   const counts = new Map(
     (await db.prepare('SELECT class_id, COUNT(*) AS n FROM class_enrollments GROUP BY class_id').all()).map((r) => [r.class_id, Number(r.n)])
   );
-  const open = new Set((await db.prepare('SELECT id FROM classes WHERE registration_open = 1').all()).map((r) => r.id));
+  const open = new Set((await db.prepare('SELECT id FROM classes WHERE registration_open = 1 AND archived_at IS NULL').all()).map((r) => r.id));
   return all
     .filter((c) => open.has(c.id) && !mine.has(c.id))
     .map((c) => ({ ...c, enrolled: counts.get(c.id) || 0, spotsLeft: c.capacity != null ? Number(c.capacity) - (counts.get(c.id) || 0) : null }))

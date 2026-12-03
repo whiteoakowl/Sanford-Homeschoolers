@@ -1,4 +1,5 @@
 const express = require('express');
+const { listAccountingCategories } = require('../utils/events');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
@@ -39,6 +40,7 @@ const {
   listSemesters,
   createSemester,
   renameSemester,
+  setSemesterFeesDueDate,
   deleteSemester,
   classGlobalSettings,
   saveClassGlobalSettings,
@@ -48,7 +50,6 @@ const {
 } = require('../utils/classSchedule');
 const { comboSemesterId, qsSemester, findComboId } = require('../utils/scheduleComboLinks');
 const { assignMissingSemesterData } = require('../utils/semesterAssignment');
-const { cloneTaskListFromMostRecentSemester } = require('../utils/taskList');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
 const { SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { scheduleCardDataForMembers, getScheduleCardTemplate } = require('../utils/scheduleCardData');
@@ -273,6 +274,7 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       // Needed for the Bulk Edit dialog's own semester dropdown (a real
       // request), which didn't previously exist on this tab (only the
       // Settings tab had the semester list before).
+      accountingCategories: await listAccountingCategories(),
       semesters: await listSemesters(),
       error: req.query.error || null,
       notice: req.query.notice || null,
@@ -494,14 +496,12 @@ router.post('/schedule/semesters', requireFullAdmin, async (req, res) => {
   const sep = back.includes('?') ? '&' : '?';
   try {
     const semester = await createSemester(req.body.title);
+    await setSemesterFeesDueDate(semester.id, req.body.feesDueDate);
     for (const day of checkedClassDays(req)) {
       await createClassSchedule({ title: `${semester.title} - ${CLASS_DAY_LABELS[day]}`, dayOfWeek: day, semesterId: semester.id });
     }
-    // A real request: "Setup/cleanup task list should copy over to all
-    // new semesters created." Seeds this brand new semester's own Task
-    // List from whichever semester most recently existed before it -
-    // see cloneTaskListFromMostRecentSemester's own comment.
-    await cloneTaskListFromMostRecentSemester(semester.id);
+    // The Setup/Cleanup task list needs no copy - every semester shares
+    // the same one (utils/taskList.js taskListSectionsForDay).
     // A real request: "also the registration schedule settings [should
     // copy over to new semesters]" - see cloneRegistrationWindowsFromMostRecentSemester's own comment.
     await cloneRegistrationWindowsFromMostRecentSemester(semester.id);
@@ -528,6 +528,7 @@ router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res)
   const semesterId = parseInt(req.params.id, 10);
   try {
     await renameSemester(semesterId, req.body.title);
+    await setSemesterFeesDueDate(semesterId, req.body.feesDueDate);
     const semester = (await listSemesters({ includeArchived: true })).find((s) => s.id === semesterId);
     const existing = (await listClassSchedules()).filter((cs) => cs.semester_id === semesterId);
     const days = checkedClassDays(req);

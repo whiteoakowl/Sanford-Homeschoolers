@@ -11,13 +11,20 @@
     itself (public/js/document-print.js); a .docx is its converted HTML on
     a letter-size sheet; an old .doc can't be printed from a browser at
     all, so it says so and offers the original file. %>
-<body class="document-print-body<%= kind === 'pdf' ? ' document-print-body-pdf' : '' %>">
+<% var fileUrl = typeof fileUrl !== 'undefined' && fileUrl ? fileUrl : '/documents/' + doc.public_token + '/file';
+   var downloadUrl = typeof downloadUrl !== 'undefined' && downloadUrl ? downloadUrl : '/documents/' + doc.public_token + '/download.pdf'; %>
+<body class="document-print-body">
   <% if (kind === 'pdf') { %>
     <div class="print-preview-header document-print-header no-print">
       <h1><%= doc.title %></h1>
       <button type="button" class="roster-action-btn print-action-btn" data-document-print>Print</button>
     </div>
-    <iframe class="document-print-frame" id="document-print-frame" src="/documents/<%= doc.public_token %>/file" title="<%= doc.title %>"></iframe>
+    <%# Drawn as page images (public/js/pdf-pages.js) rather than an
+        <iframe> - a phone shows only a "Download PDF" button for an
+        iframe, and the images print as real pages everywhere. %>
+    <div class="document-print-pdf-pages">
+      <%- include('partials/pdf-pages', { src: fileUrl, title: doc.title }) %>
+    </div>
   <% } else if (kind === 'docx' && docxHtml !== null) { %>
     <% if (typeof pdfBaseUrl === 'undefined' || !pdfBaseUrl) { %>
       <div class="print-preview-header document-print-header no-print">
@@ -33,7 +40,7 @@
     <div class="document-print-unavailable">
       <h1><%= doc.title %></h1>
       <p><%= kind === 'doc' ? 'This older Word (.doc) file can\'t be printed in the browser.' : 'This file can\'t be printed in the browser.' %> Download it and print it from Word or another word processor.</p>
-      <a class="primary-btn" href="/documents/<%= doc.public_token %>/download.pdf" download>Download</a>
+      <a class="primary-btn" href="<%= downloadUrl %>" download>Download</a>
     </div>
   <% } %>
   <script src="/js/print-auto.js"></script>

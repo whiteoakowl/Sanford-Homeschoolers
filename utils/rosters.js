@@ -17,6 +17,7 @@ async function getMemberRostersForDate(memberId, dateISO) {
        JOIN roster_members rm ON rm.roster_id = r.id
        JOIN roster_dates rd ON rd.roster_id = r.id AND rd.session_date = ?
        WHERE rm.member_id = ? AND r.active = 1
+         AND NOT EXISTS (SELECT 1 FROM classes ac WHERE ac.roster_id = r.id AND ac.archived_at IS NOT NULL)
        ORDER BY LOWER(r.name)`
     )
     .all(dateISO, memberId);

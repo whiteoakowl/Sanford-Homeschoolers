@@ -104,14 +104,14 @@ async function createStudentAccount(name) {
   return { memberId, cookie: res.headers['set-cookie'] };
 }
 
-test('Parent Portal: /parent/classes offers a Tuesday tab, and a parent can register a child for a Tuesday class', async () => {
+test('Parent Portal: /parent/classes offers Tuesday in its semester/day dropdown, and a parent can register a child for a Tuesday class', async () => {
   const admin = await loginAsAdmin();
   await activateTuesday(admin);
   const classId = await classSchedule.createClass({ day: 'tuesday', hourPosition: 1, className: 'Tuesday Pottery', registrationOpen: true });
 
   const page = await request(app).get('/parent/classes?day=tuesday').set('Cookie', (await createParentWithChild()).cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /class="day-toggle-option active" href="\/parent\/classes\?day=tuesday&view=grid"/);
+  assert.match(page.text, /<option value="\/parent\/classes\?day=tuesday&view=grid[^"]*" selected>[^<]*Tuesday<\/option>/);
   assert.match(page.text, /Tuesday Pottery/);
 
   const parent = await createParentWithChild();

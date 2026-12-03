@@ -50,26 +50,30 @@ async function createTeam(day, title, semesterId) {
   return row.id;
 }
 
-test('a task under a team gets its badge stamped with that team\'s id and the section\'s semester id', async () => {
+// The task list is shared by every semester now (a real request: "The
+// setup/cleanup task list should be the same each semester and it edits
+// across all semesters"), so its badges carry no semester of their own -
+// they match every Semester filter (public/js/design-print-hub.js).
+test('a task under a team gets its badge stamped with that team\'s id and no semester (shared list)', async () => {
   const semester = await createSemester('Filter Test Semester');
   const teamId = await createTeam('monday', 'Kitchen Crew', semester.id);
   const sectionId = await createSection('monday', 'Kitchen Tasks', teamId, semester.id);
   const itemId = await addItem(sectionId, 'Wipe the counters');
   const badge = await db.prepare('SELECT * FROM misc_badges WHERE task_item_id = ?').get(itemId);
   assert.equal(badge.team_id, teamId);
-  assert.equal(badge.semester_id, semester.id);
+  assert.equal(badge.semester_id, null);
 });
 
-test('a task under a section with no linked team still gets the section\'s own semester id, with a null team id', async () => {
+test('a task under a section with no linked team gets a null team id and no semester', async () => {
   const semester = await createSemester('Unlinked Section Semester');
   const sectionId = await createSection('wednesday', 'Loose Tasks', null, semester.id);
   const itemId = await addItem(sectionId, 'Sweep the hallway');
   const badge = await db.prepare('SELECT * FROM misc_badges WHERE task_item_id = ?').get(itemId);
   assert.equal(badge.team_id, null);
-  assert.equal(badge.semester_id, semester.id);
+  assert.equal(badge.semester_id, null);
 });
 
-test('editing a task\'s description keeps its badge\'s team/semester id intact', async () => {
+test('editing a task\'s description keeps its badge\'s team id intact', async () => {
   const semester = await createSemester('Edit Keeps Ids Semester');
   const teamId = await createTeam('monday', 'Yard Crew', semester.id);
   const sectionId = await createSection('monday', 'Yard Tasks', teamId, semester.id);
@@ -77,7 +81,7 @@ test('editing a task\'s description keeps its badge\'s team/semester id intact',
   await updateItem(itemId, 'Rake leaves by the front door');
   const badge = await db.prepare('SELECT * FROM misc_badges WHERE task_item_id = ?').get(itemId);
   assert.equal(badge.team_id, teamId);
-  assert.equal(badge.semester_id, semester.id);
+  assert.equal(badge.semester_id, null);
   assert.equal(badge.description, 'Rake leaves by the front door');
 });
 
@@ -124,7 +128,7 @@ test('Design/Print page: the Setup/Cleanup Badges panel has a Filter button open
 
   // The badge's own row carries the matching data attributes for the
   // client-side filter (design-print-hub.js) to key off of.
-  const rowMatch = new RegExp(`data-team-id="${teamId}" data-semester-id="${semester.id}" data-day="wednesday"[\\s\\S]{0,200}value="${badge.id}"`).exec(page.text);
+  const rowMatch = new RegExp(`data-team-id="${teamId}" data-semester-id="" data-day="wednesday"[\\s\\S]{0,200}value="${badge.id}"`).exec(page.text);
   assert.ok(rowMatch, 'expected the badge row to carry its own team/semester data attributes');
 });
 

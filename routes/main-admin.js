@@ -118,9 +118,13 @@ router.get('/', async (req, res) => {
   const photoSubmissionsCount = photoSubmissions.length;
   const directoryRequestsCount = directoryRequests.length;
   const classifiedsRequestsCount = classifiedsRequests.length;
+  // A real request: "Admin must approve all refunds" - refunds waiting on
+  // Main Admin > Accounting > Pending Refunds (0 if that can't be read).
+  const refundRequestsCount = await require('../utils/refundRequests').pendingCount().catch(() => 0);
 
   res.render('main-admin-home', {
     title: 'Main Admin',
+    refundRequestsCount,
     pendingCount,
     activeCount,
     familyCount,
@@ -153,6 +157,17 @@ router.get('/', async (req, res) => {
 // each destination page still enforces its own permission on click.
 router.get('/settings', (req, res) => {
   res.render('main-admin-settings-hub', { title: 'Settings' });
+});
+
+// A real request: "Settings on main admin settings to change pricing
+// information" - what the public site's Pricing page shows.
+router.get('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+  res.render('main-admin-pricing', { title: 'Pricing', pricing: await require('../utils/pricing').getPricing(), notice: req.query.notice || null });
+});
+
+router.post('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+  await require('../utils/pricing').savePricing(req.body);
+  res.redirect('/main-admin/settings/pricing?notice=' + encodeURIComponent('Pricing saved - the public Pricing page shows it now.'));
 });
 
 // A real request: "Main admin portal, settings gear. Admin login..." and

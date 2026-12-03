@@ -82,10 +82,14 @@ test('PDF: download.pdf is the original PDF as an attachment named after the tit
   assert.equal(res.body.toString(), '%PDF-1.4 fake pdf content');
 });
 
-test('PDF: print page embeds the PDF full-page with a Print button', async () => {
+// A real request: "The document should already be an image view" - the
+// PDF's pages are drawn as images (public/js/pdf-pages.js), which print as
+// real pages on any device, instead of an <iframe>.
+test('PDF: print page shows the PDF as page images with a Print button', async () => {
   const res = await request(app).get(`/documents/${pdfDoc.public_token}/print`);
   assert.equal(res.status, 200);
-  assert.match(res.text, new RegExp(`<iframe[^>]*id="document-print-frame"[^>]*src="/documents/${pdfDoc.public_token}/file"`));
+  assert.match(res.text, new RegExp(`data-pdf-pages data-src="/documents/${pdfDoc.public_token}/file"`));
+  assert.match(res.text, /src="\/js\/pdf-pages\.js"/);
   assert.match(res.text, /data-document-print/);
   assert.match(res.text, /src="\/js\/document-print\.js"/);
   assert.match(res.text, /src="\/js\/print-auto\.js"/);

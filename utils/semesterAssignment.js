@@ -25,7 +25,10 @@ async function countMissingSemesterData() {
     db.prepare('SELECT COUNT(*) AS c FROM classes WHERE semester_id IS NULL').get(),
     db.prepare('SELECT COUNT(*) AS c FROM volunteer_lists WHERE semester_id IS NULL').get(),
     db.prepare('SELECT COUNT(*) AS c FROM setup_teams WHERE semester_id IS NULL').get(),
-    db.prepare('SELECT COUNT(*) AS c FROM task_list_sections WHERE semester_id IS NULL').get(),
+    // Task lists are shared by every semester now (semester_id NULL on
+    // purpose - see utils/taskList.js taskListSectionsForDay), never
+    // "missing" one.
+    Promise.resolve({ c: 0 }),
     db.prepare('SELECT COUNT(*) AS c FROM class_schedules WHERE semester_id IS NULL').get(),
   ]);
   return {
@@ -75,7 +78,6 @@ async function assignMissingSemesterData(semesterId) {
   // already share a day) - a plain bulk update is safe.
   await db.prepare('UPDATE classes SET semester_id = ? WHERE semester_id IS NULL').run(semesterId);
   await db.prepare('UPDATE setup_teams SET semester_id = ? WHERE semester_id IS NULL').run(semesterId);
-  await db.prepare('UPDATE task_list_sections SET semester_id = ? WHERE semester_id IS NULL').run(semesterId);
 
   const skipped = {
     volunteerLists: await reassignSkippingConflicts('volunteer_lists', ['day'], semesterId),

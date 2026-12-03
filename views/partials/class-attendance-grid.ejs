@@ -27,6 +27,7 @@
           <% dateLabels.forEach(function(label) { %>
             <th><%= label %></th>
           <% }); %>
+          <th class="roster-row-totals-head">Totals</th>
         </tr>
       </thead>
       <tbody>
@@ -56,6 +57,7 @@
                 </div>
               </td>
             <% }); %>
+            <%- include('attendance-row-totals', { totals: row.totals }) %>
           </tr>
         <% }); %>
       </tbody>
@@ -63,14 +65,17 @@
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Present</td>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-present"><%= s.present %></span></td><% }); %>
+          <td></td>
         </tr>
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Late</td>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-late"><%= s.late %></span></td><% }); %>
+          <td></td>
         </tr>
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Absent</td>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-absent"><%= s.absent %></span></td><% }); %>
+          <td></td>
         </tr>
       </tfoot>
     </table>
