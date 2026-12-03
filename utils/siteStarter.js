@@ -22,10 +22,14 @@ const id = (p) => `${p}_${crypto.randomBytes(6).toString('hex')}`;
 const esc = (s) => R.esc(s);
 
 // Headings use a wide display font, so allow more width per character.
-function textH(plain, width, size, lh) {
-  const cpl = Math.max(8, Math.floor(width / (size * (size >= 20 ? 0.66 : 0.52))));
+// `mobile`: phones scale the layout up to the screen (320 units -> ~375-390px)
+// but not the text, so in layout units text is about 1/1.15 of its size.
+function textH(plain, width, size, lh, mobile) {
+  const s = mobile ? size / 1.15 : size;
+  // Body text measures about 0.47em per character on the live site.
+  const cpl = Math.max(8, Math.floor(width / (s * (size >= 20 ? 0.66 : 0.47))));
   const lines = String(plain).split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(para.length / cpl)), 0);
-  return Math.ceil(lines * size * lh) + 10;
+  return Math.ceil(lines * s * lh) + 10;
 }
 const SIZES = { h1: [48, 1.15], h2: [36, 1.2], h3: [26, 1.25], p: [17, 1.6], small: [14, 1.5] };
 
@@ -70,7 +74,7 @@ function section(name, els, bg, extra) {
       const x = pm.x + pm.w + ICON_GAP;
       const top = el._mobileTop || 0;
       el.layout.mobile = { x, y: pm.y + top, w: MW - inset() - x, h: (el._oneLine || pm.h) - top };
-      my = pm.y + pm.h + 10;
+      my = Math.max(pm.y + pm.h, el.layout.mobile.y + el.layout.mobile.h) + 10;
       delete el._mobileTop;
       delete el._beside;
       delete el._oneLine;
@@ -87,7 +91,7 @@ function section(name, els, bg, extra) {
     if (el.type === 'text') {
       const [size, lh] = SIZES[el._size];
       const mobileSize = el._size === 'h1' ? 32 : el._size === 'h2' ? 26 : size;
-      h = textH(el._plain, w, mobileSize, lh);
+      h = textH(el._plain, w, mobileSize, lh, true);
     }
     const centered = el.style && el.style.align === 'center';
     const nextIsBeside = els[i + 1] && els[i + 1]._beside;
@@ -116,10 +120,31 @@ const center = { align: 'center' };
 // title sits beside its icon on one line, its font sized to its length.
 const ICON = 34;
 const ICON_GAP = 10;
-// Font size that fits `title` on one line in `width` px (Montserrat
-// headings run about 0.64em per character), capped at the normal 22px.
-function oneLineSize(title, width) {
-  return Math.max(13, Math.min(22, Math.floor(width / (String(title).length * 0.68))));
+
+// A real request: "Make sure all fonts on all the public pages are the
+// same size. Titles should naturally be slightly larger then their
+// descriptions." Every feature title (feature cards and homepage check
+// lists) is one fixed size - no more shrinking long titles to fit one
+// line - and wraps instead; every description is the normal paragraph
+// size. Returns the title element; its desktop height is its real
+// (possibly two-line) height, and its mobile height is set the same way.
+const FEATURE_TITLE = 20;
+const FEATURE_TITLE_MOBILE = 19;
+function featureTitle(title, x, y, w, mobileW, markSize) {
+  const lh = SIZES.h3[1];
+  const top = (fs) => Math.max(0, Math.round((markSize - fs * lh) / 2));
+  // Bold Montserrat measures about 0.54em per character at these sizes.
+  // On phones the whole layout is scaled to the screen, which measures
+  // closer to 0.46em per character in layout units.
+  const lines = (fs, width, em) => Math.max(1, Math.ceil(String(title).length / Math.max(8, Math.floor(width / (fs * em)))));
+  const textH = (t, width, fs, em = 0.54) => Math.ceil(lines(fs, width, em) * fs * lh) + 10;
+  const t = text(esc(title), 'h3', 'h3', x, y + top(FEATURE_TITLE), w, { fontSize: FEATURE_TITLE });
+  t.layout.desktop.h = Math.max(markSize - top(FEATURE_TITLE), textH(title, w, FEATURE_TITLE) - 10);
+  t.styleBy = { mobile: { fontSize: FEATURE_TITLE_MOBILE } };
+  t._mobileTop = top(FEATURE_TITLE_MOBILE);
+  t._beside = true;
+  t._oneLine = Math.max(markSize, top(FEATURE_TITLE_MOBILE) + textH(title, mobileW, FEATURE_TITLE_MOBILE, 0.46) - 10);
+  return t;
 }
 
 // cards: true (a real request: "On the individual public pages. There
@@ -131,11 +156,6 @@ function featureGrid(items, top, { cards = false } = {}) {
   const gap = 50;
   const titleW = colW - ICON - ICON_GAP;
   const mobileTitleW = MW - 32 - ICON - ICON_GAP;
-  // One size for every title in the grid (the largest that fits the
-  // longest), so they all match.
-  const size = Math.min(...items.map(([, title]) => oneLineSize(title, titleW)));
-  const mobileSize = Math.min(...items.map(([, title]) => oneLineSize(title, mobileTitleW)));
-  const titleTop = (fs) => Math.max(0, Math.round((ICON - fs * 1.25) / 2));
   let rowY = top;
   for (let i = 0; i < items.length; i += 3) {
     const row = items.slice(i, i + 3);
@@ -143,14 +163,10 @@ function featureGrid(items, top, { cards = false } = {}) {
     const built = row.map(([ic, title, body], j) => {
       const x = 40 + j * (colW + gap);
       const ico = icon(ic, x, rowY, null, ICON);
-      const t = text(esc(title), 'h3', 'h3', x + ICON + ICON_GAP, rowY + titleTop(size), titleW, { fontSize: size });
-      t.layout.desktop.h = ICON - titleTop(size);
-      t.styleBy = { mobile: { fontSize: mobileSize } };
-      t._mobileTop = titleTop(mobileSize);
-      t._beside = true;
-      t._oneLine = ICON;
-      const b = text(esc(body), 'p', 'p', x, rowY + ICON + 10, colW);
-      rowH = Math.max(rowH, ICON + 10 + b.layout.desktop.h);
+      const t = featureTitle(title, x + ICON + ICON_GAP, rowY, titleW, mobileTitleW, ICON);
+      const headH = Math.max(ICON, t.layout.desktop.y - rowY + t.layout.desktop.h);
+      const b = text(esc(body), 'p', 'p', x, rowY + headH + 10, colW);
+      rowH = Math.max(rowH, headH + 10 + b.layout.desktop.h);
       return { x, parts: [ico, t, b] };
     });
     built.forEach(({ x, parts }) => {
@@ -196,22 +212,15 @@ function checklistBox(head, items, top, buttonSpec) {
   const cols = [100, 540];
   const titleW = colW - CHECK - 10;
   const mobileTitleW = MW - 52 - CHECK - 10;
-  const size = Math.min(19, ...items.map(([, title]) => oneLineSize(title, titleW)));
-  const mobileSize = Math.min(18, ...items.map(([, title]) => oneLineSize(title, mobileTitleW)));
-  const titleTop = (fs) => Math.max(0, Math.round((CHECK - fs * 1.25) / 2));
   for (let i = 0; i < items.length; i += 2) {
     let rowH = 0;
     items.slice(i, i + 2).forEach(([, title, body], j) => {
       const x = cols[j];
       const ck = icon('check', x, y, 'theme:primary', CHECK);
-      const t = text(esc(title), 'h3', 'h3', x + CHECK + 10, y + titleTop(size), titleW, { fontSize: size });
-      t.layout.desktop.h = CHECK - titleTop(size);
-      t.styleBy = { mobile: { fontSize: mobileSize } };
-      t._mobileTop = titleTop(mobileSize);
-      t._beside = true;
-      t._oneLine = CHECK;
-      const d = text(esc(body), 'p', 'small', x + CHECK + 10, y + CHECK + 4, colW - CHECK - 10);
-      rowH = Math.max(rowH, CHECK + 4 + d.layout.desktop.h);
+      const t = featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK);
+      const headH = Math.max(CHECK, t.layout.desktop.y - y + t.layout.desktop.h);
+      const d = text(esc(body), 'p', 'p', x + CHECK + 10, y + headH + 4, colW - CHECK - 10);
+      rowH = Math.max(rowH, headH + 4 + d.layout.desktop.h);
       inner.push(ck, t, d);
     });
     y += rowH + 18;
@@ -253,18 +262,26 @@ const GROUP_FEATURES = [
   ['users', 'Teen Hangouts', 'Time for teens to build friendships with other homeschooled teens.'],
   ['heart', 'Community Service', 'Ways for families to give back to Sanford together.'],
   ['chat', 'Parent Support', 'Encouragement, advice and friendship from experienced homeschool parents.'],
+  // A real request: "Business directory, resource list, buy/sell/trade
+  // should be moved to community section."
+  ['globe', 'Giant Resource List', 'A huge, curated list of homeschool resources and curriculum ideas.'],
+  ['map-pin', 'Business Directory', 'Find and support member-owned and family-friendly local businesses.'],
+  ['arrow-right', 'Buy / Sell / Trade', 'Pass along curriculum, books and supplies to other families.'],
 ];
 
+// A real request: "Family homeschool hub should say weekly planner,
+// annual planner for curriculum, attendance tracking, kids portfolios"
+// (the directory/resource/trade items moved to GROUP_FEATURES).
 const MEMBER_FEATURES = [
-  ['home', 'Homeschool Management', 'Plan, track and organize your family\'s school year in one place.'],
+  ['clock', 'Weekly Planner', 'Plan each week\'s lessons and activities so everyone knows what\'s next.'],
+  ['calendar', 'Annual Planner for Curriculum', 'Map out your curriculum for the whole school year.'],
+  ['check-circle', 'Attendance Tracking', 'Track school days and attendance for each child, ready when you need records.'],
+  ['camera', 'Kids\' Portfolios', 'Keep samples of each child\'s best work together, year after year.'],
   ['pencil', 'Custom Transcripts', 'Build professional high school transcripts with grades, credits and GPA.'],
   ['award', 'High School Diplomas', 'Design and print your own personalized high school diplomas.'],
   ['star', 'Rewards', 'Badges and certificates that celebrate your students\' achievements.'],
   ['book', 'Reading Challenges', 'Fun reading challenges that keep kids turning pages.'],
-  ['check-circle', 'Student Portal', 'Students log in for their own classes, lessons and activities.'],
-  ['globe', 'Giant Resource List', 'A huge, curated list of homeschool resources and curriculum ideas.'],
-  ['map-pin', 'Business Directory', 'Find and support member-owned and family-friendly local businesses.'],
-  ['arrow-right', 'Buy / Sell / Trade', 'Pass along curriculum, books and supplies to other families.'],
+  ['users', 'Student Portal', 'Students log in for their own classes, lessons and activities.'],
 ];
 
 const MAIN_DESCRIPTION =
@@ -359,7 +376,7 @@ function communityPage() {
   const t3 = text('Come join us!', 'h2', 'h2', 90, 56, 800, white);
   const b = 56 + t3.layout.desktop.h + 20;
   const s3 = section('Join', [t3, button('Member Registration', '/register', 250, b, 230), button('Contact Us', '/contact', 510, b, 220)], hero);
-  return { title: 'Community', slug: 'community', sections: [pageHeader('Community, Activities & Events', 'Field trips, park days, holiday parties, teen hangouts and more.'), s1, s2, s3] };
+  return { title: 'Community', slug: 'community', sections: [pageHeader('Community, Activities & Events', 'Field trips, park days, holiday parties, teen hangouts, a resource list, business directory and more.'), s1, s2, s3] };
 }
 
 // A real request: "Pricing page. $20 annual group membership and

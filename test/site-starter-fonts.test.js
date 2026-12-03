@@ -1,0 +1,47 @@
+// A real request: "On public homepages. Business directory, resource
+// list, buy/sell/trade should be moved to community section. Family
+// homeschool hub should say weekly planner, annual planner for
+// curriculum, attendance tracking, kids portfolios. Make sure all fonts
+// on all the public pages are the same size. Titles should naturally be
+// slightly larger then their descriptions."
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { applyStarterPages } = require('../utils/siteStarter');
+
+const doc = applyStarterPages({ site: {}, pages: [], menu: [] });
+const plain = (el) => String((el.props && el.props.html) || '').replace(/<[^>]+>/g, '');
+
+function sectionText(page, name) {
+  const sec = page.sections.find((s) => s.name === name);
+  assert.ok(sec, `expected a "${name}" section on ${page.slug}`);
+  return sec.elements.filter((e) => e.type === 'text').map(plain).join('\n');
+}
+
+test('Home: Business Directory, Resource List and Buy/Sell/Trade are in Our Community; the Family Hub lists the planners, attendance and portfolios', () => {
+  const home = doc.pages.find((p) => p.isHome);
+  const community = sectionText(home, 'Group Activities');
+  const hub = sectionText(home, 'Member Features');
+  for (const t of ['Giant Resource List', 'Business Directory', 'Buy / Sell / Trade']) {
+    assert.match(community, new RegExp(t.replace(/[/]/g, '\\/')));
+    assert.doesNotMatch(hub, new RegExp(t.replace(/[/]/g, '\\/')));
+  }
+  for (const t of ['Weekly Planner', 'Annual Planner for Curriculum', 'Attendance Tracking', 'Portfolios']) {
+    assert.match(hub, new RegExp(t));
+  }
+});
+
+test('every public starter page: one feature title size, one description size, titles slightly larger', () => {
+  const titleSizes = new Set();
+  const bodyStyles = new Set();
+  for (const page of doc.pages) {
+    for (const sec of page.sections) {
+      for (const el of sec.elements) {
+        if (el.type !== 'text') continue;
+        if (el.props.textStyle === 'h3' && el.style.fontSize) titleSizes.add(el.style.fontSize);
+        if (el.props.tag === 'p') bodyStyles.add(el.props.textStyle);
+      }
+    }
+  }
+  assert.deepEqual([...titleSizes], [20]);
+  assert.ok(!bodyStyles.has('small'), 'no smaller description text anywhere');
+});
