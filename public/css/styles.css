@@ -578,6 +578,15 @@ textarea:focus-visible,
   box-shadow: var(--shadow-lg);
 }
 .pdf-pages-loading { padding: 1rem 0; }
+/* A real request: "Viewing documents, co-op class procedures and group
+   policy handbook on desktop should be a smaller view where you can see
+   more of the page in one view." On a wider screen each page is shown at
+   about the height of the window, centered, rather than the full width
+   of the content area. Phones keep the full width. Print is unaffected. */
+@media screen and (min-width: 641px) {
+  .pdf-pages-list { align-items: center; }
+  .pdf-page-image { width: auto; max-width: min(100%, 720px); max-height: calc(100vh - 7rem); object-fit: contain; }
+}
 .document-print-pdf-pages { max-width: 900px; margin: 0 auto; padding: 0 1rem 2rem; }
 @media print {
   .pdf-pages-list { display: block; }
@@ -17392,8 +17401,13 @@ dialog form:has(.permission-section) > h3,
 /* Teacher Interest Form (views/parent-teacher-interest.ejs, views/admin-
    teacher-interest*.ejs). */
 .teacher-interest-wrap { max-width: 44rem; }
-.teacher-interest-group { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0; }
-.teacher-interest-group legend { font-weight: 700; padding: 0 0.3rem; }
+.teacher-interest-group { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1.1rem 1rem; margin: 0; }
+.teacher-interest-group legend { font-weight: 700; padding: 0 0.4rem; }
+/* A real request: "Teacher interest form. Make sure there is adequate
+   spacing between sections." */
+.teacher-interest-wrap .stack-form { display: flex; flex-direction: column; gap: 1.5rem; }
+.teacher-interest-wrap .stack-form > * { margin-top: 0; margin-bottom: 0; }
+.teacher-interest-wrap .stack-form > .primary-btn { margin-top: 0.5rem; }
 .teacher-interest-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
 .ti-submissions { display: flex; flex-direction: column; gap: 0.6rem; }
 .ti-submission { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }

@@ -90,7 +90,7 @@
                 <a class="roster-action-btn" href="/student/events">My Event Registrations</a>
               <% } %>
               <% if (typeof portalAccount !== 'undefined' && portalAccount) { %>
-                <a class="roster-action-btn" href="/events/submit">+ Submit an Event</a>
+                <a class="roster-action-btn" href="/events/submit<%= effectivePortal ? '?portal=' + effectivePortal : '' %>">+ Submit an Event</a>
               <% } %>
             </div>
           <% } %>
