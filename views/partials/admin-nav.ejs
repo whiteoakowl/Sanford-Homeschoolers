@@ -203,9 +203,26 @@
         { href: '/admin/orientation/orientation-checkin', label: 'Open House Check-In' },
       ] },
     ];
+    // Hide pages this admin's roles/admin positions don't grant (see
+    // middleware/coopAdminPermissions.js, which enforces the same keys).
+    const coopNavPermissions = typeof portalPermissions !== 'undefined' ? portalPermissions : null;
+    const coopNavKeysFor = typeof coopAdminKeysForUrl !== 'undefined' ? coopAdminKeysForUrl : function () { return []; };
+    function coopNavAllowed(href) {
+      if (!coopNavPermissions || (typeof isMasterAccount !== 'undefined' && isMasterAccount)) return true;
+      return coopNavKeysFor(href).every(function (k) { return coopNavPermissions.has(k); });
+    }
+    const visibleAdminNavLinks = adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : [])
+      .map(function (link) {
+        if (link.subpages && link.subpages.length) {
+          const subpages = link.subpages.filter(function (sp) { return coopNavAllowed(sp.href); });
+          return subpages.length ? Object.assign({}, link, { subpages: subpages }) : null;
+        }
+        return coopNavAllowed(link.href) ? link : null;
+      })
+      .filter(Boolean);
   %>
   <nav id="admin-nav-links">
-    <% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+    <% visibleAdminNavLinks.forEach(function(link) { %>
       <% if (link.subpages && link.subpages.length) { %>
         <details class="admin-nav-group">
           <summary><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %> <svg class="icon admin-nav-group-chevron"><use href="#icon-chevron-down"/></svg></summary>
@@ -295,7 +312,7 @@
 </div>
 
 <nav class="admin-mobile-tabs" id="admin-mobile-tabs">
-  <% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+  <% visibleAdminNavLinks.forEach(function(link) { %>
     <% if (link.subpages && link.subpages.length) { %>
       <%- include('mobile-subpages-tab', { link: link }) %>
     <% } else { %>
@@ -307,7 +324,7 @@
 <%# Rendered as siblings of #admin-mobile-tabs, not nested inside it - see
     mobile-subpages-dialog.ejs for why (that <nav> is position: fixed with
     its own z-index, which caps any dialog nested inside it). %>
-<% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+<% visibleAdminNavLinks.forEach(function(link) { %>
   <% if (link.subpages && link.subpages.length) { %>
     <%- include('mobile-subpages-dialog', { link: link }) %>
   <% } %>

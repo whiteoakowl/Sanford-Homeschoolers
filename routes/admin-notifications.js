@@ -15,7 +15,7 @@ const notifications = require('../utils/notifications');
 const notificationTemplates = require('../utils/notificationTemplates');
 const auditLog = require('../utils/auditLog');
 
-router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_communications'));
+router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_notification_settings'));
 
 router.get('/', async (req, res) => {
   const types = await notifications.listTypes();

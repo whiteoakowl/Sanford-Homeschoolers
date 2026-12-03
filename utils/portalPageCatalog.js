@@ -38,6 +38,7 @@ const MAIN_ADMIN_PAGES = [
     { key: 'view_members_approvals', label: 'Approvals' },
     { key: 'view_members_archive', label: 'Archive' },
     { key: 'view_members_locked', label: 'Locked' },
+    { key: 'view_members_delete_requests', label: 'Member Delete Requests' },
     { key: 'view_members_settings', label: 'Settings' },
   ] },
   { key: 'manage_finances', label: 'Accounting', subpages: [
@@ -45,6 +46,7 @@ const MAIN_ADMIN_PAGES = [
     { key: 'view_accounting_invoices', label: 'Invoices' },
     { key: 'view_accounting_payments', label: 'Payments' },
     { key: 'view_accounting_adjustments', label: 'Adjustments' },
+    { key: 'view_accounting_refunds', label: 'Pending Refunds' },
     { key: 'view_accounting_reports', label: 'Reports' },
     { key: 'view_accounting_transactions', label: 'Transactions' },
     { key: 'view_accounting_receipts', label: 'Receipts' },
@@ -57,7 +59,7 @@ const MAIN_ADMIN_PAGES = [
   // "Communication" group's 4th subpage, not a standing sidebar tab of
   // its own (a real drift this catalog's own task-4 audit caught and
   // fixed - it used to sit here as a sibling top-level entry instead).
-  { key: 'send_announcements', label: 'Communication (Announcements)', subpages: [
+  { key: 'send_announcements', label: 'Communication', subpages: [
     { key: 'view_announcements_email', label: 'Email' },
     { key: 'view_announcements_text', label: 'Text' },
     { key: 'manage_communications', label: 'Newsletter' },
@@ -89,6 +91,7 @@ const MAIN_ADMIN_PAGES = [
   // rather than listing the same checkbox three separate times.
   { key: 'manage_publications', label: 'Publications & Photos', subpages: [
     { key: 'view_admin_photos_archive', label: 'Photos Archive' },
+    { key: 'view_admin_yearbook', label: 'Yearbook' },
   ] },
   { key: 'manage_resources', label: 'Resource Links', subpages: [
     { key: 'view_resource_links_approvals', label: 'Approvals' },
@@ -119,17 +122,27 @@ const MAIN_ADMIN_PAGES = [
   { key: 'manage_annual_calendar', label: 'Annual Calendar' },
   // routes/main-admin-support.js - Website Feedback is the tab's own
   // first subpage, so it shares the top-level key (same as Members).
-  { key: 'manage_support', label: 'Support (Website Feedback)', subpages: [
-    { key: 'view_support_requests', label: 'Support' },
+  { key: 'manage_support', label: 'Support', subpages: [
+    { key: 'view_support_requests', label: 'Support Requests' },
+    { key: 'view_support_contact_messages', label: 'Contact Messages' },
   ] },
   // Had no permission key at all before this pass (routes/main-admin-
   // family-school.js only ever checked requirePortal('main_admin')) -
   // both of these are genuinely new.
-  { key: 'view_family_school_main_admin', label: 'Family School Management (Transcripts)', subpages: [
+  { key: 'view_family_school_main_admin', label: 'Family School Management', subpages: [
     { key: 'view_family_school_diplomas_main_admin', label: 'Diplomas' },
+    { key: 'view_family_school_certificates_main_admin', label: 'Rewards Certificates' },
   ] },
   { key: 'manage_training', label: 'Training' },
-  { key: 'manage_website', label: 'Website & FAQ' },
+  // Settings hub cards - a real request: "Main admin portal, settings,
+  // admins... editing roles and permissions. Make sure this is updated
+  // with all of the features on the site." Pricing and Text/Email
+  // Notifications got their own keys (split from manage_website/
+  // manage_communications, every existing grant copied over - see
+  // db/bootstrapPg.js's splitFrom).
+  { key: 'manage_website', label: 'Edit Website Pages & FAQ' },
+  { key: 'manage_pricing', label: 'Pricing' },
+  { key: 'manage_notification_settings', label: 'Text/Email Notifications' },
   { key: 'manage_documents', label: 'Documents' },
   { key: 'manage_sections', label: 'Sections' },
   { key: 'view_audit_log', label: 'Audit Log' },
@@ -158,6 +171,116 @@ const MAIN_ADMIN_PAGES = [
   ] },
 ];
 
+// Co-op Admin portal - one key per top-level tab in views/partials/
+// admin-nav.ejs. A real request: "Each roles and permissions setting
+// should be about the admin having access to change those settings. It
+// should be about managing main admin and co-op admin portal." Enforced
+// by middleware/coopAdminPermissions.js (URL prefix -> key); the
+// coop_admin role is granted every one by default (db/bootstrapPg.js's
+// DEFAULT_GRANT_PORTALS_BY_ROLE), so this is additive.
+const COOP_ADMIN_PAGES = [
+  { key: 'manage_coop_attendance', label: 'Attendance', match: [{ path: '/admin/rosters' }], subpages: [
+    { key: 'manage_coop_attendance_class_rosters', label: 'Class Rosters', match: [{ path: '/admin/rosters', tab: 'classes' }] },
+    { key: 'manage_coop_attendance_playground', label: 'Playground Roster', match: [{ path: '/admin/rosters', tab: 'playground' }] },
+  ] },
+  { key: 'manage_coop_floaters', label: 'Floater Assignments', match: [{ path: '/admin/volunteers' }], subpages: [
+    { key: 'manage_coop_floater_teams', label: 'Floater Teams', match: [{ pattern: '^/admin/volunteers/[^/]+/teams(/|$)' }] },
+    { key: 'manage_coop_floater_risk', label: 'Class Cancellation Risk', match: [{ pattern: '^/admin/volunteers/[^/]+/risk(/|$)' }] },
+  ] },
+  { key: 'manage_coop_setup', label: 'Setup/Cleanup', match: [{ path: '/admin/setup' }], subpages: [
+    { key: 'manage_coop_setup_teams', label: 'Setup/Cleanup Teams', match: [{ pattern: '^/admin/setup/[^/]+/manage(/|$)' }] },
+    { key: 'manage_coop_setup_tasks', label: 'Task List', match: [{ pattern: '^/admin/setup/[^/]+/tasks(/|$)' }] },
+  ] },
+  { key: 'manage_coop_classes', label: 'Classes', match: [{ path: '/admin/schedule' }, { path: '/admin/class-schedule' }, { path: '/admin/schedule-changes' }, { path: '/admin/coop-withdraw' }], subpages: [
+    { key: 'manage_coop_class_registration_log', label: 'Class Registration Log', match: [{ path: '/admin/schedule', tab: 'classregistrationlog' }] },
+    { key: 'manage_coop_member_schedules', label: 'Member Schedules', match: [{ path: '/admin/schedule', tab: 'members' }] },
+    { key: 'manage_coop_schedule_changes', label: 'Schedule Change Requests', match: [{ path: '/admin/schedule-changes' }] },
+    { key: 'manage_coop_withdraw', label: 'Co-op Withdraw', match: [{ path: '/admin/coop-withdraw' }] },
+    { key: 'manage_coop_class_settings', label: 'Settings', match: [{ path: '/admin/schedule', tab: 'settings' }] },
+  ] },
+  { key: 'manage_coop_teachers', label: 'Teachers/Assistants', match: [{ path: '/admin/teachers' }, { path: '/admin/lesson-plans' }], subpages: [
+    { key: 'manage_coop_instructor_profiles', label: 'Instructor Profiles', match: [{ path: '/admin/teachers/instructor-profiles' }] },
+    { key: 'manage_coop_teacher_reimbursements', label: 'Teacher Reimbursements', match: [{ path: '/admin/teachers/reimbursements' }] },
+    { key: 'manage_coop_class_fees', label: 'Class Fees', match: [{ path: '/admin/teachers/class-fees' }] },
+    { key: 'manage_coop_teacher_interest', label: 'Teacher Interest Form', match: [{ path: '/admin/teachers/interest-form' }] },
+    { key: 'manage_coop_lesson_plans', label: 'Lesson Plans', match: [{ path: '/admin/lesson-plans' }] },
+    { key: 'manage_coop_lesson_plan_approval', label: 'Lesson Plan Approval', match: [{ path: '/admin/lesson-plans/approval' }] },
+  ] },
+  { key: 'manage_coop_logs', label: 'Logs', match: [{ path: '/admin/logs' }], subpages: [
+    { key: 'manage_coop_log_checkinout', label: 'Co-op Check-In/Out Log', match: [{ path: '/admin/logs', tab: 'checkinout' }] },
+    { key: 'manage_coop_log_classcheckinout', label: 'Class Check-In/Out Log', match: [{ path: '/admin/logs', tab: 'classcheckinout' }] },
+    { key: 'manage_coop_log_nametag', label: 'Name Tag Requests', match: [{ path: '/admin/logs', tab: 'nametag' }] },
+    { key: 'manage_coop_log_classrisk', label: 'Class Cancellation Risk', match: [{ path: '/admin/logs', tab: 'classrisk' }] },
+    { key: 'manage_coop_log_substitutes', label: 'Substitutes Needed', match: [{ path: '/admin/logs', tab: 'substitutes' }] },
+    { key: 'manage_coop_log_allergies', label: 'Allergies/Medical', match: [{ path: '/admin/logs', tab: 'allergies' }] },
+    { key: 'manage_coop_log_classregistration', label: 'Class Registration', match: [{ path: '/admin/logs', tab: 'classregistration' }] },
+    { key: 'manage_coop_log_missedduty', label: 'Missed Duty / No-Show', match: [{ path: '/admin/logs', tab: 'missedduty' }] },
+  ] },
+  { key: 'manage_coop_training', label: 'Training', match: [{ path: '/admin/training' }] },
+  { key: 'manage_coop_members', label: 'Members', match: [{ path: '/admin/members' }] },
+  { key: 'manage_coop_library', label: 'Library', match: [{ path: '/admin/library' }], subpages: [
+    { key: 'manage_coop_library_checkout', label: 'Check Out', match: [{ path: '/admin/library', tab: 'checkout' }] },
+    { key: 'manage_coop_library_log', label: 'Library Log', match: [{ path: '/admin/library', tab: 'members' }] },
+    { key: 'manage_coop_library_catalog', label: 'Catalog', match: [{ path: '/admin/library', tab: 'titles' }] },
+  ] },
+  { key: 'manage_coop_documents', label: 'Documents', match: [{ path: '/admin/documents' }] },
+  { key: 'manage_coop_design', label: 'Design/Print', match: [{ path: '/admin/design' }], subpages: [
+    { key: 'manage_coop_design_print', label: 'Print', match: [{ path: '/admin/design', tab: 'print' }] },
+    { key: 'manage_coop_design_requests', label: 'Requests', match: [{ path: '/admin/design', tab: 'requests' }] },
+  ] },
+  { key: 'manage_coop_communication', label: 'Communication', match: [{ path: '/admin/announcements' }], subpages: [
+    { key: 'manage_coop_communication_text', label: 'Text', match: [{ path: '/admin/announcements/text' }] },
+    { key: 'manage_coop_communication_email', label: 'Email', match: [{ path: '/admin/announcements/email' }] },
+  ] },
+  { key: 'manage_coop_orientation', label: 'Orientation', match: [{ path: '/admin/orientation' }], subpages: [
+    { key: 'manage_coop_tour_checkin', label: 'Tour Check-In', match: [{ path: '/admin/orientation/tour-checkin' }] },
+    { key: 'manage_coop_open_house_checkin', label: 'Open House Check-In', match: [{ path: '/admin/orientation/orientation-checkin' }] },
+  ] },
+  { key: 'manage_coop_settings', label: 'Settings', match: [{ path: '/admin/settings' }], subpages: [
+    { key: 'manage_coop_kiosk', label: 'Kiosk', match: [{ path: '/admin/settings', tab: 'kiosk' }, { path: '/admin/settings/kiosk-semester' }] },
+    { key: 'manage_coop_class_checkin_pin', label: 'Class Check-In PIN', match: [{ path: '/admin/settings', tab: 'classcheckin' }, { path: '/admin/settings/class-checkin-pin' }] },
+    { key: 'manage_coop_procedures', label: 'Co-op Class Procedures', match: [{ path: '/admin/settings', tab: 'procedures' }, { path: '/admin/settings/procedures' }] },
+    { key: 'manage_coop_semesters', label: 'Semesters', match: [{ path: '/admin/settings', tab: 'semesters' }] },
+  ] },
+];
+
+// Which Co-op Admin permission keys a URL needs: the page's own key plus
+// the most specific matching subpage's key (if any). A rule matches a
+// path segment-wise (`/admin/schedule` never matches
+// `/admin/schedule-changes`), or by `pattern` (regex), and a `tab` rule
+// also needs ?tab= to equal it. Used by middleware/coopAdminPermissions.js
+// (enforcement) and views/partials/admin-nav.ejs (hiding links).
+function ruleMatches(rule, pathname, tab) {
+  if (rule.tab && rule.tab !== tab) return false;
+  if (rule.pattern) return new RegExp(rule.pattern).test(pathname);
+  return pathname === rule.path || pathname.startsWith(rule.path + '/');
+}
+function ruleSpecificity(rule) {
+  return (rule.pattern || rule.path || '').length + (rule.tab ? 1000 : 0);
+}
+function coopAdminKeysForUrl(url) {
+  const [rawPath, query = ''] = String(url || '').split('?');
+  const pathname = rawPath.replace(/\/+$/, '') || '/';
+  const tab = new URLSearchParams(query).get('tab') || '';
+  let best = null;
+  for (const page of COOP_ADMIN_PAGES) {
+    for (const rule of page.match) {
+      if (!ruleMatches(rule, pathname, tab)) continue;
+      const score = ruleSpecificity(rule);
+      if (!best || score > best.score) best = { score, keys: [page.key] };
+    }
+    for (const sp of page.subpages || []) {
+      for (const rule of sp.match) {
+        if (!ruleMatches(rule, pathname, tab)) continue;
+        const score = ruleSpecificity(rule);
+        // >= : a subpage rule as specific as its page's own wins.
+        if (!best || score >= best.score) best = { score, keys: [page.key, sp.key] };
+      }
+    }
+  }
+  return best ? best.keys : [];
+}
+
 // Parent Portal's own page catalog - see views/partials/portal-nav.ejs's
 // PARENT_NAV_LINKS, the exact source this list mirrors (Home excluded -
 // a portal's own Home/dashboard is always reachable, never gated, so a
@@ -179,7 +302,9 @@ const PARENT_PAGES = [
   { key: 'view_parent_resources', label: 'Resources' },
   { key: 'view_parent_documents', label: 'Documents' },
   { key: 'view_parent_store', label: 'Store' },
-  { key: 'view_parent_photos', label: 'Photos' },
+  { key: 'view_parent_photos', label: 'Photos/Yearbook', subpages: [
+    { key: 'view_parent_yearbook', label: 'Yearbook' },
+  ] },
   { key: 'view_parent_name_tags', label: 'Name Tags' },
   { key: 'view_parent_babysitters', label: 'Babysitters' },
   { key: 'view_parent_library', label: 'Library' },
@@ -200,6 +325,7 @@ const FAMILY_SCHOOL_PAGES = [
   { key: 'view_fsm_weekly_planner', label: 'Weekly Planner' },
   { key: 'view_fsm_transcripts', label: 'Transcripts' },
   { key: 'view_fsm_diplomas', label: 'Diplomas' },
+  { key: 'view_fsm_certificates', label: 'Rewards Certificates' },
   { key: 'view_fsm_portfolio', label: 'Portfolio' },
 ];
 
@@ -210,7 +336,9 @@ const TEACHER_PAGES = [
   { key: 'view_teacher_training', label: 'Training' },
   { key: 'view_teacher_assignments', label: 'Assignments' },
   { key: 'view_teacher_chat', label: 'Chat' },
-  { key: 'view_teacher_photos', label: 'Photos' },
+  { key: 'view_teacher_photos', label: 'Photos/Yearbook', subpages: [
+    { key: 'view_teacher_yearbook', label: 'Yearbook' },
+  ] },
   { key: 'view_teacher_instructor_profile', label: 'Instructor Profile' },
   { key: 'view_teacher_reimbursements', label: 'Reimbursements' },
 ];
@@ -236,7 +364,9 @@ const STUDENT_PAGES = [
     { key: 'view_student_transcript', label: 'Transcripts' },
   ] },
   { key: 'view_student_resources', label: 'Resources' },
-  { key: 'view_student_photos', label: 'Photos' },
+  { key: 'view_student_photos', label: 'Photos/Yearbook', subpages: [
+    { key: 'view_student_yearbook', label: 'Yearbook' },
+  ] },
   { key: 'view_student_babysitter_profile', label: 'Babysitter Profile' },
 ];
 
@@ -292,17 +422,15 @@ function familySchoolSections() {
   return [{ title: 'Family School Management', pages: FAMILY_SCHOOL_PAGES }];
 }
 
-// views/main-admin-admins.ejs - the full combined catalog, every portal
-// except Co-op Admin (separate legacy login, out of scope - see this
-// repo's own scoping notes).
+// views/main-admin-admins.ejs - admin positions only ever get the two
+// ADMIN portals. A real request: "There shouldn't be parent portal roles
+// and permissions under the admin settings. Members automatically have
+// access to their parent portal pages" - member portal pages stay on
+// Portal Permissions (each role's own dialog), never here.
 function adminCatalogSections() {
   return [
-    { title: 'Main Admin', pages: MAIN_ADMIN_PAGES },
-    { title: 'Parent Portal', pages: PARENT_PAGES },
-    { title: 'Family School Management', pages: FAMILY_SCHOOL_PAGES },
-    { title: 'Student Portal', pages: STUDENT_PAGES },
-    { title: 'Activities', pages: STUDENT_ACTIVITY_PAGES },
-    { title: 'Co-op Teacher Portal', pages: TEACHER_PAGES },
+    { title: 'Main Admin Portal', pages: MAIN_ADMIN_PAGES },
+    { title: 'Co-op Admin Portal', pages: COOP_ADMIN_PAGES },
   ];
 }
 
@@ -332,26 +460,37 @@ function permissionKeysInSections(sections) {
 // the database directly. A page/subpage whose key doesn't exist in
 // permissionByKey yet (the seeding migration hasn't run) is skipped
 // rather than rendered with a broken checkbox.
-function buildSections(sections, permissionByKey, isChecked) {
-  function buildItem(entry) {
+// `options.manageWording` (Admins screen only): each row reads "Manage
+// <page>" / "Manage <page>: <subpage>" instead of the permission's own
+// stored "View the ... page" description - a real request: "A lot of
+// the roles and permissions under admin say view. Each ... setting
+// should be about the admin having access to change those settings."
+function buildSections(sections, permissionByKey, isChecked, options = {}) {
+  function buildItem(entry, parent) {
     const perm = entry.key ? permissionByKey.get(entry.key) : null;
     if (entry.key && !perm) return null;
-    const subpages = (entry.subpages || []).map(buildItem).filter(Boolean);
+    const subpages = (entry.subpages || []).map((sp) => buildItem(sp, entry)).filter(Boolean);
+    // Each page gets its own titled subsection on the Admins screen (see
+    // pageTitle below), so a subpage row doesn't repeat its page's name.
+    const manageText = 'Manage ' + entry.label;
     return {
-      label: entry.label,
+      pageTitle: parent ? null : entry.label,
+      label: options.manageWording ? manageText : entry.label,
       permId: perm ? perm.id : null,
-      description: perm ? perm.description : '',
+      description: options.manageWording ? manageText : perm ? perm.description : '',
       checked: perm ? isChecked(perm.id) : false,
       subpages,
     };
   }
   return sections
-    .map((section) => ({ title: section.title, items: section.pages.map(buildItem).filter(Boolean) }))
+    .map((section) => ({ title: section.title, pageHeadings: !!options.manageWording, items: section.pages.map((entry) => buildItem(entry, null)).filter(Boolean) }))
     .filter((section) => section.items.length > 0);
 }
 
 module.exports = {
   MAIN_ADMIN_PAGES,
+  COOP_ADMIN_PAGES,
+  coopAdminKeysForUrl,
   PARENT_PAGES,
   FAMILY_SCHOOL_PAGES,
   TEACHER_PAGES,

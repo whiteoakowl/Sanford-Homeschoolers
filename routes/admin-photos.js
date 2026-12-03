@@ -50,6 +50,9 @@ router.get('/', async (req, res) => {
   if (activeTab === 'archive' && !req.portalPermissions.has('view_admin_photos_archive')) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
   }
+  if (activeTab === 'yearbook' && !req.portalPermissions.has('view_admin_yearbook')) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
+  }
   const albums = await photos.listAlbums({ status: activeTab === 'archive' ? 'archived' : 'active' });
   const pendingPhotos = activeTab === 'photos' ? await photos.listPendingPhotos() : [];
   res.render('admin-photos-list', {
@@ -64,7 +67,7 @@ router.get('/', async (req, res) => {
 
 // Photos > Yearbook (a real request): the yearbook's description, the
 // link to order it, and which album holds the families' yearbook photos.
-router.post('/yearbook', async (req, res) => {
+router.post('/yearbook', requirePortalPermission('view_admin_yearbook'), async (req, res) => {
   await yearbook.saveYearbookSettings({ description: req.body.description, orderUrl: req.body.orderUrl, albumId: req.body.albumId });
   res.redirect('/main-admin/photos?tab=yearbook&notice=' + encodeURIComponent('Yearbook saved.'));
 });

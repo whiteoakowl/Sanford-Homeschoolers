@@ -352,6 +352,79 @@ const PORTAL_PERMISSIONS = [
   { key: 'view_student_leaderboard', label: 'View Leaderboard', description: 'View the Leaderboard page.', portal: 'student' },
   { key: 'view_student_nature_news', label: 'View Nature News', description: 'View the Nature News page from Student Portal.', portal: 'student' },
   { key: 'view_student_vocabulary', label: 'View Vocabulary', description: 'View the Vocabulary page.', portal: 'student' },
+  // A real request: "Main admin portal, settings, admins... editing roles
+  // and permissions. Make sure this is updated with all of the features on
+  // the site." Pages that used to share another page's key now have
+  // their own - `splitFrom` copies every existing grant of that key
+  // (roles and admin positions) the first time the new key is created,
+  // so nobody loses access (see seedPortalPlatform below).
+  { key: 'view_members_delete_requests', label: 'Manage Members: Member Delete Requests', description: 'Manage the Members page’s Member Delete Requests subpage.', portal: 'main_admin', splitFrom: 'manage_members' },
+  { key: 'view_accounting_refunds', label: 'Manage Accounting: Pending Refunds', description: 'Manage the Accounting page’s Pending Refunds subpage.', portal: 'main_admin', splitFrom: 'view_accounting_adjustments' },
+  { key: 'view_admin_yearbook', label: 'Manage Photos: Yearbook', description: 'Manage the Photos page’s Yearbook tab.', portal: 'main_admin', splitFrom: 'manage_publications' },
+  { key: 'view_support_contact_messages', label: 'Manage Support: Contact Messages', description: 'Manage the Support page’s Contact Messages log.', portal: 'main_admin', splitFrom: 'view_support_requests' },
+  { key: 'view_family_school_certificates_main_admin', label: 'Manage Family School Management: Rewards Certificates', description: 'Manage the Family School Management page’s Rewards Certificates subpage.', portal: 'main_admin', splitFrom: 'view_family_school_diplomas_main_admin' },
+  { key: 'manage_pricing', label: 'Manage Pricing', description: 'Manage the Pricing settings.', portal: 'main_admin', splitFrom: 'manage_website' },
+  { key: 'manage_notification_settings', label: 'Manage Text/Email Notifications', description: 'Manage which notifications send automatically and their default messages.', portal: 'main_admin', splitFrom: 'manage_communications' },
+  { key: 'view_fsm_certificates', label: 'View Rewards Certificates', description: 'View the Rewards Certificates page.', portal: 'family_school', splitFrom: 'view_fsm_diplomas' },
+  { key: 'view_parent_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Parent Portal.', portal: 'parent', splitFrom: 'view_parent_photos' },
+  { key: 'view_teacher_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Co-op Teacher Portal.', portal: 'teacher', splitFrom: 'view_teacher_photos' },
+  { key: 'view_student_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Student Portal.', portal: 'student', splitFrom: 'view_student_photos' },
+
+  // Co-op Admin portal - see utils/portalPageCatalog.js's COOP_ADMIN_PAGES
+  // (enforced by middleware/coopAdminPermissions.js). Granted to the
+  // coop_admin role by default (DEFAULT_GRANT_PORTALS_BY_ROLE).
+  { key: 'manage_coop_attendance', label: 'Manage Attendance', description: 'Manage the Co-op Admin Attendance page.', portal: 'coop_admin' },
+  { key: 'manage_coop_attendance_class_rosters', label: 'Manage Attendance: Class Rosters', description: 'Manage the Co-op Admin Attendance: Class Rosters page.', portal: 'coop_admin' },
+  { key: 'manage_coop_attendance_playground', label: 'Manage Attendance: Playground Roster', description: 'Manage the Co-op Admin Attendance: Playground Roster page.', portal: 'coop_admin' },
+  { key: 'manage_coop_floaters', label: 'Manage Floater Assignments', description: 'Manage the Co-op Admin Floater Assignments page.', portal: 'coop_admin' },
+  { key: 'manage_coop_floater_teams', label: 'Manage Floater Assignments: Floater Teams', description: 'Manage the Co-op Admin Floater Assignments: Floater Teams page.', portal: 'coop_admin' },
+  { key: 'manage_coop_floater_risk', label: 'Manage Floater Assignments: Class Cancellation Risk', description: 'Manage the Co-op Admin Floater Assignments: Class Cancellation Risk page.', portal: 'coop_admin' },
+  { key: 'manage_coop_setup', label: 'Manage Setup/Cleanup', description: 'Manage the Co-op Admin Setup/Cleanup page.', portal: 'coop_admin' },
+  { key: 'manage_coop_setup_teams', label: 'Manage Setup/Cleanup: Setup/Cleanup Teams', description: 'Manage the Co-op Admin Setup/Cleanup: Setup/Cleanup Teams page.', portal: 'coop_admin' },
+  { key: 'manage_coop_setup_tasks', label: 'Manage Setup/Cleanup: Task List', description: 'Manage the Co-op Admin Setup/Cleanup: Task List page.', portal: 'coop_admin' },
+  { key: 'manage_coop_classes', label: 'Manage Classes', description: 'Manage the Co-op Admin Classes page.', portal: 'coop_admin' },
+  { key: 'manage_coop_class_registration_log', label: 'Manage Classes: Class Registration Log', description: 'Manage the Co-op Admin Classes: Class Registration Log page.', portal: 'coop_admin' },
+  { key: 'manage_coop_member_schedules', label: 'Manage Classes: Member Schedules', description: 'Manage the Co-op Admin Classes: Member Schedules page.', portal: 'coop_admin' },
+  { key: 'manage_coop_schedule_changes', label: 'Manage Classes: Schedule Change Requests', description: 'Manage the Co-op Admin Classes: Schedule Change Requests page.', portal: 'coop_admin' },
+  { key: 'manage_coop_withdraw', label: 'Manage Classes: Co-op Withdraw', description: 'Manage the Co-op Admin Classes: Co-op Withdraw page.', portal: 'coop_admin' },
+  { key: 'manage_coop_class_settings', label: 'Manage Classes: Settings', description: 'Manage the Co-op Admin Classes: Settings page.', portal: 'coop_admin' },
+  { key: 'manage_coop_teachers', label: 'Manage Teachers/Assistants', description: 'Manage the Co-op Admin Teachers/Assistants page.', portal: 'coop_admin' },
+  { key: 'manage_coop_instructor_profiles', label: 'Manage Teachers/Assistants: Instructor Profiles', description: 'Manage the Co-op Admin Teachers/Assistants: Instructor Profiles page.', portal: 'coop_admin' },
+  { key: 'manage_coop_teacher_reimbursements', label: 'Manage Teachers/Assistants: Teacher Reimbursements', description: 'Manage the Co-op Admin Teachers/Assistants: Teacher Reimbursements page.', portal: 'coop_admin' },
+  { key: 'manage_coop_class_fees', label: 'Manage Teachers/Assistants: Class Fees', description: 'Manage the Co-op Admin Teachers/Assistants: Class Fees page.', portal: 'coop_admin' },
+  { key: 'manage_coop_teacher_interest', label: 'Manage Teachers/Assistants: Teacher Interest Form', description: 'Manage the Co-op Admin Teachers/Assistants: Teacher Interest Form page.', portal: 'coop_admin' },
+  { key: 'manage_coop_lesson_plans', label: 'Manage Teachers/Assistants: Lesson Plans', description: 'Manage the Co-op Admin Teachers/Assistants: Lesson Plans page.', portal: 'coop_admin' },
+  { key: 'manage_coop_lesson_plan_approval', label: 'Manage Teachers/Assistants: Lesson Plan Approval', description: 'Manage the Co-op Admin Teachers/Assistants: Lesson Plan Approval page.', portal: 'coop_admin' },
+  { key: 'manage_coop_logs', label: 'Manage Logs', description: 'Manage the Co-op Admin Logs page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_checkinout', label: 'Manage Logs: Co-op Check-In/Out Log', description: 'Manage the Co-op Admin Logs: Co-op Check-In/Out Log page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_classcheckinout', label: 'Manage Logs: Class Check-In/Out Log', description: 'Manage the Co-op Admin Logs: Class Check-In/Out Log page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_nametag', label: 'Manage Logs: Name Tag Requests', description: 'Manage the Co-op Admin Logs: Name Tag Requests page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_classrisk', label: 'Manage Logs: Class Cancellation Risk', description: 'Manage the Co-op Admin Logs: Class Cancellation Risk page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_substitutes', label: 'Manage Logs: Substitutes Needed', description: 'Manage the Co-op Admin Logs: Substitutes Needed page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_allergies', label: 'Manage Logs: Allergies/Medical', description: 'Manage the Co-op Admin Logs: Allergies/Medical page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_classregistration', label: 'Manage Logs: Class Registration', description: 'Manage the Co-op Admin Logs: Class Registration page.', portal: 'coop_admin' },
+  { key: 'manage_coop_log_missedduty', label: 'Manage Logs: Missed Duty / No-Show', description: 'Manage the Co-op Admin Logs: Missed Duty / No-Show page.', portal: 'coop_admin' },
+  { key: 'manage_coop_training', label: 'Manage Training', description: 'Manage the Co-op Admin Training page.', portal: 'coop_admin' },
+  { key: 'manage_coop_members', label: 'Manage Members', description: 'Manage the Co-op Admin Members page.', portal: 'coop_admin' },
+  { key: 'manage_coop_library', label: 'Manage Library', description: 'Manage the Co-op Admin Library page.', portal: 'coop_admin' },
+  { key: 'manage_coop_library_checkout', label: 'Manage Library: Check Out', description: 'Manage the Co-op Admin Library: Check Out page.', portal: 'coop_admin' },
+  { key: 'manage_coop_library_log', label: 'Manage Library: Library Log', description: 'Manage the Co-op Admin Library: Library Log page.', portal: 'coop_admin' },
+  { key: 'manage_coop_library_catalog', label: 'Manage Library: Catalog', description: 'Manage the Co-op Admin Library: Catalog page.', portal: 'coop_admin' },
+  { key: 'manage_coop_documents', label: 'Manage Documents', description: 'Manage the Co-op Admin Documents page.', portal: 'coop_admin' },
+  { key: 'manage_coop_design', label: 'Manage Design/Print', description: 'Manage the Co-op Admin Design/Print page.', portal: 'coop_admin' },
+  { key: 'manage_coop_design_print', label: 'Manage Design/Print: Print', description: 'Manage the Co-op Admin Design/Print: Print page.', portal: 'coop_admin' },
+  { key: 'manage_coop_design_requests', label: 'Manage Design/Print: Requests', description: 'Manage the Co-op Admin Design/Print: Requests page.', portal: 'coop_admin' },
+  { key: 'manage_coop_communication', label: 'Manage Communication', description: 'Manage the Co-op Admin Communication page.', portal: 'coop_admin' },
+  { key: 'manage_coop_communication_text', label: 'Manage Communication: Text', description: 'Manage the Co-op Admin Communication: Text page.', portal: 'coop_admin' },
+  { key: 'manage_coop_communication_email', label: 'Manage Communication: Email', description: 'Manage the Co-op Admin Communication: Email page.', portal: 'coop_admin' },
+  { key: 'manage_coop_orientation', label: 'Manage Orientation', description: 'Manage the Co-op Admin Orientation page.', portal: 'coop_admin' },
+  { key: 'manage_coop_tour_checkin', label: 'Manage Orientation: Tour Check-In', description: 'Manage the Co-op Admin Orientation: Tour Check-In page.', portal: 'coop_admin' },
+  { key: 'manage_coop_open_house_checkin', label: 'Manage Orientation: Open House Check-In', description: 'Manage the Co-op Admin Orientation: Open House Check-In page.', portal: 'coop_admin' },
+  { key: 'manage_coop_settings', label: 'Manage Settings', description: 'Manage the Co-op Admin Settings page.', portal: 'coop_admin' },
+  { key: 'manage_coop_kiosk', label: 'Manage Settings: Kiosk', description: 'Manage the Co-op Admin Settings: Kiosk page.', portal: 'coop_admin' },
+  { key: 'manage_coop_class_checkin_pin', label: 'Manage Settings: Class Check-In PIN', description: 'Manage the Co-op Admin Settings: Class Check-In PIN page.', portal: 'coop_admin' },
+  { key: 'manage_coop_procedures', label: 'Manage Settings: Co-op Class Procedures', description: 'Manage the Co-op Admin Settings: Co-op Class Procedures page.', portal: 'coop_admin' },
+  { key: 'manage_coop_semesters', label: 'Manage Settings: Semesters', description: 'Manage the Co-op Admin Settings: Semesters page.', portal: 'coop_admin' },
 ];
 
 // Beyond Main Admin (which gets every permission below, unchanged - see
@@ -361,6 +434,7 @@ const PORTAL_PERMISSIONS = [
 // behavior-change upgrade - nothing newly disappears or 403s for any
 // existing account until a Main Admin deliberately unchecks something.
 const DEFAULT_GRANT_PORTALS_BY_ROLE = {
+  coop_admin: ['coop_admin'],
   parent: ['parent', 'family_school'],
   teacher: ['teacher'],
   student: ['student'],
@@ -389,6 +463,19 @@ async function seedPortalPlatform(db) {
     }
     const info = await db.prepare('INSERT INTO permissions (key, label, description, portal) VALUES (?, ?, ?, ?)').run(perm.key, perm.label, perm.description, perm.portal || null);
     permissionIdByKey[perm.key] = info.lastInsertRowid;
+    // Brand-new key split off an existing one: everyone (role or admin
+    // position) who held the old key gets the new one too.
+    if (perm.splitFrom) {
+      const source = await db.prepare('SELECT id FROM permissions WHERE key = ?').get(perm.splitFrom);
+      if (source) {
+        await db
+          .prepare('INSERT INTO role_permissions (role_id, permission_id) SELECT role_id, ? FROM role_permissions WHERE permission_id = ? ON CONFLICT (role_id, permission_id) DO NOTHING')
+          .run(info.lastInsertRowid, source.id);
+        await db
+          .prepare('INSERT INTO admin_position_permissions (admin_position_id, permission_id) SELECT admin_position_id, ? FROM admin_position_permissions WHERE permission_id = ? ON CONFLICT DO NOTHING')
+          .run(info.lastInsertRowid, source.id);
+      }
+    }
   }
 
   // Main Admin gets every permission by default (including every

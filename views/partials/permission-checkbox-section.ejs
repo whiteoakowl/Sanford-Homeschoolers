@@ -63,13 +63,20 @@
       <p class="permission-section-title"><%= section.title %></p>
       <div class="permission-checkbox-grid">
         <% section.items.forEach(function(item, itemIndex) { %>
+          <%# A real request: "Under each section, main admin and co-op
+              admin portal, each permissions should then also be
+              subdivided by the pages on those portals with titles for
+              the subsections." (Admins screen - section.pageHeadings) %>
+          <% if (section.pageHeadings) { %>
+            <p class="permission-page-title"><%= item.pageTitle %></p>
+          <% } %>
           <% if (item.permId) { %>
             <label class="checkbox-option">
               <input type="checkbox" name="permissionIds" value="<%= item.permId %>" <%= item.checked ? 'checked' : '' %> />
               <span class="permission-marker" aria-hidden="true">&bull;</span>
               <span class="permission-text"><%= item.description || item.label %></span>
             </label>
-          <% } else { %>
+          <% } else if (!section.pageHeadings) { %>
             <span class="permission-group-label">&bull; <%= item.label %></span>
           <% } %>
           <% (item.subpages || []).forEach(function(sp) { %>

@@ -123,7 +123,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/members?tab=approvals', label: 'Approvals', perm: 'view_members_approvals' },
     { href: '/main-admin/members?tab=archive', label: 'Archive', perm: 'view_members_archive' },
     { href: '/main-admin/members?tab=locked', label: 'Locked', perm: 'view_members_locked' },
-    { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests' },
+    { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests', perm: 'view_members_delete_requests' },
     { href: '/main-admin/members?tab=settings', label: 'Settings', perm: 'view_members_settings' },
   ] },
   // A real request: "add subpages under accounting - accounts, accounting
@@ -139,7 +139,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/accounting/invoices', label: 'Invoices', perm: 'view_accounting_invoices' },
     { href: '/main-admin/accounting/payments', label: 'Payments', perm: 'view_accounting_payments' },
     { href: '/main-admin/accounting/adjustments', label: 'Adjustments', perm: 'view_accounting_adjustments' },
-    { href: '/main-admin/accounting/refunds', label: 'Pending Refunds', perm: 'view_accounting_adjustments' },
+    { href: '/main-admin/accounting/refunds', label: 'Pending Refunds', perm: 'view_accounting_refunds' },
     { href: '/main-admin/accounting/reports', label: 'Reports', perm: 'view_accounting_reports' },
     { href: '/main-admin/accounting/transactions', label: 'Transactions', perm: 'view_accounting_transactions' },
     { href: '/main-admin/accounting/receipts', label: 'Receipts', perm: 'view_accounting_receipts' },
@@ -180,7 +180,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/photos', icon: 'image', label: 'Photos', perm: 'manage_publications', subpages: [
     { href: '/main-admin/photos', label: 'Photos' },
     { href: '/main-admin/photos?tab=archive', label: 'Archive', perm: 'view_admin_photos_archive' },
-    { href: '/main-admin/photos?tab=yearbook', label: 'Yearbook' },
+    { href: '/main-admin/photos?tab=yearbook', label: 'Yearbook', perm: 'view_admin_yearbook' },
   ] },
   { href: '/main-admin/resource-links', icon: 'book', label: 'Resource Links', mobileLabel: 'Resource<br>Links', perm: 'manage_resources', subpages: [
     { href: '/main-admin/resource-links', label: 'Resources' },
@@ -224,7 +224,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/support', icon: 'message-square', label: 'Support', perm: 'manage_support', subpages: [
     { href: '/main-admin/support', label: 'Website Feedback' },
     { href: '/main-admin/support/requests', label: 'Support', perm: 'view_support_requests' },
-    { href: '/main-admin/support/contact', label: 'Contact Messages', perm: 'view_support_requests' },
+    { href: '/main-admin/support/contact', label: 'Contact Messages', perm: 'view_support_contact_messages' },
   ] },
   // A real request: "Main admin portal, remove academics tab and
   // features. Only parent portal has those pages and admin doesn't need
@@ -250,7 +250,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/family-school', icon: 'home-heart', label: 'Family School Management', mobileLabel: 'Family School<br>Management', perm: 'view_family_school_main_admin', subpages: [
     { href: '/main-admin/family-school', label: 'Transcripts' },
     { href: '/main-admin/family-school/diplomas', label: 'Diplomas', perm: 'view_family_school_diplomas_main_admin' },
-    { href: '/main-admin/family-school/awards', label: 'Rewards Certificates', perm: 'view_family_school_diplomas_main_admin' },
+    { href: '/main-admin/family-school/awards', label: 'Rewards Certificates', perm: 'view_family_school_certificates_main_admin' },
   ] },
   // Same Training & Learning module as Co-op Admin's own Training tab
   // (routes/main-admin-training.js, shared utils/training.js data) - a
@@ -343,7 +343,7 @@ const PARENT_NAV_LINKS = [
   // a subpage for photos and subpage for yearbook."
   { href: '/photos?portal=parent', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_parent_photos', subpages: [
     { href: '/photos?portal=parent', label: 'Photos' },
-    { href: '/photos/yearbook?portal=parent', label: 'Yearbook' },
+    { href: '/photos/yearbook?portal=parent', label: 'Yearbook', perm: 'view_parent_yearbook' },
   ] },
   { href: '/parent/name-tags', icon: 'badge', label: 'Name Tags', mobileLabel: 'Name<br>Tags', perm: 'view_parent_name_tags' },
   { href: '/parent/babysitters', icon: 'user', label: 'Babysitters', perm: 'view_parent_babysitters' },
@@ -376,7 +376,7 @@ const FAMILY_SCHOOL_NAV_LINKS = [
   { href: '/parent/family-school/weekly-planner', icon: 'calendar-check', label: 'Weekly Planner', mobileLabel: 'Weekly<br>Planner', perm: 'view_fsm_weekly_planner' },
   { href: '/parent/academics', icon: 'graduation-cap', label: 'Transcripts', perm: 'view_fsm_transcripts' },
   { href: '/parent/academics/diplomas', icon: 'graduation-cap', label: 'Diplomas', perm: 'view_fsm_diplomas' },
-  { href: '/parent/academics/awards', icon: 'trophy', label: 'Rewards Certificates', mobileLabel: 'Rewards<br>Certificates', perm: 'view_fsm_diplomas' },
+  { href: '/parent/academics/awards', icon: 'trophy', label: 'Rewards Certificates', mobileLabel: 'Rewards<br>Certificates', perm: 'view_fsm_certificates' },
   { href: '/parent/family-school/portfolio', icon: 'file-text', label: 'Portfolio', perm: 'view_fsm_portfolio' },
   // Settings used to be a tab here too - moved behind the gear icon (see
   // settingsHref above) per a later real request.
@@ -428,7 +428,7 @@ const TEACHER_NAV_LINKS = [
   // a subpage for photos and subpage for yearbook."
   { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_teacher_photos', subpages: [
     { href: '/photos?portal=teacher', label: 'Photos' },
-    { href: '/photos/yearbook?portal=teacher', label: 'Yearbook' },
+    { href: '/photos/yearbook?portal=teacher', label: 'Yearbook', perm: 'view_teacher_yearbook' },
   ] },
   // A real request: "Teachers can edit their instructor profile on the
   // teacher portal if they are given permission to view that portal and
@@ -552,7 +552,7 @@ const STUDENT_NAV_LINKS = [
   // a subpage for photos and subpage for yearbook."
   { href: '/photos?portal=student', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_student_photos', subpages: [
     { href: '/photos?portal=student', label: 'Photos' },
-    { href: '/photos/yearbook?portal=student', label: 'Yearbook' },
+    { href: '/photos/yearbook?portal=student', label: 'Yearbook', perm: 'view_student_yearbook' },
   ] },
   { href: '/student/babysitter', icon: 'user', label: 'Babysitter Profile', mobileLabel: 'Babysitter<br>Profile', perm: 'view_student_babysitter_profile' },
   // A real request: "Add settings tab to student portal and a card for

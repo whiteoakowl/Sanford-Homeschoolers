@@ -1634,7 +1634,7 @@ router.get('/academics/diplomas/:studentId/download.pdf', requirePortalPermissio
 // Grade Level Awards - a real request: "Under diplomas/transcripts tab
 // on all portals. Add a subpage called grade level awards." Nothing is
 // saved (utils/gradeAwards.js) - the form's own fields are the award.
-router.get('/academics/awards', requirePortalPermission('view_fsm_diplomas'), async (req, res) => {
+router.get('/academics/awards', requirePortalPermission('view_fsm_certificates'), async (req, res) => {
   const children = await childrenForAccount(req.portalAccount);
   res.render('grade-awards', {
     title: 'Rewards Certificates',
@@ -1645,7 +1645,7 @@ router.get('/academics/awards', requirePortalPermission('view_fsm_diplomas'), as
   });
 });
 
-router.get('/academics/awards/print', requirePortalPermission('view_fsm_diplomas'), (req, res) => {
+router.get('/academics/awards/print', requirePortalPermission('view_fsm_certificates'), (req, res) => {
   const award = awardFromQuery(req.query);
   res.render('grade-award-print', { title: 'Rewards Certificate', award, backHref: '/parent/academics/awards?' + awardQuery(award) });
 });

@@ -16776,6 +16776,15 @@ dialog form:has(.permission-section) > h3,
 }
 .permission-section:first-child .permission-section-title { margin-top: 0.75rem; }
 .permission-checkbox-grid .permission-group-label { font-size: 1rem; font-weight: 700; color: var(--ink); margin-top: 0.6rem; }
+/* Admins > Edit Admin Position: each portal page gets its own titled
+   subsection (Members, Accounting...) above its own checkboxes. */
+.permission-checkbox-grid .permission-page-title {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--btn-blue, var(--brand));
+}
 /* Admin Training lists: Edit (orange) plus Assign / Report (app blue). */
 .training-card-title a { color: inherit; text-decoration: none; }
 .training-card-title a:hover { text-decoration: underline; }

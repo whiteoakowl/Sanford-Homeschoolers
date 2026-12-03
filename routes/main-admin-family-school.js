@@ -258,7 +258,7 @@ router.get('/family-school/diplomas/:studentId/download.pdf', requirePortalPermi
 
 // --- Grade Level Awards (same builder as Family School Management) ---
 
-router.get('/family-school/awards', requirePortalPermission('view_family_school_diplomas_main_admin'), async (req, res) => {
+router.get('/family-school/awards', requirePortalPermission('view_family_school_certificates_main_admin'), async (req, res) => {
   res.render('grade-awards', {
     title: 'Rewards Certificates',
     portalTitle: 'Main Admin',
@@ -268,7 +268,7 @@ router.get('/family-school/awards', requirePortalPermission('view_family_school_
   });
 });
 
-router.get('/family-school/awards/print', requirePortalPermission('view_family_school_diplomas_main_admin'), (req, res) => {
+router.get('/family-school/awards/print', requirePortalPermission('view_family_school_certificates_main_admin'), (req, res) => {
   const award = awardFromQuery(req.query);
   res.render('grade-award-print', { title: 'Rewards Certificate', award, backHref: '/main-admin/family-school/awards?' + awardQuery(award) });
 });

@@ -765,7 +765,7 @@ router.post('/settings/online-payments', requirePortalPermission('view_accountin
 // --- Pending Refunds - a real request: "Admin must approve all refunds,
 // even if the system automated a refund. Admin must confirm it before it
 // is officially finalized." (utils/refundRequests.js) ---
-router.get('/refunds', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.get('/refunds', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   res.render('admin-accounting-refunds', {
     title: 'Pending Refunds',
     requests: await refundRequests.listRequests(),
@@ -775,7 +775,7 @@ router.get('/refunds', requirePortalPermission('view_accounting_adjustments'), a
   });
 });
 
-router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   try {
     const result = await refundRequests.approveRequest(id, { adminAccountId: req.portalAccount.id, decidedBy: await adminDisplayName(req), toCard: req.body.toCard === '1' });
@@ -787,7 +787,7 @@ router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_adj
   }
 });
 
-router.post('/refunds/:id/decline', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.post('/refunds/:id/decline', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   await refundRequests.declineRequest(id, await adminDisplayName(req));
   await auditLog.record(req.portalAccount.id, 'refund_declined', 'refund_request', id, 'Declined');

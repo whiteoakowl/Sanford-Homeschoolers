@@ -1,0 +1,102 @@
+// A real request: "Main admin portal, settings, admins, clicking on an
+// admin and editing roles and permissions. Make sure this is updated with
+// all of the features on the site." Then: "There shouldn't be parent
+// portal roles and permissions under the admin settings... Each roles
+// and permissions setting should be about the admin having access to
+// change those settings... managing main admin and co-op admin portal",
+// and "each permissions should then also be subdivided by the pages on
+// those portals with titles for the subsections."
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const testDbPath = path.join(os.tmpdir(), `admin-position-perms-test-db-${process.pid}.db`);
+const testUploadsDir = path.join(os.tmpdir(), `admin-position-perms-test-uploads-${process.pid}`);
+process.env.DB_PATH = testDbPath;
+process.env.UPLOADS_DIR = testUploadsDir;
+process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
+process.env.MAIN_ADMIN_EMAIL = 'mainadmin@coop.local';
+process.env.MAIN_ADMIN_PASSWORD = 'changeme123';
+
+const request = require('supertest');
+const app = require('../server');
+const db = require('../db');
+const { hashPassword } = require('../utils/portalAuth');
+const { generateMemberCode } = require('../utils/members');
+const { coopAdminKeysForUrl } = require('../utils/portalPageCatalog');
+
+test.before(() => app.ready);
+test.after(() => {
+  fs.rmSync(testDbPath, { force: true });
+  fs.rmSync(`${testDbPath}-wal`, { force: true });
+  fs.rmSync(`${testDbPath}-shm`, { force: true });
+  fs.rmSync(testUploadsDir, { recursive: true, force: true });
+});
+
+async function loginAsMainAdmin() {
+  const res = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL, password: process.env.MAIN_ADMIN_PASSWORD });
+  return res.headers['set-cookie'];
+}
+
+async function createCoopAdmin() {
+  const code = await generateMemberCode();
+  const member = await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Coop Helper', ?, ?, 'parent', 1)").run(code, code);
+  const account = await db
+    .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'coophelper@example.com', ?, 'active', now_text())")
+    .run(member.lastInsertRowid, hashPassword('testpassword123'));
+  const role = await db.prepare("SELECT id FROM roles WHERE key = 'coop_admin'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(account.lastInsertRowid, role.id);
+  const res = await request(app).post('/login').type('form').send({ email: 'coophelper@example.com', password: 'testpassword123' });
+  return res.headers['set-cookie'];
+}
+
+test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each page titled, every row worded "Manage"', async () => {
+  const cookie = await loginAsMainAdmin();
+  const first = await request(app).get('/main-admin/admins').set('Cookie', cookie);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(first.text)[1];
+  await request(app).post('/main-admin/admins/positions/bulk-save').set('Cookie', cookie).type('form').send({ newPositionTitle: 'Treasurer', _csrf: csrf });
+  const page = await request(app).get('/main-admin/admins').set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  const dialog = /<dialog id="edit-position-dialog-[\s\S]*?<\/dialog>/.exec(page.text);
+  assert.ok(dialog, 'expected an Edit Admin Position dialog');
+  const html = dialog[0];
+
+  const sectionTitles = [...html.matchAll(/<p class="permission-section-title">([^<]*)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(sectionTitles, ['Main Admin Portal', 'Co-op Admin Portal']);
+
+  const pageTitles = [...html.matchAll(/<p class="permission-page-title">([^<]*)<\/p>/g)].map((m) => m[1].trim());
+  for (const title of ['Members', 'Accounting', 'Events', 'Support', 'Pricing', 'Text/Email Notifications', 'Attendance', 'Floater Assignments', 'Classes', 'Teachers/Assistants', 'Logs', 'Library', 'Orientation']) {
+    assert.ok(pageTitles.includes(title), `expected a "${title}" page title`);
+  }
+
+  const rows = [...html.matchAll(/<span class="permission-text">([^<]*)<\/span>/g)].map((m) => m[1].trim());
+  assert.ok(rows.length > 60);
+  rows.forEach((text) => assert.match(text, /^Manage /, `"${text}" should start with Manage`));
+  for (const text of ['Manage Member Delete Requests', 'Manage Pending Refunds', 'Manage Yearbook', 'Manage Contact Messages', 'Manage Rewards Certificates', 'Manage Schedule Change Requests', 'Manage Lesson Plan Approval']) {
+    assert.ok(rows.includes(text), `expected "${text}"`);
+  }
+  assert.doesNotMatch(html, /Parent Portal|Student Portal|Co-op Teacher Portal|View the /);
+});
+
+test('Co-op Admin page URLs map to their page and subpage permission keys', () => {
+  assert.deepEqual(coopAdminKeysForUrl('/admin/logs?tab=allergies'), ['manage_coop_logs', 'manage_coop_log_allergies']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin/schedule'), ['manage_coop_classes']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin/schedule-changes'), ['manage_coop_classes', 'manage_coop_schedule_changes']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin/volunteers/monday/teams'), ['manage_coop_floaters', 'manage_coop_floater_teams']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin'), []);
+});
+
+test('a Co-op Admin without a page permission gets a 403 there and no menu link; every other page still works', async () => {
+  const cookie = await createCoopAdmin();
+  assert.equal((await request(app).get('/admin/logs').set('Cookie', cookie)).status, 200);
+
+  await db.prepare("DELETE FROM role_permissions WHERE permission_id = (SELECT id FROM permissions WHERE key = 'manage_coop_logs') AND role_id = (SELECT id FROM roles WHERE key = 'coop_admin')").run();
+  const blocked = await request(app).get('/admin/logs').set('Cookie', cookie);
+  assert.equal(blocked.status, 403);
+  const rosters = await request(app).get('/admin/rosters').set('Cookie', cookie);
+  assert.equal(rosters.status, 200);
+  assert.doesNotMatch(rosters.text, /href="\/admin\/logs\?tab=checkinout"/);
+  assert.match(rosters.text, /href="\/admin\/rosters\?tab=classes"/);
+});

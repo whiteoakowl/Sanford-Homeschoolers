@@ -286,6 +286,7 @@ app.locals.jsonScriptSafe = require('./utils/json').jsonScriptSafe;
 app.locals.diplomaView = require('./utils/diplomaDesign').diplomaView;
 app.locals.diplomaOptions = require('./utils/diplomaDesign');
 app.locals.gradeAwardOptions = require('./utils/gradeAwards');
+app.locals.coopAdminKeysForUrl = require('./utils/portalPageCatalog').coopAdminKeysForUrl;
 app.locals.trainingDate = (iso) => {
   if (!iso) return '';
   const day = String(iso).slice(0, 10);
@@ -673,6 +674,7 @@ app.use('/admin', async (req, res, next) => {
   next();
 });
 app.use('/admin', require('./middleware/csrfProtection'));
+app.use('/admin', require('./middleware/coopAdminPermissions'));
 app.use('/admin', adminRouter);
 app.use('/admin', adminRostersRouter);
 app.use('/admin', adminLogsRouter);

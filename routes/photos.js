@@ -85,7 +85,11 @@ router.get('/', async (req, res) => {
 // description and link to order yearbook. Photo albums link for family
 // photos for yearbook." Set by Main Admin under Photos > Yearbook. Must
 // be registered before GET /:id.
-router.get('/yearbook', requirePortalAuth, async (req, res) => {
+router.get('/yearbook', requirePortalAuth, requireAnyPortalPermission([
+  { role: 'parent', key: 'view_parent_yearbook' },
+  { role: 'student', key: 'view_student_yearbook' },
+  { role: 'teacher', key: 'view_teacher_yearbook' },
+]), async (req, res) => {
   const settings = await db.prepare('SELECT * FROM site_settings WHERE id = 1').get();
   const yb = await require('../utils/yearbook').getYearbookSettings();
   const album = yb.albumId ? await photos.getAlbum(yb.albumId) : null;

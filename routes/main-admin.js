@@ -161,11 +161,11 @@ router.get('/settings', (req, res) => {
 
 // A real request: "Settings on main admin settings to change pricing
 // information" - what the public site's Pricing page shows.
-router.get('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+router.get('/settings/pricing', requirePortalPermission('manage_pricing'), async (req, res) => {
   res.render('main-admin-pricing', { title: 'Pricing', pricing: await require('../utils/pricing').getPricing(), notice: req.query.notice || null });
 });
 
-router.post('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+router.post('/settings/pricing', requirePortalPermission('manage_pricing'), async (req, res) => {
   await require('../utils/pricing').savePricing(req.body);
   res.redirect('/main-admin/settings/pricing?notice=' + encodeURIComponent('Pricing saved - the public Pricing page shows it now.'));
 });
@@ -273,7 +273,7 @@ async function renderAdmins(req, res, error, notice) {
   const positionSections = Object.fromEntries(
     adminPositions.map((p) => {
       const granted = new Set(positionPermissionIds[p.id] || []);
-      return [p.id, buildSections(sections, permissionByKey, (permId) => granted.has(permId))];
+      return [p.id, buildSections(sections, permissionByKey, (permId) => granted.has(permId), { manageWording: true })];
     })
   );
 

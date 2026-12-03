@@ -204,14 +204,14 @@ const MEMBERS_TAB_PERMISSION = {
 // Accounts a member deleted themselves from Parent Portal Settings - the
 // account is already closed; Delete Records removes the member and their
 // login for good, Dismiss keeps the records (the account stays closed).
-router.get('/delete-requests', async (req, res) => {
+router.get('/delete-requests', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const memberDeleteRequests = require('../utils/memberDeleteRequests');
   const { formatFriendlyTimestamp } = require('../utils/dates');
   const requests = (await memberDeleteRequests.listRequests()).map((r) => ({ ...r, createdLabel: formatFriendlyTimestamp(r.created_at), decidedLabel: r.decided_at ? formatFriendlyTimestamp(r.decided_at) : null }));
   res.render('main-admin-member-delete-requests', { title: 'Member Delete Requests', requests, formatCents: require('../utils/payments').formatCents, notice: req.query.notice || null });
 });
 
-router.post('/delete-requests/:id/complete', async (req, res) => {
+router.post('/delete-requests/:id/complete', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'deleted', req.portalAccount.id);
   let notice = 'Already handled.';
   if (decided) {
@@ -225,7 +225,7 @@ router.post('/delete-requests/:id/complete', async (req, res) => {
   res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(notice));
 });
 
-router.post('/delete-requests/:id/dismiss', async (req, res) => {
+router.post('/delete-requests/:id/dismiss', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'dismissed', req.portalAccount.id);
   res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(decided ? 'Dismissed - their records were kept and the account stays closed.' : 'Already handled.'));
 });
