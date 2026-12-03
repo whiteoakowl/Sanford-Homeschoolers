@@ -1133,3 +1133,40 @@
     font-size: 11px;
   }
 }
+
+/* An app page's locked live-content slot (Events calendar, photo albums,
+   ...) - only drawn in the site editor and its preview; on the real page
+   the app's own content takes its place (utils/siteAppPages.js). */
+.wx-app-slot > .wx-sec-inner,
+.wx-app-slot > .wxe-sec-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+}
+
+.wx-app-slot-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 160px;
+  border: 2px dashed #9aa6b5;
+  border-radius: 14px;
+  background: repeating-linear-gradient(-45deg, #f1f4f8 0 12px, #e8edf3 12px 24px);
+  color: #44505f;
+  text-align: center;
+}
+
+.wx-app-slot-box strong {
+  font-size: 18px;
+}
+
+/* Sections an admin added above/below an app page's live content, shown
+   inside the app's own page (views/partials/app-page-embed.ejs). */
+.wx-app-embed {
+  position: relative;
+}

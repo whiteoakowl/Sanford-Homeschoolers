@@ -1,0 +1,15 @@
+<%# A real request: "edit all pages that have been created in the app,
+    rearrange features, add text." Sections the admin built above
+    (where: 'before') or below (where: 'after') this app page's live
+    content in the site editor - only on the public view of the page, not
+    inside a member's portal. Locals: where. %>
+<% var embed = typeof appPageEmbed !== 'undefined' ? appPageEmbed : null;
+   var embedHtml = embed ? (where === 'before' ? embed.beforeHtml : embed.afterHtml) : ''; %>
+<% if (embed && where === 'before') { %>
+  <% if (embed.fontsHref) { %><link href="<%= embed.fontsHref %>" rel="stylesheet" /><% } %>
+  <link rel="stylesheet" href="/css/site.css" />
+  <style><%- embed.css %></style>
+<% } %>
+<% if (embedHtml) { %>
+  <div id="wx-site" class="wx-app-embed wx-app-embed-<%= where %>"><%- embedHtml %></div>
+<% } %>

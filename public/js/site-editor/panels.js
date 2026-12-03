@@ -182,7 +182,21 @@ function sectionsPanel() {
 // ---------------------------------------------------------------- Pages & Menu
 function pagesPanel() {
   const pagesList = h('ul.wxe-page-list');
+  // App pages (Events, Photos, ...) are listed in their own group below -
+  // a real request: "edit all pages that have been created in the app".
+  const appList = h('ul.wxe-page-list');
+  S.doc.pages.forEach((p) => {
+    if (!p.app) return;
+    appList.appendChild(h(
+      'li.wxe-page-item' + (p.id === S.pageId ? '.is-current' : ''),
+      null,
+      h('button.wxe-page-open', { type: 'button', 'aria-current': p.id === S.pageId ? 'page' : null, onclick: () => switchPage(p.id) }, h('span', null, p.title), h('span.wxe-pill', null, 'App page')),
+      h('span.wxe-page-url', null, '/' + p.slug),
+      h('span.wxe-list-actions', null, h('button.wxe-icon-btn.is-small', { type: 'button', 'aria-label': `${p.title} settings`, html: ICON.gear, onclick: () => pageSettings(p.id) }))
+    ));
+  });
   S.doc.pages.forEach((p, i) => {
+    if (p.app) return;
     const li = h(
       'li.wxe-page-item' + (p.id === S.pageId ? '.is-current' : ''),
       null,
@@ -203,6 +217,9 @@ function pagesPanel() {
     'Pages & Menu',
     h('div.wxe-btn-row', null, h('button.wxe-btn.is-primary.is-small', { type: 'button', onclick: () => addPage('standard') }, '+ Add Page'), h('button.wxe-btn.is-small', { type: 'button', onclick: () => addPage('landing') }, '+ Landing Page')),
     pagesList,
+    h('h3.wxe-group-title', null, 'App pages'),
+    h('p.wxe-hint', null, 'The app\'s own public pages. Add text, images and buttons above or below the live content (shown as a gray box); the live content itself always comes from the app.'),
+    appList,
     h('h3.wxe-group-title', null, 'Site menu'),
     h('p.wxe-hint', null, 'Order and nest your header menu. Indent an item to put it in a dropdown under the item above it.'),
     menuEditor(),
@@ -299,8 +316,8 @@ function pruneMenu(items, pageId) {
 async function pageSettings(id) {
   const p = clone(S.doc.pages.find((x) => x.id === id));
   p.seo = p.seo || {};
-  const slugInput = h('input.wxe-input', { type: 'text', value: p.slug, 'aria-describedby': 'wxe-slug-msg', disabled: p.isHome });
-  const slugMsg = h('p.wxe-hint#wxe-slug-msg', { role: 'status' }, p.isHome ? 'The homepage always lives at /.' : `${S.siteUrl}${p.slug}`);
+  const slugInput = h('input.wxe-input', { type: 'text', value: p.slug, 'aria-describedby': 'wxe-slug-msg', disabled: p.isHome || !!p.app });
+  const slugMsg = h('p.wxe-hint#wxe-slug-msg', { role: 'status' }, p.isHome ? 'The homepage always lives at /.' : p.app ? `App pages keep their own address: ${S.siteUrl}${p.slug}` : `${S.siteUrl}${p.slug}`);
   slugInput.addEventListener('input', () => {
     const v = slugInput.value.toLowerCase();
     const err = slugProblem(v, id);
@@ -320,7 +337,7 @@ async function pageSettings(id) {
   };
   paintOg();
   const access = selectCtl([['public', 'Everyone (public)'], ['members', 'Members only (must log in)']], p.access, (v) => (p.access = v));
-  if (p.isHome) access.disabled = true;
+  if (p.isHome || p.app) access.disabled = true;
   const body = h(
     'div.wxe-form',
     null,
@@ -342,7 +359,7 @@ async function pageSettings(id) {
   const ok = await modal({ title: `Page settings: ${p.title}`, body, wide: true, buttons: [{ label: 'Cancel', value: false }, { label: 'Save', value: true, primary: true }] });
   if (!ok) return;
   const slug = slugInput.value.toLowerCase().trim();
-  if (!p.isHome) {
+  if (!p.isHome && !p.app) {
     const err = slugProblem(slug, id);
     if (err) {
       toast(`URL not changed: ${err}`, 'error');
@@ -352,9 +369,9 @@ async function pageSettings(id) {
     const target = S.doc.pages.find((x) => x.id === id);
     target.title = title.value.trim().slice(0, 80) || target.title;
     target.slug = p.slug;
-    target.access = p.isHome ? 'public' : p.access;
+    target.access = p.isHome || p.app ? 'public' : p.access;
     target.hidden = p.hidden;
-    target.type = p.type;
+    target.type = p.app ? 'standard' : p.type;
     target.seo = { title: seoTitle.value.trim(), description: seoDesc.value.trim(), ogImageId: ogId || undefined, noindex: p.seo.noindex || undefined };
   });
   render();

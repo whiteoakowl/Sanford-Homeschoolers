@@ -70,6 +70,7 @@
   <% } %>
 
   <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main<%= effectivePortal === 'student' ? ' student-events-portal' : '' %>"<% } %>>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'before' }) %><% } %>
     <section class="site-section">
       <div class="site-section-inner">
         <h1><%= (effectivePortal === 'parent' || effectivePortal === 'student') ? 'Event Calendar' : 'Events' %></h1>
@@ -186,6 +187,7 @@
         <% } %>
       </div>
     </section>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'after' }) %><% } %>
   </main>
 
   <dialog id="event-card-dialog" class="parent-class-dialog event-card-dialog"></dialog>

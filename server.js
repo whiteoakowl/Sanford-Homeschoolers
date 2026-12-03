@@ -587,6 +587,9 @@ app.use('/documents', documentsRouter);
 app.use('/main-admin/sections', mainAdminSectionsRouter);
 app.use('/main-admin/name-tags', mainAdminNameTagsRouter);
 app.use('/main-admin', mainAdminTrainingRouter);
+// Sections the admin added above/below an app page's live content in the
+// site editor (a real request - utils/siteAppPages.js).
+app.use(require('./utils/siteAppPages').appPageEmbedMiddleware);
 app.use('/events', eventsRouter);
 app.use('/directory', directoryRouter);
 app.use('/main-admin/directory', adminDirectoryRouter);

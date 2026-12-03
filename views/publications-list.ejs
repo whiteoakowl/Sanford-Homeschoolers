@@ -22,6 +22,7 @@
   </header>
 
   <main id="main-content" tabindex="-1">
+    <%- include('partials/app-page-embed', { where: 'before' }) %>
     <section class="site-section">
       <div class="site-section-inner">
         <h1>Publications</h1>
@@ -42,6 +43,7 @@
         <% } %>
       </div>
     </section>
+    <%- include('partials/app-page-embed', { where: 'after' }) %>
   </main>
 </body>
 </html>

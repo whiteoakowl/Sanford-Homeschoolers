@@ -34,6 +34,7 @@
   <% } %>
 
   <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main"<% } %>>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'before' }) %><% } %>
     <section class="site-section">
       <div class="site-section-inner">
         <%# Same fix as directory-list.ejs's own comment. %>
@@ -63,6 +64,7 @@
         <% } %>
       </div>
     </section>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'after' }) %><% } %>
   </main>
 </body>
 </html>

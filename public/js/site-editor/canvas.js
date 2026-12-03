@@ -102,6 +102,13 @@ function renderSection(section, index, c) {
     sEl.appendChild(h('video.wx-sec-video', { src: media[section.bg.videoId].url, muted: true, loop: true, autoplay: true, playsinline: true }));
   }
   const inner = h('div.wxe-sec-inner');
+  if (section.app) {
+    const app = R.APP_PAGE_BY_KEY && R.APP_PAGE_BY_KEY[section.app];
+    sEl.classList.add('wx-app-slot');
+    inner.appendChild(h('div.wx-app-slot-box', null, h('strong', null, app ? app.label : 'App content'), h('span', null, 'Shown live from the app here. Add your own sections above or below.')));
+    sEl.appendChild(inner);
+    return sEl;
+  }
   const auto = S.device === 'mobile' ? R.autoStack(section) : null;
   for (const el of section.elements) {
     const elHidden = R.isHidden(el, S.device);
@@ -305,9 +312,13 @@ function sectionToolbar(section, index) {
     tb('Move section down', ICON.down, () => moveSection(section.id, 1), { disabled: index === count - 1 }),
     tb('Background', ICON.brush, () => emit('inspector', { tab: 'background' }), { text: 'Background' }),
     tb('Section settings', ICON.gear, () => emit('inspector', { tab: 'section' })),
-    tb('Duplicate section', ICON.copy, () => duplicateSection(section.id)),
-    tb('Save as my section', ICON.save, () => saveSectionAsMine(section.id)),
-    tb('Delete section', ICON.trash, () => deleteSection(section.id))
+    ...(section.app
+      ? []
+      : [
+          tb('Duplicate section', ICON.copy, () => duplicateSection(section.id)),
+          tb('Save as my section', ICON.save, () => saveSectionAsMine(section.id)),
+          tb('Delete section', ICON.trash, () => deleteSection(section.id)),
+        ])
   );
   return bar;
 }
@@ -740,7 +751,7 @@ function onPointerUp(e) {
         const f = findElement(it.id);
         let rect = { ...it.rect, x: it.rect.x + d.delta.x, y: it.rect.y + d.delta.y };
         // Dropped on another strip: the element moves into it (Wix).
-        if (targetId && targetId !== d.sectionId && targetId !== 'hdr' && d.sectionId !== 'hdr' && d.items.length === d.items.filter((x) => x.section.id === d.sectionId).length) {
+        if (targetId && targetId !== d.sectionId && targetId !== 'hdr' && d.sectionId !== 'hdr' && !(findSection(targetId) && findSection(targetId).section.app) && d.items.length === d.items.filter((x) => x.section.id === d.sectionId).length) {
           const to = findSection(targetId).section;
           const offset = fromTop - target.offsetTop;
           f.section.elements = f.section.elements.filter((x) => x.id !== it.id);
@@ -987,6 +998,7 @@ export function paste(targetSectionId) {
   if (!clip || !clip.items || !clip.items.length) return toast('Nothing to paste yet - copy an element first.');
   const sid = targetSectionId || (selectedElements()[0] && selectedElements()[0].section.id) || S.sectionId || (page().sections[0] && page().sections[0].id);
   if (!sid) return toast('Add a section first.');
+  if (findSection(sid) && findSection(sid).section.app) return toast('Paste into a section above or below the app\'s live content.');
   const newIds = [];
   const groupMap = {};
   mutate(() => {
@@ -1058,6 +1070,8 @@ export function moveSection(id, dir) {
   scrollToSection(id);
 }
 export function duplicateSection(id) {
+  const found = findSection(id);
+  if (found && found.section.app) return toast('The app\'s live content can\'t be copied - add your own sections above or below it.');
   let copyId;
   mutate(() => {
     const secs = page().sections;
@@ -1073,6 +1087,7 @@ export function duplicateSection(id) {
 export async function deleteSection(id) {
   const f = findSection(id);
   if (!f || isHeader(f.section)) return;
+  if (f.section.app) return toast('The app\'s live content stays on its page - you can move it up or down, or add sections around it.');
   if (f.section.elements.length && !(await confirmDialog('Delete section?', `"${f.section.name || 'Section'}" and its ${f.section.elements.length} element(s) will be removed. You can undo this.`, 'Delete', true))) return;
   mutate(() => {
     const p = page();
@@ -1124,7 +1139,17 @@ export function addElement(el, at) {
       page().sections.push(s);
       sid = s.id;
     }
-    const section = findSection(sid).section;
+    let section = findSection(sid).section;
+    // Nothing goes inside an app page's live content - a new section
+    // right below it takes the element instead.
+    if (section.app) {
+      const s = newSection('Section', 500);
+      const secs = page().sections;
+      secs.splice(secs.indexOf(section) + 1, 0, s);
+      section = s;
+      sid = s.id;
+      at = null;
+    }
     placeNew(el, section, at && S.device === 'desktop' ? at : null);
     if (at && S.device !== 'desktop') {
       const r = rectOf(el, section);

@@ -27,6 +27,21 @@
   const FLOW_TYPES = new Set(['text', 'accordion', 'tabs', 'classes', 'announcements', 'faq', 'events', 'form', 'contactform', 'pricing', 'menu']);
 
   const WIDGET_TYPES = new Set(['classes', 'announcements', 'faq', 'events']);
+  // A real request: "In the public homepage editing. Should be able to
+  // edit all pages that have been created in the app, rearrange features,
+  // add text." The app's own public pages, each editable in the site
+  // editor as a page whose live content (the calendar, albums, listings)
+  // sits in one locked "app" section - everything above and below it is
+  // ordinary, fully editable sections, shown around the live content on
+  // the real page (utils/siteAppPages.js).
+  const APP_PAGES = [
+    { key: 'events', title: 'Events', slug: 'events', label: 'Event calendar and events list' },
+    { key: 'photos', title: 'Photos', slug: 'photos', label: 'Photo albums' },
+    { key: 'directory', title: 'Business Directory', slug: 'directory', label: 'Business directory listings' },
+    { key: 'classifieds', title: 'Classifieds', slug: 'classifieds', label: 'Classifieds listings' },
+    { key: 'publications', title: 'Publications', slug: 'publications', label: 'Publications list' },
+  ];
+  const APP_PAGE_BY_KEY = Object.fromEntries(APP_PAGES.map((a) => [a.key, a]));
 
   const FONTS = [
     { key: 'system', label: 'System Default', stack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" },
@@ -679,6 +694,12 @@
     return `<div class="${elementClasses(el)}" id="e-${esc(el.id)}"${scroll}><div class="wx-box">${inner}</div></div>`;
   }
   function renderSection(section, ctx) {
+    // The locked live-content slot on an app page - only ever drawn in the
+    // editor/preview; the real page puts the app's own content here.
+    if (section.app) {
+      const app = APP_PAGE_BY_KEY[section.app];
+      return `<section class="wx-section wx-app-slot" id="s-${esc(section.id)}" aria-label="${esc(app ? app.title : 'App')} content"><div class="wx-sec-inner"><div class="wx-app-slot-box"><strong>${esc(app ? app.label : 'App content')}</strong><span>Shown live from the app here. Add your own sections above or below.</span></div></div></section>`;
+    }
     const els = sortedElements(section);
     const html = els.map((el) => renderElement(el, ctx)).filter(Boolean);
     if (!html.length && els.length) return ''; // only empty live-data widgets
@@ -801,6 +822,8 @@
 
   return {
     HEADER_ID,
+    APP_PAGES,
+    APP_PAGE_BY_KEY,
     headerStrip,
     stripsFor,
     rotatedBounds,
