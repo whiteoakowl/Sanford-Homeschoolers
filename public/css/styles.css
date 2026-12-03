@@ -17566,10 +17566,10 @@ dialog form:has(.permission-section) > h3,
 .help-breadcrumbs li + li::before { content: "\203A"; margin-right: 0.35rem; color: var(--muted); }
 .help-breadcrumbs a { color: var(--brand-dark); }
 .help-search-form { display: flex; align-items: stretch; gap: 0.4rem; max-width: 520px; margin: 0 0 1.25rem; }
-.help-search-form input[type="search"] { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0.35rem 0.7rem; font-size: 0.95rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
+.help-search-form input[type="search"] { margin: 0; flex: 1 1 auto; min-width: 0; height: 38px; padding: 0.35rem 0.7rem; font-size: 0.95rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
 /* A real request: "Help center search bar should be smaller and fit the
    row and search button right next to it fit to size of the row." */
-.help-search-form button { flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; height: 38px; min-height: 0; padding: 0 0.85rem; font-size: 0.9rem; }
+.help-search-form button { margin: 0; flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; height: 38px; min-height: 0; padding: 0 0.85rem; font-size: 0.9rem; }
 .help-hero { margin-bottom: 1.25rem; }
 .help-hero h1, .help-article h1 { margin-bottom: 0.35rem; }
 .help-section-title { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
