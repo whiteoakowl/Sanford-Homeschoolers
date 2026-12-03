@@ -766,7 +766,7 @@ async function loadVersions(host) {
       h(
         'div.wxe-row-item',
         null,
-        h('span', null, h('strong', null, v.label || `Version ${v.id}`), h('span.wxe-hint', null, ` ${v.published_at} UTC${v.publishedBy ? ' · ' + v.publishedBy : ''}`)),
+        h('span', null, h('strong', null, v.label || `Version ${v.id}`), h('span.wxe-hint', null, ` ${v.publishedLabel || v.published_at}${v.publishedBy ? ' · ' + v.publishedBy : ''}`)),
         h('button.wxe-btn.is-small', { type: 'button', onclick: async () => {
           if (!(await confirmDialog('Restore this version?', 'Your current draft is replaced by this version (you can undo). The live site does not change until you publish.', 'Restore'))) return;
           const res = await api('GET', `/main-admin/website/api/versions/${v.id}`);

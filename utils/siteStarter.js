@@ -172,6 +172,68 @@ function pageHeader(title, intro) {
   return section('Page header', [h, p], hero);
 }
 
+// A real request: "The public homepage instead of the feature boxes let's
+// do one box for each subject with check marks for each feature and a
+// short description under each title like there currently is." One
+// bordered box holding the subject's own heading lines (`head` - already-
+// built text elements, desktop y relative to the box's top), then every
+// feature as a check mark + title with its short description under it,
+// two columns on a computer, then the subject's button. Returns the
+// elements in reading order (box first) and the bottom of the box.
+const CHECK = 24;
+function checklistBox(head, items, top, buttonSpec) {
+  const boxX = 40;
+  const boxW = 900;
+  const inner = [];
+  let y = top + 34;
+  head.forEach((el) => {
+    el.layout.desktop.y = y;
+    y += el.layout.desktop.h + 10;
+    inner.push(el);
+  });
+  y += 18;
+  const colW = 360;
+  const cols = [100, 540];
+  const titleW = colW - CHECK - 10;
+  const mobileTitleW = MW - 52 - CHECK - 10;
+  const size = Math.min(19, ...items.map(([, title]) => oneLineSize(title, titleW)));
+  const mobileSize = Math.min(18, ...items.map(([, title]) => oneLineSize(title, mobileTitleW)));
+  const titleTop = (fs) => Math.max(0, Math.round((CHECK - fs * 1.25) / 2));
+  for (let i = 0; i < items.length; i += 2) {
+    let rowH = 0;
+    items.slice(i, i + 2).forEach(([, title, body], j) => {
+      const x = cols[j];
+      const ck = icon('check', x, y, 'theme:primary', CHECK);
+      const t = text(esc(title), 'h3', 'h3', x + CHECK + 10, y + titleTop(size), titleW, { fontSize: size });
+      t.layout.desktop.h = CHECK - titleTop(size);
+      t.styleBy = { mobile: { fontSize: mobileSize } };
+      t._mobileTop = titleTop(mobileSize);
+      t._beside = true;
+      t._oneLine = CHECK;
+      const d = text(esc(body), 'p', 'small', x + CHECK + 10, y + CHECK + 4, colW - CHECK - 10);
+      rowH = Math.max(rowH, CHECK + 4 + d.layout.desktop.h);
+      inner.push(ck, t, d);
+    });
+    y += rowH + 18;
+  }
+  if (buttonSpec) {
+    const [label, href, w] = buttonSpec;
+    inner.push(button(label, href, Math.round((980 - w) / 2), y + 8, w));
+    y += 8 + 52;
+  }
+  const card = box(boxX, top, boxW, y + 30 - top);
+  card._card = inner.length;
+  return { els: [card, ...inner], bottom: y + 30 };
+}
+
+// "There should also be a clear division line between each section" - a
+// full-width line along the top of a homepage section.
+function withTopDivider(sec) {
+  const line = { id: id('e'), type: 'line', name: 'Divider', layout: { desktop: { x: 0, y: 0, w: 980, h: 4 }, mobile: { x: 0, y: 0, w: MW, h: 4 } }, props: {}, style: { color: '#7D8CA3', thickness: 3 }, z: 0 };
+  sec.elements.unshift(line);
+  return sec;
+}
+
 const COOP_FEATURES = [
   ['clock', 'Hours', 'Wednesdays, 9:00 am - 2:00 pm.'],
   ['users', 'Parent-Led Volunteers', 'Classes are taught and run by member parents and volunteers.'],
@@ -235,28 +297,25 @@ function homePage() {
   const by = optional.layout.desktop.y + optional.layout.desktop.h + 26;
   const s1 = section('Welcome', [h1, about, optional, button('Join Us', '/register', 270, by, 200), button('Contact Us', '/contact', 510, by, 200)], hero);
 
-  const t3 = text('Co-op Classes', 'h2', 'h2', 90, 56, 800, center);
-  const when = text('<strong>Wednesdays &middot; 9:00 am &ndash; 2:00 pm</strong>', 'p', 'h3', 190, 56 + t3.layout.desktop.h + 8, 600, { ...center, color: 'theme:primary' }, 'Wednesdays · 9:00 am – 2:00 pm');
-  const p3 = text(esc('Parent-led classes for every age, from science and art to writing and more. An optional add-on for group members, with its own semester fee plus each class fee. Members register online through the Parent Portal.'), 'p', 'p', 140, when.layout.desktop.y + when.layout.desktop.h + 10, 700, center);
-  // A real request: "There should be a clear color behind each section on
-  // the main public homepage. Blue for co-op classes, purple for
-  // community, green for family hub."
-  // A real request: "Co-op classes on public homepage should have
-  // features sections such as hours, parent led volunteers, no drop off,
-  // clubs for mom's, neurodivergent welcome, attendance 2-4 classes, your
-  // choice, fall semester august-november, spring semester february-
-  // april. 10-12 week semesters."
-  const grid3 = featureGrid(COOP_FEATURES, p3.layout.desktop.y + p3.layout.desktop.h + 36);
-  const g3Bottom = Math.max(...grid3.map((e) => e.layout.desktop.y + e.layout.desktop.h));
-  const s3 = section('Co-op Classes', [t3, when, p3, ...grid3, button('Class Information', '/classes', 380, g3Bottom + 24, 220)], BLUE_BG);
+  // Each subject is one box: heading, its short description, then a
+  // check mark list of its features (a real request), on its own color
+  // ("Blue for co-op classes, purple for community, green for family
+  // hub").
+  const t3 = text('Co-op Classes', 'h2', 'h2', 90, 0, 800, center);
+  const when = text('<strong>Wednesdays &middot; 9:00 am &ndash; 2:00 pm</strong>', 'p', 'h3', 190, 0, 600, { ...center, color: 'theme:primary' }, 'Wednesdays · 9:00 am – 2:00 pm');
+  const p3 = text(esc('Parent-led classes for every age, from science and art to writing and more. An optional add-on for group members, with its own semester fee plus each class fee. Members register online through the Parent Portal.'), 'p', 'p', 140, 0, 700, center);
+  const box3 = checklistBox([t3, when, p3], COOP_FEATURES, 40, ['Class Information', '/classes', 220]);
+  const s3 = section('Co-op Classes', box3.els, BLUE_BG);
 
-  const t4 = text('Our Community', 'h2', 'h2', 90, 56, 800, center);
-  const p4 = text(esc('Something is happening every day of the week.'), 'p', 'p', 140, 56 + t4.layout.desktop.h + 8, 700, center);
-  const grid4 = featureGrid(GROUP_FEATURES, p4.layout.desktop.y + p4.layout.desktop.h + 36);
-  const g4Bottom = Math.max(...grid4.map((e) => e.layout.desktop.y + e.layout.desktop.h));
-  const s4 = section('Group Activities', [t4, p4, ...grid4, button('Activities & Events', '/community', 380, g4Bottom + 24, 220)], PURPLE_BG);
+  const t4 = text('Our Community', 'h2', 'h2', 90, 0, 800, center);
+  const p4 = text(esc('Something is happening every day of the week.'), 'p', 'p', 140, 0, 700, center);
+  const box4 = checklistBox([t4, p4], GROUP_FEATURES, 40, ['Activities & Events', '/community', 220]);
+  const s4 = section('Group Activities', box4.els, PURPLE_BG);
 
-  const s5 = memberHubSection({ withHubButton: true });
+  const t5 = text('Your Family\'s Homeschool Hub', 'h2', 'h2', 90, 0, 800, center);
+  const p5 = text(esc('Membership includes online tools for parents and students.'), 'p', 'p', 140, 0, 700, center);
+  const box5 = checklistBox([t5, p5], MEMBER_FEATURES, 40, ['Explore the Family Hub', '/family-hub', 240]);
+  const s5 = section('Member Features', box5.els, GREEN_BG);
 
   const t6 = text('Upcoming Events', 'h2', 'h2', 60, 48, 860);
   const s6 = section('Upcoming Events', [t6, widget('events', 60, 48 + t6.layout.desktop.h + 16, 860, 220, { limit: 4 })], null, { autoHide: true });
@@ -266,7 +325,7 @@ function homePage() {
   const b7 = p7.layout.desktop.y + p7.layout.desktop.h + 24;
   const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 140, b7, 230), button('See Pricing', '/pricing', 390, b7, 200), button('Contact Us', '/contact', 610, b7, 220)], hero);
 
-  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, s3, s4, s5, s6, s7] };
+  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s3, s4, s5, s6, s7].map(withTopDivider)] };
 }
 
 function classesPage() {
@@ -276,7 +335,10 @@ function classesPage() {
     esc('Our co-op classes are taught by member parents and volunteers. Classes are grouped by age and grade, and change each semester. Co-op is an optional add-on for group members: it has its own fee each semester on top of group membership, plus each class fee. Members browse the class schedule and register their students online through the Parent Portal, where fees and due dates are shown on their account.'),
     'p', 'p', 140, when.layout.desktop.y + when.layout.desktop.h + 14, 700, center
   );
-  const s1 = section('Class details', [t, when, body]);
+  // A real request: "Co-op classes page should have all the feature boxes
+  // like the other pages."
+  const grid = featureGrid(COOP_FEATURES, body.layout.desktop.y + body.layout.desktop.h + 54, { cards: true });
+  const s1 = section('Class details', [t, when, body, ...grid]);
   const t2 = text('Our Co-op Classes', 'h2', 'h2', 60, 48, 860);
   const s2 = section('Classes', [t2, widget('classes', 60, 48 + t2.layout.desktop.h + 16, 860, 240, { showButton: true })], light, { autoHide: true });
   const t3 = text('Questions about classes?', 'h2', 'h2', 90, 56, 800, center);

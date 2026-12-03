@@ -25,7 +25,7 @@
           <a class="site-dash-url" href="/" target="_blank" rel="noopener"><%= siteUrl %></a>
           <p class="hint">
             <%= pageCount %> page<%= pageCount === 1 ? '' : 's' %>
-            <% if (publishedAt) { %> &middot; Last published <%= publishedAt %> UTC<% } %>
+            <% if (publishedAt) { %> &middot; Last published <%= publishedAt %><% } %>
           </p>
           <% if (hasUnpublished) { %><span class="badge-pill site-dash-badge">Unpublished changes</span><% } %>
         </div>

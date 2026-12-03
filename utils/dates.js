@@ -258,6 +258,20 @@ function formatTimestamp(sqlTimestamp) {
   return d.toLocaleString([], { month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 }
 
+// A real request: "where it says last published the date should be
+// 12-15-1976 and the time 3:42pm" - MM-DD-YYYY h:mmam/pm, Eastern time,
+// from a now_text() UTC timestamp.
+function formatPublishedStamp(sqlTimestamp) {
+  if (!sqlTimestamp) return null;
+  const d = new Date(String(sqlTimestamp).replace(' ', 'T') + (String(sqlTimestamp).endsWith('Z') ? '' : 'Z'));
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d)) {
+    parts[p.type] = p.value;
+  }
+  return `${parts.month}-${parts.day}-${parts.year} ${parts.hour}:${parts.minute}${String(parts.dayPeriod).toLowerCase()}`;
+}
+
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -487,6 +501,7 @@ function formatClockTime(value) {
 }
 
 module.exports = {
+  formatPublishedStamp,
   formatClockTime,
   todayISO,
   nowEasternMinutes,
