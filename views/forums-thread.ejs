@@ -21,7 +21,9 @@
     ],
   }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <%# A real request: "Desktop, live chat room. Shrink the window width for
+      the chat room by half." %>
+  <main id="main-content" tabindex="-1" class="admin-main<%= category.is_chat_room ? ' chat-room-main' : '' %>">
     <p><a href="/forums/<%= category.id %><%= portalParam ? '?portal=' + portalParam : '' %>">&larr; <%= category.name %></a></p>
 
     <div class="grid-box-header">

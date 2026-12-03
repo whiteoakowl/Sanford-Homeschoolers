@@ -33,23 +33,44 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Chat</h1>
 
-    <% if (categories.length === 0) { %>
-      <p class="roster-empty">No chats yet.</p>
-    <% } else { %>
-      <div class="team-card-grid">
-        <% categories.forEach(function(c) { %>
+    <%# A real request: "Parent portal chat page. Forums and live chat
+        rooms should be separated into two sections and titled, clear line
+        dividing." %>
+    <% var forumCats = categories.filter(function(c) { return !c.is_chat_room; });
+       var roomCats = categories.filter(function(c) { return c.is_chat_room; });
+       var chatCard = function(c) { %>
           <div class="team-col">
             <div class="team-info-card">
-              <span class="team-info-icon"><svg class="icon"><use href="#icon-users"/></svg></span>
+              <span class="team-info-icon"><svg class="icon"><use href="#icon-<%= c.is_chat_room ? 'message-square' : 'users' %>"/></svg></span>
               <h3 class="team-info-title"><a href="/forums/<%= c.id %><%= portalParam ? '?portal=' + portalParam : '' %>"><%= c.name %></a></h3>
               <% if (c.scope === 'class') { %><span class="badge-pill">Class: <%= c.class_name %></span><% } %>
-              <% if (c.is_chat_room) { %><span class="badge-pill badge-pill-green">Live Chat Room</span><% } %>
               <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
               <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
             </div>
           </div>
-        <% }); %>
-      </div>
+    <% }; %>
+    <% if (categories.length === 0) { %>
+      <p class="roster-empty">No chats yet.</p>
+    <% } else { %>
+      <section class="chat-list-section">
+        <h2 class="chat-list-section-title">Forums</h2>
+        <p class="hint">Topic boards - start a thread and reply any time.</p>
+        <% if (forumCats.length === 0) { %>
+          <p class="roster-empty">No forums yet.</p>
+        <% } else { %>
+          <div class="team-card-grid"><% forumCats.forEach(chatCard); %></div>
+        <% } %>
+      </section>
+      <hr class="chat-list-divider" />
+      <section class="chat-list-section">
+        <h2 class="chat-list-section-title">Live Chat Rooms</h2>
+        <p class="hint">Real-time chat with everyone in the room.</p>
+        <% if (roomCats.length === 0) { %>
+          <p class="roster-empty">No live chat rooms yet.</p>
+        <% } else { %>
+          <div class="team-card-grid"><% roomCats.forEach(chatCard); %></div>
+        <% } %>
+      </section>
     <% } %>
   </main>
 </body>
