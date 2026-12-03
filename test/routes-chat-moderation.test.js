@@ -153,8 +153,18 @@ test('curse words are refused when blocking is on, allowed when it\'s off', asyn
   assert.equal(extra.status, 422);
   const fine = await postToRoom(parent, category, 'Great class today!');
   assert.equal(fine.status, 200);
-  const stored = await db.prepare("SELECT COUNT(*) AS n FROM forum_posts WHERE thread_id = ? AND body_html LIKE '%bullsh1t%'").get(category.room_thread_id);
-  assert.equal(Number(stored.n), 0, 'a blocked message is never saved');
+  // A blocked message is kept hidden for moderators, never shown to members.
+  const stored = await db.prepare("SELECT status, removed_reason FROM forum_posts WHERE thread_id = ? AND body_html LIKE '%bullsh1t%'").get(category.room_thread_id);
+  assert.equal(stored.status, 'removed');
+  assert.equal(stored.removed_reason, 'blocked_word');
+  const memberFeed = await request(app).get(`/forums/threads/${category.room_thread_id}/feed.json`).set('Cookie', parent.cookie);
+  assert.ok(!JSON.stringify(memberFeed.body).includes('bullsh1t'));
+  assert.ok(!memberFeed.body.posts.some((p) => p.removed_reason === 'blocked_word'), 'members don\'t even see a placeholder');
+  const memberPage = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', parent.cookie);
+  assert.doesNotMatch(memberPage.text, /bullsh1t|This post was removed/);
+  const adminPage = await request(app).get(`/main-admin/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
+  assert.match(adminPage.text, /Not posted - it had a blocked or curse word/);
+  assert.match(adminPage.text, /this is bullsh1t/);
   const unlocked = await db.prepare('SELECT moderation_locked FROM forum_categories WHERE id = ?').get(category.id);
   assert.equal(Number(unlocked.moderation_locked), 0, 'a curse word alone doesn\'t lock the chat');
 });
@@ -175,8 +185,9 @@ test('a trigger word locks the chat at once, hides the message and alerts the mo
   assert.equal(Number(cat.moderation_locked), 1);
   assert.match(cat.moderation_lock_reason, /"meet up" used by Mod Parent/);
 
-  const hidden = await db.prepare("SELECT status FROM forum_posts WHERE thread_id = ? AND body_html LIKE '%meet up after class%'").get(category.room_thread_id);
+  const hidden = await db.prepare("SELECT status, removed_reason FROM forum_posts WHERE thread_id = ? AND body_html LIKE '%meet up after class%'").get(category.room_thread_id);
   assert.equal(hidden.status, 'removed', 'kept for the moderator, hidden from members');
+  assert.equal(hidden.removed_reason, 'trigger_word');
 
   // The assigned moderator and the Main Admin both get the alert.
   const modAcct = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(moderator.memberId);
@@ -266,4 +277,39 @@ test('editing a post into a trigger word also locks and hides it', async () => {
   assert.equal(row.status, 'removed');
   const cat = await db.prepare('SELECT moderation_locked FROM forum_categories WHERE id = ?').get(group.id);
   assert.equal(Number(cat.moderation_locked), 1);
+});
+
+test('moderators see removed posts and every earlier version of an edited post', async () => {
+  const admin = await loginAsMainAdmin();
+  await request(app).post('/main-admin/forums').set('Cookie', admin.cookie).type('form').send({ name: 'History Group', scope: 'general', _csrf: admin.csrfToken });
+  const group = await db.prepare("SELECT * FROM forum_categories WHERE name = 'History Group'").get();
+  const moderator = await createParentAccount();
+  const parent = await createParentAccount();
+  const other = await createParentAccount();
+  await saveModeration(admin, group, { moderatorMemberId: String(moderator.memberId) });
+  await request(app).post(`/forums/${group.id}/threads`).set('Cookie', parent.cookie).type('form').send({ title: 'Field trip', body: 'I said something mean about Sam', _csrf: parent.csrfToken });
+  const thread = await db.prepare('SELECT id FROM forum_threads WHERE category_id = ?').get(group.id);
+  const post = await db.prepare('SELECT id FROM forum_posts WHERE thread_id = ?').get(thread.id);
+  // The author "deletes" their words by editing them away.
+  await request(app).post(`/forums/threads/${thread.id}/posts/${post.id}/edit`).set('Cookie', parent.cookie).type('form').send({ body: '.', _csrf: parent.csrfToken });
+
+  const modPage = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', moderator.cookie);
+  assert.match(modPage.text, /Earlier version \(1\)/);
+  assert.match(modPage.text, /I said something mean about Sam/);
+  assert.match(modPage.text, /Before the edit on .* by Mod Parent/);
+  const adminPage = await request(app).get(`/main-admin/forums/threads/${thread.id}`).set('Cookie', admin.cookie);
+  assert.match(adminPage.text, /I said something mean about Sam/);
+  const otherPage = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', other.cookie);
+  assert.doesNotMatch(otherPage.text, /I said something mean|Earlier version/);
+  const authorPage = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', parent.cookie);
+  assert.doesNotMatch(authorPage.text, /I said something mean|Earlier version/);
+
+  // A moderator removes a post: other members see only a placeholder,
+  // moderators still see the text.
+  await request(app).post(`/forums/threads/${thread.id}/posts/${post.id}/remove`).set('Cookie', moderator.cookie).type('form').send({ _csrf: moderator.csrfToken });
+  const after = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', other.cookie);
+  assert.match(after.text, /This post was removed by a moderator/);
+  const modAfter = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', moderator.cookie);
+  assert.match(modAfter.text, /Removed - only moderators can see this/);
+  assert.match(modAfter.text, /I said something mean about Sam/);
 });

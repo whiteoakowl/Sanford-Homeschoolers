@@ -117,7 +117,7 @@ async function loadThread(req, res, next) {
 // Returns null when the message can go ahead, else the error to show.
 // `onTrigger` runs after the chat is locked (e.g. to keep the message,
 // hidden, for the moderator to read).
-async function moderateMessage(req, moderator, texts, { threadId = null, onTrigger = null } = {}) {
+async function moderateMessage(req, moderator, texts, { threadId = null, onTrigger = null, onBlocked = null } = {}) {
   if (req.category.moderation_locked && !moderator) return chatModeration.LOCKED_MESSAGE;
   const result = chatModeration.check(req.category, ...texts);
   if (result.trigger && !moderator) {
@@ -132,7 +132,10 @@ async function moderateMessage(req, moderator, texts, { threadId = null, onTrigg
     });
     return chatModeration.LOCKED_MESSAGE;
   }
-  if (result.blocked) return chatModeration.BLOCKED_MESSAGE;
+  if (result.blocked) {
+    if (onBlocked) await onBlocked(await memberForAccount(req.portalAccount.id));
+    return chatModeration.BLOCKED_MESSAGE;
+  }
   return null;
 }
 
@@ -178,8 +181,16 @@ router.post('/:categoryId/threads', loadCategory, async (req, res) => {
   res.redirect(withPortal(`/forums/threads/${threadId}`, portal));
 });
 
+// Messages that never went out (blocked word) or that locked the chat
+// (trigger word) are only ever shown to moderators - other members don't
+// even see a "removed" placeholder for them. A post a moderator removed
+// still shows its placeholder, same as before.
+function visiblePosts(posts, moderator) {
+  return moderator ? posts : posts.filter((p) => !(p.status === 'removed' && (p.removed_reason === 'blocked_word' || p.removed_reason === 'trigger_word')));
+}
+
 router.get('/threads/:threadId', loadThread, async (req, res) => {
-  const allPosts = await forums.listPosts(req.thread.id);
+  const allPosts = visiblePosts(await forums.listPosts(req.thread.id), await canModerate(req));
   const self = await memberForAccount(req.portalAccount.id);
   const portal = portalParam(req);
   // Same "default to the newest page, not page 1" behavior as the admin
@@ -200,6 +211,8 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
+    // Earlier versions of edited posts - moderators only.
+    revisions: (await canModerate(req)) ? await forums.revisionsForThread(req.thread.id) : {},
     selfMemberId: self ? self.id : null,
     error: req.query.error || null,
     portalParam: portal,
@@ -226,7 +239,7 @@ router.get('/threads/:threadId/feed.json', loadThread, async (req, res) => {
   const moderator = await canModerate(req);
   // A removed post's text only ever goes to moderators - everyone else
   // just gets "removed" (the page itself already worked this way).
-  const posts = (await forums.listPosts(req.thread.id)).map((p) => (p.status === 'active' || moderator ? p : { ...p, body_html: '' }));
+  const posts = visiblePosts(await forums.listPosts(req.thread.id), moderator).map((p) => (p.status === 'active' || moderator ? p : { ...p, body_html: '' }));
   const afterId = parseInt(req.query.afterId, 10);
   res.json({ posts: Number.isInteger(afterId) ? posts.filter((p) => p.id > afterId) : posts });
 });
@@ -258,9 +271,13 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   const problem = await moderateMessage(req, moderator, [body], {
     threadId: req.thread.id,
     onTrigger: async (author) => {
-      const hiddenId = await forums.addPost(req.thread.id, body, author.id, req.portalAccount.id);
-      await forums.removePost(hiddenId, req.portalAccount.id);
+      await forums.addHiddenPost(req.thread.id, body, author.id, req.portalAccount.id, 'trigger_word');
       return req.thread.id;
+    },
+    // A message refused for a curse/blocked word is kept hidden too, so
+    // moderators can see what someone tried to post.
+    onBlocked: async (author) => {
+      await forums.addHiddenPost(req.thread.id, body, author.id, req.portalAccount.id, 'blocked_word');
     },
   });
   if (problem) {
@@ -301,13 +318,13 @@ router.post('/threads/:threadId/posts/:postId/edit', loadThread, async (req, res
   const problem = await moderateMessage(req, moderator, [body], {
     threadId: req.thread.id,
     onTrigger: async () => {
-      await forums.editPost(post.id, body);
-      await forums.removePost(post.id, req.portalAccount.id);
+      await forums.editPost(post.id, body, req.portalAccount.id);
+      await forums.removePost(post.id, req.portalAccount.id, 'trigger_word');
       return req.thread.id;
     },
   });
   if (problem) return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(problem), portal));
-  await forums.editPost(post.id, body);
+  await forums.editPost(post.id, body, req.portalAccount.id);
   if (!isAuthor) await forums.logEdit(req.portalAccount.id, post.id);
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
 });

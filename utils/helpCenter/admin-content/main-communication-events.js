@@ -159,6 +159,13 @@ module.exports = {
           'The chat\'s **Member to Moderate** and every Main Admin get a **Chat locked** notification with who said it and the message.',
           'Read it, remove or restore the post, then select **Unlock Chat** (on the chat itself or on its Edit page). The chat list shows **Locked by trigger word** until then.',
         ] },
+        { h: 'What moderators can always see' },
+        { list: [
+          '**Removed** posts: members see "This post was removed by a moderator", but moderators and Main Admins still see what it said.',
+          'Messages that weren\'t posted because of a curse or blocked word, marked **Not posted**. Members never see these.',
+          'Messages that locked the chat with a trigger word, marked **Hidden**.',
+          'Every earlier version of an edited post: open **Earlier versions** under the post. Members can\'t delete posts, but they can edit their words away, so the original is kept.',
+        ] },
         { p: 'A moderator\'s own messages never lock the chat. Choose how alerts arrive (email, text, push) under **Settings**, **Notifications**, **Chat Moderation Alert**.' },
       ],
       related: ['main-admin-chat'],

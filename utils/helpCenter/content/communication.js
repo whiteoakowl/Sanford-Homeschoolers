@@ -91,6 +91,7 @@ module.exports = {
           '**Remove** / **Restore**: hide or bring back a post.',
         ] },
         { p: 'If you don\'t see these buttons, you aren\'t a moderator of that group.' },
+        { p: 'Moderators can still read removed posts, messages that weren\'t posted because of a blocked word, and the earlier versions of edited posts (**Earlier versions** under a post).' },
         { h: 'Trigger words' },
         { p: 'The co-op can set words that lock a chat as soon as someone uses them. Its moderator gets a **Chat locked** notification. Open the chat to read the hidden message, then select **Unlock Chat**.' },
       ],

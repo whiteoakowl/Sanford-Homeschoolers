@@ -331,6 +331,7 @@ router.get('/threads/:threadId', async (req, res) => {
     baseHref: `/main-admin/forums/threads/${thread.id}?`,
     error: req.query.error || null,
     notice: req.query.notice || null,
+    revisions: await forums.revisionsForThread(thread.id),
   });
 });
 
@@ -353,7 +354,7 @@ router.post('/threads/:threadId/posts/:postId/restore', async (req, res) => {
 router.post('/threads/:threadId/posts/:postId/edit', async (req, res) => {
   const body = (req.body.body || '').trim();
   if (!body) return res.redirect(`/main-admin/forums/threads/${req.params.threadId}?error=` + encodeURIComponent('A message is required.'));
-  await forums.editPost(req.params.postId, body);
+  await forums.editPost(req.params.postId, body, req.portalAccount.id);
   await forums.logEdit(req.portalAccount.id, req.params.postId);
   res.redirect(`/main-admin/forums/threads/${req.params.threadId}`);
 });

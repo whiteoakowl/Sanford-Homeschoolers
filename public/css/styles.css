@@ -17728,3 +17728,7 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .chat-moderation-field { display: block; margin-top: 1rem; }
 .chat-moderation-field textarea { width: 100%; }
 .chat-trigger-suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin: .5rem 0 .75rem; }
+.chat-hidden-reason { margin: .25rem 0 .35rem; font-size: .85rem; font-weight: 600; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: .3rem .55rem; }
+.chat-post-history { margin-top: .5rem; font-size: .9rem; }
+.chat-post-history summary { cursor: pointer; color: var(--brand-dark); font-weight: 600; }
+.chat-post-revision { border-left: 3px solid var(--border, #e5e7eb); padding: .25rem 0 .25rem .65rem; margin: .5rem 0; }

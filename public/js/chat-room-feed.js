@@ -36,7 +36,14 @@
     div.className = 'forum-post' + (p.status === 'removed' ? ' forum-post-removed' : '');
     div.setAttribute('data-post-id', p.id);
     var authorTitle = p.authorAdminTitle ? '<span class="badge-pill forum-post-admin-badge" title="Admin Position">' + escapeHtml(p.authorAdminTitle) + '</span>' : '';
-    var body = p.status === 'active' ? '<div class="forum-post-body">' + p.body_html + '</div>' : '<p class="hint">This post was removed by a moderator.</p>';
+    // Moderators get a hidden post's text from feed.json (everyone else
+    // gets it blank) - show it to them with why it's hidden.
+    var reason = p.removed_reason === 'blocked_word' ? 'Not posted - it had a blocked or curse word. Only moderators can see this.'
+      : p.removed_reason === 'trigger_word' ? 'Hidden - it had a trigger word and locked the chat. Only moderators can see this.'
+      : 'Removed - only moderators can see this.';
+    var body = p.status === 'active' ? '<div class="forum-post-body">' + p.body_html + '</div>'
+      : p.body_html ? '<p class="chat-hidden-reason">' + reason + '</p><div class="forum-post-body">' + p.body_html + '</div>'
+      : '<p class="hint">This post was removed by a moderator.</p>';
     div.innerHTML =
       '<div class="forum-post-header">' +
       '<div class="forum-post-name-row"><span class="forum-post-author">' +

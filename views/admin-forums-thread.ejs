@@ -66,12 +66,8 @@
         </div>
         <% if (p.status === 'active') { %>
           <div class="forum-post-body"><%- p.body_html %></div>
-        <% } else { %>
-          <%# Admins can still read a removed post (e.g. the one a trigger
-              word locked the chat over - utils/chatModeration.js). %>
-          <p class="hint">Removed - members can't see this:</p>
-          <div class="forum-post-body"><%- p.body_html %></div>
         <% } %>
+        <%- include('partials/chat-post-moderator-view', { p: p, postRevisions: revisions[p.id] }) %>
         <%# A real request (chat room specifically): "make the delete
             button a trash icon and edit button an icon as well. Bottom
             right corner." A normal (non-chat-room) thread/comment keeps
