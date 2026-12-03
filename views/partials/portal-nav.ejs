@@ -607,7 +607,7 @@ const primaryNavLinks = filterLinks(
     : portalTitle === 'Parent Portal' ? PARENT_NAV_LINKS
     : portalTitle === 'Family School Management' ? FAMILY_SCHOOL_NAV_LINKS
     : portalTitle === 'Co-op Teacher Portal' ? TEACHER_NAV_LINKS
-    : navLinks
+    : (locals.navLinks || [])
 );
 
 // Optional - only a caller with no forced primaryNavLinks override above

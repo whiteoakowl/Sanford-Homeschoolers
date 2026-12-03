@@ -114,7 +114,7 @@ module.exports = {
       keywords: ['handbook', 'policy', 'documents', 'calendar', 'contact', 'information', 'resources'],
       body: [
         { table: { head: ['Looking for', 'Where to find it'], rows: [
-          ['Co-op rules and policies', '**Co-op Classes** then **Policy Handbook**'],
+          ['How co-op days run, and the steps for co-op classes', '**Co-op Classes**, then **Parent Information** (with **Co-op Class Procedures**)'],
           ['Forms and files from the co-op', '**Documents**'],
           ['Helpful websites and local resources', '**Resources**'],
           ['Co-op days and breaks for the year', 'Home page, **Forms**, then **Annual Calendar**'],

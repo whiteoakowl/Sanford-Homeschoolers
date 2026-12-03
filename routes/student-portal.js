@@ -26,7 +26,7 @@ const {
   hideClassesNotVisibleToMembers,
   hoursForDay,
   listActiveClassDays,
-  listSemesters,
+  listScheduleCombos,
   parseClockMinutesLocal,
   getClass,
   classImageUrl,
@@ -263,11 +263,23 @@ router.get('/events', requirePortalPermission('view_student_event_registrations'
 // badges a class "Registered" purely for their own information - a
 // passive badge, not a registration action.
 router.get('/classes', requirePortalPermission('view_student_classes'), async (req, res) => {
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const view = req.query.view === 'list' ? 'list' : 'grid';
-  const semesters = await listSemesters();
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  // A real request: "Student portal the co-op schedule. Get rid of the
+  // Monday/Wednesday pill toggle. It should just be a dropdown menu
+  // showing semester and day." Same single semester/day picker as Parent
+  // Portal's own Class Registration (routes/parent-portal.js GET
+  // /classes): every current semester + day grid members can see, plus a
+  // no-semester day grid only when it really has classes of its own.
+  const unassignedDays = new Set((await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id IS NULL').all()).map((r) => r.day));
+  const combos = (await listScheduleCombos()).filter((c) => c.visibleToMembers && (c.semesterId != null || unassignedDays.has(c.day)));
+  const wantedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  const selectedCombo =
+    combos.find((c) => c.day === req.query.day && (c.semesterId || null) === wantedSemesterId) ||
+    combos.find((c) => c.day === req.query.day) ||
+    combos[0] ||
+    null;
+  const day = selectedCombo ? selectedCombo.day : 'monday';
+  const selectedSemesterId = selectedCombo ? selectedCombo.semesterId || null : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
 
   const member = await memberForAccount(req.portalAccount.id);
@@ -285,12 +297,12 @@ router.get('/classes', requirePortalPermission('view_student_classes'), async (r
     title: 'Co-op Schedule',
     day,
     view,
-    activeDays,
+    combos,
+    selectedComboId: selectedCombo ? selectedCombo.id : null,
     dayLabels: CLASS_DAY_LABELS_FULL,
     hours: roomGrid ? roomGrid.hours : await hoursForDay(day, gridSemesterId),
     roomGrid,
     classList,
-    semesters,
     selectedSemesterId,
     enrolledClassIds,
   });

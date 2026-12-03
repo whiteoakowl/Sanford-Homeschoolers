@@ -183,7 +183,10 @@ test('Student Portal Transcript shows "Tuesday", not a hardcoded Monday/Wednesda
 // markup/mechanism - utils/classSchedule.js's own listActiveClassDays,
 // see the Parent Portal Tuesday test above) - still genuinely any day,
 // not hardcoded, just a different (shared) toggle now.
-test('Student Portal Co-op Schedule page offers a Tuesday day-toggle, not just All/Monday/Wednesday', async () => {
+// A later real request: "Get rid of the Monday/Wednesday pill toggle. It
+// should just be a dropdown menu showing semester and day." Tuesday now
+// shows up as its own option in that one dropdown.
+test('Student Portal Co-op Schedule semester/day dropdown offers Tuesday (no day pill toggle)', async () => {
   const admin = await loginAsAdmin();
   await activateTuesday(admin);
   const student = await createStudentAccount('Portal Day Filter Student');
@@ -192,7 +195,8 @@ test('Student Portal Co-op Schedule page offers a Tuesday day-toggle, not just A
 
   const page = await request(app).get('/student/classes?day=tuesday').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /class="day-toggle-option active" href="\/student\/classes\?day=tuesday&view=grid"/);
+  assert.match(page.text, /<option value="\/student\/classes\?day=tuesday&view=grid[^"]*" selected>[^<]*Tuesday/);
+  assert.doesNotMatch(page.text, /day-toggle-option/);
   assert.match(page.text, /Tuesday Filter Class/);
 });
 

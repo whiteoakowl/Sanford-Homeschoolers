@@ -119,5 +119,21 @@ module.exports = {
         { p: 'Nothing is shown until you turn fields on. Each member can still remove themselves under their **Settings**, **My Privacy**.' },
       ],
     },
+    {
+      slug: 'main-admin-delete-requests',
+      title: 'Member Delete Requests',
+      summary: 'Finish removing families who deleted their accounts.',
+      audiences: ['main_admin'],
+      permission: 'manage_members',
+      keywords: ['delete account', 'delete requests', 'member delete requests', 'remove records', 'dismiss'],
+      body: [
+        { p: 'When a parent uses **Delete Account** in their Settings, their account closes right away and you\'re notified. The request appears in **Members**, **Member Delete Requests** with the **Date**, **Member**, **Family**, **Email** and **Balance Owed**.' },
+        { list: [
+          '**Delete Records** removes the member\'s records. Accounting history is kept (archived), so balances and payments stay on file.',
+          '**Dismiss** clears the request without deleting records.',
+        ] },
+      ],
+      related: ['main-admin-archive-lock'],
+    },
   ],
 };

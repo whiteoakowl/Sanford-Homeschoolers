@@ -33,7 +33,7 @@ module.exports = {
       permission: 'view_student_classes',
       keywords: ['co-op schedule', 'my classes', 'student schedule', 'room', 'teacher', 'time'],
       body: [
-        { steps: ['In the Student Portal, open **Co-op Schedule**.', 'Pick a **Semester** if more than one is listed.'] },
+        { steps: ['In the Student Portal, open **Co-op Schedule**.', 'Choose the semester and day from the **Semester** dropdown.', 'Switch between grid and list views with the buttons next to it, and select a class to see its details.'] },
         { p: 'Each class shows its **Time**, **Class Name**, **Room**, **Grade Level**, **Teacher** and **Assistant**. Use **Print**, **Download PDF** or **Export CSV** at the top.' },
       ],
       related: ['student-portal-overview'],

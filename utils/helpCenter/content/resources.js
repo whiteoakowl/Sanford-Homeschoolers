@@ -12,7 +12,7 @@ module.exports = {
       permission: 'view_parent_documents',
       keywords: ['documents', 'files', 'pdf', 'forms', 'download'],
       body: [
-        { steps: ['In the Parent Portal, open **Documents**.', 'Select a document to read it, print it, or download it.'] },
+        { steps: ['In the Parent Portal, open **Documents**.', 'Select a document. PDFs show as pages you can read on screen, with print and download buttons.'] },
         { p: 'You only see the documents the co-op has shared with your role.' },
       ],
       related: ['policy-handbook', 'resource-links'],
@@ -152,14 +152,15 @@ module.exports = {
       summary: 'Order co-op items and see your orders.',
       audiences: ['parent'],
       permission: 'view_parent_store',
-      keywords: ['store', 'shop', 'buy', 'order', 't-shirt', 'merchandise', 'my orders'],
+      keywords: ['store', 'shop', 'buy', 'order', 't-shirt', 'merchandise', 'my orders', 'cart', 'checkout'],
       body: [
         { steps: [
           'Open **Store** and select a product.',
-          'Choose who it\'s **Buying for**, any options (like size), and the **Quantity**.',
-          'Select **Order**.',
+          'Choose who it\'s **Buying for**, any options (like size), and the **Quantity**, then select **Add to Cart**.',
+          'Open your **Cart**, check the items (the trash icon removes one), and select **Checkout**.',
+          'When online payments are on, you pay by card on a checkout page with a 10-minute timer. If time runs out, the order is cancelled and nothing is charged.',
         ] },
-        { p: 'Your order total is added to your family\'s **Accounting** page. See your orders and their status on **My Orders**.' },
+        { p: 'Your order is added to your family\'s **Accounting** page. See your orders and their status on **My Orders**.' },
       ],
       related: ['view-your-account-balance'],
     },

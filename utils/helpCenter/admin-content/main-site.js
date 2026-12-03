@@ -104,6 +104,7 @@ module.exports = {
       keywords: ['support', 'feedback', 'bug report', 'website feedback', 'requests'],
       body: [
         { p: 'Open **Support**. **Website Feedback** and **Support** list what members sent from **Website Feedback and Support**: **Date**, **Submitted By**, **Subject**, **Message**, attachments and **Status**. Update the status as you work through them.' },
+        { p: '**Contact Messages** holds messages visitors send from the public website\'s contact form.' },
       ],
     },
     {
@@ -148,6 +149,22 @@ module.exports = {
           '**Pets**: every student\'s pet and its stats.',
           '**Nature News**: approve student discoveries.',
         ] },
+      ],
+    },
+    {
+      slug: 'main-admin-pricing',
+      title: 'The Pricing page',
+      summary: 'Membership and co-op prices shown on the public website.',
+      audiences: ['main_admin'],
+      permission: 'manage_website',
+      keywords: ['pricing', 'prices', 'membership fee', 'co-op fee', 'public pricing'],
+      body: [
+        { steps: [
+          'Open **Settings**, then **Pricing**.',
+          'For each price card, set the **Label above the title**, **Title**, **Price ($)**, **Period**, **Note** and **What\'s included (one per line)**.',
+          'Add a **Note under the prices** if needed, and select **Save Pricing**.',
+        ] },
+        { p: 'Group membership is the main membership; co-op classes are an optional add-on fee, plus each class\'s own fee.' },
       ],
     },
   ],
