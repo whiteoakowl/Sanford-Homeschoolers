@@ -26,6 +26,7 @@ const db = require('../db');
 const { hashPassword } = require('../utils/portalAuth');
 const { generateMemberCode } = require('../utils/members');
 const { coopAdminKeysForUrl } = require('../utils/portalPageCatalog');
+const adminPositions = require('../utils/adminPositions');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -49,7 +50,12 @@ async function createCoopAdmin() {
   const role = await db.prepare("SELECT id FROM roles WHERE key = 'coop_admin'").get();
   await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(account.lastInsertRowid, role.id);
   const res = await request(app).post('/login').type('form').send({ email: 'coophelper@example.com', password: 'testpassword123' });
-  return res.headers['set-cookie'];
+  return { cookie: res.headers['set-cookie'], memberId: member.lastInsertRowid };
+}
+
+async function permissionIds(keys) {
+  const rows = await db.prepare(`SELECT id FROM permissions WHERE key IN (${keys.map(() => '?').join(',')})`).all(...keys);
+  return rows.map((r) => r.id);
 }
 
 test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each page titled, every row worded "Manage"', async () => {
@@ -88,15 +94,43 @@ test('Co-op Admin page URLs map to their page and subpage permission keys', () =
   assert.deepEqual(coopAdminKeysForUrl('/admin'), []);
 });
 
-test('a Co-op Admin without a page permission gets a 403 there and no menu link; every other page still works', async () => {
-  const cookie = await createCoopAdmin();
-  assert.equal((await request(app).get('/admin/logs').set('Cookie', cookie)).status, 200);
+test('holding the Co-op Admin role alone grants no pages - only the boxes checked on the admin\'s position do', async () => {
+  const { cookie, memberId } = await createCoopAdmin();
+  assert.equal((await request(app).get('/admin/logs').set('Cookie', cookie)).status, 403);
+  assert.equal((await request(app).get('/admin/rosters').set('Cookie', cookie)).status, 403);
 
-  await db.prepare("DELETE FROM role_permissions WHERE permission_id = (SELECT id FROM permissions WHERE key = 'manage_coop_logs') AND role_id = (SELECT id FROM roles WHERE key = 'coop_admin')").run();
-  const blocked = await request(app).get('/admin/logs').set('Cookie', cookie);
-  assert.equal(blocked.status, 403);
+  const positionId = await adminPositions.addAdminPosition('Attendance Lead');
+  await adminPositions.setPositionPermissions(positionId, await permissionIds(['manage_coop_attendance', 'manage_coop_attendance_class_rosters']));
+  await adminPositions.addAdminPositionForMember(memberId, positionId);
+
   const rosters = await request(app).get('/admin/rosters').set('Cookie', cookie);
   assert.equal(rosters.status, 200);
-  assert.doesNotMatch(rosters.text, /href="\/admin\/logs\?tab=checkinout"/);
   assert.match(rosters.text, /href="\/admin\/rosters\?tab=classes"/);
+  assert.doesNotMatch(rosters.text, /href="\/admin\/rosters\?tab=playground"/);
+  assert.doesNotMatch(rosters.text, /href="\/admin\/logs\?tab=checkinout"/);
+  assert.equal((await request(app).get('/admin/rosters?tab=playground').set('Cookie', cookie)).status, 403);
+  assert.equal((await request(app).get('/admin/logs').set('Cookie', cookie)).status, 403);
+});
+
+test('a Main Admin role holder without a position gets no Main Admin pages; the master account keeps everything', async () => {
+  const code = await generateMemberCode();
+  const member = await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Main Helper', ?, ?, 'parent', 1)").run(code, code);
+  const account = await db
+    .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'mainhelper@example.com', ?, 'active', now_text())")
+    .run(member.lastInsertRowid, hashPassword('testpassword123'));
+  const role = await db.prepare("SELECT id FROM roles WHERE key = 'main_admin'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(account.lastInsertRowid, role.id);
+  const login = await request(app).post('/login').type('form').send({ email: 'mainhelper@example.com', password: 'testpassword123' });
+  const cookie = login.headers['set-cookie'];
+  assert.equal((await request(app).get('/main-admin/members').set('Cookie', cookie)).status, 403);
+
+  const positionId = await adminPositions.addAdminPosition('Membership');
+  await adminPositions.setPositionPermissions(positionId, await permissionIds(['manage_members']));
+  await adminPositions.addAdminPositionForMember(member.lastInsertRowid, positionId);
+  assert.equal((await request(app).get('/main-admin/members').set('Cookie', cookie)).status, 200);
+  assert.equal((await request(app).get('/main-admin/accounting').set('Cookie', cookie)).status, 403);
+
+  const master = await loginAsMainAdmin();
+  assert.equal((await request(app).get('/main-admin/accounting').set('Cookie', master)).status, 200);
+  assert.equal((await request(app).get('/admin/logs').set('Cookie', master)).status, 200);
 });

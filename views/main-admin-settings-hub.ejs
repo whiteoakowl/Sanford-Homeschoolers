@@ -21,19 +21,28 @@
         .team-card-grid/.team-info-card component every other "pick one
         of these named things" page in this app already uses (Training,
         Classifieds categories, Shop products). %>
+    <%# A real request: "An admin should not have automatic access by default
+        to every page... i should be able to lock them from being able to
+        access certain features." Only cards this admin's position grants. %>
+    <% const hubPermissions = typeof portalPermissions !== 'undefined' ? portalPermissions : new Set();
+       function canManage(key) { return hubPermissions.has(key); } %>
     <div class="team-card-grid settings-hub-card-grid">
+<% if (canManage('manage_pricing')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/settings/pricing">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-coin"/></svg></span>
           <h3 class="team-info-title">Pricing</h3>
         </a>
       </div>
+<% } %>
+<% if (canManage('manage_roles')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/roles">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-shield"/></svg></span>
           <h3 class="team-info-title">Portal Permissions</h3>
         </a>
       </div>
+<% } %>
       <%# A real request: "The main admin portal is now where the master
           lives." Changes the signed-in Main Admin account's own login
           email/password (routes/main-admin.js's /admin-login). %>
@@ -43,24 +52,30 @@
           <h3 class="team-info-title">Admin Login</h3>
         </a>
       </div>
+<% if (canManage('manage_users')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/admins">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-user-check"/></svg></span>
           <h3 class="team-info-title">Admins</h3>
         </a>
       </div>
+<% } %>
+<% if (canManage('manage_website')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/website">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-sliders"/></svg></span>
           <h3 class="team-info-title">Edit Website Pages</h3>
         </a>
       </div>
+<% } %>
+<% if (canManage('manage_website')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/faq">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-info-circle"/></svg></span>
           <h3 class="team-info-title">FAQ</h3>
         </a>
       </div>
+<% } %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/quick-links">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-link"/></svg></span>
@@ -85,30 +100,36 @@
           <h3 class="team-info-title">Terms and Conditions</h3>
         </a>
       </div>
+<% if (canManage('manage_documents')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/documents">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
           <h3 class="team-info-title">Documents</h3>
         </a>
       </div>
+<% } %>
       <div class="team-col">
         <a class="team-info-card" href="/notifications/preferences?portal=main_admin">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-bell"/></svg></span>
           <h3 class="team-info-title">Notifications</h3>
         </a>
       </div>
+<% if (canManage('manage_notification_settings')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/notifications">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-mail"/></svg></span>
           <h3 class="team-info-title">Text/Email Notifications</h3>
         </a>
       </div>
+<% } %>
+<% if (canManage('view_audit_log')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/audit-log">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
           <h3 class="team-info-title">Audit Log</h3>
         </a>
       </div>
+<% } %>
       <%# A real request: "Download app should be included in the settings
           gears of all portals, all." Links to the same shared, account-
           agnostic Install App page (routes/portal-auth.js's own /portal/
