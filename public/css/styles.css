@@ -17662,3 +17662,15 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 /* Parent Portal > Co-op Class Procedures: the uploaded file shown below
    the written procedures. */
 .procedures-file-view { margin-top: 1.5rem; }
+/* Solitaire drag and drop (public/js/games/solitaire.js). touch-action:
+   none stops the page scrolling while a card is dragged on a phone. */
+.sol-draggable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sol-draggable:active { cursor: grabbing; }
+.sol-drag-ghost { position: fixed; z-index: 1000; pointer-events: none; height: 4.2rem; }
+.sol-drag-ghost .sol-card { box-shadow: var(--shadow-lg); }
+.sol-drag-ghost .sol-card, .sol-col .sol-card { align-items: flex-start; justify-content: flex-start; padding: 0.1rem 0.25rem; }
+.sol-drop-hover { outline: 3px dashed var(--brand-dark); outline-offset: 2px; border-radius: 0.35rem; }
+/* Tableau cards fill their column so seven columns fit a phone screen
+   without overlapping each other. */
+.sol-col { min-width: 0; }
+.sol-col .sol-card { width: 100%; }
