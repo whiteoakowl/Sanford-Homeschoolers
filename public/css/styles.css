@@ -17674,3 +17674,51 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
    without overlapping each other. */
 .sol-col { min-width: 0; }
 .sol-col .sol-card { width: 100%; }
+
+/* ---- Student game lobby: who's online, invites (public/js/game-lobby.js) ---- */
+.game-lobby { background: #fff; border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0 1.25rem; }
+.game-lobby-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.game-lobby-head h2 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+.game-lobby-switch { display: inline-flex; align-items: center; gap: .45rem; font-size: .92rem; cursor: pointer; }
+.game-lobby-switch input { width: 1.1rem; height: 1.1rem; }
+.game-lobby-status { margin: .35rem 0 0; font-size: .85rem; }
+.game-lobby-hint { display: block; margin: .6rem 0 .2rem; font-size: .95rem; }
+.game-lobby-hint select { margin-left: .35rem; max-width: 100%; }
+.game-lobby-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.game-lobby-player { display: flex; align-items: center; gap: .55rem; padding: .5rem .65rem; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; background: var(--brand-soft); }
+.game-lobby-name { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-lobby-invite { padding: .35rem .85rem; font-size: .9rem; }
+.game-lobby-empty { grid-column: 1 / -1; color: var(--muted, #6b7280); font-size: .92rem; padding: .25rem 0; }
+.game-lobby-dot { width: .65rem; height: .65rem; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); flex: none; display: inline-block; }
+
+.game-invite-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 1rem; }
+.game-invite-box { background: #fff; border-radius: 16px; padding: 1.5rem 1.4rem 1.25rem; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); animation: game-invite-pop .25s ease-out; }
+.game-invite-icon { font-size: 2.4rem; line-height: 1; }
+.game-invite-title { margin: .4rem 0 .3rem; font-size: 1.25rem; }
+.game-invite-msg { margin: 0 0 1.1rem; font-size: 1.02rem; }
+.game-invite-actions { display: flex; gap: .6rem; justify-content: center; }
+.game-invite-actions button { flex: 1; }
+@keyframes game-invite-pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .game-invite-box { animation: none; } }
+
+.game-toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 10001; display: flex; flex-direction: column; gap: .4rem; width: min(92vw, 420px); pointer-events: none; }
+@media (min-width: 900px) { .game-toasts { bottom: 1.25rem; } }
+.game-toast { background: #1f2937; color: #fff; padding: .65rem .9rem; border-radius: 10px; font-size: .95rem; box-shadow: 0 8px 20px rgba(0,0,0,.2); transition: opacity .4s; }
+.game-toast-good { background: var(--green); }
+.game-toast-warn { background: #b45309; }
+.game-toast-out { opacity: 0; }
+
+/* Online two-player bar above the board (public/js/games/game-online.js) */
+.game-online-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; background: var(--brand-soft); border: 1px solid var(--brand); border-radius: 12px; padding: .65rem .9rem; margin-bottom: 1rem; }
+.game-online-players { font-weight: 700; }
+.game-online-status { flex: 1; min-width: 140px; }
+.game-online-bar-yourturn { background: var(--green-bg); border-color: var(--green); }
+.game-online-bar-yourturn .game-online-status { font-weight: 700; color: #166534; }
+.game-online-actions { display: flex; gap: .5rem; }
+.game-board-flipped { transform: rotate(180deg); }
+.game-board-flipped > * { transform: rotate(180deg); }
+.game-invites-list { list-style: none; padding: 0; margin: 1rem 0 1.25rem; display: grid; gap: .6rem; }
+.game-invites-row { background: #fff; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; padding: .75rem .9rem; }
+.game-invites-row label { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; }
+.game-invites-row input { width: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }
+.game-invites-row .hint { display: block; margin: .3rem 0 0 1.75rem; }

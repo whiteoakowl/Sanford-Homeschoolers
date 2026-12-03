@@ -2,8 +2,14 @@
 // (see views/student-games.ejs's own header comment). Standard men-move-
 // diagonally-forward + jump-to-capture rules, kinged on reaching the far
 // row; single-jump-per-turn (no forced multi-jump chains) to keep the
-// interaction simple for a first pass.
+// interaction simple for a first pass. Opened from an accepted game
+// invite (?match=ID) it plays online instead - see
+// public/js/games/game-online.js. Player 1 (the inviter) has the pieces
+// that start at the bottom and move first; player 2 sees the board
+// turned around so their own pieces are at the bottom.
 (function () {
+  var online = window.GameOnline && window.GameOnline.active ? window.GameOnline : null;
+  var names = { 1: 'You', 2: 'Opponent' };
   var boardEl = document.getElementById('checkers-board');
   if (!boardEl) return;
   var resetBtn = document.getElementById('checkers-reset');
@@ -114,11 +120,14 @@
     scoreYouEl.textContent = you;
     scoreOppEl.textContent = opp;
     turnDot.style.background = turn === 1 ? 'var(--green)' : 'var(--red)';
-    turnLabel.textContent = over ? turnLabel.textContent : (turn === 1 ? 'Your Turn' : "Opponent's Turn");
+    turnLabel.textContent = over ? turnLabel.textContent
+      : online ? (online.me() === turn ? 'Your Turn' : names[turn] + "'s Turn")
+      : (turn === 1 ? 'Your Turn' : "Opponent's Turn");
   }
 
   function onSquareClick(r, c) {
     if (over) return;
+    if (online && !online.canMove()) return;
     var piece = grid[r][c];
     var mustCapture = anyCaptureAvailable(turn);
 
@@ -161,9 +170,14 @@
     for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++) {
       if (grid[r][c]) { if (grid[r][c].player === 1) you += 1; else opp += 1; }
     }
-    if (you === 0 || opp === 0) return endGame(you === 0 ? 2 : 1);
+    if (you === 0 || opp === 0) {
+      endGame(you === 0 ? 2 : 1);
+      if (online) online.moved(you === 0 ? 2 : 1);
+      return;
+    }
     turn = turn === 1 ? 2 : 1;
     render();
+    if (online) online.moved(null);
   }
 
   function endGame(winner) {
@@ -171,10 +185,51 @@
     render();
     banner = document.createElement('div');
     banner.className = 'game-win-banner';
-    banner.textContent = winner === 1 ? 'You Win!' : 'Opponent Wins!';
+    banner.textContent = online ? online.resultText(winner) : winner === 1 ? 'You Win!' : 'Opponent Wins!';
     card.insertBefore(banner, resetBtn);
+  }
+
+
+  // Puts a name in place of the first bit of plain text in el ("You",
+  // "Opponent").
+  function setLabel(el, text) {
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.textContent.trim()) { n.textContent = ' ' + text + ' '; return; }
+    }
+  }
+
+  // Online: draw whatever board the server has (winner null = game on).
+  function setState(saved, winner) {
+    newGame();
+    if (saved && Array.isArray(saved.grid) && saved.grid.length === SIZE) {
+      for (var r = 0; r < SIZE; r++) {
+        for (var c = 0; c < SIZE; c++) {
+          var p = saved.grid[r] && saved.grid[r][c];
+          grid[r][c] = p && (p.player === 1 || p.player === 2) ? { player: p.player, king: !!p.king } : null;
+        }
+      }
+      turn = saved.turn === 2 ? 2 : 1;
+    }
+    render();
+    if (winner === 1 || winner === 2) endGame(winner);
   }
 
   resetBtn.addEventListener('click', newGame);
   newGame();
+  if (online) {
+    var scoreRows = card.querySelectorAll('.checkers-score-row');
+    online.register({
+      onlineMode: function () { resetBtn.hidden = true; },
+      getState: function () { return { grid: grid.map(function (row) { return row.map(function (p) { return p ? { player: p.player, king: p.king } : null; }); }), turn: turn }; },
+      setState: setState,
+      labelPlayers: function (one, two) {
+        boardEl.classList.toggle('game-board-flipped', online.me() === 2);
+        if (names[1] === one && names[2] === two) return;
+        names = { 1: one, 2: two };
+        setLabel(scoreRows[0], one);
+        setLabel(scoreRows[1], two);
+        if (!over) render();
+      },
+    });
+  }
 })();

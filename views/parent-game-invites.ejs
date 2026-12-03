@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
+
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/parent/family-school/settings-hub">&larr; Back to Settings</a></p>
+    <h1>Game Invites</h1>
+    <%- include('partials/help/link', { slug: 'game-invites-for-your-child', label: 'Game invites help' }) %>
+    <p class="subtitle">On the Student Portal Games page, students can see other students who are online and invite them to play a game together. Only first names and last initials are shown. Turn this off for a child to hide them from the list and stop them from sending or getting game invites.</p>
+
+    <% if (saved) { %><div class="alert alert-success" role="status">Saved.</div><% } %>
+
+    <% if (!children.length) { %>
+      <p class="muted">There are no students in your family yet.</p>
+    <% } else { %>
+      <form method="POST" action="/parent/game-invites" class="game-invites-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <ul class="game-invites-list">
+          <% children.forEach((child) => { %>
+            <li class="game-invites-row">
+              <label>
+                <input type="checkbox" name="allowed" value="<%= child.id %>" <%= child.allowed ? 'checked' : '' %> />
+                <span><strong><%= child.name %></strong> can play games with other students online</span>
+              </label>
+              <% if (child.allowed && child.hidden) { %><span class="hint">(<%= child.name.split(' ')[0] %> has hidden themselves from the online list.)</span><% } %>
+            </li>
+          <% }) %>
+        </ul>
+        <button type="submit" class="primary-btn">Save</button>
+      </form>
+    <% } %>
+  </main>
+</body>
+</html>

@@ -62,6 +62,7 @@ const babysitters = require('../utils/babysitters');
 const pets = require('../utils/pets');
 const reading = require('../utils/reading');
 const { GAMES, CATEGORY_LABELS, gameByKey } = require('../utils/gamesCatalog');
+const gameLobby = require('../utils/gameLobby');
 const gameStats = require('../utils/gameStats');
 const natureNews = require('../utils/natureNews');
 // Aliased - this file already has its own local classesForStudent(member)
@@ -1001,10 +1002,18 @@ function gameOfTheDay() {
   return GAMES[dayNumber % GAMES.length];
 }
 
+// Games for the lobby's invite picker: the four real two-player online
+// games first, then everything else (an accepted invite just opens the
+// same game for both students).
+function lobbyGameChoices() {
+  const withFlag = GAMES.map((g) => ({ key: g.key, title: g.title, online: gameLobby.isMultiplayer(g.key) }));
+  return [...withFlag.filter((g) => g.online), ...withFlag.filter((g) => !g.online)];
+}
+
 router.get('/games', requirePortalPermission('view_student_games'), async (req, res) => {
   const member = await memberForAccount(req.portalAccount.id);
   const stats = member ? await gameStats.statsForMember(member.id) : { gamesPlayed: 0, streak: 0, highScore: null };
-  res.render('student-games', { title: 'Games', games: GAMES, categoryLabels: CATEGORY_LABELS, stats, dailyGame: gameOfTheDay() });
+  res.render('student-games', { title: 'Games', games: GAMES, categoryLabels: CATEGORY_LABELS, stats, dailyGame: gameOfTheDay(), lobbyGames: lobbyGameChoices() });
 });
 
 router.get('/games/play/:key', requirePortalPermission('view_student_games'), async (req, res) => {
@@ -1012,7 +1021,17 @@ router.get('/games/play/:key', requirePortalPermission('view_student_games'), as
   if (!game) return res.redirect('/student/games');
   const member = await memberForAccount(req.portalAccount.id);
   if (member) await gameStats.logPlay(member.id, game.key);
-  res.render('student-game-play', { title: game.title, game, categoryLabels: CATEGORY_LABELS });
+  // ?match=ID: an online two-player game (public/js/games/game-online.js
+  // takes over); otherwise the usual solo/pass-and-play game plus the
+  // "Students online" panel to invite someone.
+  const matchId = gameLobby.isMultiplayer(game.key) && /^\d+$/.test(String(req.query.match || '')) ? Number(req.query.match) : null;
+  res.render('student-game-play', {
+    title: game.title,
+    game,
+    categoryLabels: CATEGORY_LABELS,
+    matchId,
+    lobbyGame: { key: game.key, title: game.title, online: gameLobby.isMultiplayer(game.key) },
+  });
 });
 
 // Fire-and-forget call from snake.js/avoid-obstacles.js/trivia.js/

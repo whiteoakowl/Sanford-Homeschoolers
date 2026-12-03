@@ -6,6 +6,8 @@ module.exports = [
   { q: 'What does "Waitlist", "Not Eligible" or "Closed" mean?', a: '**Waitlist**: the class is full. **Not Eligible**: wrong age or grade. **Closed**: registration isn\'t open right now.', article: 'class-registration-statuses', audiences: ['parent'] },
   { q: 'How do I drop a class?', a: 'Open the class on **Class Registration** and select **Withdraw**, or use **Schedule Changes/Withdraw** on the **Classroom Dashboard**.', article: 'withdraw-from-a-class', audiences: ['parent'] },
   { q: 'How do I see my child\'s schedule?', a: 'Open **My Profile** and select the **Schedules** tab.', article: 'view-your-schedule', audiences: ['parent', 'teacher'] },
+  { q: 'How do I play a game with a friend?', a: 'Open **Games**, find them under **Students online**, choose a game, and select **Invite**. They get a pop-up to say yes.', article: 'play-games-with-friends', audiences: ['student'] },
+  { q: 'Can I stop my child getting game invites?', a: 'Yes. **Settings**, then **Game Invites**. Uncheck your child and select **Save**.', article: 'game-invites-for-your-child', audiences: ['parent'] },
   { q: 'How do I see my schedule?', a: 'Open **Co-op Schedule** in your Student Portal menu.', article: 'student-co-op-schedule', audiences: ['student'] },
   { q: 'How do I find my class and room?', a: 'Your schedule lists each class\'s room and teacher: **My Profile**, **Schedules** (or **Co-op Schedule** for students).', article: 'view-your-schedule', audiences: ['member'] },
   { q: 'How do I report an absence?', a: 'Open **Co-op Classes**, then **Absence/Late Form**, fill it in, and select **Submit**.', article: 'report-an-absence', audiences: ['parent'] },
