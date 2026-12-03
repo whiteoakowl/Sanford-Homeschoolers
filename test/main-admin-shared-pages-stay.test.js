@@ -36,7 +36,7 @@ test('My Profile opened from Main Admin keeps the Main Admin menu and gear, even
   assert.match(home.text, /href="\/portal\/profile\?portal=main_admin"/, 'Main Admin\'s My Profile link says where it came from');
 
   const profile = await agent.get('/portal/profile?portal=main_admin');
-  assert.match(gearOf(profile.text), /^\/main-admin\/settings/);
+  assert.equal(gearOf(profile.text), "/main-admin/settings");
   const tab = await agent.get('/portal/profile?tab=schedules');
   assert.match(gearOf(tab.text), /^\/main-admin\/settings/, 'a tab without ?portal= keeps Main Admin');
 

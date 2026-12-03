@@ -104,7 +104,9 @@ async function createParentWithChild() {
 test('Class Registration page shows a "Classes Needing a Teacher or Assistant" button linking to the needing-staff list', async () => {
   const parent = await createParentWithChild();
   const page = await request(app).get('/parent/classes?day=monday').set('Cookie', parent.cookie);
-  assert.match(page.text, /<a class="roster-action-btn" href="\/parent\/classes\/needing-staff\?day=monday">Classes Needing a Teacher or Assistant<\/a>/);
+  // A later request moved it onto the semester/filter row, pinned right,
+  // carrying the semester being viewed.
+  assert.match(page.text, /<a class="roster-action-btn needing-staff-btn" href="\/parent\/classes\/needing-staff\?day=monday[^"]*">Classes Needing a Teacher or Assistant<\/a>/);
 });
 
 test('A class short a teacher and/or assistant shows up on the needing-staff list, grouped by hour, with counts; a fully-staffed class does not', async () => {

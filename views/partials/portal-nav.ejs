@@ -869,7 +869,7 @@ const communityLinksTitle = 'Community';
       showSettingsGear is false only for Student Portal; Co-op Teacher
       Portal, which shares the same settingsHref branch, is unaffected. %>
   <% if (showSettingsGear) { %>
-    <a class="admin-corner-link" href="<%= settingsHref %><%= cornerPortalQuery %>">
+    <a class="admin-corner-link" href="<%= settingsHref %><%= portalTitle === 'Main Admin' ? '' : cornerPortalQuery %>">
       <svg class="icon"><use href="#icon-gear"/></svg>
       Settings
     </a>
@@ -909,7 +909,7 @@ const communityLinksTitle = 'Community';
       <% } %>
       <a class="admin-nav-right-link" href="/portal/profile<%= cornerPortalQuery %>" aria-label="My Profile"><svg class="icon"><use href="#icon-user-circle"/></svg></a>
       <% if (showSettingsGear) { %>
-        <a class="admin-nav-right-link" href="<%= settingsHref %><%= cornerPortalQuery %>" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
+        <a class="admin-nav-right-link" href="<%= settingsHref %><%= portalTitle === 'Main Admin' ? '' : cornerPortalQuery %>" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <% } %>
       <a class="admin-nav-right-link" href="<%= helpHref %>" aria-label="<%= portalTitle === 'Main Admin' ? 'Admin Help Center' : 'Help & Support' %>"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
       <% if (showSwitcher) { %>
@@ -980,6 +980,13 @@ const communityLinksTitle = 'Community';
 <script src="/js/admin-nav.js"></script>
 <script src="/js/skip-link.js"></script>
 <script src="/js/confirm-dialog.js"></script>
+<%# A real request: "All parent portal subpages should have back buttons."
+    public/js/portal-back-link.js adds a "Back" link at the top of every
+    Parent Portal / Family School page that doesn't already have one
+    (never on the portal's own home page). %>
+<% if (portalTitle === 'Parent Portal' || portalTitle === 'Family School Management') { %>
+  <script src="/js/portal-back-link.js" data-home="<%= portalTitle === 'Family School Management' ? '/parent/family-school' : '/parent' %>" defer></script>
+<% } %>
 <%# A real request: "shrink the tabs to be seen fully on mobile view" -
     these two already exist and are loaded for the Co-op Admin Portal's
     own shell (views/partials/admin-nav.ejs), but were never wired in

@@ -39,3 +39,13 @@ test('Submit an Event opens inside Parent Portal with a Back to Event Calendar l
   assert.match(page.text, /<input type="hidden" name="portal" value="parent" \/>/);
   assert.match(page.text, /src="\/js\/unsaved-leave-warning\.js"/);
 });
+
+// A real request: "All parent portal subpages should have back buttons."
+test('Parent Portal pages load the Back link script (it adds "Back" on every subpage)', async () => {
+  const agent = request.agent(app);
+  await agent.post('/login').type('form').send({ email: 'sub@example.com', password: 'testpassword123' });
+  const docs = await agent.get('/parent/documents');
+  assert.match(docs.text, /<script src="\/js\/portal-back-link\.js" data-home="\/parent" defer><\/script>/);
+  const fs2 = await agent.get('/parent/family-school');
+  assert.match(fs2.text, /portal-back-link\.js" data-home="\/parent\/family-school"/);
+});
