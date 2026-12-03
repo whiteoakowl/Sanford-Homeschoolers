@@ -60,7 +60,7 @@ test('GET /main-admin/settings renders a card for every settings-area destinatio
   // homepage." Later real request: "switch that to wix" - the card opens
   // the Wix-style site dashboard (Edit Site / View Site), see
   // test/routes-site-builder.test.js.
-  assert.match(res.text, /href="\/main-admin\/website"[^]*?Public Homepage/);
+  assert.match(res.text, /href="\/main-admin\/website"[^]*?Edit Website Pages/);
   assert.match(res.text, /href="\/main-admin\/faq"[^]*?FAQ/);
   assert.match(res.text, /href="\/main-admin\/quick-links"[^]*?Quick Links/);
   assert.match(res.text, /href="\/main-admin\/audit-log"[^]*?Audit Log/);
