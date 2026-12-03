@@ -177,7 +177,7 @@ module.exports = {
             'Otherwise follow the steps shown for your device: **Android (Chrome / Edge)**, **iPhone / iPad (Safari)** or **Desktop (Chrome / Edge)**.',
           ],
         },
-        { p: 'The Student Portal has no Settings gear. Students can use their browser\'s own **Install** or **Add to Home Screen** option instead.' },
+        { p: 'Students: open **Settings** in the Student Portal menu, then **Download App**.' },
         { tip: 'On iPhone and iPad, push notifications only work in the installed app.' },
       ],
       related: ['push-notifications'],

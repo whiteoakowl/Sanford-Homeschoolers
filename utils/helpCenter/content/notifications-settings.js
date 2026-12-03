@@ -11,7 +11,7 @@ module.exports = {
       audiences: ['member'],
       keywords: ['settings', 'gear', 'preferences', 'options'],
       body: [
-        { p: 'Select **Settings** (the gear icon) in the top corner. Depending on your portal, you\'ll see:' },
+        { p: 'Select **Settings** (the gear icon) in the top corner. In the Student Portal, **Settings** is a tab in the menu instead. Depending on your portal, you\'ll see:' },
         { table: { head: ['Card', 'What it does'], rows: [
           ['**Family School Settings** (parents)', 'Your homeschool\'s name, ID, logo and colors for printed records.'],
           ['**Notifications** (parents)', 'Choose email, text and push for each kind of message.'],
@@ -19,7 +19,7 @@ module.exports = {
           ['**Download App**', 'Install the site on your phone or computer.'],
         ] } },
         { p: 'Your name, contact details, photo and password are under **My Profile**, **Edit**.' },
-        { note: 'The Student Portal has no Settings gear. Students change their details and password from **My Profile**.' },
+        { note: 'Students change their name, details and password from **My Profile**.' },
       ],
       related: ['notification-preferences', 'directory-privacy', 'edit-your-profile'],
     },

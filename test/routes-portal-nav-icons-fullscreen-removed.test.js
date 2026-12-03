@@ -133,7 +133,7 @@ test('Main Admin (portal-nav.ejs, multi-role account): Switch Portal link uses a
 // /portal/settings-hub route itself is untouched (purely shared
 // scaffolding - just a My Privacy card, nothing student-only), so it
 // still renders fine for a student who reaches it directly.
-test('Student Portal has no settings gear; Co-op Teacher Portal still opens its own card-view settings hub', async () => {
+test('Student Portal has a Settings tab (not a gear) with a Download App card; Co-op Teacher Portal still opens its own card-view settings hub', async () => {
   const { generateMemberCode } = require('../utils/members');
   const { hashPassword } = require('../utils/portalAuth');
   const db = require('../db');
@@ -156,14 +156,22 @@ test('Student Portal has no settings gear; Co-op Teacher Portal still opens its 
   assert.equal(studentHome.status, 200);
   assert.doesNotMatch(studentHome.text, /class="admin-corner-link" href="\/portal\/settings-hub\?portal=student"/);
   assert.doesNotMatch(studentHome.text, /aria-label="Settings"/);
+  // A later real request: "Add settings tab to student portal and a card
+  // for downloading the app" - Settings is a menu tab instead (desktop
+  // sidebar and mobile bottom bar), still no corner gear.
+  assert.match(studentHome.text, /href="\/portal\/settings-hub\?portal=student"[^>]*><svg class="icon"><use href="#icon-gear"\/><\/svg> Settings/);
+  const studentBottomBar = /<nav class="admin-mobile-tabs"[\s\S]*?<\/nav>/.exec(studentHome.text)[0];
+  assert.match(studentBottomBar, /href="\/portal\/settings-hub\?portal=student"/);
 
-  // Not linked from the nav any more, but the route itself is untouched
-  // (shared scaffolding Teacher still needs) - still reachable and still
-  // renders fine for a student who navigates there directly.
+  // The Settings tab opens the shared hub inside Student Portal's nav.
   const studentHub = await request(app).get('/portal/settings-hub?portal=student').set('Cookie', studentCookie);
   assert.equal(studentHub.status, 200);
   assert.match(studentHub.text, /class="team-card-grid settings-hub-card-grid"/);
   assert.match(studentHub.text, /href="\/portal\/settings"[^>]*>[\s\S]*?My Privacy/);
+  assert.match(studentHub.text, /href="\/portal\/install-app"[^>]*>[\s\S]*?Download App/);
+  const installPage = await request(app).get('/portal/install-app').set('Cookie', studentCookie);
+  assert.equal(installPage.status, 200);
+  assert.match(installPage.text, /Install as an App/);
   // The hub still renders inside Student Portal's own real nav shell -
   // confirmed by its distinctive nav bar title, not a generic shell.
   assert.match(studentHub.text, /<p class="portal-nav-title">Student Portal<\/p>/);

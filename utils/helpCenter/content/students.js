@@ -17,7 +17,7 @@ module.exports = {
           '**Event Calendar**: co-op events.',
           '**Co-op Schedule**: your co-op classes, times and rooms.',
           '**Classroom Dashboard**: **Classes**, **Grades**, **Attendance**, **Weekly Planner**, **Portfolio** and **Transcripts**.',
-          '**Chat**, **Resources**, **Photos** and **Babysitter Profile**.',
+          '**Chat**, **Resources**, **Photos**, **Babysitter Profile** and **Settings** (**My Privacy** and **Download App**).',
           'Activities: **Reading Challenge**, **Nature News**, **Vocabulary**, **Games**, **Pet**, **Achievements** and **Leaderboard**.',
         ] },
         { p: 'Your parent sets up your login. To change your password, open **My Profile**, select **Edit**, type a new password, and select **Save**.' },
