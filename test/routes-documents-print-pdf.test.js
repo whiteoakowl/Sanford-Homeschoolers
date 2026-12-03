@@ -160,16 +160,17 @@ test('an unknown token 404s on print and download', async () => {
   assert.equal((await request(app).get('/documents/no-such-token/download.pdf')).status, 404);
 });
 
+// A later request: "the print and pdf icons don't need to be on the
+// front card of the documents because those icons are already there when
+// you click on each document."
 function assertListIcons(html) {
   for (const d of [pdfDoc, docxDoc, wordDoc]) {
-    assert.match(html, new RegExp(`href="/documents/${d.public_token}/print"`), `print icon for ${d.title}`);
-    assert.match(html, new RegExp(`href="/documents/${d.public_token}/download.pdf"`), `download icon for ${d.title}`);
+    assert.doesNotMatch(html, new RegExp(`href="/documents/${d.public_token}/print"`), `no print icon on the card for ${d.title}`);
+    assert.doesNotMatch(html, new RegExp(`href="/documents/${d.public_token}/download.pdf"`), `no download icon on the card for ${d.title}`);
   }
-  // The icons sit beside the card's own link, never nested inside it.
-  assert.doesNotMatch(html, /<a class="landing-card[^"]*"[^>]*>(?:(?!<\/a>)[^])*document-card-action-btn/);
 }
 
-test('Co-op Admin and Main Admin lists and view pages show Print/PDF icons; .docx view shows converted text', async () => {
+test('Co-op Admin and Main Admin view pages (not the list cards) show Print/PDF icons; .docx view shows converted text', async () => {
   const { cookie } = await loginAsMainAdmin();
 
   const mainList = await request(app).get('/main-admin/documents').set('Cookie', cookie);
@@ -197,7 +198,7 @@ test('Co-op Admin and Main Admin lists and view pages show Print/PDF icons; .doc
   }
 });
 
-test('Parent Portal Documents list shows Print/PDF icons on every card', async () => {
+test('Parent Portal Documents list cards have no Print/PDF icons - they are on each document\'s own page', async () => {
   const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('DocsPrintFamily') RETURNING id").get()).id;
   const { generateMemberCode } = require('../utils/members');
   const { hashPassword } = require('../utils/portalAuth');
@@ -217,5 +218,4 @@ test('Parent Portal Documents list shows Print/PDF icons on every card', async (
   const res = await request(app).get('/parent/documents').set('Cookie', cookie);
   assert.equal(res.status, 200);
   assertListIcons(res.text);
-  assert.match(res.text, /title="Download PDF"/);
 });

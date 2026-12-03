@@ -620,6 +620,7 @@ textarea:focus-visible,
 .document-card-action-btn { background: var(--surface); }
 .documents-grid .document-card-wrap-actions .landing-card { padding-right: 5.6rem; }
 .documents-grid .document-card-wrap-actions-3 .landing-card { padding-right: 8rem; }
+.documents-grid .document-card-wrap-actions-1 .landing-card { padding-right: 3.2rem; }
 
 /* A .docx shown as its converted HTML (utils/documentRender.js) instead
    of the <iframe> a PDF uses - browsers can't display a .docx at all. */
