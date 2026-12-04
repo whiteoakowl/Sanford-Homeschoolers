@@ -50,4 +50,6 @@ test('mobile topbar: icon row never shrinks; Co-op Admin brand is short enough t
   const topbar = nav.slice(nav.indexOf('<div class="admin-mobile-topbar">'));
   assert.match(topbar, /<img src="\/img\/logo-owl.png" alt="" \/>\s*Co-op Admin\s*<\/a>/);
   assert.match(topbar, /aria-label="My Portals"/);
+  // A later real request: "Remove the search on co-op admin portal."
+  assert.doesNotMatch(nav, /admin-corner-search|href="\/admin\/search"/);
 });

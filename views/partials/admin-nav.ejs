@@ -261,13 +261,9 @@
     /admin/settings; signed out of a member account, that route sends
     them to /login first. %>
 <header class="admin-page-corner-actions no-print">
-  <% if (isFullAdmin) { %>
-    <form method="GET" action="/admin/search" class="admin-corner-search">
-      <label for="admin-corner-search-input" class="sr-only">Search members and library items</label>
-      <svg class="icon"><use href="#icon-search"/></svg>
-      <input id="admin-corner-search-input" type="search" name="q" placeholder="Search&hellip;" />
-    </form>
-  <% } %>
+  <%# A real request: "Remove the search on co-op admin portal" - no
+      search box here or in the mobile topbar below, same as every other
+      portal. %>
   <%# Same button order in every portal (a real request: "the buttons at
       the top of every portal... stay in the same order for each portal.
       My portals should be the last button"): My Profile, Settings,
@@ -300,9 +296,6 @@
       Co-op Admin
     </a>
     <div class="admin-nav-right admin-nav-right-mobile">
-      <% if (isFullAdmin) { %>
-        <a class="admin-nav-right-link" href="/admin/search" aria-label="Search"><svg class="icon"><use href="#icon-search"/></svg></a>
-      <% } %>
       <a class="admin-nav-right-link" href="/portal/profile" aria-label="My Profile"><svg class="icon"><use href="#icon-user-circle"/></svg></a>
       <a class="admin-nav-right-link" href="/admin/settings" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <a class="admin-nav-right-link" href="/admin-help?portal=coop_admin" aria-label="Admin Help Center"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
