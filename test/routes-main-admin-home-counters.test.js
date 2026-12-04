@@ -260,3 +260,16 @@ test('Families counts only families with an active member, and the Members page 
   const values = (html) => [...card(html).matchAll(/mah-member-value">(\d+)</g)].map((m) => m[1]);
   assert.deepEqual(values(members.text), values(home.text), 'both pages show the same five numbers');
 });
+
+// A real request: "Pending requests on main admin homepage some of the
+// grid lines are missing." The last row of the 3-across grid is filled
+// out with blank cells so every grid line is drawn.
+test('Pending Requests grid: the last row is always filled out to 3 cells', async () => {
+  const cookie = await loginAsMainAdmin();
+  const res = await request(app).get('/main-admin').set('Cookie', cookie);
+  const grid = res.text.slice(res.text.indexOf('class="pr-card-grid"'), res.text.indexOf('</section>', res.text.indexOf('class="pr-card-grid"')));
+  const cells = (grid.match(/class="pr-card-item[ "]/g) || []).length;
+  assert.ok(cells > 0);
+  assert.equal(cells % 3, 0, 'every row of the grid has 3 cells');
+  assert.match(grid, /pr-card-filler/);
+});

@@ -28,5 +28,12 @@
         <span class="pr-card-item-label"><%= r.label %></span>
       </a>
     <% }); %>
+    <%# A real request: "Pending requests on main admin homepage some of
+        the grid lines are missing" - 7 request types leave the last row
+        of 3 short, and an empty grid spot draws no lines. Blank cells
+        fill out that last row so every line is drawn. %>
+    <% for (var f = 0; f < (3 - (items.length % 3)) % 3; f++) { %>
+      <span class="pr-card-item pr-card-filler" aria-hidden="true"></span>
+    <% } %>
   </div>
 </section>
