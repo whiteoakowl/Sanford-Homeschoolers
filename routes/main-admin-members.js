@@ -376,9 +376,15 @@ router.get('/', async (req, res) => {
   // possible (same reasoning the Family dropdown above already follows).
   const allMemberNames = await db.prepare('SELECT id, name FROM members WHERE active = ? ORDER BY LOWER(name)').all(showArchived ? 0 : 1);
 
+  // A real request: "Member count should be on member page as well" -
+  // the same counts card the Homepage shows (utils/memberCounts.js), on
+  // the live Members list only (not Archive).
+  const memberCounts = showArchived ? null : await require('../utils/memberCounts').memberCounts();
+
   res.render('main-admin-members', {
     title: 'Members',
     activeTab,
+    memberCounts,
     members: pagination.items,
     pagination,
     viewingAll: pageSize === Infinity,

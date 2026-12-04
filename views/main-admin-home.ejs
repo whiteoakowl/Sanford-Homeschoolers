@@ -39,13 +39,6 @@
         Colors are the Co-op Admin dashboard's own orange and blue
         (--orange-bg / --accent-dark and --brand-soft / --brand-dark). %>
     <%
-    var mahMembers = [
-      { icon: 'home', label: 'Families', value: familyCount, href: '/main-admin/members' },
-      { icon: 'users', label: 'Parents', value: parentCount, href: '/main-admin/members' },
-      { icon: 'graduation-cap', label: 'Students', value: studentCount, href: '/main-admin/members' },
-      { icon: 'book', label: 'Teachers', value: teacherCount, href: '/main-admin/members' },
-      { icon: 'shield', label: 'Admins', value: adminCount, href: '/main-admin/admins' },
-    ];
     var mahRequests = [
       { icon: 'users', color: 'blue', label: 'Membership Requests', value: pendingCount, href: '/main-admin/members?tab=approvals' },
       { icon: 'calendar-check', color: 'purple', label: 'Event Requests', value: eventRequestsCount, href: '/main-admin/events?tab=requests' },
@@ -60,22 +53,7 @@
         everything for better viewing. The cards are huge on desktop" -
         both cards side by side in the compact size. %>
     <div class="mah-grid">
-    <section class="mah-card">
-      <div class="mah-card-header mah-card-header-orange">
-        <svg class="icon"><use href="#icon-users"/></svg>
-        <h2>Members</h2>
-        <a class="mah-viewall" href="/main-admin/members">View All <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
-      </div>
-      <div class="mah-members">
-        <% mahMembers.forEach(function(m) { %>
-          <a class="mah-member" href="<%= m.href %>">
-            <span class="mah-member-icon"><svg class="icon"><use href="#icon-<%= m.icon %>"/></svg></span>
-            <span class="mah-member-value"><%= m.value %></span>
-            <span class="mah-member-label"><%= m.label %></span>
-          </a>
-        <% }); %>
-      </div>
-    </section>
+    <%- include('partials/member-counts-card', { familyCount, parentCount, studentCount, teacherCount, adminCount, viewAll: true }) %>
 
     <%- include('partials/pending-requests-card', { items: mahRequests, viewAllHref: '/main-admin/members?tab=approvals', compact: true }) %>
     </div>

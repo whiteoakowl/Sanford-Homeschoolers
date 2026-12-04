@@ -229,3 +229,34 @@ test('The top-right My Profile/Settings/Switch Portal buttons use the app\'s own
   assert.ok(match, 'expected the .admin-page-corner-actions blue-buttons rule');
   assert.match(match[1], /background:\s*var\(--bg\)/, 'should reuse var(--bg), not var(--brand)');
 });
+
+// A real request: "Member count should be on member page as well. Make
+// sure it's truly updated - it's showing 137 families and there are 134
+// families." Empty families (no active member left) aren't counted, and
+// the Members page shows the same numbers as the Homepage.
+test('Families counts only families with an active member, and the Members page shows the same counts card', async () => {
+  const { memberCounts } = require('../utils/memberCounts');
+  const before = await memberCounts();
+  await db.prepare("INSERT INTO families (name) VALUES ('Empty Count Family')").run();
+  const archivedFam = (await db.prepare("INSERT INTO families (name) VALUES ('Archived Count Family') RETURNING id").get()).id;
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, active) VALUES ('Gone Parent', 'gone-count-1', 'parent', ?, 0)").run(archivedFam);
+  const liveFam = (await db.prepare("INSERT INTO families (name) VALUES ('Live Count Family') RETURNING id").get()).id;
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Live Parent', 'live-count-1', 'parent', ?)").run(liveFam);
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Live Kid', 'live-count-2', 'student', ?)").run(liveFam);
+
+  const after = await memberCounts();
+  assert.equal(after.familyCount, before.familyCount + 1, 'only the family with active members counts');
+  assert.equal(after.parentCount, before.parentCount + 1);
+  assert.equal(after.studentCount, before.studentCount + 1);
+
+  const cookie = await loginAsMainAdmin();
+  const card = (html) => html.slice(html.indexOf('member-counts-card'), html.indexOf('</section>', html.indexOf('member-counts-card')));
+  const home = await request(app).get('/main-admin').set('Cookie', cookie);
+  const members = await request(app).get('/main-admin/members').set('Cookie', cookie);
+  assert.equal(members.status, 200);
+  const familiesRe = new RegExp(`<span class="mah-member-value">${after.familyCount}</span>\\s*<span class="mah-member-label">Families</span>`);
+  assert.match(card(home.text), familiesRe);
+  assert.match(card(members.text), familiesRe);
+  const values = (html) => [...card(html).matchAll(/mah-member-value">(\d+)</g)].map((m) => m[1]);
+  assert.deepEqual(values(members.text), values(home.text), 'both pages show the same five numbers');
+});

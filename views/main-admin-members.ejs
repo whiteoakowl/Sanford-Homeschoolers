@@ -39,6 +39,12 @@
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
+    <% if (typeof memberCounts !== 'undefined' && memberCounts) { %>
+      <div class="member-counts-wrap no-print">
+        <%- include('partials/member-counts-card', { ...memberCounts, viewAll: false }) %>
+      </div>
+    <% } %>
+
     <% if (activeTab === 'members' || activeTab === 'archive') { %>
       <%# Default action is the safe one (Archive) rather than Delete -
           public/js/members-bulk-edit.js always overwrites this with

@@ -18104,3 +18104,7 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .chat-post-history { margin-top: .5rem; font-size: .9rem; }
 .chat-post-history summary { cursor: pointer; color: var(--brand-dark); font-weight: 600; }
 .chat-post-revision { border-left: 3px solid var(--border, #e5e7eb); padding: .25rem 0 .25rem .65rem; margin: .5rem 0; }
+
+/* Members counts card on Main Admin > Members (partials/member-counts-
+   card.ejs) - same card as the Homepage's, kept to a compact width. */
+.member-counts-wrap { max-width: 640px; margin: 0 0 1rem; }

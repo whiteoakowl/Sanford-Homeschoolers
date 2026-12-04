@@ -1,0 +1,35 @@
+<%#
+  Members counts card (Families, Parents, Students, Teachers, Admins) -
+  Main Admin's Homepage and its Members page both show it (a real
+  request: "Member count should be on member page as well"), with the
+  numbers from utils/memberCounts.js so the two always agree.
+  Locals: familyCount, parentCount, studentCount, teacherCount,
+  adminCount, viewAll (show the "View All" link to the Members page).
+%>
+<%
+  var memberCountItems = [
+    { icon: 'home', label: 'Families', value: familyCount, href: '/main-admin/members' },
+    { icon: 'users', label: 'Parents', value: parentCount, href: '/main-admin/members?type=parent' },
+    { icon: 'graduation-cap', label: 'Students', value: studentCount, href: '/main-admin/members?type=student' },
+    { icon: 'book', label: 'Teachers', value: teacherCount, href: '/main-admin/members' },
+    { icon: 'shield', label: 'Admins', value: adminCount, href: '/main-admin/admins' },
+  ];
+%>
+<section class="mah-card member-counts-card">
+  <div class="mah-card-header mah-card-header-orange">
+    <svg class="icon"><use href="#icon-users"/></svg>
+    <h2>Members</h2>
+    <% if (typeof viewAll !== 'undefined' && viewAll) { %>
+      <a class="mah-viewall" href="/main-admin/members">View All <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
+    <% } %>
+  </div>
+  <div class="mah-members">
+    <% memberCountItems.forEach(function(m) { %>
+      <a class="mah-member" href="<%= m.href %>">
+        <span class="mah-member-icon"><svg class="icon"><use href="#icon-<%= m.icon %>"/></svg></span>
+        <span class="mah-member-value"><%= m.value %></span>
+        <span class="mah-member-label"><%= m.label %></span>
+      </a>
+    <% }); %>
+  </div>
+</section>
