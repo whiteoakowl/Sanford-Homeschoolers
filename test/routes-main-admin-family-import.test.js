@@ -166,3 +166,26 @@ test('imported families show on Main Admin Members but not on the Co-op Admin li
   const coopAfter = await request(app).get('/admin/members').set('Cookie', cookie);
   assert.match(coopAfter.text, /Pip Quill/);
 });
+
+// A real request: "I changed a family a student member is under and when
+// I click save member it says this member is already in the list. That
+// is fine but I need to save the changes."
+test('editing a member who shares a name with another member still saves; renaming onto a taken name is still blocked', async () => {
+  const { cookie } = await login();
+  const famA = (await db.prepare("INSERT INTO families (name) VALUES ('Twin Name A') RETURNING id").get()).id;
+  const famB = (await db.prepare("INSERT INTO families (name) VALUES ('Twin Name B') RETURNING id").get()).id;
+  const id = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Sam Same', 'same-1', 'student', ?) RETURNING id").get(famA)).id;
+  await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Sam Same', 'same-2', 'student')").run();
+  await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Taken Name', 'taken-1', 'student')").run();
+
+  const page = await request(app).get(`/main-admin/members/${id}/edit`).set('Cookie', cookie);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  const save = await request(app).post(`/main-admin/members/${id}/edit`).set('Cookie', cookie).type('form').send({ name: 'Sam Same', memberType: 'student', familyId: String(famB), _csrf: csrf });
+  assert.equal(save.status, 302);
+  assert.doesNotMatch(save.headers.location, /error=/);
+  assert.equal((await db.prepare('SELECT family_id FROM members WHERE id = ?').get(id)).family_id, famB);
+
+  const rename = await request(app).post(`/main-admin/members/${id}/edit`).set('Cookie', cookie).type('form').send({ name: 'Taken Name', memberType: 'student', familyId: String(famB), _csrf: csrf });
+  assert.match(decodeURIComponent(rename.headers.location), /already in the member list/);
+  assert.equal((await db.prepare('SELECT name FROM members WHERE id = ?').get(id)).name, 'Sam Same');
+});

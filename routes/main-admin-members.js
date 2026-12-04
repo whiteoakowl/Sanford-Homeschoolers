@@ -1448,10 +1448,17 @@ router.get('/:id/edit', async (req, res) => {
 
 router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.params.id}/edit`), async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const existing = await db.prepare('SELECT photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT name, photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
   const f = memberFormFields(req, existing ? existing.birthday : null);
   if (!f.name) return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent('Name is required.'));
-  const clash = await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id);
+  // A real request: "I changed a family a student member is under and
+  // when I click save member it says this member is already in the list.
+  // That is fine but I need to save the changes." The duplicate-name
+  // block only applies when the name itself is being changed to one
+  // another member already has - saving any other edit (family, grade,
+  // address...) on a member who shares a name with someone works.
+  const nameChanged = !existing || String(existing.name || '').trim().toLowerCase() !== f.name.trim().toLowerCase();
+  const clash = nameChanged && (await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id));
   if (clash) return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent(`"${f.name}" is already in the member list.`));
   // multer.any() (uploadIntakePhotos) replaces the old single-file
   // uploadMemberPhoto middleware now that this same submission can also
