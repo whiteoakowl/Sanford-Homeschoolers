@@ -69,6 +69,10 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
     const name = (a.name || '').trim();
     const id = parseInt(a.id, 10);
     const existing = Number.isInteger(id) ? existingById.get(id) : null;
+    // A block for a real member who isn't in this family (the page still
+    // shows the OLD family's people when this member was just moved to a
+    // different family) is left alone - never re-created as a new copy.
+    if (Number.isInteger(id) && !existing) continue;
     const photoFile = fileFor(req.files, `additionalParents[${i}][photo]`);
     const sameAddress = a.sameAddress === '1';
     const email = (a.email || '').trim() || null;
@@ -143,6 +147,10 @@ async function applyChildren(req, familyId, createdByAccountId, allowLogin) {
     const name = (c.name || '').trim();
     const id = parseInt(c.id, 10);
     const existing = Number.isInteger(id) ? existingById.get(id) : null;
+    // A block for a real member who isn't in this family (the page still
+    // shows the OLD family's people when this member was just moved to a
+    // different family) is left alone - never re-created as a new copy.
+    if (Number.isInteger(id) && !existing) continue;
     const photoFile = fileFor(req.files, `children[${i}][photo]`);
     const birthday = (c.birthdate || '').trim() || null;
     const medicalNotes = (c.medicalNotes || '').trim() || null;

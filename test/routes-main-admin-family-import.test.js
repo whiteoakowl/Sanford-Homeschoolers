@@ -189,3 +189,28 @@ test('editing a member who shares a name with another member still saves; renami
   assert.match(decodeURIComponent(rename.headers.location), /already in the member list/);
   assert.equal((await db.prepare('SELECT name FROM members WHERE id = ?').get(id)).name, 'Sam Same');
 });
+
+// Same request, found while reproducing it: the edit page still lists the
+// OLD family's parent and siblings when a member is moved to another
+// family, and saving used to re-create them as new copies in the new one.
+test('moving a member to another family does not copy the old family into the new one', async () => {
+  const { cookie } = await login();
+  const oldFam = (await db.prepare("INSERT INTO families (name) VALUES ('Mover Old') RETURNING id").get()).id;
+  const newFam = (await db.prepare("INSERT INTO families (name) VALUES ('Mover New') RETURNING id").get()).id;
+  const momId = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, is_primary_parent) VALUES ('Mona Mover', 'mover-mom', 'parent', ?, 1) RETURNING id").get(oldFam)).id;
+  const sibId = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, birthday) VALUES ('Sib Mover', 'mover-sib', 'student', ?, '2014-02-02') RETURNING id").get(oldFam)).id;
+  const id = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, birthday) VALUES ('Kit Mover', 'mover-kit', 'student', ?, '2016-03-03') RETURNING id").get(oldFam)).id;
+
+  const page = await request(app).get(`/main-admin/members/${id}/edit`).set('Cookie', cookie);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  const res = await request(app)
+    .post(`/main-admin/members/${id}/edit`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ name: 'Kit Mover', birthday: '2016-03-03', familyId: String(newFam), 'additionalParents[0][id]': String(momId), 'additionalParents[0][name]': 'Mona Mover', 'children[0][id]': String(sibId), 'children[0][name]': 'Sib Mover', 'children[0][birthdate]': '2014-02-02', _csrf: csrf });
+  assert.equal(res.status, 302);
+  assert.doesNotMatch(res.headers.location, /error=/);
+  assert.equal((await db.prepare('SELECT family_id FROM members WHERE id = ?').get(id)).family_id, newFam);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM members WHERE name IN ('Mona Mover', 'Sib Mover')").get()).n, 2);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM members WHERE family_id = ?').get(newFam)).n, 1);
+});
