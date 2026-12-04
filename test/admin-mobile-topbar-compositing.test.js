@@ -35,3 +35,19 @@ test('.admin-mobile-topbar is hardened onto its own compositing layer, same as .
   assert.ok(tabsMatch, 'expected the .admin-mobile-tabs rule this test mirrors');
   assert.match(tabsMatch[1], /transform:\s*translateZ\(0\)/, 'the bottom bar\'s own existing hardening must still be in place');
 });
+
+// A real request: "You can't see the portal switching icon on mobile when
+// on co-op admin portal." The icon row must never shrink (My Portals is
+// its last icon), and Co-op Admin's topbar names its portal like the
+// others instead of the much wider "Sanford Homeschoolers".
+test('mobile topbar: icon row never shrinks; Co-op Admin brand is short enough to leave room for My Portals', () => {
+  const fsMod = require('fs');
+  const pathMod = require('path');
+  const css = fsMod.readFileSync(pathMod.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
+  assert.match(css, /\.admin-nav-right-mobile \{[^}]*flex-shrink: 0;/);
+  assert.match(css, /\.admin-mobile-topbar \.brand \{ min-width: 0;/);
+  const nav = fsMod.readFileSync(pathMod.join(__dirname, '..', 'views', 'partials', 'admin-nav.ejs'), 'utf8');
+  const topbar = nav.slice(nav.indexOf('<div class="admin-mobile-topbar">'));
+  assert.match(topbar, /<img src="\/img\/logo-owl.png" alt="" \/>\s*Co-op Admin\s*<\/a>/);
+  assert.match(topbar, /aria-label="My Portals"/);
+});

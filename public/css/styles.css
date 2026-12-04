@@ -2202,7 +2202,12 @@ body.public-page .roster-empty {
     -webkit-backface-visibility: hidden;
   }
   .admin-mobile-topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .admin-nav-right-mobile { background: rgba(28, 37, 48, 0.08); border-radius: 10px; padding: 0.25rem; }
+  /* A real request: "You can't see the portal switching icon on mobile
+     when on co-op admin portal." The icon row never shrinks (My Portals /
+     Switch Portal is always its last icon, so it was the one pushed off
+     screen); the brand name gives up the room instead and wraps. */
+  .admin-mobile-topbar .brand { min-width: 0; flex: 1 1 auto; line-height: 1.15; }
+  .admin-nav-right-mobile { background: rgba(28, 37, 48, 0.08); border-radius: 10px; padding: 0.25rem; flex-shrink: 0; }
   .admin-nav-right-mobile .admin-nav-right-link { padding: 0.4rem; }
   .admin-nav-right-mobile .admin-nav-right-link:hover { background: rgba(255,255,255,0.6); color: var(--brand-darker); }
 
