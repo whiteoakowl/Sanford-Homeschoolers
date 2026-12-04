@@ -13,9 +13,8 @@ const { requirePortalAuth, requirePortal, requirePortalPermission } = require('.
 const { memberForAccount } = require('../utils/portalAuth');
 const {
   allClassesList,
-  listSemesters,
   roomGridForDay,
-  listActiveClassDays,
+  listScheduleCombos,
   hideClassesNotVisibleToMembers,
   getClass,
   classImageUrl,
@@ -23,7 +22,7 @@ const {
   ensureDayRoster,
   updateClassTeacherFields,
 } = require('../utils/classSchedule');
-const { CLASS_DAY_ORDER, CLASS_DAY_LABELS_FULL } = require('../utils/classDays');
+const { CLASS_DAY_LABELS_FULL } = require('../utils/classDays');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const {
   assignmentsForClass,
@@ -195,94 +194,58 @@ router.get('/', async (req, res) => {
 // above, which means "no filter") - the "All Semesters" dropdown option
 // (selectedSemesterId === null) is passed through as undefined here so
 // it keeps meaning "every semester", not "only untagged classes".
-router.get('/classes', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+// A real request: "Teacher portal class schedule still has the Monday
+// Wednesday pill toggle. It should have the same semester/day drop down
+// menu as the other class schedule pages on all portals." One picker of
+// every semester + day (listScheduleCombos, the same list Student and
+// Parent Portal's own schedule pages use) replaces the old separate
+// Semester dropdown + day pill toggle. Grid view shows every class on
+// that semester/day; List view shows this teacher's own classes for it.
+// Shared by the page, its Print preview and its PDF so all three match.
+async function teacherScheduleData(req) {
   const member = await memberForAccount(req.portalAccount.id);
-  const semesters = await listSemesters();
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  const unassignedDays = new Set((await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id IS NULL').all()).map((r) => r.day));
+  const combos = (await listScheduleCombos()).filter((c) => c.semesterId != null || unassignedDays.has(c.day));
+  const wantedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
+  const selectedCombo =
+    combos.find((c) => c.day === req.query.day && (c.semesterId || null) === wantedSemesterId) ||
+    combos.find((c) => c.day === req.query.day) ||
+    combos[0] ||
+    null;
+  const day = selectedCombo ? selectedCombo.day : 'monday';
+  const selectedSemesterId = selectedCombo ? selectedCombo.semesterId || null : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
-  const classes = await classesForTeacher(member, selectedSemesterId);
-  const sorted = [...classes].sort(
-    (a, b) => (CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day]) || a.hour_position - b.hour_position
-  );
-  const byDay = [];
-  for (const cls of sorted) {
-    let group = byDay.find((g) => g.day === cls.day);
-    if (!group) { group = { day: cls.day, dayLabel: cls.dayLabel, classes: [] }; byDay.push(group); }
-    group.classes.push(cls);
-  }
+  const classes = (await classesForTeacher(member, selectedSemesterId)).filter((c) => c.day === day);
+  const sorted = [...classes].sort((a, b) => a.hour_position - b.hour_position);
+  const byDay = sorted.length ? [{ day, dayLabel: sorted[0].dayLabel, classes: sorted }] : [];
   const view = req.query.view === 'list' ? 'list' : 'grid';
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
   const roomGrid = view === 'grid' ? await hideClassesNotVisibleToMembers(await roomGridForDay(day, gridSemesterId)) : null;
-  res.render('teacher-classes', {
-    title: 'Class Schedule',
+  return {
     byDay,
     view,
     day,
-    activeDays,
+    combos,
+    selectedComboId: selectedCombo ? selectedCombo.id : null,
+    selectedSemesterId,
     dayLabels: CLASS_DAY_LABELS_FULL,
     hours: roomGrid ? roomGrid.hours : [],
     roomGrid,
-    semesters,
-    selectedSemesterId,
-  });
+  };
+}
+
+router.get('/classes', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+  res.render('teacher-classes', { title: 'Class Schedule', ...(await teacherScheduleData(req)) });
 });
 
 router.get('/classes/print', requirePortalPermission('view_teacher_classes'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
-  const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
-  const classes = await classesForTeacher(member, selectedSemesterId);
-  const sorted = [...classes].sort(
-    (a, b) => (CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day]) || a.hour_position - b.hour_position
-  );
-  const byDay = [];
-  for (const cls of sorted) {
-    let group = byDay.find((g) => g.day === cls.day);
-    if (!group) { group = { day: cls.day, dayLabel: cls.dayLabel, classes: [] }; byDay.push(group); }
-    group.classes.push(cls);
-  }
-  const view = req.query.view === 'list' ? 'list' : 'grid';
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
-  const roomGrid = view === 'grid' ? await hideClassesNotVisibleToMembers(await roomGridForDay(day, gridSemesterId)) : null;
-  res.render('teacher-classes-print', {
-    title: 'Class Schedule Print Preview',
-    byDay,
-    view,
-    hours: roomGrid ? roomGrid.hours : [],
-    roomGrid,
-  });
+  res.render('teacher-classes-print', { title: 'Class Schedule Print Preview', ...(await teacherScheduleData(req)) });
 });
 
 // A real request: "the download should be a pdf of exactly how it would
 // also look when printing" - same data the Print preview above renders,
 // now a PDF built from the exact same -print.ejs view.
 router.get('/classes/download.pdf', requirePortalPermission('view_teacher_classes'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
-  const selectedSemesterId = req.query.semesterId ? parseInt(req.query.semesterId, 10) : null;
-  const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
-  const classes = await classesForTeacher(member, selectedSemesterId);
-  const sorted = [...classes].sort(
-    (a, b) => (CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day]) || a.hour_position - b.hour_position
-  );
-  const byDay = [];
-  for (const cls of sorted) {
-    let group = byDay.find((g) => g.day === cls.day);
-    if (!group) { group = { day: cls.day, dayLabel: cls.dayLabel, classes: [] }; byDay.push(group); }
-    group.classes.push(cls);
-  }
-  const view = req.query.view === 'list' ? 'list' : 'grid';
-  const activeDays = await listActiveClassDays();
-  const day = activeDays.includes(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
-  const roomGrid = view === 'grid' ? await hideClassesNotVisibleToMembers(await roomGridForDay(day, gridSemesterId)) : null;
-  const pdf = await renderViewToPdf(req, 'teacher-classes-print', {
-    title: 'Class Schedule Print Preview',
-    byDay,
-    view,
-    hours: roomGrid ? roomGrid.hours : [],
-    roomGrid,
-  });
+  const pdf = await renderViewToPdf(req, 'teacher-classes-print', { title: 'Class Schedule Print Preview', ...(await teacherScheduleData(req)) });
   res.set('Content-Type', 'application/pdf');
   res.set('Content-Disposition', 'attachment; filename="class-schedule.pdf"');
   res.send(pdf);
