@@ -275,7 +275,7 @@ const GROUP_FEATURES = [
   // should be moved to community section."
   ['globe', 'Giant Resource List', 'A huge, curated list of homeschool resources and curriculum ideas.'],
   ['map-pin', 'Business Directory', 'Find and support member-owned and family-friendly local businesses.'],
-  ['arrow-right', 'Buy / Sell / Trade', 'Pass along curriculum, books and supplies to other families.'],
+  ['tag', 'Buy / Sell / Trade', 'Pass along curriculum, books and supplies to other families.'],
 ];
 
 // A real request: "Family homeschool hub should say weekly planner,

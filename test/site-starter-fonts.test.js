@@ -65,3 +65,16 @@ test('Home: feature cards list check-marked names only, in three desktop columns
     assert.equal(paras.length, 0, `${name}: no descriptions`);
   }
 });
+
+// A real request: "Icons should still be on the community page. Class
+// page and family hub page" - only the home page uses check marks.
+test('Classes, Community and Family Hub pages keep a picture icon on every feature', () => {
+  for (const slug of ['classes', 'community', 'family-hub']) {
+    const icons = doc.pages.find((p) => p.slug === slug).sections.flatMap((s) => s.elements).filter((e) => e.type === 'icon');
+    assert.ok(icons.length >= 9, `${slug} has feature icons`);
+    assert.ok(icons.every((e) => e.props.icon !== 'check'), `${slug}: icons, not check marks`);
+  }
+  const community = doc.pages.find((p) => p.slug === 'community').sections.flatMap((s) => s.elements);
+  const i = community.findIndex((e) => e.type === 'text' && /Buy \/ Sell \/ Trade/.test(e.props.html));
+  assert.equal(community[i - 1].props.icon, 'tag');
+});
