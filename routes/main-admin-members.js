@@ -50,6 +50,7 @@ function sendPdf(res, filename, pdfBuffer) {
   res.send(pdfBuffer);
 }
 const memberImport = require('../utils/memberImport');
+const familyImport = require('../utils/familyImport');
 const {
   familyOf,
   allFamilies,
@@ -537,14 +538,15 @@ router.get('/locked/download.pdf', requirePortalPermission('view_members_locked'
   sendPdf(res, 'locked.pdf', pdf);
 });
 
+// Family-per-row template (utils/familyImport.js): one row per family,
+// Mom first (she's the primary parent), then up to six children - each
+// child's Birthdate and Grade columns follow that child's name columns.
 router.get('/import-template.xlsx', (req, res) => {
-  const buffer = buildTemplateWorkbook(
-    ['First Name', 'Last Name', 'Type', 'Address', 'City', 'State', 'Zip', 'Phone', 'Email', 'Birthday', 'Grade Level', 'Medical/Allergy Notes', 'Parent First Name', 'Parent Last Name'],
-    [
-      ['Jane', 'Smith', 'Parent', '123 Main St', 'Anytown', 'NC', '27330', '555-987-6543', 'jane@example.com', '', '', '', '', ''],
-      ['Alice', 'Smith', 'Student', '123 Main St', 'Anytown', 'NC', '27330', '555-123-4567', '', '2015-04-12', '5th Grade', 'Peanut allergy', 'Jane', 'Smith'],
-    ]
-  );
+  const headers = ['Mom Last Name', 'Mom First Name', 'Dad Last Name', 'Dad First Name', 'Address', 'City', 'State', 'Zip', 'Mom Phone', 'Mom Email', 'Dad Email'];
+  for (let n = 1; n <= familyImport.MAX_CHILDREN; n++) headers.push(`Child ${n} Last Name`, `Child ${n} First Name`, 'Birthdate', 'Grade');
+  const example = ['Smith', 'Jane', 'Smith', 'John', '123 Main St', 'Sanford', 'NC', '27330', '555-987-6543', 'jane@example.com', 'john@example.com', 'Smith', 'Alice', '2015-04-12', '5th Grade', 'Smith', 'Ben', '2018-09-03', '2nd Grade'];
+  while (example.length < headers.length) example.push('');
+  const buffer = buildTemplateWorkbook(headers, [example]);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename="members-import-template.xlsx"');
   res.send(buffer);
@@ -555,14 +557,20 @@ router.post('/import', importUpload.single('file'), async (req, res) => {
     return res.redirect('/main-admin/members?error=' + encodeURIComponent('Please choose a file to import.'));
   }
 
-  let rows;
+  let rawRows;
   try {
-    rows = (await readRowsFromFile(req.file.buffer)).map(memberImport.normalizeImportRow).filter((r) => r.name);
+    rawRows = await readRowsFromFile(req.file.buffer);
   } catch (err) {
     return res.redirect('/main-admin/members?error=' + encodeURIComponent('Could not read that file. Please use the example spreadsheet format.'));
   }
 
-  const { mergeCandidates, summary } = await memberImport.importMembersFromRows(rows, true, req.portalAccount.id);
+  // Family-per-row sheets (Mom/Dad/Child 1-6 columns - the current
+  // template) go through utils/familyImport.js; the older one-person-per-
+  // row layout still works. Either way, anyone already in the system is
+  // matched and skipped rather than added a second time.
+  const { mergeCandidates, summary } = familyImport.isFamilySheet(rawRows)
+    ? await familyImport.importFamiliesFromRows(rawRows, req.portalAccount.id)
+    : await memberImport.importMembersFromRows(rawRows.map(memberImport.normalizeImportRow).filter((r) => r.name), true, req.portalAccount.id);
 
   if (mergeCandidates.length === 0) {
     return res.redirect('/main-admin/members?notice=' + encodeURIComponent(summary));
