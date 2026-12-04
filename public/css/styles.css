@@ -18105,6 +18105,20 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .chat-post-history summary { cursor: pointer; color: var(--brand-dark); font-weight: 600; }
 .chat-post-revision { border-left: 3px solid var(--border, #e5e7eb); padding: .25rem 0 .25rem .65rem; margin: .5rem 0; }
 
-/* Members counts card on Main Admin > Members (partials/member-counts-
-   card.ejs) - same card as the Homepage's, kept to a compact width. */
-.member-counts-wrap { max-width: 640px; margin: 0 0 1rem; }
+/* Members counts on Main Admin > Members (partials/member-counts-
+   card.ejs) - a real request: "Shrink the member bar. It doesn't need to
+   be that big." One slim row here (no header, small icons, number beside
+   its label); the Homepage keeps the full card. Wraps on a phone. */
+.member-counts-wrap { margin: 0 0 0.85rem; }
+.member-counts-wrap .mah-card { padding: 0.35rem 0.5rem; display: inline-block; max-width: 100%; }
+.member-counts-wrap .mah-card-header { display: none; }
+.member-counts-wrap .mah-members { display: flex; flex-wrap: wrap; gap: 0.15rem 0; }
+.member-counts-wrap .mah-member { flex-direction: row; gap: 0.35rem; padding: 0.2rem 0.7rem; align-items: center; }
+.member-counts-wrap .mah-member-icon { width: 24px; height: 24px; margin: 0; }
+.member-counts-wrap .mah-member-icon .icon { width: 13px; height: 13px; }
+.member-counts-wrap .mah-member-value { font-size: 0.95rem; }
+.member-counts-wrap .mah-member-label { font-size: 0.8rem; }
+@media (max-width: 640px) {
+  .member-counts-wrap .mah-member { padding: 0.15rem 0.45rem; gap: 0.25rem; }
+  .member-counts-wrap .mah-member:nth-child(4) { border-left: 0; }
+}
