@@ -130,14 +130,14 @@ const ICON_GAP = 10;
 // (possibly two-line) height, and its mobile height is set the same way.
 const FEATURE_TITLE = 20;
 const FEATURE_TITLE_MOBILE = 19;
-function featureTitle(title, x, y, w, mobileW, markSize) {
+function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54) {
   const lh = SIZES.h3[1];
   const top = (fs) => Math.max(0, Math.round((markSize - fs * lh) / 2));
-  // Bold Montserrat measures up to about 0.58em per character at these sizes.
+  // Bold Montserrat measures about 0.54em per character at these sizes.
   // On phones the whole layout is scaled to the screen, which measures
   // closer to 0.46em per character in layout units.
-  const lines = (fs, width, em) => Math.max(1, Math.ceil(String(title).length / Math.max(8, Math.floor(width / (fs * em)))));
-  const textH = (t, width, fs, em = 0.58) => Math.ceil(lines(fs, width, em) * fs * lh) + 10;
+  const lines = (fs, width, e) => Math.max(1, Math.ceil(String(title).length / Math.max(8, Math.floor(width / (fs * e)))));
+  const textH = (t, width, fs, e = em) => Math.ceil(lines(fs, width, e) * fs * lh) + 10;
   const t = text(esc(title), 'h3', 'h3', x, y + top(FEATURE_TITLE), w, { fontSize: FEATURE_TITLE });
   t.layout.desktop.h = Math.max(markSize - top(FEATURE_TITLE), textH(title, w, FEATURE_TITLE) - 10);
   t.styleBy = { mobile: { fontSize: FEATURE_TITLE_MOBILE } };
@@ -221,7 +221,8 @@ function checklistBox(head, items, top, buttonSpec, { compact = false } = {}) {
     items.slice(i, i + perRow).forEach(([, title, body], j) => {
       const x = cols[j];
       const ck = icon('check', x, y, 'theme:primary', CHECK);
-      const t = featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK);
+      // Narrow compact columns: allow a little more width so wraps are caught.
+      const t = featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK, compact ? 0.58 : 0.54);
       const headH = Math.max(CHECK, t.layout.desktop.y - y + t.layout.desktop.h);
       if (compact) {
         rowH = Math.max(rowH, headH);
