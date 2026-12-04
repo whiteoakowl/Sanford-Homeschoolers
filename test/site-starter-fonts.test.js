@@ -45,3 +45,23 @@ test('every public starter page: one feature title size, one description size, t
   assert.deepEqual([...titleSizes], [20]);
   assert.ok(!bodyStyles.has('small'), 'no smaller description text anywhere');
 });
+
+// A real request: "On the main public homepage let's shrink each feature
+// card by half. For easier scrolling" / "The main public homepage is also
+// supposed to be check marks for each feature instead of icons".
+test('Home: feature cards list check-marked names only, in three desktop columns', () => {
+  const home = doc.pages.find((p) => p.isHome);
+  for (const name of ['Co-op Classes', 'Group Activities', 'Member Features']) {
+    const sec = home.sections.find((s) => s.name === name);
+    const icons = sec.elements.filter((e) => e.type === 'icon');
+    assert.equal(icons.length, 9);
+    assert.ok(icons.every((e) => e.props.icon === 'check'), `${name}: only check marks`);
+    const titles = sec.elements.filter((e) => e.type === 'text' && e.props.textStyle === 'h3' && e.style.fontSize);
+    assert.equal(titles.length, 9);
+    assert.equal(new Set(titles.map((t) => t.layout.desktop.x)).size, 3, `${name}: three columns`);
+    // No description paragraph under any feature name.
+    const lastTitleY = Math.min(...titles.map((t) => t.layout.desktop.y));
+    const paras = sec.elements.filter((e) => e.type === 'text' && e.props.tag === 'p' && e.layout.desktop.y > lastTitleY);
+    assert.equal(paras.length, 0, `${name}: no descriptions`);
+  }
+});

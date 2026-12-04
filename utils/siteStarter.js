@@ -133,11 +133,11 @@ const FEATURE_TITLE_MOBILE = 19;
 function featureTitle(title, x, y, w, mobileW, markSize) {
   const lh = SIZES.h3[1];
   const top = (fs) => Math.max(0, Math.round((markSize - fs * lh) / 2));
-  // Bold Montserrat measures about 0.54em per character at these sizes.
+  // Bold Montserrat measures up to about 0.58em per character at these sizes.
   // On phones the whole layout is scaled to the screen, which measures
   // closer to 0.46em per character in layout units.
   const lines = (fs, width, em) => Math.max(1, Math.ceil(String(title).length / Math.max(8, Math.floor(width / (fs * em)))));
-  const textH = (t, width, fs, em = 0.54) => Math.ceil(lines(fs, width, em) * fs * lh) + 10;
+  const textH = (t, width, fs, em = 0.58) => Math.ceil(lines(fs, width, em) * fs * lh) + 10;
   const t = text(esc(title), 'h3', 'h3', x, y + top(FEATURE_TITLE), w, { fontSize: FEATURE_TITLE });
   t.layout.desktop.h = Math.max(markSize - top(FEATURE_TITLE), textH(title, w, FEATURE_TITLE) - 10);
   t.styleBy = { mobile: { fontSize: FEATURE_TITLE_MOBILE } };
@@ -197,7 +197,10 @@ function pageHeader(title, intro) {
 // two columns on a computer, then the subject's button. Returns the
 // elements in reading order (box first) and the bottom of the box.
 const CHECK = 24;
-function checklistBox(head, items, top, buttonSpec) {
+// compact (a real request: "On the main public homepage let's shrink each
+// feature card by half. For easier scrolling"): feature names only, three
+// columns on desktop - each card's button leads to the full descriptions.
+function checklistBox(head, items, top, buttonSpec, { compact = false } = {}) {
   const boxX = 40;
   const boxW = 900;
   const inner = [];
@@ -208,22 +211,28 @@ function checklistBox(head, items, top, buttonSpec) {
     inner.push(el);
   });
   y += 18;
-  const colW = 360;
-  const cols = [100, 540];
+  const perRow = compact ? 3 : 2;
+  const colW = compact ? 280 : 360;
+  const cols = compact ? [70, 360, 650] : [100, 540];
   const titleW = colW - CHECK - 10;
   const mobileTitleW = MW - 52 - CHECK - 10;
-  for (let i = 0; i < items.length; i += 2) {
+  for (let i = 0; i < items.length; i += perRow) {
     let rowH = 0;
-    items.slice(i, i + 2).forEach(([, title, body], j) => {
+    items.slice(i, i + perRow).forEach(([, title, body], j) => {
       const x = cols[j];
       const ck = icon('check', x, y, 'theme:primary', CHECK);
       const t = featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK);
       const headH = Math.max(CHECK, t.layout.desktop.y - y + t.layout.desktop.h);
+      if (compact) {
+        rowH = Math.max(rowH, headH);
+        inner.push(ck, t);
+        return;
+      }
       const d = text(esc(body), 'p', 'p', x + CHECK + 10, y + headH + 4, colW - CHECK - 10);
       rowH = Math.max(rowH, headH + 4 + d.layout.desktop.h);
       inner.push(ck, t, d);
     });
-    y += rowH + 18;
+    y += rowH + (compact ? 12 : 18);
   }
   if (buttonSpec) {
     const [label, href, w] = buttonSpec;
@@ -321,17 +330,17 @@ function homePage() {
   const t3 = text('Co-op Classes', 'h2', 'h2', 90, 0, 800, center);
   const when = text('<strong>Wednesdays &middot; 9:00 am &ndash; 2:00 pm</strong>', 'p', 'h3', 190, 0, 600, { ...center, color: 'theme:primary' }, 'Wednesdays · 9:00 am – 2:00 pm');
   const p3 = text(esc('Parent-led classes for every age, from science and art to writing and more. An optional add-on for group members, with its own semester fee plus each class fee. Members register online through the Parent Portal.'), 'p', 'p', 140, 0, 700, center);
-  const box3 = checklistBox([t3, when, p3], COOP_FEATURES, 40, ['Class Information', '/classes', 220]);
+  const box3 = checklistBox([t3, when, p3], COOP_FEATURES, 40, ['Class Information', '/classes', 220], { compact: true });
   const s3 = section('Co-op Classes', box3.els, BLUE_BG);
 
   const t4 = text('Our Community', 'h2', 'h2', 90, 0, 800, center);
   const p4 = text(esc('Something is happening every day of the week.'), 'p', 'p', 140, 0, 700, center);
-  const box4 = checklistBox([t4, p4], GROUP_FEATURES, 40, ['Activities & Events', '/community', 220]);
+  const box4 = checklistBox([t4, p4], GROUP_FEATURES, 40, ['Activities & Events', '/community', 220], { compact: true });
   const s4 = section('Group Activities', box4.els, PURPLE_BG);
 
   const t5 = text('Your Family\'s Homeschool Hub', 'h2', 'h2', 90, 0, 800, center);
   const p5 = text(esc('Membership includes online tools for parents and students.'), 'p', 'p', 140, 0, 700, center);
-  const box5 = checklistBox([t5, p5], MEMBER_FEATURES, 40, ['Explore the Family Hub', '/family-hub', 240]);
+  const box5 = checklistBox([t5, p5], MEMBER_FEATURES, 40, ['Explore the Family Hub', '/family-hub', 240], { compact: true });
   const s5 = section('Member Features', box5.els, GREEN_BG);
 
   const t6 = text('Upcoming Events', 'h2', 'h2', 60, 48, 860);

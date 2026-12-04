@@ -38,11 +38,13 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
     assert.match(live.text, s, String(s));
   }
   assert.doesNotMatch(live.text, /Monday/, 'co-op classes are only on Wednesdays');
-  for (const f of [/No Drop-Off/, /Clubs for Moms/, /Neurodivergent Welcome/, /2-4 Classes, Your Choice/, /August - November/, /February - April/, /10-12 Week Semesters/, /Parent-Led Volunteers/]) {
+  for (const f of [/No Drop-Off/, /Clubs for Moms/, /Neurodivergent Welcome/, /2-4 Classes, Your Choice/, /Fall Semester/, /Spring Semester/, /10-12 Week Semesters/, /Parent-Led Volunteers/]) {
     assert.match(live.text, f, String(f));
   }
   const classesPage = (await request(app).get('/classes')).text;
   assert.match(classesPage, /Every Wednesday/);
+  // The home page cards list feature names only; the details are here.
+  for (const f of [/August - November/, /February - April/]) assert.match(classesPage, f, String(f));
   assert.match((await request(app).get('/community')).text, /Teen Hangouts/);
   // A real request: "Pricing page. $20 annual group membership and
   // features. Co-op $45/semester + additional class fees. Settings on
