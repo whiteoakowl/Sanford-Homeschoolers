@@ -123,22 +123,27 @@ function formatGradeRange(ageGroup) {
 
 // Cycled through in order as new classes are created, so a freshly built
 // schedule is colorful without an admin having to pick a color every time.
-// 12 pastel tones spanning the hue wheel, deep/saturated enough to stand
-// out on the grid at a glance (not the washed-out, barely-there pastels
-// this palette started as) while still reading as "pastel", not neon.
+// A real request: "The teal color should be more teal. The greens,
+// purple, blue and pink should have a distinct lighter and darker version
+// for each color. Still [want a] grey, add a red." Every shade stays light
+// enough for the cards' dark text. Old colors are moved onto these by the
+// 20261231410000_class_palette_shades migration.
 const COLOR_PALETTE = [
   '#F5B67D', // peach
   '#F0DB6E', // yellow
-  '#B8DE7A', // lime
-  '#86D1A3', // mint
-  '#7BD2C6', // teal
-  '#7CBBF0', // sky blue
-  '#93A4F0', // periwinkle
-  '#B79BEA', // lavender
-  '#DE93E0', // orchid
-  '#F291BE', // pink
+  '#B8DE7A', // light green
+  '#4CAF68', // dark green
+  '#26B5A8', // teal
+  '#A8D4F7', // light blue
+  '#5B93E0', // dark blue
+  '#CDB8F3', // light purple
+  '#9B74DB', // dark purple
+  '#F8BCD6', // light pink
+  '#E46AA6', // dark pink
   '#F29A8E', // coral
+  '#E45B5B', // red
   '#CBAE8B', // sand
+  '#AEB3BA', // grey
 ];
 
 async function nextPaletteColor() {
