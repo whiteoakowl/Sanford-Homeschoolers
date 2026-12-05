@@ -49,3 +49,14 @@ test('Co-op Admin names class colors; the key shows under the grid and on the pr
   const print = await admin.get('/admin/class-schedule/monday/print');
   assert.match(print.text, /class="class-color-key"[\s\S]*Art[\s\S]*Science/);
 });
+
+// A real request: "Class schedule should show the color key on the page
+// on all portals and printing."
+test('every portal class schedule page and print shows the color key', () => {
+  const fs = require('fs');
+  const path = require('path');
+  for (const view of ['parent-classes', 'student-classes', 'student-classes-print', 'teacher-classes', 'teacher-classes-print']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'views', `${view}.ejs`), 'utf8');
+    assert.match(src, /include\('partials\/class-color-key'/, `${view} should include the color key`);
+  }
+});

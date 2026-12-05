@@ -38,4 +38,12 @@ async function saveColorKey(palette, body) {
   await setAppSetting(KEY, JSON.stringify(labels));
 }
 
-module.exports = { colorKeyRows, colorKeyEntries, saveColorKey };
+// A real request: "Class schedule should show the color key on the page
+// on all portals and printing" - the labelled entries for the class
+// palette, for every portal's class schedule page and its Print/PDF.
+async function scheduleColorKey() {
+  const { COLOR_PALETTE } = require('./classSchedule');
+  return colorKeyEntries(COLOR_PALETTE);
+}
+
+module.exports = { colorKeyRows, colorKeyEntries, saveColorKey, scheduleColorKey };

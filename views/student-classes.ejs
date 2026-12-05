@@ -68,6 +68,7 @@
       clickable: true,
       registeredTitle: 'You are enrolled in this class',
     }) %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
 
   <%# Shrinks a long class title to fit its own grid cell/card, same as

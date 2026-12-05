@@ -111,6 +111,7 @@
         </table>
       <% }); %>
     <% } %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
   <dialog id="teacher-class-dialog" class="parent-class-dialog"></dialog>
   <script src="/js/fragment-dialog.js"></script>

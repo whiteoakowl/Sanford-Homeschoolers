@@ -53,6 +53,7 @@ const {
   generateTranscriptsForEndedClasses,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
+const { scheduleColorKey } = require('../utils/classColorKey');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const forums = require('../utils/forums');
 const events = require('../utils/events');
@@ -296,6 +297,7 @@ router.get('/classes', requirePortalPermission('view_student_classes'), async (r
 
   res.render('student-classes', {
     title: 'Co-op Schedule',
+    classColorKey: await scheduleColorKey(),
     day,
     view,
     combos,
@@ -350,6 +352,7 @@ router.get('/classes/print', requirePortalPermission('view_student_classes'), as
   const { day, classList } = await studentDayClassList(req);
   res.render('student-classes-print', {
     title: 'Co-op Schedule Print Preview',
+    classColorKey: await scheduleColorKey(),
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     classList,
   });
@@ -362,6 +365,7 @@ router.get('/classes/download.pdf', requirePortalPermission('view_student_classe
   const { day, classList } = await studentDayClassList(req);
   const pdf = await renderViewToPdf(req, 'student-classes-print', {
     title: 'Co-op Schedule Print Preview',
+    classColorKey: await scheduleColorKey(),
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     classList,
   });

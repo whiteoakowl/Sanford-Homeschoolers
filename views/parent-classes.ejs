@@ -114,6 +114,7 @@
     </div>
 
     <%- include('partials/member-class-schedule-grid', { roomGrid, classList, day, view, enrolledClassIds }) %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
 
   <dialog id="parent-class-dialog" class="parent-class-dialog"></dialog>

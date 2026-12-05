@@ -60,6 +60,7 @@
         </tbody>
       </table>
     <% } %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
   <script src="/js/print-auto.js"></script>
 </body>

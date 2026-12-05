@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const db = require('../db');
+const { scheduleColorKey } = require('../utils/classColorKey');
 const { isClassArchived } = require('../utils/classSchedule');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { memberForAccount } = require('../utils/portalAuth');
@@ -221,6 +222,7 @@ async function teacherScheduleData(req) {
   const view = req.query.view === 'list' ? 'list' : 'grid';
   const roomGrid = view === 'grid' ? await hideClassesNotVisibleToMembers(await roomGridForDay(day, gridSemesterId)) : null;
   return {
+    classColorKey: await scheduleColorKey(),
     byDay,
     view,
     day,

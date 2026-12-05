@@ -15,6 +15,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');
+const { scheduleColorKey } = require('../utils/classColorKey');
 const gameLobby = require('../utils/gameLobby');
 const { isClassArchived, classGlobalSettings } = require('../utils/classSchedule');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
@@ -438,6 +439,7 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), classesPd
 
   res.render('parent-classes', {
     title: 'Class Registration',
+    classColorKey: await scheduleColorKey(),
     day,
     view,
     combos,
