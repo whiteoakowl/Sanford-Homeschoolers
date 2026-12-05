@@ -26,8 +26,11 @@ const esc = (s) => R.esc(s);
 // but not the text, so in layout units text is about 1/1.15 of its size.
 function textH(plain, width, size, lh, mobile) {
   const s = mobile ? size / 1.15 : size;
-  // Body text measures about 0.47em per character on the live site.
-  const cpl = Math.max(8, Math.floor(width / (s * (size >= 20 ? 0.66 : 0.47))));
+  // Body text measures about 0.47em per character on the live site; on
+  // phones it's estimated at 0.5em (a real request: "On all the public
+  // pages some of the text is falling out of the boxes" - narrower phones
+  // fit fewer characters a line than the old estimate assumed).
+  const cpl = Math.max(8, Math.floor(width / (s * (size >= 20 ? 0.66 : mobile ? 0.56 : 0.47))));
   const lines = String(plain).split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(para.length / cpl)), 0);
   return Math.ceil(lines * s * lh) + 10;
 }
@@ -142,7 +145,7 @@ const ICON_GAP = 10;
 // (possibly two-line) height, and its mobile height is set the same way.
 const FEATURE_TITLE = 20;
 const FEATURE_TITLE_MOBILE = 19;
-function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54, { size = FEATURE_TITLE, mobileSize = FEATURE_TITLE_MOBILE, weight } = {}) {
+function featureTitle(title, x, y, w, mobileW, markSize, em = 0.6, { size = FEATURE_TITLE, mobileSize = FEATURE_TITLE_MOBILE, weight } = {}) {
   const FEATURE_TITLE = size;
   const FEATURE_TITLE_MOBILE = mobileSize;
   const lh = SIZES.h3[1];
@@ -157,7 +160,7 @@ function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54, { size = FEA
   t.styleBy = { mobile: { fontSize: FEATURE_TITLE_MOBILE } };
   t._mobileTop = top(FEATURE_TITLE_MOBILE);
   t._beside = true;
-  t._oneLine = Math.max(markSize, top(FEATURE_TITLE_MOBILE) + textH(title, mobileW, FEATURE_TITLE_MOBILE, 0.46) - 10);
+  t._oneLine = Math.max(markSize, top(FEATURE_TITLE_MOBILE) + textH(title, mobileW, FEATURE_TITLE_MOBILE, 0.54) - 10);
   return t;
 }
 
@@ -168,8 +171,13 @@ function featureGrid(items, top, { cards = false } = {}) {
   const els = [];
   const colW = 280;
   const gap = 50;
-  const titleW = colW - ICON - ICON_GAP;
-  const mobileTitleW = MW - 32 - ICON - ICON_GAP;
+  // Inside a card the text leaves a right margin on a computer, and on a
+  // phone the card's own padding (26 each side, not 16) narrows it - the
+  // old estimate used the full width, so titles that wrapped ran into the
+  // description under them.
+  const inCard = cards ? 12 : 0;
+  const titleW = colW - ICON - ICON_GAP - inCard;
+  const mobileTitleW = MW - (cards ? 52 : 32) - ICON - ICON_GAP;
   let rowY = top;
   for (let i = 0; i < items.length; i += 3) {
     const row = items.slice(i, i + 3);
@@ -179,7 +187,7 @@ function featureGrid(items, top, { cards = false } = {}) {
       const ico = icon(ic, x, rowY, null, ICON);
       const t = featureTitle(title, x + ICON + ICON_GAP, rowY, titleW, mobileTitleW, ICON);
       const headH = Math.max(ICON, t.layout.desktop.y - rowY + t.layout.desktop.h);
-      const b = text(esc(body), 'p', 'p', x, rowY + headH + 10, colW);
+      const b = text(esc(body), 'p', 'p', x, rowY + headH + 10, colW - inCard);
       rowH = Math.max(rowH, headH + 10 + b.layout.desktop.h);
       return { x, parts: [ico, t, b] };
     });
@@ -242,7 +250,7 @@ function checklistBox(head, items, top, buttonSpec, { compact = false } = {}) {
       // weight at a smaller size (and a slightly smaller check mark).
       const t = compact
         ? featureTitle(title, x + mark + 10, y, colW - mark - 10, MW - 52 - mark - 10, mark, 0.52, { size: 16, mobileSize: 15, weight: 400 })
-        : featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK, 0.54);
+        : featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK, 0.6);
       const headH = Math.max(mark, t.layout.desktop.y - y + t.layout.desktop.h);
       if (compact) {
         rowH = Math.max(rowH, headH);

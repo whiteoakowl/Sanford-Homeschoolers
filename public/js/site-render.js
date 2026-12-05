@@ -388,6 +388,22 @@
     if (cssColor(section.textColor)) parts.push(`color:${cssColor(section.textColor)}`);
     return parts;
   }
+  // A real request: "On all the public pages some of the text is falling
+  // out of the boxes." Between the phone and desktop layouts (768-979px
+  // wide - tablets, narrow laptop windows) every box narrows with the
+  // screen but text, heights and spacing stayed full size, so text wrapped
+  // onto extra lines and spilled out of its box or into the next one.
+  // Zooming each section by (screen width / 980) scales those along with
+  // the widths - the desktop layout, just smaller. Steps of 16px, each
+  // using its narrowest width, so text is never larger than its box.
+  function tabletZoomCss() {
+    const out = [];
+    for (let w = MOBILE_MAX + 1; w < DEVICE_WIDTH.desktop; w += 16) {
+      const hi = Math.min(w + 15, DEVICE_WIDTH.desktop - 1);
+      out.push(`@media (min-width:${w}px) and (max-width:${hi}px){#wx-site .wx-section{zoom:${(w / DEVICE_WIDTH.desktop).toFixed(3)}}}`);
+    }
+    return out.join('\n');
+  }
   function pageCss(page, doc) {
     const desktop = [];
     for (const section of stripsFor(page, doc)) {
@@ -405,6 +421,7 @@
       desktop.join('\n'),
       deviceRules(page, doc, 'desktop'),
       `@media (max-width:${TABLET_MAX}px){\n${deviceRules(page, doc, 'tablet')}\n}`,
+      tabletZoomCss(),
       `@media (max-width:${MOBILE_MAX}px){\n${deviceRules(page, doc, 'mobile')}\n.wx-sec-flowm>.wx-sec-inner{display:flex;flex-direction:column;gap:16px;padding:24px 0}\n#wx-site [id^="s-"]{background-attachment:scroll !important}\n}`,
     ].join('\n');
   }
