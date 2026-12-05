@@ -1896,9 +1896,24 @@ router.post('/reading/goal', requirePortalPermission('view_parent_reading'), asy
 // a read-only view of whichever fiscal-year calendar Main Admin built
 // (routes/main-admin-annual-calendar.js). No click-to-color here, just
 // the same 12-month grid + key legend a parent can look at.
-router.get('/annual-calendar', async (req, res) => {
-  const fiscalYears = (await annualCalendar.listFiscalYears()).map((fy) => ({ ...fy, label: annualCalendar.fiscalYearLabel(fy) }));
-  const selectedFiscalYearId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId, 10) : fiscalYears[0] ? fiscalYears[0].id : null;
+// A later real request: "Parent portal should have view only annual
+// calendar from main admin portal dropdown to choose the fiscal year
+// calendar" - its own tab now, and the dropdown lists only the years
+// Main Admin has a calendar for, labelled the same way (2026-2027),
+// opening on the current school year when there is one.
+router.get('/annual-calendar', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  // Only years with at least one marked date - Main Admin's page quietly
+  // creates an empty calendar for any year it merely opens.
+  const calendarYearIds = new Set(
+    (await db.prepare('SELECT DISTINCT c.fiscal_year_id FROM annual_calendars c JOIN annual_calendar_days d ON d.calendar_id = c.id').all()).map((r) => r.fiscal_year_id)
+  );
+  const fiscalYears = (await annualCalendar.listFiscalYears())
+    .filter((fy) => calendarYearIds.has(fy.id))
+    .map((fy) => ({ ...fy, label: annualCalendar.fiscalYearSchoolYearLabel(fy) }));
+  const currentStart = `${annualCalendar.currentSchoolYearStartYear()}-08-01`;
+  const currentFy = fiscalYears.find((fy) => fy.start_date === currentStart);
+  const requestedId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId, 10) : null;
+  const selectedFiscalYearId = fiscalYears.some((fy) => fy.id === requestedId) ? requestedId : currentFy ? currentFy.id : fiscalYears[0] ? fiscalYears[0].id : null;
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === selectedFiscalYearId) || null;
   const calendar = selectedFiscalYear ? await annualCalendar.calendarForFiscalYear(selectedFiscalYear.id) : null;
   const keys = calendar ? await annualCalendar.keysForCalendar(calendar.id) : [];

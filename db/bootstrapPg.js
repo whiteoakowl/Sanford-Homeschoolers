@@ -366,6 +366,10 @@ const PORTAL_PERMISSIONS = [
   { key: 'manage_pricing', label: 'Manage Pricing', description: 'Manage the Pricing settings.', portal: 'main_admin', splitFrom: 'manage_website' },
   { key: 'manage_notification_settings', label: 'Manage Text/Email Notifications', description: 'Manage which notifications send automatically and their default messages.', portal: 'main_admin', splitFrom: 'manage_communications' },
   { key: 'view_fsm_certificates', label: 'View Rewards Certificates', description: 'View the Rewards Certificates page.', portal: 'family_school', splitFrom: 'view_fsm_diplomas' },
+  // A real request: "Parent portal should have view only annual calendar
+  // from main admin portal dropdown to choose the fiscal year calendar.
+  // This tab should come after resource."
+  { key: 'view_parent_annual_calendar', label: 'View Annual Calendar', description: 'View the Annual Calendar page (view only) from Parent Portal.', portal: 'parent', splitFrom: 'view_parent_resources' },
   { key: 'view_parent_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Parent Portal.', portal: 'parent', splitFrom: 'view_parent_photos' },
   { key: 'view_teacher_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Co-op Teacher Portal.', portal: 'teacher', splitFrom: 'view_teacher_photos' },
   { key: 'view_student_yearbook', label: 'View Yearbook', description: 'View the Photos/Yearbook page’s Yearbook subpage from Student Portal.', portal: 'student', splitFrom: 'view_student_photos' },

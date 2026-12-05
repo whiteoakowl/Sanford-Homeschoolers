@@ -15,7 +15,7 @@
       <p class="roster-empty">No calendar has been set up yet.</p>
     <% } else { %>
       <form method="GET" action="/parent/annual-calendar" class="roster-btn-row roster-btn-row-fit-text fs-attendance-row-left no-print">
-        <select name="fiscalYearId" aria-label="Fiscal Year" onchange="this.form.submit()">
+        <select name="fiscalYearId" aria-label="School Year" onchange="this.form.submit()">
           <% fiscalYears.forEach(function(fy) { %>
             <option value="<%= fy.id %>" <%= selectedFiscalYearId === fy.id ? 'selected' : '' %>><%= fy.label %></option>
           <% }); %>
@@ -23,7 +23,7 @@
       </form>
 
       <% if (!calendar) { %>
-        <p class="roster-empty">No calendar has been created for this fiscal year yet.</p>
+        <p class="roster-empty">No calendar has been created for this school year yet.</p>
       <% } else { %>
         <% if (keys.length > 0) { %>
           <div class="roster-btn-row roster-btn-row-fit-text fs-attendance-row-left no-print">
@@ -33,7 +33,8 @@
           </div>
         <% } %>
 
-        <div class="annual-calendar-months-grid">
+        <%# Same month/weekday row colors Main Admin picked for this calendar. %>
+        <div class="annual-calendar-months-grid"<% if (calendar.month_row_color || calendar.weekday_row_color) { %> style="<%= calendar.month_row_color ? `--annual-calendar-month-color: ${calendar.month_row_color};` : '' %><%= calendar.weekday_row_color ? `--annual-calendar-weekday-color: ${calendar.weekday_row_color};` : '' %>"<% } %>>
           <% months.forEach(function(m) { %>
             <div class="annual-calendar-month">
               <h3><%= MONTH_NAMES[m.month - 1] %> <%= m.year %></h3>

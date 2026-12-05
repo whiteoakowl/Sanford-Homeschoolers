@@ -308,6 +308,7 @@ const PARENT_PAGES = [
   { key: 'view_parent_directory', label: 'Business Directory' },
   { key: 'view_parent_classifieds', label: 'Classifieds' },
   { key: 'view_parent_resources', label: 'Resources' },
+  { key: 'view_parent_annual_calendar', label: 'Annual Calendar' },
   { key: 'view_parent_documents', label: 'Documents' },
   { key: 'view_parent_store', label: 'Store' },
   { key: 'view_parent_photos', label: 'Photos/Yearbook', subpages: [
