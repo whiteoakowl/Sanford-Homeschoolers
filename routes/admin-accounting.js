@@ -346,6 +346,7 @@ router.get('/invoices/new', requirePortalPermission('view_accounting_invoices'),
     title: 'New Invoice',
     charge: null,
     member,
+    back: req.query.back === 'member' ? 'member' : null,
     familyLabel: member ? familyLabel(member.name) : null,
     allMembers: await billableMembers(),
     categories: await events.listAccountingCategories(),
@@ -437,7 +438,7 @@ router.post('/invoices', requirePortalPermission('view_accounting_invoices'), as
     return res.redirect('/main-admin/accounting/invoices/new?error=' + encodeURIComponent('Pick a member.'));
   }
   if (!description || amountCents <= 0) {
-    return res.redirect(`/main-admin/accounting/invoices/new?memberId=${memberId}&error=` + encodeURIComponent('Description and a positive amount are required.'));
+    return res.redirect(`/main-admin/accounting/invoices/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Description and a positive amount are required.'));
   }
   const details = {
     categoryId: req.body.categoryId ? Number(req.body.categoryId) : null,
@@ -460,7 +461,8 @@ router.post('/invoices', requirePortalPermission('view_accounting_invoices'), as
   // portal account page" - the Accounts list (not the Invoices subpage,
   // which is where this used to land, and not the member's own Account
   // page either).
-  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(lineItems.length > 1 ? `${lineItems.length} invoices added.` : 'Invoice added.'));
+  const doneUrl = req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting';
+  res.redirect(doneUrl + '?notice=' + encodeURIComponent(lineItems.length > 1 ? `${lineItems.length} invoices added.` : 'Invoice added.'));
 });
 
 router.post('/invoices/:id/update', requirePortalPermission('view_accounting_invoices'), async (req, res) => {
@@ -491,15 +493,22 @@ router.post('/invoices/:id/update', requirePortalPermission('view_accounting_inv
   res.redirect('/main-admin/accounting/invoices?notice=' + encodeURIComponent('Invoice updated.'));
 });
 
+// Deletes sent by public/js/ajax-row-delete.js ask for JSON so the row
+// can disappear in place instead of the page reloading.
+function wantsJson(req) {
+  return !!(req.headers.accept && req.headers.accept.includes('application/json'));
+}
+
 // A real request: "add a trash icon at the end of each row" (Invoices),
 // also reused by Adjustments' own Cancelled Charges rows (`back`
 // decides which subpage to return to).
 router.post('/invoices/:id/delete', requirePortalPermission('view_accounting_invoices'), async (req, res) => {
   const charge = await payments.getCharge(req.params.id);
-  if (!charge) return res.status(404).render('404', { title: 'Not Found' });
+  if (!charge) return wantsJson(req) ? res.status(404).json({ ok: false }) : res.status(404).render('404', { title: 'Not Found' });
   const memberId = charge.member_id;
   await payments.deleteCharge(charge.id);
   await auditLog.record(req.portalAccount.id, 'charge_deleted', 'payment_charge', charge.id, charge.description);
+  if (wantsJson(req)) return res.json({ ok: true });
   const back =
     req.body.back === 'adjustments' ? '/main-admin/accounting/adjustments' : req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting/invoices';
   res.redirect(back + '?notice=' + encodeURIComponent('Invoice deleted.'));
@@ -597,6 +606,7 @@ router.get('/payments/new', requirePortalPermission('view_accounting_payments'),
     title: direction === 'refund' ? 'New Adjustment' : 'New Payment',
     direction,
     member,
+    back: req.query.back === 'member' ? 'member' : null,
     allMembers: await billableMembers(),
     openCharges,
     methods: await paymentMethods(),
@@ -612,12 +622,12 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   const chargeId = Number(req.body.chargeId) || null;
   const charge = chargeId ? await payments.getCharge(chargeId) : null;
   if (!charge || charge.member_id !== memberId) {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&error=` + encodeURIComponent('Pick which open charge to apply this to.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Pick which open charge to apply this to.'));
   }
   const isRefund = req.body.direction === 'refund';
   const amountCents = toCents(req.body.amount) * (isRefund ? -1 : 1);
   if (amountCents === 0) {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&error=` + encodeURIComponent('Enter a nonzero amount.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Enter a nonzero amount.'));
   }
   // Same method-label-folds-into-the-note convention as the per-charge
   // Record Payment dialog's own POST /charges/:id/payments.
@@ -626,7 +636,7 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   // A real request: "Admin must confirm [a refund] before it is
   // officially finalized" - a refund entered here needs its confirm box.
   if (isRefund && req.body.adjustmentType === 'refund' && req.body.confirmRefund !== '1') {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&direction=refund&error=` + encodeURIComponent('Check the box to confirm the refund.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&direction=refund${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Check the box to confirm the refund.'));
   }
   await payments.recordPayment(charge.id, amountCents, 'manual', req.portalAccount.id, note, isRefund ? req.body.adjustmentType : null);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_recorded' : 'payment_recorded', 'payment_charge', charge.id, `${payments.formatCents(Math.abs(amountCents))}${note ? ' - ' + note : ''}`);
@@ -636,7 +646,8 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   // redirects back to itself - see POST /charges/:id/payments below,
   // unchanged - since staying on the page you started from still makes
   // sense from that entry point).
-  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(isRefund ? 'Refund recorded.' : 'Payment recorded.'));
+  const doneUrl = req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting';
+  res.redirect(doneUrl + '?notice=' + encodeURIComponent(isRefund ? 'Refund recorded.' : 'Payment recorded.'));
 });
 
 // A real request: "add a trash button" (Payments), also reused by
@@ -644,11 +655,12 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
 // to) - both read/write the same payment_payments table.
 router.post('/payments/:id/delete', requirePortalPermission('view_accounting_payments'), async (req, res) => {
   const payment = await payments.getPayment(req.params.id);
-  if (!payment) return res.status(404).render('404', { title: 'Not Found' });
+  if (!payment) return wantsJson(req) ? res.status(404).json({ ok: false }) : res.status(404).render('404', { title: 'Not Found' });
   const isRefund = payment.amount_cents < 0;
   const charge = await payments.getCharge(payment.charge_id);
   await payments.deletePayment(payment.id);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_deleted' : 'payment_deleted', 'payment_charge', payment.charge_id, payments.formatCents(Math.abs(payment.amount_cents)));
+  if (wantsJson(req)) return res.json({ ok: true });
   const back =
     req.body.back === 'adjustments'
       ? '/main-admin/accounting/adjustments'
@@ -668,7 +680,12 @@ router.post('/payments/:id/delete', requirePortalPermission('view_accounting_pay
 // its own query param names (refundsPage/cancelledPage) so paging
 // through one never resets or collides with the other's own page.
 router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
-  const allRefunds = await payments.allPayments('refund');
+  // A real request: "Main admin portal adjustments page should have a
+  // credit section for giving someone a credit" - credits get their own
+  // section (with a Give a Credit form); Refunds lists everything else.
+  const allAdjustments = await payments.allPayments('refund');
+  const credits = allAdjustments.filter((p) => p.adjustment_type === 'credit');
+  const allRefunds = allAdjustments.filter((p) => p.adjustment_type !== 'credit');
   const allCancelled = await payments.allCharges('cancelled');
 
   const refundsPageSize = parsePageSize(req.query.refundsPageSize, DEFAULT_PAGE_SIZE);
@@ -691,6 +708,8 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
 
   res.render('admin-accounting-adjustments', {
     title: 'Adjustments',
+    credits,
+    allMembers: await billableMembers(),
     refunds: refundsPagination.items,
     refundsPagination,
     refundsViewingAll: refundsPageSize === Infinity,
@@ -702,6 +721,32 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
     notice: req.query.notice || null,
     error: req.query.error || null,
     formatCents: payments.formatCents,
+  });
+});
+
+// Give a Credit (Adjustments page). A credit, like every adjustment,
+// is recorded against one of the member's open invoices and lowers what
+// they owe on it.
+router.post('/credits', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+  const back = '/main-admin/accounting/adjustments';
+  const memberId = Number(req.body.memberId) || null;
+  const charge = req.body.chargeId ? await payments.getCharge(Number(req.body.chargeId)) : null;
+  if (!memberId || !charge || charge.member_id !== memberId || charge.status === 'paid' || charge.status === 'cancelled') {
+    return res.redirect(back + '?error=' + encodeURIComponent('Pick a member and one of their open invoices.'));
+  }
+  const amountCents = toCents(req.body.amount);
+  if (amountCents <= 0) return res.redirect(back + '?error=' + encodeURIComponent('Enter a positive credit amount.'));
+  const note = (req.body.note || '').trim();
+  await payments.recordPayment(charge.id, -amountCents, 'manual', req.portalAccount.id, note, 'credit');
+  await auditLog.record(req.portalAccount.id, 'refund_recorded', 'payment_charge', charge.id, `${payments.formatCents(amountCents)} credit${note ? ' - ' + note : ''}`);
+  res.redirect(back + '?notice=' + encodeURIComponent('Credit given.'));
+});
+
+// Open invoices for one member, for the Give a Credit form's second menu.
+router.get('/members/:memberId/open-charges.json', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+  const open = (await payments.chargesForMember(Number(req.params.memberId))).filter((c) => c.status !== 'paid' && c.status !== 'cancelled');
+  res.json({
+    charges: open.map((c) => ({ id: c.id, label: `#${c.id} - ${c.description} (${payments.formatCents(c.amount_cents - c.amountPaid)} remaining)` })),
   });
 });
 

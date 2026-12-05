@@ -9,52 +9,61 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <div class="grid-box-header">
+    <%# A real request: "Print button should be an icon next to the pdf
+        button. Add invoice, add payment and add credit/adjustment should
+        be buttons side by side at the top of the page. There should be a
+        drop down menu next to pdf and print icons for choosing a fiscal
+        year, including all." %>
+    <% var yq = yearFilter !== 'current' ? '?year=' + encodeURIComponent(yearFilter) : ''; %>
+    <div class="grid-box-header acct-member-header">
       <h1><%= member.name %></h1>
-      <span class="badge-pill badge-pill-<%= balanceCents > 0 ? 'orange' : 'green' %>"><%= formatCents(balanceCents) %> due</span>
+      <span data-ajax-sync="balance" class="badge-pill badge-pill-<%= balanceCents > 0 ? 'orange' : 'green' %>"><%= formatCents(balanceCents) %> due</span>
       <% if (member.parked) { %><span class="badge-pill badge-pill-gray" title="Auto-parked: an auto-park invoice is overdue and unpaid">Parked</span><% } %>
-      <%# A real request: "add print button to member account pages on
-          parent portal and main admin portal." %>
-      <a class="roster-action-btn print-action-btn no-print" href="/main-admin/accounting/members/<%= member.id %>/print<%= yearFilter !== 'current' ? '?year=' + yearFilter : '' %>" target="_blank">Print</a>
-      <a class="icon-btn no-print" href="/main-admin/accounting/members/<%= member.id %>/download.pdf<%= yearFilter !== 'current' ? '?year=' + yearFilter : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+      <div class="acct-member-tools no-print">
+        <a class="icon-btn" href="/main-admin/accounting/members/<%= member.id %>/download.pdf<%= yq %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+        <a class="icon-btn" href="/main-admin/accounting/members/<%= member.id %>/print<%= yq %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+        <form method="GET" class="acct-year-form">
+          <select name="year" aria-label="Fiscal year" onchange="this.form.submit()">
+            <option value="all" <%= yearFilter === 'all' ? 'selected' : '' %>>All Years</option>
+            <% if (fiscalYears.length) { %>
+              <% fiscalYears.forEach(function(f) { %>
+                <option value="<%= f.value %>" <%= yearFilter === f.value ? 'selected' : '' %>><%= f.label %></option>
+              <% }); %>
+            <% } else { %>
+              <option value="current" <%= yearFilter === 'current' ? 'selected' : '' %>>Current Year</option>
+              <% years.forEach(function(y) { %>
+                <option value="<%= y %>" <%= yearFilter === y ? 'selected' : '' %>><%= y %></option>
+              <% }); %>
+            <% } %>
+          </select>
+        </form>
+      </div>
     </div>
     <p class="no-print"><a href="/main-admin/accounting">&larr; All Accounts</a></p>
 
+    <div class="acct-member-add-row no-print">
+      <a class="roster-action-btn" href="/main-admin/accounting/invoices/new?memberId=<%= member.id %>&back=member">+ Add Invoice</a>
+      <a class="roster-action-btn" href="/main-admin/accounting/payments/new?memberId=<%= member.id %>&back=member">+ Add Payment</a>
+      <a class="roster-action-btn" href="/main-admin/accounting/payments/new?memberId=<%= member.id %>&direction=refund&back=member">+ Add Credit/Adjustment</a>
+    </div>
+
+    <div class="alert alert-error" id="acct-ajax-error" hidden></div>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (typeof autoprint !== 'undefined' && autoprint) { %>
       <script>window.addEventListener('load', () => window.print());</script>
     <% } %>
 
-    <%# A real request: "filter dropdown to view which account year.
-        Current, all or the individual years for accounting." Filters
-        all three tables below at once - a plain GET so the page (and
-        any Print/Autoprint) always reflects exactly what's in the URL. %>
-    <form method="GET" class="roster-btn-row no-print" style="margin-bottom: 1rem;">
-      <label>Account Year
-        <select name="year" onchange="this.form.submit()">
-          <option value="current" <%= yearFilter === 'current' ? 'selected' : '' %>>Current Year</option>
-          <option value="all" <%= yearFilter === 'all' ? 'selected' : '' %>>All Years</option>
-          <% years.forEach(function(y) { %>
-            <option value="<%= y %>" <%= yearFilter === y ? 'selected' : '' %>><%= y %></option>
-          <% }); %>
-        </select>
-      </label>
-    </form>
-
-    <div class="manage-section">
-      <div class="grid-box-header">
-        <h2>Invoices</h2>
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('add-charge-dialog').showModal()">+ Add Charge</button>
-      </div>
+    <div class="manage-section" data-ajax-sync="invoices">
+      <div class="grid-box-header"><h2>Invoices</h2></div>
       <% if (invoices.length === 0) { %>
         <p class="roster-empty">No invoices for this period.</p>
       <% } else { %>
         <div class="roster-scroll">
-          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
+          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter acct-member-table table-stack-mobile">
             <thead>
               <tr>
-                <th>Invoice #</th>
+                <th>#</th>
                 <th>Description</th>
                 <th>Amount</th>
                 <th>Paid</th>
@@ -62,24 +71,23 @@
                 <th>Due</th>
                 <th>Date</th>
                 <th></th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
               <% invoices.forEach(function(c) { %>
                 <tr>
-                  <td>#<%= c.id %></td>
+                  <td data-label="Invoice #">#<%= c.id %></td>
                   <%# A real request: "be able to click on each invoice
                       name and view the invoice" - same destination as
                       the Edit icon below, just also reachable from the
                       name itself. %>
-                  <td><a href="/main-admin/accounting/invoices/<%= c.id %>/edit"><%= c.description %></a></td>
-                  <td><%= formatCents(c.amount_cents) %></td>
-                  <td><%= formatCents(c.amountPaid) %></td>
-                  <td><span class="badge-pill badge-pill-<%= c.status === 'paid' ? 'green' : c.status === 'cancelled' || c.status === 'refunded' ? 'gray' : 'orange' %>"><%= c.status === 'pending' && c.amountPaid > 0 ? 'partially paid' : c.status.replace('_', ' ') %></span></td>
-                  <td><% var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.due_date || ''); %><%= dm ? dm[2] + '/' + dm[3] + '/' + dm[1] : '—' %></td>
-                  <td><%= c.dateLabel %></td>
-                  <td class="roster-btn-row member-invoice-actions">
+                  <td class="table-stack-heading"><a href="/main-admin/accounting/invoices/<%= c.id %>/edit"><%= c.description %></a></td>
+                  <td data-label="Amount"><%= formatCents(c.amount_cents) %></td>
+                  <td data-label="Paid"><%= formatCents(c.amountPaid) %></td>
+                  <td data-label="Status"><span class="badge-pill badge-pill-<%= c.status === 'paid' ? 'green' : c.status === 'cancelled' || c.status === 'refunded' ? 'gray' : 'orange' %>"><%= c.status === 'pending' && c.amountPaid > 0 ? 'partially paid' : c.status.replace('_', ' ') %></span></td>
+                  <td data-label="Due"><% var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.due_date || ''); %><%= dm ? dm[2] + '/' + dm[3] + '/' + dm[1] : '—' %></td>
+                  <td data-label="Date"><%= String(c.dateLabel).split(',')[0] %></td>
+                  <td class="member-invoice-actions"><div class="roster-btn-row acct-actions-inner">
                     <%# A real request: "remove record payment and red
                         delete button on invoices that have been paid" -
                         Edit and Cancel stay available either way (a paid
@@ -99,16 +107,15 @@
                         <button type="submit" class="roster-action-btn roster-action-btn-danger roster-action-btn-fit">Cancel</button>
                       </form>
                     <% } %>
-                  </td>
-                  <td class="roster-btn-row accounting-row-icons">
+                  </div><div class="roster-btn-row accounting-row-icons">
                     <a class="icon-btn" href="/main-admin/accounting/invoices/<%= c.id %>/edit" aria-label="Edit invoice #<%= c.id %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></a>
                     <% if (c.status !== 'paid') { %>
-                      <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-confirm="Delete invoice #<%= c.id %>? This also removes any payments recorded against it.">
+                      <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete invoice #<%= c.id %>? This also removes any payments recorded against it.">
                         <input type="hidden" name="back" value="member" />
                         <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete invoice #<%= c.id %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                       </form>
                     <% } %>
-                  </td>
+                  </div></td>
                 </tr>
               <% }); %>
             </tbody>
@@ -117,13 +124,13 @@
       <% } %>
     </div>
 
-    <div class="manage-section">
+    <div class="manage-section" data-ajax-sync="payments">
       <div class="grid-box-header"><h2>Payments</h2></div>
       <% if (paymentRows.length === 0) { %>
         <p class="roster-empty">No payments for this period.</p>
       <% } else { %>
         <div class="roster-scroll">
-          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
+          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter acct-member-table table-stack-mobile">
             <thead>
               <tr>
                 <th>For</th>
@@ -136,12 +143,12 @@
             <tbody>
               <% paymentRows.forEach(function(p) { %>
                 <tr>
-                  <td><%= p.chargeDescription %></td>
-                  <td><%= formatCents(p.amount_cents) %></td>
-                  <td><%= p.note || '' %></td>
-                  <td><%= p.dateLabel %></td>
+                  <td class="table-stack-heading"><%= p.chargeDescription %></td>
+                  <td data-label="Amount"><%= formatCents(p.amount_cents) %></td>
+                  <td data-label="Note"><%= p.note || '' %></td>
+                  <td data-label="Date"><%= p.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-confirm="Delete this payment of <%= formatCents(p.amount_cents) %>?">
+                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this payment of <%= formatCents(p.amount_cents) %>?">
                       <input type="hidden" name="back" value="member" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete payment" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
@@ -154,13 +161,13 @@
       <% } %>
     </div>
 
-    <div class="manage-section">
+    <div class="manage-section" data-ajax-sync="adjustments">
       <div class="grid-box-header"><h2>Adjustments, Credits &amp; Refunds</h2></div>
       <% if (refundRows.length === 0 && cancelledCharges.length === 0) { %>
         <p class="roster-empty">No adjustments for this period.</p>
       <% } else { %>
         <div class="roster-scroll">
-          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
+          <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter acct-member-table table-stack-mobile">
             <thead>
               <tr>
                 <th>Type</th>
@@ -173,12 +180,12 @@
             <tbody>
               <% refundRows.forEach(function(p) { %>
                 <tr>
-                  <td><span class="badge-pill badge-pill-gray"><%= p.adjustment_type ? p.adjustment_type.charAt(0).toUpperCase() + p.adjustment_type.slice(1) : 'Refund' %></span></td>
-                  <td><%= p.chargeDescription %></td>
-                  <td><%= formatCents(p.amount_cents) %></td>
-                  <td><%= p.dateLabel %></td>
+                  <td class="table-stack-heading"><span class="badge-pill badge-pill-gray"><%= p.adjustment_type ? p.adjustment_type.charAt(0).toUpperCase() + p.adjustment_type.slice(1) : 'Refund' %></span></td>
+                  <td data-label="For"><%= p.chargeDescription %></td>
+                  <td data-label="Amount"><%= formatCents(p.amount_cents) %></td>
+                  <td data-label="Date"><%= p.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %>?">
+                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %>?">
                       <input type="hidden" name="back" value="member" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete refund" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
@@ -187,12 +194,12 @@
               <% }); %>
               <% cancelledCharges.forEach(function(c) { %>
                 <tr>
-                  <td><span class="badge-pill badge-pill-gray">Cancelled Charge</span></td>
-                  <td><%= c.description %></td>
-                  <td><%= formatCents(c.amount_cents) %></td>
-                  <td><%= c.dateLabel %></td>
+                  <td class="table-stack-heading"><span class="badge-pill badge-pill-gray">Cancelled Charge</span></td>
+                  <td data-label="For"><%= c.description %></td>
+                  <td data-label="Amount"><%= formatCents(c.amount_cents) %></td>
+                  <td data-label="Date"><%= c.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-confirm="Delete this cancelled charge?">
+                    <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this cancelled charge?">
                       <input type="hidden" name="back" value="member" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete cancelled charge" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
@@ -204,22 +211,6 @@
         </div>
       <% } %>
     </div>
-
-    <dialog id="add-charge-dialog" class="member-picker-dialog">
-      <form method="POST" action="/main-admin/accounting/members/<%= member.id %>/charges">
-        <h3>Add Charge</h3>
-        <label>Description
-          <input type="text" name="description" placeholder="e.g. Registration Fee" required />
-        </label>
-        <label>Amount ($)
-          <input type="number" name="amount" min="0.01" step="0.01" required />
-        </label>
-        <div class="notes-dialog-actions">
-          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
-          <button type="submit" class="primary-btn">Add</button>
-        </div>
-      </form>
-    </dialog>
 
     <% invoices.forEach(function(c) { if (!cardRefundable[c.id]) return; %>
       <dialog id="card-refund-dialog-<%= c.id %>" class="member-picker-dialog">

@@ -18125,3 +18125,60 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
   .member-counts-wrap .mah-member { padding: 0.15rem 0.45rem; gap: 0.25rem; }
   .member-counts-wrap .mah-member:nth-child(4) { border-left: 0; }
 }
+
+/* A real request: "Main admin portal, accounting. Click on member invoice
+   icon. Print button should be an icon next to the pdf button. Add
+   invoice, add payment and add credit/adjustment should be buttons side
+   by side at the top of the page. There should be a drop down menu next
+   to pdf and print icons for choosing a fiscal year, including all. Make
+   sure there is adequate space between all rows" */
+.acct-member-header { flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
+.acct-member-tools { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.acct-member-tools .acct-year-form { margin: 0; }
+.acct-member-tools select { width: auto; max-width: 12rem; padding: 0.35rem 0.5rem; margin: 0; }
+.acct-member-add-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.25rem 0 1.25rem; }
+.acct-member-add-row .roster-action-btn { flex: 0 0 auto; }
+.acct-member-table td, .acct-member-table th { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+.acct-member-table tbody tr + tr td { border-top: 1px solid #eef0f4; }
+tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
+@media (max-width: 640px) {
+  .acct-member-tools { margin-left: 0; width: 100%; }
+  .acct-member-add-row .roster-action-btn { flex: 1 1 0; text-align: center; padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; }
+  .acct-member-table td, .acct-member-table th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+/* "Make sure ... the logged information fits on mobile width view." */
+@media (max-width: 640px) {
+  .acct-member-table.table-stack-mobile td { padding: 0.3rem 0; }
+  .acct-member-table.table-stack-mobile td.member-invoice-actions { flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem; }
+  .acct-member-table.table-stack-mobile tbody tr + tr td { border-top: none; }
+  .acct-member-table.table-stack-mobile { font-size: 0.85rem; }
+  .acct-member-tools select { flex: 1 1 auto; max-width: none; }
+}
+@media (max-width: 640px) {
+  .acct-member-table.table-stack-mobile td.member-invoice-actions > *,
+  .acct-member-table.table-stack-mobile td.member-invoice-actions .roster-action-btn { width: auto; flex: 0 0 auto; margin: 0; }
+}
+.acct-member-table .acct-actions-inner, .acct-member-table .accounting-row-icons { display: flex; flex-wrap: nowrap; gap: 0.35rem; align-items: center; justify-content: flex-end; }
+.acct-member-table .acct-actions-inner .roster-action-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .acct-member-table .acct-actions-inner { flex-wrap: wrap; justify-content: flex-start; }
+  .acct-member-table.table-stack-mobile td.member-invoice-actions, .acct-member-table.table-stack-mobile td.accounting-row-icons-cell { display: block; }
+  .acct-member-table.table-stack-mobile td.accounting-row-icons-cell .accounting-row-icons { justify-content: flex-end; }
+}
+@media (min-width: 641px) {
+  .acct-member-table td { white-space: normal; }
+  .acct-member-table td.member-invoice-actions, .acct-member-table td.accounting-row-icons-cell { white-space: nowrap; width: 1%; }
+  .acct-member-table th { white-space: nowrap; }
+}
+@media (min-width: 641px) {
+  .acct-member-table th, .acct-member-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .acct-member-table .badge-pill { white-space: nowrap; }
+  .acct-member-table .acct-actions-inner .roster-action-btn { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+  .acct-member-table td.table-stack-heading { min-width: 9rem; }
+}
+.acct-member-table td.member-invoice-actions { white-space: nowrap; }
+.acct-member-table td.member-invoice-actions > div { display: inline-flex; vertical-align: middle; }
+.acct-member-table td.member-invoice-actions .accounting-row-icons { margin-left: 0.35rem; }
+@media (max-width: 640px) {
+  .acct-member-table td.member-invoice-actions { display: flex !important; justify-content: space-between; align-items: center; }
+}

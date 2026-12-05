@@ -73,7 +73,7 @@ test('Member account page: invoice name is a clickable link to the invoice, and 
   const memberPage = await request(app).get(`/main-admin/accounting/members/${memberId}`).set('Cookie', admin.cookie);
   assert.equal(memberPage.status, 200);
   assert.match(memberPage.text, new RegExp(`<a href="/main-admin/accounting/invoices/${charge.id}/edit">Fall Festival</a>`));
-  assert.match(memberPage.text, new RegExp(`class="roster-action-btn print-action-btn no-print" href="/main-admin/accounting/members/${memberId}/print" target="_blank">Print</`));
+  assert.match(memberPage.text, new RegExp(`class="icon-btn" href="/main-admin/accounting/members/${memberId}/print[^"]*" target="_blank" aria-label="Print"`));
 });
 
 test('Member account page: a paid invoice drops Record Payment and the red Delete icon, keeping Edit and Cancel', async () => {
@@ -156,4 +156,107 @@ test('Data cleanup migration: an existing event-registration charge with the old
   assert.equal(cleaned.description, 'Fall Carnival');
   const untouched = await db.prepare("SELECT description FROM payment_charges WHERE source_type = 'manual' AND member_id = ?").get(memberId);
   assert.equal(untouched.description, 'Event Registration fee waived (manual note)', 'a manual charge that merely mentions the phrase should be left alone');
+});
+
+// A real request: "Print button should be an icon next to the pdf button.
+// Add invoice, add payment and add credit/adjustment should be buttons
+// side by side at the top of the page. There should be a drop down menu
+// next to pdf and print icons for choosing a fiscal year, including all."
+test('Member account page: PDF/Print icons, fiscal year menu, and the three Add buttons', async () => {
+  const admin = await loginAsMainAdmin();
+  const memberId = await createMemberWithAccount();
+  const fy = await db.prepare("INSERT INTO fiscal_years (start_date, end_date) VALUES ('2019-08-01', '2020-07-31') RETURNING id").get();
+  const page = await request(app).get(`/main-admin/accounting/members/${memberId}`).set('Cookie', admin.cookie);
+  const tools = page.text.slice(page.text.indexOf('acct-member-tools'), page.text.indexOf('</select>', page.text.indexOf('acct-member-tools')));
+  assert.ok(tools.indexOf('#icon-pdf') < tools.indexOf('#icon-printer'));
+  assert.match(tools, /<option value="all"[^>]*>All Years<\/option>/);
+  assert.match(tools, new RegExp(`<option value="fy${fy.id}"[^>]*>Fiscal Year 2019-2020</option>`));
+  assert.match(page.text, /acct-member-add-row[\s\S]*?\+ Add Invoice[\s\S]*?\+ Add Payment[\s\S]*?\+ Add Credit\/Adjustment/);
+
+  // A fiscal year narrows the tables to dates inside it.
+  const charge = (await db.prepare("INSERT INTO payment_charges (member_id, source_type, description, amount_cents, created_at) VALUES (?, 'manual', 'Old Year Fee', 500, '2020-01-15 10:00:00') RETURNING id").get(memberId)).id;
+  const inFy = await request(app).get(`/main-admin/accounting/members/${memberId}?year=fy${fy.id}`).set('Cookie', admin.cookie);
+  assert.match(inFy.text, /Old Year Fee/);
+  const all = await request(app).get(`/main-admin/accounting/members/${memberId}?year=all`).set('Cookie', admin.cookie);
+  assert.match(all.text, /Old Year Fee/);
+  const thisYear = await request(app).get(`/main-admin/accounting/members/${memberId}?year=${new Date().getFullYear()}`).set('Cookie', admin.cookie);
+  assert.doesNotMatch(thisYear.text, /Old Year Fee/);
+  await db.prepare('DELETE FROM payment_charges WHERE id = ?').run(charge);
+  await db.prepare('DELETE FROM fiscal_years WHERE id = ?').run(fy.id);
+});
+
+test('Add Invoice from the member page returns to the member page after saving', async () => {
+  const admin = await loginAsMainAdmin();
+  const memberId = await createMemberWithAccount();
+  const form = await request(app).get(`/main-admin/accounting/invoices/new?memberId=${memberId}&back=member`).set('Cookie', admin.cookie);
+  assert.match(form.text, /name="back" value="member"/);
+  const res = await request(app)
+    .post('/main-admin/accounting/invoices')
+    .set('Cookie', admin.cookie)
+    .type('form')
+    .send({ memberId: String(memberId), description: 'Back Fee', amount: '5.00', back: 'member', _csrf: extractCsrf(form.text) });
+  assert.match(res.headers.location, new RegExp(`^/main-admin/accounting/members/${memberId}\\?`));
+});
+
+// A real request: "When deleting invoices, payments, adjustments and
+// credits ... Should not refresh the page" and "When you delete these
+// accounting items off the members account page it should also delete
+// them on the subpages for invoices, payments, credits".
+test('Deleting from the member page answers JSON and the item is gone from every subpage', async () => {
+  const admin = await loginAsMainAdmin();
+  const memberId = await createMemberWithAccount('Ajax Delete Family');
+  const chargeId = (await db.prepare("INSERT INTO payment_charges (member_id, source_type, description, amount_cents) VALUES (?, 'manual', 'Ajax Fee', 4000) RETURNING id").get(memberId)).id;
+  const payId = (await db.prepare("INSERT INTO payment_payments (charge_id, amount_cents, method, note) VALUES (?, 1234, 'manual', 'ajax-pay') RETURNING id").get(chargeId)).id;
+  const creditId = (await db.prepare("INSERT INTO payment_payments (charge_id, amount_cents, method, note, adjustment_type) VALUES (?, -777, 'manual', 'ajax-credit', 'credit') RETURNING id").get(chargeId)).id;
+
+  const page = await request(app).get(`/main-admin/accounting/members/${memberId}?year=all`).set('Cookie', admin.cookie);
+  assert.match(page.text, new RegExp(`payments/${payId}/delete" class="inline-block-form" data-ajax-delete`));
+  const csrf = extractCsrf(page.text);
+  const send = (url) => request(app).post(url).set('Cookie', admin.cookie).set('Accept', 'application/json').type('form').send({ back: 'member', _csrf: csrf });
+
+  const delPay = await send(`/main-admin/accounting/payments/${payId}/delete`);
+  assert.equal(delPay.status, 200);
+  assert.deepEqual(delPay.body, { ok: true });
+  const delCredit = await send(`/main-admin/accounting/payments/${creditId}/delete`);
+  assert.equal(delCredit.status, 200);
+
+  const payments = await request(app).get('/main-admin/accounting/payments?pageSize=all').set('Cookie', admin.cookie);
+  assert.doesNotMatch(payments.text, new RegExp(`payments/${payId}/delete`));
+  const adjustments = await request(app).get('/main-admin/accounting/adjustments?refundsPageSize=all').set('Cookie', admin.cookie);
+  assert.doesNotMatch(adjustments.text, new RegExp(`payments/${creditId}/delete`));
+
+  const delInvoice = await send(`/main-admin/accounting/invoices/${chargeId}/delete`);
+  assert.deepEqual(delInvoice.body, { ok: true });
+  const invoices = await request(app).get('/main-admin/accounting/invoices?pageSize=all').set('Cookie', admin.cookie);
+  assert.doesNotMatch(invoices.text, new RegExp(`invoices/${chargeId}/delete`));
+  const again = await send(`/main-admin/accounting/invoices/${chargeId}/delete`);
+  assert.equal(again.status, 404);
+});
+
+// A real request: "Main admin portal adjustments page should have a
+// credit section for giving someone a credit".
+test('Adjustments page: Give a Credit records a credit on an open invoice and lists it under Credits', async () => {
+  const admin = await loginAsMainAdmin();
+  const memberId = await createMemberWithAccount('Credit Section Family');
+  const chargeId = (await db.prepare("INSERT INTO payment_charges (member_id, source_type, description, amount_cents) VALUES (?, 'manual', 'Credit Fee', 5000) RETURNING id").get(memberId)).id;
+  const page = await request(app).get('/main-admin/accounting/adjustments').set('Cookie', admin.cookie);
+  assert.match(page.text, /<h2>Credits<\/h2>/);
+  assert.match(page.text, /action="\/main-admin\/accounting\/credits"/);
+
+  const open = await request(app).get(`/main-admin/accounting/members/${memberId}/open-charges.json`).set('Cookie', admin.cookie);
+  assert.equal(open.body.charges[0].id, chargeId);
+
+  const res = await request(app)
+    .post('/main-admin/accounting/credits')
+    .set('Cookie', admin.cookie)
+    .type('form')
+    .send({ memberId: String(memberId), chargeId: String(chargeId), amount: '12.50', note: 'Volunteer thanks', _csrf: extractCsrf(page.text) });
+  assert.match(res.headers.location, /adjustments\?notice=/);
+  const row = await db.prepare('SELECT * FROM payment_payments WHERE charge_id = ?').get(chargeId);
+  assert.equal(row.amount_cents, -1250);
+  assert.equal(row.adjustment_type, 'credit');
+
+  const after = await request(app).get('/main-admin/accounting/adjustments').set('Cookie', admin.cookie);
+  const creditsSection = after.text.slice(after.text.indexOf('<h2>Credits</h2>'), after.text.indexOf('<h2>Refunds</h2>'));
+  assert.match(creditsSection, /Volunteer thanks/);
 });

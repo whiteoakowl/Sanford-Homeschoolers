@@ -364,9 +364,30 @@ async function receiptHistoryForMember(memberId) {
 // request: "this will be the same account view on parent portal too"),
 // so the two never drift. `yearFilter` is 'current' (default, this
 // calendar year), 'all', or a 4-digit year string from yearsForMember.
+//
+// A real request: "There should be a drop down menu next to pdf and print
+// icons for choosing a fiscal year, including all." `yearFilter` can also
+// be 'fy<id>' (a fiscal_years row). 'current' means the fiscal year that
+// holds today when one exists, otherwise this calendar year.
 async function accountOverviewForMember(memberId, yearFilter = 'current') {
+  const fiscalYears = await db.prepare('SELECT * FROM fiscal_years ORDER BY start_date DESC').all();
+  const today = new Date().toISOString().slice(0, 10);
+  if (yearFilter === 'current') {
+    const fy = fiscalYears.find((f) => f.start_date <= today && today <= f.end_date);
+    if (fy) yearFilter = `fy${fy.id}`;
+  }
+  const fyMatch = /^fy(\d+)$/.exec(yearFilter || '');
+  const fiscalYear = fyMatch ? fiscalYears.find((f) => f.id === Number(fyMatch[1])) : null;
+  if (fyMatch && !fiscalYear) yearFilter = 'all';
   const currentYear = String(new Date().getFullYear());
-  const inYear = (createdAt) => (yearFilter === 'all' ? true : createdAt.slice(0, 4) === (yearFilter === 'current' ? currentYear : yearFilter));
+  const inYear = (createdAt) => {
+    if (yearFilter === 'all') return true;
+    if (fiscalYear) {
+      const d = String(createdAt).slice(0, 10);
+      return d >= fiscalYear.start_date && d <= fiscalYear.end_date;
+    }
+    return String(createdAt).slice(0, 4) === (yearFilter === 'current' ? currentYear : yearFilter);
+  };
 
   const allCharges = await chargesForMember(memberId);
   const invoices = allCharges.filter((c) => inYear(c.created_at));
@@ -382,8 +403,16 @@ async function accountOverviewForMember(memberId, yearFilter = 'current') {
     cancelledCharges,
     years: await yearsForMember(memberId),
     yearFilter,
+    fiscalYears: fiscalYears.map((f) => ({ id: f.id, value: `fy${f.id}`, label: fiscalYearOptionLabel(f) })),
+    yearLabel: yearFilter === 'all' ? 'All Years' : fiscalYear ? fiscalYearOptionLabel(fiscalYear) : yearFilter === 'current' ? 'Current Year' : yearFilter,
     balanceCents: await balanceForMember(memberId),
   };
+}
+
+function fiscalYearOptionLabel(f) {
+  const a = String(f.start_date).slice(0, 4);
+  const b = String(f.end_date).slice(0, 4);
+  return `Fiscal Year ${a === b ? a : `${a}-${b}`}`;
 }
 
 // The one place this app formats a cents integer as a dollar string -

@@ -16,12 +16,14 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1><%= isEdit ? `Edit Invoice #${charge.id}` : 'New Invoice' %></h1>
-    <p><a href="/main-admin/accounting">&larr; Accounts</a></p>
+    <% var backToMember = typeof back !== 'undefined' && back === 'member' && member; %>
+    <p><a href="<%= backToMember ? '/main-admin/accounting/members/' + member.id : '/main-admin/accounting' %>">&larr; <%= backToMember ? member.name : 'Accounts' %></a></p>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
 
     <form method="POST" action="<%= actionUrl %>" class="manage-section accounting-invoice-form" data-split-invoice-form>
+      <% if (backToMember) { %><input type="hidden" name="back" value="member" /><% } %>
       <div class="member-form-grid">
         <%# A real request: "Invoice, payment and adjustment button
             should be a page to create an invoice... and select member" -

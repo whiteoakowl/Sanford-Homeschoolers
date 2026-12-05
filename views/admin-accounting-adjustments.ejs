@@ -10,6 +10,87 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Adjustments</h1>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <div class="alert alert-error" id="acct-ajax-error" hidden></div>
+
+    <%# A real request: "Main admin portal adjustments page should have a
+        credit section for giving someone a credit". %>
+    <div class="manage-section">
+      <div class="grid-box-header"><h2>Credits</h2></div>
+      <form method="POST" action="/main-admin/accounting/credits" class="member-form-grid give-credit-form" id="give-credit-form">
+        <label>Member
+          <select name="memberId" id="give-credit-member" required>
+            <option value="">Select a member&hellip;</option>
+            <% allMembers.forEach(function(m) { %><option value="<%= m.id %>"><%= m.name %></option><% }); %>
+          </select>
+        </label>
+        <label>Apply to Invoice
+          <select name="chargeId" id="give-credit-charge" required disabled>
+            <option value="">Pick a member first</option>
+          </select>
+        </label>
+        <label>Amount ($)
+          <input type="number" name="amount" min="0.01" step="0.01" required />
+        </label>
+        <label>Note
+          <input type="text" name="note" placeholder="Reason for the credit" />
+        </label>
+        <div class="member-form-full"><button type="submit" class="primary-btn">Give Credit</button></div>
+      </form>
+
+      <% if (credits.length === 0) { %>
+        <p class="roster-empty">No credits given yet.</p>
+      <% } else { %>
+        <div class="roster-scroll">
+          <table class="roster-table members-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
+            <thead>
+              <tr><th>Member</th><th>For</th><th>Amount</th><th>Note</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody>
+              <% credits.forEach(function(p) { %>
+                <tr>
+                  <td><a href="/main-admin/accounting/members/<%= p.member_id %>"><%= p.memberName %></a></td>
+                  <td><%= p.chargeDescription %></td>
+                  <td><%= formatCents(p.amount_cents) %></td>
+                  <td><%= p.note || '' %></td>
+                  <td><%= p.dateLabel %></td>
+                  <td>
+                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this credit of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
+                      <input type="hidden" name="back" value="adjustments" />
+                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete credit" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                    </form>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+    <script>
+      (function () {
+        var member = document.getElementById('give-credit-member');
+        var charge = document.getElementById('give-credit-charge');
+        member.addEventListener('change', function () {
+          charge.innerHTML = '<option value="">Loading&hellip;</option>';
+          charge.disabled = true;
+          if (!member.value) { charge.innerHTML = '<option value="">Pick a member first</option>'; return; }
+          fetch('/main-admin/accounting/members/' + member.value + '/open-charges.json', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              charge.innerHTML = '';
+              if (!data.charges.length) {
+                charge.innerHTML = '<option value="">No open invoices for this member</option>';
+                return;
+              }
+              charge.appendChild(new Option('Select an invoice\u2026', ''));
+              data.charges.forEach(function (c) { charge.appendChild(new Option(c.label, c.id)); });
+              charge.disabled = false;
+            });
+        });
+      })();
+    </script>
 
     <div class="manage-section">
       <div class="grid-box-header"><h2>Refunds</h2></div>
@@ -39,7 +120,7 @@
                   <td><%= p.note || '' %></td>
                   <td><%= p.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
+                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
                       <input type="hidden" name="back" value="adjustments" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete refund" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
@@ -78,7 +159,7 @@
                   <td><%= formatCents(c.amount_cents) %></td>
                   <td><%= c.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-confirm="Delete this cancelled charge for <%= c.memberName %>?">
+                    <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this cancelled charge for <%= c.memberName %>?">
                       <input type="hidden" name="back" value="adjustments" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete cancelled charge" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
