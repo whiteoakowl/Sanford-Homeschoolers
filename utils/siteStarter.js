@@ -40,6 +40,17 @@ function text(html, tag, style, x, y, w, extraStyle, plain) {
   return { id: id('e'), type: 'text', name: tag === 'p' ? 'Paragraph' : 'Heading', layout: { desktop: { x, y, w, h: textH(p, w, size, lh) } }, props: { tag, textStyle: style, html }, style: { ...(extraStyle || {}) }, _plain: p, _size: style };
 }
 const button = (label, href, x, y, w, extra) => ({ id: id('e'), type: 'button', name: 'Button', layout: { desktop: { x, y, w: w || 220, h: 52 } }, props: { label, link: { href } }, style: { ...(extra || {}) } });
+// A real request: "Buttons for each category ... should be smaller, fit to
+// text." A shorter button sized to its own label (about 8.4px a character
+// at 15px), centered on cx; it keeps that width on phones too.
+const SMALL_BTN_H = 40;
+const smallButton = (label, href, cx, y) => {
+  const w = Math.round(String(label).length * 8.4 + 40);
+  const b = button(label, href, Math.round(cx - w / 2), y, w, { fontSize: 15 });
+  b.layout.desktop.h = SMALL_BTN_H;
+  b._fit = true;
+  return b;
+};
 const icon = (name, x, y, color, size) => ({ id: id('e'), type: 'icon', name: 'Icon', layout: { desktop: { x, y, w: size || 48, h: size || 48 } }, props: { icon: name }, style: { color: color || 'theme:primary' } });
 // A bordered card (white, thin border, rounded) drawn behind content.
 const box = (x, y, w, h) => ({ id: id('e'), type: 'shape', name: 'Card', layout: { desktop: { x, y, w, h } }, props: {}, style: { bg: '#FFFFFF', borderColor: '#D5DCE5', borderWidth: 1, borderStyle: 'solid', radius: 14, shadow: 'sm' } });
@@ -87,7 +98,7 @@ function section(name, els, bg, extra) {
     let w = MW - 2 * inset();
     let h = d.h;
     if (el.type === 'icon') w = d.w || 48;
-    else if (el.type === 'button') w = Math.min(MW - 32, Math.max(200, d.w));
+    else if (el.type === 'button') w = el._fit ? Math.min(MW - 32, d.w) : Math.min(MW - 32, Math.max(200, d.w));
     if (el.type === 'text') {
       const [size, lh] = SIZES[el._size];
       const mobileSize = el._size === 'h1' ? 32 : el._size === 'h2' ? 26 : size;
@@ -99,6 +110,7 @@ function section(name, els, bg, extra) {
     my += el.layout.mobile.h + (el.type === 'icon' ? 8 : 16);
     delete el._plain;
     delete el._size;
+    delete el._fit;
     prev = el;
     if (card && --card.left === 0) closeCard();
   });
@@ -130,7 +142,9 @@ const ICON_GAP = 10;
 // (possibly two-line) height, and its mobile height is set the same way.
 const FEATURE_TITLE = 20;
 const FEATURE_TITLE_MOBILE = 19;
-function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54) {
+function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54, { size = FEATURE_TITLE, mobileSize = FEATURE_TITLE_MOBILE, weight } = {}) {
+  const FEATURE_TITLE = size;
+  const FEATURE_TITLE_MOBILE = mobileSize;
   const lh = SIZES.h3[1];
   const top = (fs) => Math.max(0, Math.round((markSize - fs * lh) / 2));
   // Bold Montserrat measures about 0.54em per character at these sizes.
@@ -138,7 +152,7 @@ function featureTitle(title, x, y, w, mobileW, markSize, em = 0.54) {
   // closer to 0.46em per character in layout units.
   const lines = (fs, width, e) => Math.max(1, Math.ceil(String(title).length / Math.max(8, Math.floor(width / (fs * e)))));
   const textH = (t, width, fs, e = em) => Math.ceil(lines(fs, width, e) * fs * lh) + 10;
-  const t = text(esc(title), 'h3', 'h3', x, y + top(FEATURE_TITLE), w, { fontSize: FEATURE_TITLE });
+  const t = text(esc(title), 'h3', 'h3', x, y + top(FEATURE_TITLE), w, { fontSize: FEATURE_TITLE, ...(weight ? { fontWeight: weight } : {}) });
   t.layout.desktop.h = Math.max(markSize - top(FEATURE_TITLE), textH(title, w, FEATURE_TITLE) - 10);
   t.styleBy = { mobile: { fontSize: FEATURE_TITLE_MOBILE } };
   t._mobileTop = top(FEATURE_TITLE_MOBILE);
@@ -197,6 +211,7 @@ function pageHeader(title, intro) {
 // two columns on a computer, then the subject's button. Returns the
 // elements in reading order (box first) and the bottom of the box.
 const CHECK = 24;
+const COMPACT_CHECK = 20;
 // compact (a real request: "On the main public homepage let's shrink each
 // feature card by half. For easier scrolling"): feature names only, three
 // columns on desktop - each card's button leads to the full descriptions.
@@ -220,10 +235,15 @@ function checklistBox(head, items, top, buttonSpec, { compact = false } = {}) {
     let rowH = 0;
     items.slice(i, i + perRow).forEach(([, title, body], j) => {
       const x = cols[j];
-      const ck = icon('check', x, y, 'theme:primary', CHECK);
-      // Narrow compact columns: allow a little more width so wraps are caught.
-      const t = featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK, compact ? 0.58 : 0.54);
-      const headH = Math.max(CHECK, t.layout.desktop.y - y + t.layout.desktop.h);
+      const mark = compact ? COMPACT_CHECK : CHECK;
+      const ck = icon('check', x, y, 'theme:primary', mark);
+      // A real request: "The check mark features shouldn't be bold and such
+      // large font, shrink it" - the compact home-page cards use regular
+      // weight at a smaller size (and a slightly smaller check mark).
+      const t = compact
+        ? featureTitle(title, x + mark + 10, y, colW - mark - 10, MW - 52 - mark - 10, mark, 0.52, { size: 16, mobileSize: 15, weight: 400 })
+        : featureTitle(title, x + CHECK + 10, y, titleW, mobileTitleW, CHECK, 0.54);
+      const headH = Math.max(mark, t.layout.desktop.y - y + t.layout.desktop.h);
       if (compact) {
         rowH = Math.max(rowH, headH);
         inner.push(ck, t);
@@ -233,12 +253,17 @@ function checklistBox(head, items, top, buttonSpec, { compact = false } = {}) {
       rowH = Math.max(rowH, headH + 4 + d.layout.desktop.h);
       inner.push(ck, t, d);
     });
-    y += rowH + (compact ? 12 : 18);
+    y += rowH + (compact ? 10 : 18);
   }
   if (buttonSpec) {
     const [label, href, w] = buttonSpec;
-    inner.push(button(label, href, Math.round((980 - w) / 2), y + 8, w));
-    y += 8 + 52;
+    if (compact) {
+      inner.push(smallButton(label, href, 490, y + 8));
+      y += 8 + SMALL_BTN_H;
+    } else {
+      inner.push(button(label, href, Math.round((980 - w) / 2), y + 8, w));
+      y += 8 + 52;
+    }
   }
   const card = box(boxX, top, boxW, y + 30 - top);
   card._card = inner.length;
@@ -297,19 +322,6 @@ const MEMBER_FEATURES = [
 const MAIN_DESCRIPTION =
   'We are a 501(c)(3) nonprofit, secular and inclusive organization, established in 2019, and located in Sanford, North Carolina. Sanford Homeschooler\u2019s mission is to facilitate and maintain a self directed learning environment by allowing our children to deeply engage with the world through their passions and interests. We embrace choice and freedom along with collaboration between peers, parents, instructors, and the local community. We pride ourselves on being a diverse group that provides an affordable, accessible, and non-coercive space for learning experiences and building community.';
 
-// "Your Family's Homeschool Hub" - the member resources list, on the Home
-// page (with a button to the Family Hub page) and, a real request, "At
-// the bottom of family hub page include the your family's homeschool hub
-// resources list from the main public page."
-function memberHubSection({ withHubButton = false, cards = false } = {}) {
-  const t5 = text('Your Family\'s Homeschool Hub', 'h2', 'h2', 90, 56, 800, center);
-  const p5 = text(esc('Membership includes online tools for parents and students.'), 'p', 'p', 140, 56 + t5.layout.desktop.h + 8, 700, center);
-  const grid5 = featureGrid(MEMBER_FEATURES, p5.layout.desktop.y + p5.layout.desktop.h + (cards ? 54 : 36), { cards });
-  const g5Bottom = Math.max(...grid5.map((e) => e.layout.desktop.y + e.layout.desktop.h));
-  const extra = withHubButton ? [button('Explore the Family Hub', '/family-hub', 370, g5Bottom + 24, 240)] : [];
-  return section('Member Features', [t5, p5, ...grid5, ...extra], withHubButton ? GREEN_BG : light);
-}
-
 function homePage() {
   // A real request: "About should be under the welcome header on the main
   // public page" - the mission statement sits right under "Welcome to
@@ -350,7 +362,9 @@ function homePage() {
   const t7 = text('Ready to join Sanford Homeschoolers?', 'h2', 'h2', 90, 56, 800, white);
   const p7 = text(esc('Create your family\'s account, or send us a message - we\'d love to meet you.'), 'p', 'p', 140, 56 + t7.layout.desktop.h + 10, 700, white);
   const b7 = p7.layout.desktop.y + p7.layout.desktop.h + 24;
-  const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 140, b7, 230), button('See Pricing', '/pricing', 390, b7, 200), button('Contact Us', '/contact', 610, b7, 220)], hero);
+  // A real request: "Ready to join Sanford Homeschoolers at the bottom of
+  // the public homepage. The buttons should all be the same size."
+  const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 125, b7, 230), button('See Pricing', '/pricing', 375, b7, 230), button('Contact Us', '/contact', 625, b7, 230)], hero);
 
   return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s3, s4, s5, s6, s7].map(withTopDivider)] };
 }
@@ -417,6 +431,12 @@ const FAMILY_HUB_FEATURES = [
   ['award', 'Transcripts & Diplomas', 'Build a professional high school transcript with credits and GPA, and design your own diploma.'],
   ['star', 'Rewards Certificates', 'Celebrate milestones with printable certificates and rewards.'],
   ['camera', 'Portfolio', 'Keep samples of your students\' best work together, year after year.'],
+  // Folded in from the Member Features list, which this page used to
+  // repeat in a second section below Join (a real request: "On the family
+  // hub page features are listed twice. The join section should be at the
+  // bottom of the page").
+  ['book', 'Reading Challenges', 'Fun reading challenges that keep kids turning pages.'],
+  ['users', 'Student Portal', 'Students log in to see what is due, do their work and hand it in.'],
 ];
 
 function familyHubPage() {
@@ -461,7 +481,7 @@ function familyHubPage() {
     title: 'Family Hub',
     slug: 'family-hub',
     seo: { description: 'Family School Management for Sanford Homeschoolers members: classes, assignments, grades, attendance, planners, transcripts and diplomas in one place.' },
-    sections: [pageHeader('Family Hub', 'Manage your homeschool, classes and assignments in one place.'), s1, s2, s3, s4, memberHubSection({ cards: true })],
+    sections: [pageHeader('Family Hub', 'Manage your homeschool, classes and assignments in one place.'), s1, s2, s3, s4],
   };
 }
 

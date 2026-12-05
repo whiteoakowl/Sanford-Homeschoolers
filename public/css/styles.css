@@ -17050,6 +17050,9 @@ dialog form:has(.permission-section) > h3,
 .pr-card-viewall:hover { text-decoration: underline; }
 .pr-card-viewall .icon { width: 18px; height: 18px; }
 .pr-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* A real request: "Put a line at the top of the pending requests card
+   just below the title." */
+.pr-card-grid { border-top: 1px solid #e7e9f0; margin-top: 0.6rem; }
 .pr-card-item { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 1.1rem 0.6rem 1.2rem; text-align: center; color: #1c2233; text-decoration: none; }
 .pr-card-item:not(:nth-child(3n + 1)) { border-left: 1px solid #e7e9f0; }
 .pr-card-item:nth-child(n + 4) { border-top: 1px solid #e7e9f0; }

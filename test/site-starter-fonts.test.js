@@ -37,7 +37,9 @@ test('every public starter page: one feature title size, one description size, t
     for (const sec of page.sections) {
       for (const el of sec.elements) {
         if (el.type !== 'text') continue;
-        if (el.props.textStyle === 'h3' && el.style.fontSize) titleSizes.add(el.style.fontSize);
+        // The home page's check-mark lists are their own smaller,
+        // regular-weight style (see the test below).
+        if (el.props.textStyle === 'h3' && el.style.fontSize && !el.style.fontWeight) titleSizes.add(el.style.fontSize);
         if (el.props.tag === 'p') bodyStyles.add(el.props.textStyle);
       }
     }
@@ -77,4 +79,45 @@ test('Classes, Community and Family Hub pages keep a picture icon on every featu
   const community = doc.pages.find((p) => p.slug === 'community').sections.flatMap((s) => s.elements);
   const i = community.findIndex((e) => e.type === 'text' && /Buy \/ Sell \/ Trade/.test(e.props.html));
   assert.equal(community[i - 1].props.icon, 'tag');
+});
+
+// A real request: "Ready to join Sanford Homeschoolers at the bottom of the
+// public homepage. The buttons should all be the same size. Buttons for
+// each category above that should be smaller, fit to text. The check mark
+// features shouldn't be bold and such large font, shrink it."
+test('Home: equal Join buttons, small fit-to-text category buttons, regular-weight smaller check-mark names', () => {
+  const home = doc.pages.find((p) => p.isHome);
+  const join = home.sections.find((s) => s.name === 'Join').elements.filter((e) => e.type === 'button');
+  assert.equal(join.length, 3);
+  assert.equal(new Set(join.map((b) => b.layout.desktop.w)).size, 1, 'Join buttons are all the same width');
+  assert.equal(new Set(join.map((b) => b.layout.mobile.w)).size, 1, 'and the same width on phones');
+
+  const widths = [];
+  for (const name of ['Co-op Classes', 'Group Activities', 'Member Features']) {
+    const sec = home.sections.find((s) => s.name === name);
+    const [btn] = sec.elements.filter((e) => e.type === 'button');
+    assert.ok(btn.layout.desktop.h < 52, `${name}: shorter than a normal button`);
+    assert.equal(btn.style.fontSize, 15);
+    assert.equal(btn.layout.desktop.w, Math.round(btn.props.label.length * 8.4 + 40), `${name}: sized to its label`);
+    assert.equal(btn.layout.mobile.w, btn.layout.desktop.w, `${name}: same fitted width on phones`);
+    assert.ok(Math.abs(btn.layout.desktop.x + btn.layout.desktop.w / 2 - 490) <= 1, `${name}: centered`);
+    widths.push(btn.layout.desktop.w);
+    assert.ok(!('_fit' in btn), 'no build-time markers left in the saved page');
+
+    const titles = sec.elements.filter((e) => e.type === 'text' && e.props.textStyle === 'h3' && e.style.fontSize);
+    assert.ok(titles.every((t) => t.style.fontWeight === 400 && t.style.fontSize === 16), `${name}: names are regular weight, 16px`);
+  }
+  assert.ok(new Set(widths).size > 1, 'each category button fits its own label');
+});
+
+// A real request: "On the family hub page features are listed twice. The
+// join section should be at the bottom of the page."
+test('Family Hub: one features section, and Join is the last section', () => {
+  const hub = doc.pages.find((p) => p.slug === 'family-hub');
+  assert.equal(hub.sections[hub.sections.length - 1].name, 'Join');
+  const featureSections = hub.sections.filter((s) => s.elements.some((e) => e.type === 'icon'));
+  assert.equal(featureSections.length, 1, 'features are listed once');
+  const titles = featureSections[0].elements.filter((e) => e.type === 'text' && e.props.textStyle === 'h3').map((e) => e.props.html);
+  assert.equal(new Set(titles).size, titles.length, 'no feature repeated');
+  for (const name of ['Reading Challenges', 'Student Portal', 'Portfolio']) assert.ok(titles.includes(name), `${name} is still listed`);
 });
