@@ -18247,3 +18247,9 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .category-transactions-search { width: 100%; box-sizing: border-box; margin: 4px 0 10px; }
 .category-transactions-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .category-transaction-option { align-items: flex-start; overflow-wrap: anywhere; }
+
+/* Family School Attendance: the key's Present/Absent pills pick what a
+   click on a day marks. The picked one is outlined; the other is faded. */
+.fs-attendance-mode { border: 2px solid transparent; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 600; opacity: 0.45; }
+.fs-attendance-mode.is-selected { opacity: 1; border-color: var(--text, #1f2937); box-shadow: 0 0 0 2px #fff inset; }
+.fs-attendance-mode:focus-visible { outline: 2px solid var(--blue, #2b6cb0); outline-offset: 2px; }

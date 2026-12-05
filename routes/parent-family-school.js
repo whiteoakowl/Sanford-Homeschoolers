@@ -65,6 +65,7 @@ const {
   toggleAttendance,
   familyAttendanceForSchoolYear,
   toggleFamilyAttendance,
+  markAttendance,
   journalEntriesForStudent,
   schoolYearForDate,
   createJournalEntry,
@@ -871,7 +872,9 @@ router.post('/family-school/attendance/family/toggle', requirePortalPermission('
   if (familyStudents.length === 0) return res.status(404).json({ ok: false });
   const date = (req.body.date || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ ok: false });
-  const status = await toggleFamilyAttendance(familyStudents.map((s) => s.id), date);
+  const wanted = ['present', 'absent'].includes(req.body.status) ? req.body.status : null;
+  const ids = familyStudents.map((s) => s.id);
+  const status = wanted ? await markAttendance(ids, date, wanted) : await toggleFamilyAttendance(ids, date);
   res.json({ ok: true, status });
 });
 
@@ -885,7 +888,8 @@ router.post('/family-school/attendance/:studentId/toggle', requirePortalPermissi
   if (!familyStudents.some((s) => s.id === studentId)) return res.status(404).json({ ok: false });
   const date = (req.body.date || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ ok: false });
-  const status = await toggleAttendance(studentId, date);
+  const wanted = ['present', 'absent'].includes(req.body.status) ? req.body.status : null;
+  const status = wanted ? await markAttendance([studentId], date, wanted) : await toggleAttendance(studentId, date);
   res.json({ ok: true, status });
 });
 

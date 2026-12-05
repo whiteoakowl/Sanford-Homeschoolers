@@ -812,6 +812,25 @@ async function familyAttendanceForSchoolYear(studentIds, schoolYearStartYear) {
 // computed from the family's own current aggregate status for that date
 // (familyAttendanceForMonth's own "every student agrees, or it reads as
 // unmarked" rule), not each child's own possibly-different status.
+// A real request: "When you click the red absent on the key to mark
+// some days for absence..." - the key is now a Present/Absent picker,
+// and clicking a day sets it to the picked status. Clicking a day that
+// already has that status clears it again.
+async function markAttendance(studentIds, date, wanted) {
+  if (studentIds.length === 0) return null;
+  const placeholders = studentIds.map(() => '?').join(',');
+  const rows = await db
+    .prepare(`SELECT student_id, status FROM family_school_attendance WHERE attendance_date = ? AND student_id IN (${placeholders})`)
+    .all(date, ...studentIds);
+  const allSame = rows.length === studentIds.length && rows.every((r) => r.status === wanted);
+  const next = allSame ? null : wanted;
+  for (const studentId of studentIds) {
+    await db.prepare('DELETE FROM family_school_attendance WHERE student_id = ? AND attendance_date = ?').run(studentId, date);
+    if (next) await db.prepare('INSERT INTO family_school_attendance (student_id, attendance_date, status) VALUES (?, ?, ?)').run(studentId, date, next);
+  }
+  return next;
+}
+
 async function toggleFamilyAttendance(studentIds, date) {
   if (studentIds.length === 0) return null;
   const placeholders = studentIds.map(() => '?').join(',');
@@ -1443,6 +1462,7 @@ module.exports = {
   familyAttendanceForMonth,
   familyAttendanceForSchoolYear,
   toggleFamilyAttendance,
+  markAttendance,
   journalEntriesForStudent,
   getJournalEntry,
   createJournalEntry,
