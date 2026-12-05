@@ -45,11 +45,12 @@
               <h3 class="team-info-title"><a href="/forums/<%= c.id %><%= portalParam ? '?portal=' + portalParam : '' %>"><%= c.name %></a></h3>
               <% if (c.scope === 'class') { %><span class="badge-pill">Class: <%= c.class_name %></span><% } %>
               <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
+              <% if (c._viewOnly) { %><span class="badge-pill badge-pill-gray">View Only</span><% } %>
               <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
             </div>
           </div>
     <% }; %>
-    <% if (categories.length === 0) { %>
+    <% if (categories.length === 0 && !(showStudentChats && studentChats.length)) { %>
       <p class="roster-empty">No chats yet.</p>
     <% } else { %>
       <section class="chat-list-section">
@@ -71,6 +72,22 @@
           <div class="team-card-grid"><% roomCats.forEach(chatCard); %></div>
         <% } %>
       </section>
+      <% if (showStudentChats) { %>
+        <%# A real request: "Parents should have a seperated section labeled
+            student chat groups and rooms. Parents should have access to
+            view, but not participate" - only the ones their own child is
+            old enough / in the right grade for. %>
+        <hr class="chat-list-divider" />
+        <section class="chat-list-section">
+          <h2 class="chat-list-section-title">Student Chat Groups &amp; Rooms</h2>
+          <p class="hint">The student chats your children can join. You can read along, but only students post here.</p>
+          <% if (studentChats.length === 0) { %>
+            <p class="roster-empty">No student chats for your children yet.</p>
+          <% } else { %>
+            <div class="team-card-grid"><% studentChats.forEach(function(c) { c._viewOnly = true; chatCard(c); }); %></div>
+          <% } %>
+        </section>
+      <% } %>
     <% } %>
   </main>
 </body>

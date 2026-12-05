@@ -241,6 +241,30 @@ async function canAccessCategory(category, family, accountRoleKeys) {
   return true;
 }
 
+// A real request: "Parents should have a seperated section labeled student
+// chat groups and rooms. Parents should have access to view, but not
+// participate in the student chat rooms and groups that their student is
+// allowed to be in. Parents should not see a student group/room if their
+// child is not the right age or grade." A student chat is one shown on the
+// Student portal but not the Parent portal (its "Show on" list), or one
+// locked by age/grade that doesn't list Parent - never a class chat.
+async function isStudentChat(category) {
+  if (!category || category.scope === 'class') return false;
+  const roles = await categoryRoleKeys(category.id);
+  if (roles.includes('parent')) return false;
+  if (roles.includes('student')) return true;
+  return !!(category.lock_by_grade || category.lock_by_age);
+}
+
+// A parent can look at a student chat when one of their own children
+// (a student in their family) is allowed in it.
+async function parentCanViewStudentChat(category, family) {
+  const children = (family || []).filter((m) => m.member_type === 'student');
+  if (children.length === 0) return false;
+  if (!(await isStudentChat(category))) return false;
+  return canAccessCategory(category, children, ['student']);
+}
+
 // True if `memberId` is the one member specifically assigned to moderate
 // THIS category (Moderate tab's own "dropdown menu to select member to
 // moderate") - independent of whether they hold the sitewide manage_forum
@@ -470,6 +494,8 @@ module.exports = {
   subscriberMemberIds,
   setSubscribers,
   canAccessCategory,
+  isStudentChat,
+  parentCanViewStudentChat,
   isCategoryModerator,
   accessibleCategories,
   listThreads,

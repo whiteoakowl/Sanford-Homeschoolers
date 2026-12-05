@@ -97,7 +97,7 @@
           // route); a normal threaded forum reply is unaffected and still
           // lets its author edit it. Delete (Remove/Restore below) was
           // already moderator-only either way.
-          const canEditThisPost = category.is_chat_room ? canModerate : (p.member_id === selfMemberId);
+          const canEditThisPost = (typeof viewOnly !== 'undefined' && viewOnly) ? false : (category.is_chat_room ? canModerate : (p.member_id === selfMemberId));
           %>
           <div class="forum-post <%= p.status === 'removed' ? 'forum-post-removed' : '' %>" data-post-id="<%= p.id %>">
             <div class="forum-post-header">
@@ -178,7 +178,9 @@
         </div>
       <% } %>
 
-      <% if (thread.status === 'active' && (!thread.is_locked || canModerate) && (!category.moderation_locked || canModerate) && (category.allow_comments || canModerate)) { %>
+      <% if (typeof viewOnly !== 'undefined' && viewOnly) { %>
+        <p class="hint chat-view-only-note"><span class="badge-pill badge-pill-gray">View Only</span> This is a student chat. Parents can read along but can't post.</p>
+      <% } else if (thread.status === 'active' && (!thread.is_locked || canModerate) && (!category.moderation_locked || canModerate) && (category.allow_comments || canModerate)) { %>
         <div class="manage-section">
           <% if (!category.is_chat_room) { %><div class="grid-box-header"><h2>Reply</h2></div><% } %>
           <form method="POST" action="/forums/threads/<%= thread.id %>/posts<%= portalParam ? '?portal=' + portalParam : '' %>" data-forum-editor <% if (category.is_chat_room) { %>data-chat-room-form<% } %>>
