@@ -50,7 +50,7 @@
                   <td data-label="Uploaded"><%= r.dateLabel %></td>
                   <td data-label="Link to">
                     <form method="POST" action="/main-admin/accounting/receipts/<%= r.id %>/link" class="inline-block-form">
-                      <select name="transactionId" onchange="this.form.submit()" aria-label="Link to a transaction">
+                      <select name="transactionId" onchange="this.form.requestSubmit()" aria-label="Link to a transaction">
                         <option value="">Choose a transaction&hellip;</option>
                         <% allTransactions.forEach(function(t) { %>
                           <option value="<%= t.id %>"><%= t.dateLabel %> &mdash; <%= t.name %> (<%= formatCents(t.amount_cents) %>)<%= t.receipt_key ? ' - has a receipt' : '' %></option>

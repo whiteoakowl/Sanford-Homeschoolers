@@ -21,6 +21,7 @@
       page's own default member-facing /newsletter list. %>
   <main id="main-content" tabindex="-1" class="admin-main">
     <p><a href="<%= typeof backHref !== 'undefined' ? backHref : '/newsletter' %>">&larr; Back</a></p>
+    <% if (typeof bannerUrl !== 'undefined' && bannerUrl) { %><img src="<%= bannerUrl %>" alt="" class="newsletter-banner" /><% } %>
     <h1><%= issue.subject %></h1>
     <% if (issue.status === 'sent') { %>
       <p class="hint">Sent <%= issue.sent_at %></p>

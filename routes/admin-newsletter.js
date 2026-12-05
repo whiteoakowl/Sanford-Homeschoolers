@@ -5,6 +5,9 @@
 // Business logic (assembly, sanitizing, status transitions) all lives in
 // utils/newsletter.js - this router is just the CRUD/HTTP layer over it.
 const express = require('express');
+const multer = require('multer');
+const { imageFileFilter } = require('../utils/uploads');
+const newsletterBanner = require('../utils/newsletterBanner');
 const router = express.Router();
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const newsletter = require('../utils/newsletter');
@@ -47,6 +50,7 @@ async function currentIssue(req) {
 router.get('/', async (req, res) => {
   res.render('admin-newsletter-edit', {
     title: 'Newsletter',
+    bannerUrl: await newsletterBanner.bannerUrl(),
     issue: await currentIssue(req),
     schedule: await newsletter.loadSendSchedule(),
     weekdays: newsletter.WEEKDAYS,
@@ -79,6 +83,24 @@ router.post('/settings', async (req, res) => {
   res.redirect('/main-admin/newsletter?notice=' + encodeURIComponent('Send schedule saved.'));
 });
 
+// Banner image for the newsletter and emails (utils/newsletterBanner.js).
+const bannerUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 }, fileFilter: imageFileFilter });
+router.post('/banner', (req, res, next) => {
+  bannerUpload.single('banner')(req, res, (err) => {
+    if (err) return res.redirect('/main-admin/newsletter?error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'That image is too large - banners are limited to 5MB.' : 'Could not upload that image.'));
+    next();
+  });
+}, async (req, res) => {
+  if (!req.file) return res.redirect('/main-admin/newsletter?error=' + encodeURIComponent('Choose a JPG, PNG, GIF or WebP image.'));
+  await newsletterBanner.saveBanner(req.file);
+  res.redirect('/main-admin/newsletter?notice=' + encodeURIComponent('Banner image saved.'));
+});
+
+router.post('/banner/remove', async (req, res) => {
+  await newsletterBanner.removeBanner();
+  res.redirect('/main-admin/newsletter?notice=' + encodeURIComponent('Banner image removed.'));
+});
+
 router.post('/:id', async (req, res) => {
   const id = req.params.id;
   const subject = (req.body.subject || '').trim();
@@ -99,6 +121,7 @@ router.get('/:id/preview', async (req, res) => {
   res.render('newsletter-detail', {
     title: issue.subject,
     issue,
+    bannerUrl: await newsletterBanner.bannerUrl(),
     portalTitle: 'Main Admin',
     backHref: '/main-admin/newsletter',
   });

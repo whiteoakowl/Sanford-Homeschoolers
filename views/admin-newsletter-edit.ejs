@@ -89,6 +89,29 @@
           nextScheduledOccurrence), checked automatically on every visit
           to this page or the member-facing archive - nothing to click
           here any more. %>
+      <%# A real request: "Be able to upload a banner image for weekly
+          newsletter and emails." %>
+      <div class="manage-section">
+        <div class="grid-box-header"><h2>Banner Image</h2></div>
+        <p class="hint">Shows across the top of the newsletter and of the emails members get. A wide image works best (about 1200 x 300).</p>
+        <% if (bannerUrl) { %>
+          <img src="<%= bannerUrl %>" alt="Current banner" class="newsletter-banner newsletter-banner-preview" />
+        <% } %>
+        <div class="roster-btn-row roster-btn-row-fit-text">
+          <form method="POST" action="/main-admin/newsletter/banner" enctype="multipart/form-data" class="inline-block-form newsletter-banner-form">
+            <label class="roster-action-btn receipt-input-btn">
+              <%= bannerUrl ? 'Replace Banner' : 'Upload Banner' %>
+              <input type="file" name="banner" accept="image/jpeg,image/png,image/gif,image/webp" class="visually-hidden-input" onchange="this.form.requestSubmit()" />
+            </label>
+          </form>
+          <% if (bannerUrl) { %>
+            <form method="POST" action="/main-admin/newsletter/banner/remove" class="inline-block-form" data-confirm="Remove the banner image?">
+              <button type="submit" class="roster-action-btn roster-action-btn-danger">Remove</button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+
       <div class="manage-section">
         <div class="grid-box-header"><h2>Actions</h2></div>
         <div class="roster-btn-row roster-btn-row-nowrap">
