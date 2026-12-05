@@ -18253,3 +18253,7 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .fs-attendance-mode { border: 2px solid transparent; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 600; opacity: 0.45; }
 .fs-attendance-mode.is-selected { opacity: 1; border-color: var(--text, #1f2937); box-shadow: 0 0 0 2px #fff inset; }
 .fs-attendance-mode:focus-visible { outline: 2px solid var(--blue, #2b6cb0); outline-offset: 2px; }
+
+/* Class Registration print/PDF: which semester/day is shown. */
+.class-registration-print-label { display: none; }
+@media print { .class-registration-print-label { display: block; margin: 0 0 0.5rem; } }

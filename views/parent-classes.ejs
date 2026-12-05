@@ -2,12 +2,19 @@
 <html lang="en">
 <head>
   <%- include('partials/head', { title }) %>
+  <style>@media print { @page { size: letter landscape; margin: 0.4in; } }</style>
+  <% if (typeof pdfMode !== 'undefined' && pdfMode) { %><style>@page { size: letter landscape; margin: 0.4in; }</style><% } %>
 </head>
 <body>
   <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Class Registration</h1>
+    <div class="acct-title-row">
+      <h1>Class Registration</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
+    <% var currentCombo = combos.find(function(c) { return c.id === selectedComboId; }); %>
+    <% if (currentCombo) { %><p class="print-only class-registration-print-label"><strong><%= currentCombo.label %></strong></p><% } %>
     <%- include('partials/help/link', { slug: 'register-for-a-class', label: 'Class registration help' }) %>
     <p class="hint">Tap a class below for details, seats, and to register your children. A class shown here isn't
       necessarily open for registration yet - it's still worth seeing what's scheduled.</p>

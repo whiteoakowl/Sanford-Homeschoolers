@@ -363,7 +363,26 @@ async function classViewBackUrl(day, classId) {
 // js/parent-class-filters.js, matching on each card's own data-class-
 // grade-list attribute) still works unchanged since it's the identical
 // .class-card markup either way.
-router.get('/classes', requirePortalPermission('view_parent_classes'), async (req, res) => {
+// A real request: "Parent portal, class registration add pdf and print
+// icons side by side on the same row." ?pdf=1 renders this same page
+// (current semester/day and grid or list view) as a PDF download.
+function classesPdf(req, res, next) {
+  const url = req.originalUrl.replace(/([?&])pdf=1(&|$)/, '$1').replace(/[?&]$/, '');
+  res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  if (req.query.pdf !== '1') return next();
+  res.render = (view, locals = {}) => {
+    renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })
+      .then((pdf) => {
+        res.set('Content-Type', 'application/pdf');
+        res.set('Content-Disposition', 'attachment; filename="class-registration.pdf"');
+        res.send(pdf);
+      })
+      .catch(next);
+  };
+  next();
+}
+
+router.get('/classes', requirePortalPermission('view_parent_classes'), classesPdf, async (req, res) => {
   const view = req.query.view === 'list' ? 'list' : 'grid';
   // A real request: "Parent portal should have a semester dropdown picker
   // too" - same All Semesters/one-semester select as Co-op Teacher Portal's own
