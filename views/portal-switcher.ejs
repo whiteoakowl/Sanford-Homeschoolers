@@ -26,7 +26,7 @@
       </div>
       <div class="portal-picker-grid">
         <% roles.forEach(function(role) { %>
-          <a class="portal-picker-card" href="<%= portalHomeRoutes[role.key] || '/portal' %>">
+          <a class="portal-picker-card portal-picker-<%= role.key %>" href="<%= portalHomeRoutes[role.key] || '/portal' %>">
             <span class="portal-picker-title"><%= role.label %></span>
             <%# A real request: "Add description under each portal title.
                 On choose portal page [...exact wording per portal]" -

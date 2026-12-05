@@ -568,6 +568,8 @@ router.get('/portal', async (req, res) => {
   // (its locked-redirect lives there), so a locked account needs the
   // same check here directly.
   if (req.portalAccount.status === 'suspended') return res.redirect('/accounting?locked=1');
+  // Same for a parked family (middleware/portalAuth.js's isFamilyParked).
+  if (req.portalParked) return res.redirect('/accounting?parked=1');
   const allRoles = [...req.portalRoles];
   // The master account gets every portal (middleware/requireAdmin.js) -
   // offer Co-op Admin here even though it doesn't hold that role itself.

@@ -18262,3 +18262,16 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 /* Class Registration print/PDF: which semester/day is shown. */
 .class-registration-print-label { display: none; }
 @media print { .class-registration-print-label { display: block; margin: 0 0 0.5rem; } }
+
+/* A real request: "On mobile, order of portals choosing. Parent portal,
+   family school management portal, co-op teacher portal, student
+   portal, main admin portal and co-op admin portal." Phones only - the
+   desktop grid keeps PORTAL_SWITCHER_CARD_ORDER (utils/portalAuth.js). */
+@media (max-width: 640px) {
+  .portal-picker-parent { order: 1; }
+  .portal-picker-family_school { order: 2; }
+  .portal-picker-teacher { order: 3; }
+  .portal-picker-student { order: 4; }
+  .portal-picker-main_admin { order: 5; }
+  .portal-picker-coop_admin { order: 6; }
+}
