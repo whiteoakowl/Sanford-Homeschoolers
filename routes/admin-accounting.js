@@ -788,6 +788,33 @@ router.get('/logs', requirePortalPermission('view_accounting_logs'), async (req,
   });
 });
 
+// A real request: "Be able to delete rows from accounting log with trash
+// icon. Select all button and check boxes on the left of each line item to
+// delete multiple." Only accounting rows (the ones this page lists) can be
+// deleted from here.
+async function deleteAccountingLogRows(ids) {
+  const clean = ids.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  let removed = 0;
+  for (const id of clean) {
+    const info = await db.prepare("DELETE FROM audit_log WHERE id = ? AND target_type = 'payment_charge'").run(id);
+    removed += info.changes || 0;
+  }
+  return removed;
+}
+
+router.post('/logs/:id/delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+  const removed = await deleteAccountingLogRows([req.params.id]);
+  if (wantsJson(req)) return removed ? res.json({ ok: true }) : res.status(404).json({ ok: false });
+  res.redirect('/main-admin/accounting/logs');
+});
+
+router.post('/logs/bulk-delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+  const ids = [].concat(req.body.ids || []);
+  const removed = await deleteAccountingLogRows(ids);
+  if (wantsJson(req)) return res.json({ ok: true, removed });
+  res.redirect('/main-admin/accounting/logs');
+});
+
 // --- Settings (Payment Methods - the Record Payment dialog's own method
 // dropdown reads this list instead of a hardcoded 'manual'). ---
 

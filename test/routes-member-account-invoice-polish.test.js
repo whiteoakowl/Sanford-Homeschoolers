@@ -330,3 +330,30 @@ test('Receipts: add a photo or PDF, link it from Receipts or from Transactions',
   await request(app).post(`/main-admin/accounting/receipts/${r2.id}/link`).set('Cookie', admin.cookie).type('form').send({ transactionId: String(txn2), _csrf: csrf });
   assert.equal((await db.prepare('SELECT receipt_name FROM accounting_transactions WHERE id = ?').get(txn2)).receipt_name, 'r.png');
 });
+
+// A real request: "Be able to delete rows from accounting log with trash
+// icon. Select all button and check boxes on the left of each line item to
+// delete multiple."
+test('Accounting Logs: trash one row, or delete several selected rows', async () => {
+  const admin = await loginAsMainAdmin();
+  const ids = [];
+  for (let i = 0; i < 3; i += 1) {
+    ids.push((await db.prepare("INSERT INTO audit_log (action, target_type, target_id, detail) VALUES ('payment_recorded', 'payment_charge', 1, ?) RETURNING id").get(`log-row-${i}`)).id);
+  }
+  const other = (await db.prepare("INSERT INTO audit_log (action, target_type, target_id, detail) VALUES ('member_added', 'member', 1, 'not accounting') RETURNING id").get()).id;
+  const page = await request(app).get('/main-admin/accounting/logs?pageSize=all').set('Cookie', admin.cookie);
+  assert.match(page.text, /id="logs-select-all"/);
+  assert.match(page.text, new RegExp(`name="ids" value="${ids[0]}" form="logs-bulk-form"`));
+  assert.match(page.text, new RegExp(`/main-admin/accounting/logs/${ids[0]}/delete" class="inline-block-form" data-ajax-delete`));
+  const csrf = extractCsrf(page.text);
+  const one = await request(app).post(`/main-admin/accounting/logs/${ids[0]}/delete`).set('Cookie', admin.cookie).set('Accept', 'application/json').type('form').send({ _csrf: csrf });
+  assert.deepEqual(one.body, { ok: true });
+  const bulk = await request(app)
+    .post('/main-admin/accounting/logs/bulk-delete')
+    .set('Cookie', admin.cookie)
+    .set('Accept', 'application/json')
+    .type('form')
+    .send(`ids=${ids[1]}&ids=${ids[2]}&ids=${other}&_csrf=${encodeURIComponent(csrf)}`);
+  assert.equal(bulk.body.removed, 2);
+  assert.ok(await db.prepare('SELECT id FROM audit_log WHERE id = ?').get(other), 'non-accounting rows are never deleted here');
+});

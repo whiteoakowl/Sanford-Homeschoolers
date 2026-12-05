@@ -14,26 +14,39 @@
       <%- include('partials/accounting-print-icons') %>
     </div>
 
+    <div class="alert alert-error" id="acct-ajax-error" hidden></div>
     <% if (entries.length === 0) { %>
       <p class="roster-empty">Nothing recorded yet.</p>
     <% } else { %>
+      <form method="POST" action="/main-admin/accounting/logs/bulk-delete" id="logs-bulk-form" class="roster-btn-row roster-btn-row-fit-text no-print acct-logs-bulk" data-confirm="Delete the selected log entries?">
+        <label class="checkbox-option acct-logs-select-all"><input type="checkbox" id="logs-select-all" /> Select All</label>
+        <button type="submit" class="roster-action-btn roster-action-btn-danger" id="logs-bulk-delete" disabled>Delete Selected</button>
+      </form>
       <div class="roster-scroll">
         <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
           <thead>
             <tr>
+              <th class="no-print acct-log-check"><span class="visually-hidden-input">Select</span></th>
               <th>Action</th>
               <th>Detail</th>
               <th>By</th>
               <th>Date</th>
+              <th class="no-print"></th>
             </tr>
           </thead>
           <tbody>
             <% entries.forEach(function(e) { %>
               <tr>
+                <td class="no-print acct-log-check"><input type="checkbox" name="ids" value="<%= e.id %>" form="logs-bulk-form" aria-label="Select this entry" data-log-check /></td>
                 <td><%= e.action.replace(/_/g, ' ') %></td>
                 <td><%= e.detail || '' %></td>
                 <td><%= e.actor_email || '—' %></td>
                 <td><%= e.dateLabel %></td>
+                <td class="no-print">
+                  <form method="POST" action="/main-admin/accounting/logs/<%= e.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this log entry?">
+                    <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete log entry" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                  </form>
+                </td>
               </tr>
             <% }); %>
           </tbody>
@@ -43,5 +56,37 @@
       <%- include('partials/pagination-controls', { pagination, baseHref, viewingAll }) %>
     <% } %>
   </main>
+  <script>
+    (function () {
+      var form = document.getElementById('logs-bulk-form');
+      if (!form) return;
+      var all = document.getElementById('logs-select-all');
+      var btn = document.getElementById('logs-bulk-delete');
+      function checks() { return Array.prototype.slice.call(document.querySelectorAll('[data-log-check]')); }
+      function refresh() {
+        var c = checks(), n = c.filter(function (x) { return x.checked; }).length;
+        btn.disabled = n === 0;
+        btn.textContent = n ? 'Delete Selected (' + n + ')' : 'Delete Selected';
+        all.checked = c.length > 0 && n === c.length;
+      }
+      all.addEventListener('change', function () { checks().forEach(function (x) { x.checked = all.checked; }); refresh(); });
+      document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-log-check]')) refresh(); });
+      // Deletes in place, without reloading the page.
+      form.addEventListener('submit', function (e) {
+        if (form.dataset.confirmed !== '1') return;
+        e.preventDefault();
+        e.stopPropagation();
+        delete form.dataset.confirmed;
+        var picked = checks().filter(function (x) { return x.checked; });
+        var body = new URLSearchParams();
+        picked.forEach(function (x) { body.append('ids', x.value); });
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        body.append('_csrf', meta ? meta.content : '');
+        fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'X-CSRF-Token': meta ? meta.content : '' }, body: body.toString() })
+          .then(function (r) { if (!r.ok) throw new Error(); picked.forEach(function (x) { var tr = x.closest('tr'); if (tr) tr.remove(); }); refresh(); })
+          .catch(function () { var box = document.getElementById('acct-ajax-error'); box.textContent = 'Could not delete those entries.'; box.hidden = false; });
+      });
+    })();
+  </script>
 </body>
 </html>
