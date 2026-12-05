@@ -796,23 +796,21 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // `studentId` alone still works unqualified - the one other page that
   // links here (views/parent-class-dashboard-detail.ejs's own back link)
   // still uses it, and that page only ever shows a child's own view.
+  // A real request: "For viewing classes drop down, be able to select
+  // all" - viewer=all shows every child's and parent's classes, one
+  // section per person.
+  const viewAll = req.query.viewer === 'all';
   const viewerMatch = /^(student|parent)-(\d+)$/.exec(req.query.viewer || '');
   let viewerKind = viewerMatch ? viewerMatch[1] : 'student';
   const viewerId = viewerMatch ? parseInt(viewerMatch[2], 10) : parseInt(req.query.studentId, 10);
 
-  let selectedChild = viewerKind === 'student' ? children.find((c) => c.id === viewerId) || null : null;
-  let selectedParent = viewerKind === 'parent' ? parents.find((p) => p.id === viewerId) || null : null;
-  if (!selectedChild && !selectedParent) {
+  let selectedChild = !viewAll && viewerKind === 'student' ? children.find((c) => c.id === viewerId) || null : null;
+  let selectedParent = !viewAll && viewerKind === 'parent' ? parents.find((p) => p.id === viewerId) || null : null;
+  if (!viewAll && !selectedChild && !selectedParent) {
     selectedChild = children[0] || null;
     selectedParent = selectedChild ? null : parents[0] || null;
     viewerKind = selectedChild ? 'student' : 'parent';
   }
-
-  const classes = selectedChild
-    ? await classesForChild(selectedChild.id)
-    : selectedParent
-      ? await classesStaffedByMember(selectedParent.id)
-      : [];
 
   // A real request: "classes should be categorized as Monday or
   // Wednesday and in time order" - allClassesList's own default order is
@@ -826,21 +824,43 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // semester" - one heading per day + semester ("Monday · Spring 2026").
   const semesterTitles = new Map((await listSemesters({ includeArchived: true })).map((sem) => [sem.id, sem.title]));
   const byHourPosition = (a, b) => a.hour_position - b.hour_position;
-  const byDay = {};
-  const groupLabels = {};
-  const groupOrder = {};
-  classes.forEach((c) => {
-    const key = `${c.day}|${c.semester_id || ''}`;
-    if (!byDay[key]) {
-      byDay[key] = [];
-      const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
-      groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
-      groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
-    }
-    byDay[key].push(c);
-  });
-  const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
-  days.forEach((d) => byDay[d].sort(byHourPosition));
+  function groupByDay(classes) {
+    const byDay = {};
+    const groupLabels = {};
+    const groupOrder = {};
+    classes.forEach((c) => {
+      const key = `${c.day}|${c.semester_id || ''}`;
+      if (!byDay[key]) {
+        byDay[key] = [];
+        const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
+        groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
+        groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
+      }
+      byDay[key].push(c);
+    });
+    const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
+    days.forEach((d) => byDay[d].sort(byHourPosition));
+    return { days, byDay, groupLabels };
+  }
+
+  // One section per person shown: just the picked person, or everyone
+  // (children first, then parents) for All.
+  const people = viewAll
+    ? [...children.map((c) => ({ kind: 'student', person: c })), ...parents.map((p) => ({ kind: 'parent', person: p }))]
+    : selectedChild
+      ? [{ kind: 'student', person: selectedChild }]
+      : selectedParent
+        ? [{ kind: 'parent', person: selectedParent }]
+        : [];
+  const sections = [];
+  for (const entry of people) {
+    const classes = entry.kind === 'student' ? await classesForChild(entry.person.id) : await classesStaffedByMember(entry.person.id);
+    sections.push({ ...entry, ...groupByDay(classes) });
+  }
+  // Print/PDF: the same member schedule print the admin side uses
+  // (routes/portal-auth.js's /portal/profile/schedules/print|download.pdf,
+  // scoped to this family) - one person, or the whole family for All.
+  const scheduleQuery = viewAll || !people.length ? '' : `?memberId=${people[0].person.id}`;
 
   const withdrawMember = await memberForAccount(req.portalAccount.id);
   // A real request: "schedule change request form shouldn't be a subpage
@@ -877,10 +897,10 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
     selectedChild,
     selectedParent,
     viewerKind,
-    days,
+    viewAll,
+    sections,
+    scheduleQuery,
     dayLabels: CLASS_DAY_LABELS_FULL,
-    groupLabels,
-    byDay,
   });
 });
 

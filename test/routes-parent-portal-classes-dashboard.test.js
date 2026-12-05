@@ -345,3 +345,27 @@ test('Class Dashboard: class cards show the class image on the left', async () =
   const dashboard = await request(app).get('/parent/classes/dashboard').set('Cookie', parent.cookie);
   assert.match(dashboard.text, /<img class="class-dash-card-image" src="\/uploads\/classes\/classes\/test-image\.jpg" alt="" \/>/);
 });
+
+test('Class Dashboard: "All" in Viewing classes for shows every family member, and PDF/print icons use the shared schedule print', async () => {
+  const admin = await loginAsAdmin();
+  const cls = await createClass(admin, { className: 'All View Class', day: 'monday' });
+  const parent = await createParentWithChild();
+  await request(app).post(`/parent/classes/${cls.id}/register`).set('Cookie', parent.cookie).type('form').send({ studentId: String(parent.childId), day: 'monday', _csrf: parent.csrfToken });
+
+  const single = await request(app).get(`/parent/classes/dashboard?viewer=student-${parent.childId}`).set('Cookie', parent.cookie);
+  assert.match(single.text, /<option value="all" >All<\/option>/);
+  assert.match(single.text, new RegExp(`href="/portal/profile/schedules/download.pdf\\?memberId=${parent.childId}"`));
+  assert.match(single.text, new RegExp(`href="/portal/profile/schedules/print\\?memberId=${parent.childId}"`));
+
+  const all = await request(app).get('/parent/classes/dashboard?viewer=all').set('Cookie', parent.cookie);
+  assert.equal(all.status, 200);
+  assert.match(all.text, /<option value="all" selected>All<\/option>/);
+  assert.match(all.text, new RegExp(`class-dash-person-heading">Dashboard Child ${familyCounter}`));
+  assert.match(all.text, new RegExp(`class-dash-person-heading">Dashboard Parent ${familyCounter}`));
+  assert.match(all.text, /All View Class/);
+  assert.match(all.text, /href="\/portal\/profile\/schedules\/download.pdf"/);
+
+  const print = await request(app).get('/portal/profile/schedules/print').set('Cookie', parent.cookie);
+  assert.equal(print.status, 200);
+  assert.match(print.text, /All View Class/);
+});

@@ -18275,3 +18275,7 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
   .portal-picker-main_admin { order: 5; }
   .portal-picker-coop_admin { order: 6; }
 }
+
+/* Classroom Dashboard > Viewing classes for: All - one section per
+   family member, each with its own day headings. */
+.class-dash-person-heading { margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
