@@ -198,15 +198,21 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
 <dialog id="color-key-dialog-<%= day %>" class="member-picker-dialog color-key-dialog">
   <form method="POST" action="/admin/class-schedule/color-key">
     <h3>Color Key</h3>
-    <p class="hint">Name the class colors you use. Only named colors show in the key under the schedule and on its print and PDF.</p>
+    <p class="hint">Name the class colors you use. Only named colors show in the key under the schedule and on its print and PDF. Drag <svg class="icon" style="width:0.9em;height:0.9em;vertical-align:-0.1em"><use href="#icon-menu"/></svg> to change the order.</p>
     <input type="hidden" name="back" value="<%= gridBasePath %>" />
-    <div class="color-key-edit-list">
-      <% keyRows.forEach(function(r, i) { %>
-        <label class="color-key-edit-row">
+    <%# A real request: "Be able to change the order of the color key. Drag
+        and drop like the class schedule grid" - same grab handle as the
+        grid's room rows (public/js/color-key-reorder.js keeps the hidden
+        order field in step with the rows). %>
+    <input type="hidden" name="order" value="<%= keyRows.map(function(r) { return r.index; }).join(',') %>" data-color-key-order />
+    <div class="color-key-edit-list" data-color-key-list>
+      <% keyRows.forEach(function(r) { %>
+        <div class="color-key-edit-row" data-color-key-row="<%= r.index %>">
+          <span class="color-key-drag-handle" aria-label="Drag to reorder" title="Drag to reorder"><svg class="icon"><use href="#icon-menu"/></svg></span>
           <span class="class-color-key-swatch" style="background: <%= r.color %>;"></span>
-          <span class="sr-only">Name for color <%= r.color %></span>
-          <input type="text" name="label_<%= i %>" value="<%= r.label %>" maxlength="60" placeholder="e.g. Art, Science, Teens" />
-        </label>
+          <label class="sr-only" for="color-key-<%= day %>-<%= r.index %>">Name for color <%= r.color %></label>
+          <input type="text" id="color-key-<%= day %>-<%= r.index %>" name="label_<%= r.index %>" value="<%= r.label %>" maxlength="60" placeholder="e.g. Art, Science, Teens" />
+        </div>
       <% }); %>
     </div>
     <div class="notes-dialog-actions">
@@ -796,6 +802,7 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
 <script src="/js/class-schedule-view.js"></script>
 <script src="/js/allergy-log-popup.js"></script>
 <script src="/js/room-row-reorder.js"></script>
+<script src="/js/color-key-reorder.js"></script>
 <script src="/js/class-schedule-grid-editor.js"></script>
 
 <%# A real request: "One form popsup showing title, room number, class

@@ -60,3 +60,17 @@ test('every portal class schedule page and print shows the color key', () => {
     assert.match(src, /include\('partials\/class-color-key'/, `${view} should include the color key`);
   }
 });
+
+// A real request: "Be able to change the order of the color key. Drag and
+// drop like the class schedule grid."
+test('the color key keeps the dragged order', async () => {
+  const { saveColorKey, colorKeyEntries, colorKeyRows } = require('../utils/classColorKey');
+  await saveColorKey(COLOR_PALETTE, { label_0: 'First', label_2: 'Second', label_4: 'Third', order: '4,2,0' });
+  assert.deepEqual((await colorKeyEntries(COLOR_PALETTE)).map((e) => e.label), ['Third', 'Second', 'First']);
+  const rows = await colorKeyRows(COLOR_PALETTE);
+  assert.equal(rows.length, COLOR_PALETTE.length);
+  assert.deepEqual(rows.slice(0, 4).map((r) => r.index), [4, 2, 0, 1]);
+  // A save without an order (no script) leaves the order alone.
+  await saveColorKey(COLOR_PALETTE, { label_0: 'First', label_2: 'Second', label_4: 'Third' });
+  assert.deepEqual((await colorKeyEntries(COLOR_PALETTE)).map((e) => e.label), ['Third', 'Second', 'First']);
+});
