@@ -18222,3 +18222,10 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .acct-logs-bulk { align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .acct-logs-select-all { margin: 0; }
 .acct-log-check { width: 2rem; text-align: center; }
+/* A real request: "Accounting settings some information drifts off the
+   cards" - long words (the Stripe webhook address, environment variable
+   names) now wrap inside their card instead of running past its edge. */
+.manage-section code, .manage-section .hint, .manage-section p { overflow-wrap: anywhere; }
+.manage-section code { word-break: break-all; }
+.acct-settings-online-form { flex-wrap: wrap; align-items: center; }
+.acct-settings-online-form > * { flex: 0 0 auto !important; width: auto !important; }
