@@ -58,6 +58,7 @@ router.get('/', async (req, res) => {
   res.render('accounting-home', {
     title: 'Accounting',
     locked: req.query.locked === '1',
+    parked: !!req.portalParked,
     onlineEnabled,
     payableCharges: onlineEnabled ? await onlinePayments.payableCharges(member.id) : [],
     cardFee: stripe.feeConfig(),

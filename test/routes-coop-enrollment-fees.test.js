@@ -18,6 +18,7 @@ const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
 const { generateMemberCode } = require('../utils/members');
+const { hashPassword } = require('../utils/portalAuth');
 const payments = require('../utils/payments');
 const fees = require('../utils/coopEnrollmentFees');
 
@@ -176,4 +177,37 @@ test('an unpaid past-due fee with Auto-Park on parks the family and lists them o
   await payments.recordPayment(charge.id, 1000, 'manual', null, '');
   const after = await request(app).get('/main-admin/accounting/parked').set('Cookie', cookie);
   assert.doesNotMatch(after.text, /Drama Semester Fee/);
+});
+
+test('a parked parent can only use the Accounting page until the past-due fee is paid', async () => {
+  const semesterId = await createSemester('Fee Spring E');
+  const cls = await createClass(semesterId, 'Robotics');
+  const fam = await createFamily();
+  await enroll(cls, fam.kid1);
+  const email = `parked-parent-${counter}@example.com`;
+  const accountId = (
+    await db
+      .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, ?, ?, 'active', now_text()) RETURNING id")
+      .get(fam.parentId, email, hashPassword('testpassword123'))
+  ).id;
+  const role = await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(accountId, role.id);
+  const login = await request(app).post('/login').type('form').send({ email, password: 'testpassword123' });
+  const cookie = login.headers['set-cookie'];
+
+  // Not parked yet: the parent portal opens.
+  assert.equal((await request(app).get('/parent').set('Cookie', cookie)).status, 200);
+
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Robotics Fee', amountCents: 2000, dueDate: '2020-01-01', lockUnpaid: true });
+  await fees.runForSemester(semesterId);
+  const blocked = await request(app).get('/parent').set('Cookie', cookie);
+  assert.equal(blocked.status, 302);
+  assert.equal(blocked.headers.location, '/accounting?parked=1');
+  const acct = await request(app).get('/accounting?parked=1').set('Cookie', cookie);
+  assert.equal(acct.status, 200);
+  assert.match(acct.text, /parked because of a past-due balance/);
+
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
+  await payments.recordPayment(charge.id, 2000, 'manual', null, '');
+  assert.equal((await request(app).get('/parent').set('Cookie', cookie)).status, 200);
 });

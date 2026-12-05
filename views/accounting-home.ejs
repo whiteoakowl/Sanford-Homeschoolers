@@ -35,7 +35,9 @@
         to log in, unless to see and pay their account balance" - a
         locked account lands here (middleware/portalAuth.js's own
         requirePortalAuth) instead of wherever it was actually headed. %>
-    <% if (locked) { %>
+    <% if (typeof parked !== 'undefined' && parked) { %>
+      <div class="alert alert-error">Your family's account is parked because of a past-due balance. Please pay the past-due invoice below to unlock the rest of your portal.</div>
+    <% } else if (locked) { %>
       <div class="alert alert-error">Your account has been locked by an administrator. You can still view and pay your balance here - contact an admin for anything else.</div>
     <% } %>
     <% if (!member) { %>
