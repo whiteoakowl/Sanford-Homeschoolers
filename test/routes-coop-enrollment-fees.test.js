@@ -1,0 +1,172 @@
+// Co-op Admin > Co-op Accounting > Co-op Enrollment Fees: one automatic
+// invoice per family per semester, a due date, the lock option, and the
+// billed/paid list with MM/DD/YYYY dates (utils/coopEnrollmentFees.js,
+// routes/admin-coop-accounting.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const testDbPath = path.join(os.tmpdir(), `coop-enrollment-fees-test-db-${process.pid}.db`);
+const testUploadsDir = path.join(os.tmpdir(), `coop-enrollment-fees-test-uploads-${process.pid}`);
+process.env.DB_PATH = testDbPath;
+process.env.UPLOADS_DIR = testUploadsDir;
+process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
+
+const request = require('supertest');
+const app = require('../server');
+const db = require('../db');
+const { generateMemberCode } = require('../utils/members');
+const payments = require('../utils/payments');
+const fees = require('../utils/coopEnrollmentFees');
+const { registerForClass } = require('../utils/classRegistration');
+
+test.before(() => app.ready);
+test.after(() => {
+  fs.rmSync(testDbPath, { force: true });
+  fs.rmSync(testUploadsDir, { recursive: true, force: true });
+});
+
+function extractCsrf(html) {
+  return /name="csrf-token" content="([^"]*)"/.exec(html)[1];
+}
+
+async function loginAsAdmin() {
+  const loginRes = await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
+  return loginRes.headers['set-cookie'];
+}
+
+let counter = 0;
+async function createFamily() {
+  counter += 1;
+  const familyId = (await db.prepare('INSERT INTO families (name) VALUES (?) RETURNING id').get(`Fee Family ${counter}`)).id;
+  const add = async (name, type, primary) => {
+    const code = await generateMemberCode();
+    return (
+      await db
+        .prepare('INSERT INTO members (name, barcode, member_code, member_type, family_id, is_primary_parent, active) VALUES (?, ?, ?, ?, ?, ?, 1) RETURNING id')
+        .get(name, code, code, type, familyId, primary ? 1 : 0)
+    ).id;
+  };
+  const parentId = await add(`Parent Fee${counter}`, 'parent', true);
+  const kid1 = await add(`Kid A Fee${counter}`, 'student', false);
+  const kid2 = await add(`Kid B Fee${counter}`, 'student', false);
+  return { parentId, kid1, kid2 };
+}
+
+async function createSemester(title) {
+  return (await db.prepare('INSERT INTO semesters (title) VALUES (?) RETURNING id').get(title)).id;
+}
+async function createClass(semesterId, name) {
+  return (await db.prepare("INSERT INTO classes (day, hour_position, class_name, semester_id, registration_open) VALUES ('monday', 1, ?, ?, 1) RETURNING id").get(name, semesterId)).id;
+}
+async function enroll(classId, studentId) {
+  await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(classId, studentId);
+}
+
+test('bills each family once per semester, on the billing parent, with the due date', async () => {
+  const semesterId = await createSemester('Fee Spring A');
+  const c1 = await createClass(semesterId, 'Art');
+  const c2 = await createClass(semesterId, 'Math');
+  const fam = await createFamily();
+  await enroll(c1, fam.kid1);
+  await enroll(c2, fam.kid2);
+
+  // Off: nothing happens.
+  assert.equal((await fees.runForSemester(semesterId)).billed, 0);
+
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Spring Co-op Fee', amountCents: 5000, dueDate: '2026-12-12', lockUnpaid: true });
+  assert.equal((await fees.runForSemester(semesterId)).billed, 1);
+  // Second run (and the daily runAll) never bills them again.
+  assert.equal((await fees.runForSemester(semesterId)).billed, 0);
+  await fees.runAll();
+  const charges = await db.prepare("SELECT * FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND source_id = ?").all(semesterId);
+  assert.equal(charges.length, 1);
+  assert.equal(charges[0].member_id, fam.parentId);
+  assert.equal(Number(charges[0].amount_cents), 5000);
+  assert.equal(charges[0].due_date, '2026-12-12');
+  assert.equal(!!charges[0].auto_park_family, true);
+
+  // Deleting the invoice doesn't make them get billed again.
+  await db.prepare('DELETE FROM payment_charges WHERE id = ?').run(charges[0].id);
+  assert.equal((await fees.runForSemester(semesterId)).billed, 0);
+});
+
+test('billed list shows paid status and payment date as MM/DD/YYYY', async () => {
+  const semesterId = await createSemester('Fee Spring B');
+  const cls = await createClass(semesterId, 'Science');
+  const paid = await createFamily();
+  const unpaid = await createFamily();
+  await enroll(cls, paid.kid1);
+  await enroll(cls, unpaid.kid1);
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee', amountCents: 2500, dueDate: '2027-01-15', lockUnpaid: false });
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(paid.parentId);
+  await payments.recordPayment(charge.id, 2500, 'manual', null, '');
+  await db.prepare("UPDATE payment_payments SET created_at = '2026-12-12T15:00:00Z' WHERE charge_id = ?").run(charge.id);
+
+  const rows = await fees.billedList(semesterId);
+  const p = rows.find((r) => r.member_id === paid.parentId);
+  const u = rows.find((r) => r.member_id === unpaid.parentId);
+  assert.equal(p.statusLabel, 'Paid');
+  assert.equal(p.paidLabel, '12/12/2026');
+  assert.equal(p.dueLabel, '01/15/2027');
+  assert.equal(u.statusLabel, 'Unpaid');
+  assert.equal(u.paidLabel, '');
+
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Co-op Enrollment Fees/);
+  assert.match(page.text, /12\/12\/2026/);
+  assert.match(page.text, /enrollment-fees\/print\?semesterId=/);
+  assert.match(page.text, /enrollment-fees\/download\.pdf\?semesterId=/);
+  assert.match(page.text, /name="semesterId"/);
+  // The new tab holds Class Fees and Teacher Reimbursements.
+  assert.match(page.text, /Co-op Accounting/);
+  const print = await request(app).get(`/admin/coop-accounting/enrollment-fees/print?semesterId=${semesterId}`).set('Cookie', cookie);
+  assert.equal(print.status, 200);
+  assert.match(print.text, /print-page/);
+});
+
+test('settings form saves and Check Now bills', async () => {
+  const semesterId = await createSemester('Fee Spring C');
+  const cls = await createClass(semesterId, 'Music');
+  const fam = await createFamily();
+  await enroll(cls, fam.kid1);
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  const _csrf = extractCsrf(page.text);
+  const save = await request(app)
+    .post('/admin/coop-accounting/enrollment-fees/settings')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ _csrf, semesterId: String(semesterId), enabled: '1', description: 'Music Semester Fee', amount: '40.00', dueDate: '2027-02-01', lockUnpaid: '1' });
+  assert.equal(save.status, 302);
+  const s = await fees.getSettings(semesterId);
+  assert.equal(s.enabled, true);
+  assert.equal(s.amountCents, 4000);
+  assert.equal(s.lockUnpaid, true);
+  const run = await request(app).post('/admin/coop-accounting/enrollment-fees/run').set('Cookie', cookie).type('form').send({ _csrf, semesterId: String(semesterId) });
+  assert.equal(run.status, 302);
+  assert.match(decodeURIComponent(run.headers.location), /Sent 1 new invoice/);
+});
+
+test('an unpaid past-due fee with lock on blocks more class registrations', async () => {
+  const semesterId = await createSemester('Fee Spring D');
+  const first = await createClass(semesterId, 'Drama');
+  const second = await createClass(semesterId, 'Chess');
+  const fam = await createFamily();
+  await enroll(first, fam.kid1);
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee', amountCents: 1000, dueDate: '2020-01-01', lockUnpaid: true });
+  await fees.runForSemester(semesterId);
+  assert.equal(await fees.isLockedForUnpaidFee(fam.parentId), true);
+  const blocked = await registerForClass({ classId: second, studentId: fam.kid2, accountId: null, portalRoles: ['main_admin'], registrantType: 'parent' });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.error, /enrollment fee is past due/);
+
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
+  await payments.recordPayment(charge.id, 1000, 'manual', null, '');
+  assert.equal(await fees.isLockedForUnpaidFee(fam.parentId), false);
+});

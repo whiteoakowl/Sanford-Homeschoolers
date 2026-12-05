@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+  <%- include('partials/head', { title }) %>
+  <% if (printMode) { %><style>@page { size: letter; margin: 0.5in; }</style><% } %>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-nav') %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <% if (printMode) { %>
+      <div class="print-preview-header no-print">
+        <h1>Co-op Enrollment Fees</h1>
+        <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
+      </div>
+      <div class="print-page">
+        <div class="print-header">
+          <img src="/img/logo.png" alt="" />
+          <div>
+            <p class="print-header-title">Sanford Homeschoolers</p>
+            <p class="print-header-sub">Co-op Enrollment Fees - <%= semesterLabel %></p>
+          </div>
+        </div>
+    <% } else { %>
+      <div class="roster-toolbar no-print">
+        <h1>Co-op Enrollment Fees</h1>
+      </div>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+      <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+      <p class="hint">Once a day, every family with a student signed up for a class this semester gets one enrollment fee invoice. A family is only ever billed once per semester.</p>
+      <div class="roster-toolbar no-print">
+        <div class="roster-btn-row roster-btn-row-fit-text">
+          <form method="GET" action="/admin/coop-accounting/enrollment-fees" class="reimbursement-filters">
+            <select name="semesterId" aria-label="Filter by semester" onchange="this.form.requestSubmit()">
+              <option value="">All Semesters</option>
+              <% semesters.forEach(function(s) { %>
+                <option value="<%= s.id %>" <%= selectedSemesterId === s.id ? 'selected' : '' %>><%= s.title %></option>
+              <% }); %>
+            </select>
+          </form>
+          <a class="icon-btn" href="/admin/coop-accounting/enrollment-fees/print<%= filterQuery %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/admin/coop-accounting/enrollment-fees/download.pdf<%= filterQuery %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+        </div>
+      </div>
+
+      <% if (settings) { %>
+        <section class="manage-section enrollment-fee-settings no-print">
+          <h2>Automatic Invoice - <%= semesterLabel %></h2>
+          <form method="POST" action="/admin/coop-accounting/enrollment-fees/settings" class="stack-form">
+            <input type="hidden" name="semesterId" value="<%= selectedSemesterId %>" />
+            <label class="checkbox-option"><input type="checkbox" name="enabled" value="1" <%= settings.enabled ? 'checked' : '' %> /> Send enrollment fee invoices automatically</label>
+            <label>Invoice Description
+              <input type="text" name="description" value="<%= settings.description %>" maxlength="200" required />
+            </label>
+            <div class="enrollment-fee-grid">
+              <label>Fee
+                <input type="number" name="amount" step="0.01" min="0" placeholder="0.00" value="<%= settings.amountCents ? (settings.amountCents / 100).toFixed(2) : '' %>" />
+              </label>
+              <label>Due Date
+                <input type="date" name="dueDate" value="<%= settings.dueDate %>" />
+              </label>
+            </div>
+            <label class="checkbox-option"><input type="checkbox" name="lockUnpaid" value="1" <%= settings.lockUnpaid ? 'checked' : '' %> /> Lock members if it isn't paid by the due date (they can't register for more classes until it's paid)</label>
+            <div class="enrollment-fee-actions">
+              <button type="submit" class="primary-btn">Save</button>
+              <button type="submit" class="btn-secondary" formaction="/admin/coop-accounting/enrollment-fees/run">Check Now</button>
+            </div>
+          </form>
+        </section>
+      <% } else { %>
+        <p class="hint no-print">Choose a semester to set up its enrollment fee.</p>
+      <% } %>
+    <% } %>
+
+    <h2>Billed</h2>
+    <% if (rows.length === 0) { %>
+      <p class="roster-empty">No one has been billed<%= selectedSemesterId ? ' for this semester' : '' %> yet.</p>
+    <% } else { %>
+      <p class="hint"><%= rows.length %> billed &middot; <%= totals.paidCount %> paid &middot; <%= formatCents(totals.paidCents) %> of <%= formatCents(totals.billedCents) %> collected</p>
+      <div class="roster-scroll">
+        <table class="roster-table condensed-table table-stack-mobile enrollment-fee-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <% if (!selectedSemesterId) { %><th>Semester</th><% } %>
+              <th>Billed</th>
+              <th>Amount</th>
+              <th>Due</th>
+              <th>Status</th>
+              <th>Paid On</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function(r) { %>
+              <tr>
+                <td data-label="Member"><%= r.member_name %></td>
+                <% if (!selectedSemesterId) { %><td data-label="Semester"><%= r.semester_title %></td><% } %>
+                <td data-label="Billed"><%= r.billedLabel %></td>
+                <td data-label="Amount"><%= r.amount_cents != null ? formatCents(r.amount_cents) : '' %></td>
+                <td data-label="Due"><%= r.dueLabel %></td>
+                <td data-label="Status"><span class="<%= r.statusLabel === 'Paid' ? 'enrollment-fee-paid' : 'enrollment-fee-unpaid' %>"><%= r.statusLabel %></span></td>
+                <td data-label="Paid On"><%= r.paidLabel %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+
+    <% if (printMode) { %></div><% } %>
+  </main>
+  <% if (printMode) { %><script src="/js/print-auto.js"></script><% } %>
+</body>
+</html>

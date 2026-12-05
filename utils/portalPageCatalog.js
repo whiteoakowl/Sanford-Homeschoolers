@@ -200,11 +200,19 @@ const COOP_ADMIN_PAGES = [
   ] },
   { key: 'manage_coop_teachers', label: 'Teachers/Assistants', match: [{ path: '/admin/teachers' }, { path: '/admin/lesson-plans' }], subpages: [
     { key: 'manage_coop_instructor_profiles', label: 'Instructor Profiles', match: [{ path: '/admin/teachers/instructor-profiles' }] },
-    { key: 'manage_coop_teacher_reimbursements', label: 'Teacher Reimbursements', match: [{ path: '/admin/teachers/reimbursements' }] },
-    { key: 'manage_coop_class_fees', label: 'Class Fees', match: [{ path: '/admin/teachers/class-fees' }] },
     { key: 'manage_coop_teacher_interest', label: 'Teacher Interest Form', match: [{ path: '/admin/teachers/interest-form' }] },
     { key: 'manage_coop_lesson_plans', label: 'Lesson Plans', match: [{ path: '/admin/lesson-plans' }] },
     { key: 'manage_coop_lesson_plan_approval', label: 'Lesson Plan Approval', match: [{ path: '/admin/lesson-plans/approval' }] },
+  ] },
+  // A real request: "Co-op admin portal, add a tab called co-op
+  // accounting. Move class fees subpage under this tab, move teacher
+  // reimbursement subpage under this tab. Add a subpage for co-op
+  // enrollment fees." Class Fees and Teacher Reimbursements keep their
+  // own URLs and permission keys.
+  { key: 'manage_coop_accounting', label: 'Co-op Accounting', match: [{ path: '/admin/coop-accounting' }], subpages: [
+    { key: 'manage_coop_enrollment_fees', label: 'Co-op Enrollment Fees', match: [{ path: '/admin/coop-accounting/enrollment-fees' }] },
+    { key: 'manage_coop_class_fees', label: 'Class Fees', match: [{ path: '/admin/teachers/class-fees' }] },
+    { key: 'manage_coop_teacher_reimbursements', label: 'Teacher Reimbursements', match: [{ path: '/admin/teachers/reimbursements' }] },
   ] },
   { key: 'manage_coop_logs', label: 'Logs', match: [{ path: '/admin/logs' }], subpages: [
     { key: 'manage_coop_log_checkinout', label: 'Co-op Check-In/Out Log', match: [{ path: '/admin/logs', tab: 'checkinout' }] },

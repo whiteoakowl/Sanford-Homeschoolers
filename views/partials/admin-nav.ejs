@@ -124,8 +124,6 @@
       { href: '/admin/teachers', icon: 'user-check', match: '/admin/lesson-plans', label: 'Teachers/Assistants', mobileLabel: 'Teachers<br>Assistants', subpages: [
         { href: '/admin/teachers', label: 'Teachers & Assistants' },
         { href: '/admin/teachers/instructor-profiles', label: 'Instructor Profiles' },
-        { href: '/admin/teachers/reimbursements', label: 'Teacher Reimbursements' },
-        { href: '/admin/teachers/class-fees', label: 'Class Fees' },
         { href: '/admin/teachers/interest-form', label: 'Teacher Interest Form' },
         // A real request: "Lesson plans tab should be deleted. Lesson plans
         // sub page and Lesson plan approvals subpage should be under
@@ -138,6 +136,14 @@
       ] },
       // The old Lesson Plans tab (its Lesson Plans and Lesson Plan
       // Approval subpages) now lives under Teachers/Assistants above.
+      // A real request: "add a tab called co-op accounting. Move class
+      // fees subpage under this tab, move teacher reimbursement subpage
+      // under this tab. Add a subpage for co-op enrollment fees."
+      { href: '/admin/coop-accounting/enrollment-fees', icon: 'file-text', match: '/admin/coop-accounting', label: 'Co-op Accounting', mobileLabel: 'Co-op<br>Accounting', subpages: [
+        { href: '/admin/coop-accounting/enrollment-fees', label: 'Co-op Enrollment Fees' },
+        { href: '/admin/teachers/class-fees', label: 'Class Fees' },
+        { href: '/admin/teachers/reimbursements', label: 'Teacher Reimbursements' },
+      ] },
       { href: '/admin/logs', icon: 'clipboard-list', label: 'Logs', subpages: [
         // Same bug/fix as Classes' own identical comment above - GET
         // /admin/logs with no ?tab= renders the Absence/Late tab

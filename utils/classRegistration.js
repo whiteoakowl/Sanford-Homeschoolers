@@ -220,6 +220,12 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
     .prepare("SELECT 1 FROM class_registrations WHERE class_id = ? AND student_id = ? AND status = 'waitlisted'")
     .get(classId, studentId);
   if (alreadyWaitlisted) return { ok: false, error: 'Already on the waitlist for that class.' };
+  // Co-op Accounting > Co-op Enrollment Fees' "Lock members if it isn't
+  // paid": a past-due, unpaid enrollment fee invoice with lock turned on
+  // stops the family registering for more classes until it is paid.
+  if (await require('./coopEnrollmentFees').isLockedForUnpaidFee(await primaryParentForBilling(studentId))) {
+    return { ok: false, error: 'Your co-op enrollment fee is past due. Please pay it on your Accounting page before registering for more classes.' };
+  }
 
   const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
   // classes.age_group was previously display-only (the "Grade Kindergarten"/

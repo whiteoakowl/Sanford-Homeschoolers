@@ -684,6 +684,7 @@ app.use('/admin', require('./routes/admin-teacher-interest'));
 app.use('/admin', require('./routes/admin-coop-withdraw'));
 app.use('/admin', require('./routes/admin-schedule-change'));
 app.use('/admin', adminTeachersRouter);
+app.use('/admin', require('./routes/admin-coop-accounting'));
 app.use('/admin', adminSetupRouter);
 app.use('/admin', adminTrainingRouter);
 app.use('/admin', adminScheduleRouter);

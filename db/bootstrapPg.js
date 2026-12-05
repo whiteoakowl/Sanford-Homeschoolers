@@ -392,6 +392,8 @@ const PORTAL_PERMISSIONS = [
   { key: 'manage_coop_instructor_profiles', label: 'Manage Teachers/Assistants: Instructor Profiles', description: 'Manage the Co-op Admin Teachers/Assistants: Instructor Profiles page.', portal: 'coop_admin' },
   { key: 'manage_coop_teacher_reimbursements', label: 'Manage Teachers/Assistants: Teacher Reimbursements', description: 'Manage the Co-op Admin Teachers/Assistants: Teacher Reimbursements page.', portal: 'coop_admin' },
   { key: 'manage_coop_class_fees', label: 'Manage Teachers/Assistants: Class Fees', description: 'Manage the Co-op Admin Teachers/Assistants: Class Fees page.', portal: 'coop_admin' },
+  { key: 'manage_coop_accounting', label: 'Manage Co-op Accounting', description: 'Manage the Co-op Admin Co-op Accounting page.', portal: 'coop_admin', splitFrom: 'manage_coop_teachers' },
+  { key: 'manage_coop_enrollment_fees', label: 'Manage Co-op Accounting: Co-op Enrollment Fees', description: 'Manage the Co-op Admin Co-op Accounting: Co-op Enrollment Fees page.', portal: 'coop_admin', splitFrom: 'manage_coop_teachers' },
   { key: 'manage_coop_teacher_interest', label: 'Manage Teachers/Assistants: Teacher Interest Form', description: 'Manage the Co-op Admin Teachers/Assistants: Teacher Interest Form page.', portal: 'coop_admin' },
   { key: 'manage_coop_lesson_plans', label: 'Manage Teachers/Assistants: Lesson Plans', description: 'Manage the Co-op Admin Teachers/Assistants: Lesson Plans page.', portal: 'coop_admin' },
   { key: 'manage_coop_lesson_plan_approval', label: 'Manage Teachers/Assistants: Lesson Plan Approval', description: 'Manage the Co-op Admin Teachers/Assistants: Lesson Plan Approval page.', portal: 'coop_admin' },
