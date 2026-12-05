@@ -60,7 +60,8 @@
                 <input type="date" name="dueDate" value="<%= settings.dueDate %>" />
               </label>
             </div>
-            <label class="checkbox-option"><input type="checkbox" name="lockUnpaid" value="1" <%= settings.lockUnpaid ? 'checked' : '' %> /> Lock members if it isn't paid by the due date (they can't register for more classes until it's paid)</label>
+            <label class="checkbox-option"><input type="checkbox" name="lockUnpaid" value="1" <%= settings.lockUnpaid ? 'checked' : '' %> /> Auto-Park/Unpark Family if/when Unpaid/Paid?</label>
+            <p class="hint">Parked families show on Main Admin &gt; Accounting &gt; Parked until the fee is paid.</p>
             <div class="enrollment-fee-actions">
               <button type="submit" class="primary-btn">Save</button>
               <button type="submit" class="btn-secondary" formaction="/admin/coop-accounting/enrollment-fees/run">Check Now</button>
@@ -93,7 +94,7 @@
           <tbody>
             <% rows.forEach(function(r) { %>
               <tr>
-                <td data-label="Member"><%= r.member_name %></td>
+                <td data-label="Member"><%= r.member_name %><% if (r.parked && r.statusLabel !== 'Paid') { %> <span class="badge-pill badge-pill-gray">Parked</span><% } %></td>
                 <% if (!selectedSemesterId) { %><td data-label="Semester"><%= r.semester_title %></td><% } %>
                 <td data-label="Billed"><%= r.billedLabel %></td>
                 <td data-label="Amount"><%= r.amount_cents != null ? formatCents(r.amount_cents) : '' %></td>

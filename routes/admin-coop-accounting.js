@@ -29,7 +29,7 @@ function familyNotifier(sentByAccountId) {
     const recipientAccountIds = (await db.prepare("SELECT id FROM member_accounts WHERE member_id = ? AND status IN ('active', 'pending')").all(memberId)).map((a) => a.id);
     if (!recipientAccountIds.length) return;
     const due = settings.dueDate ? ` It is due ${fees.mdy(settings.dueDate)}.` : '';
-    const lock = settings.lockUnpaid ? ' If it is not paid by the due date, you will not be able to register for more classes until it is.' : '';
+    const lock = settings.lockUnpaid ? ' If it is not paid by the due date, your family will be parked until it is.' : '';
     await emailComposer.createAndSend({
       subject: 'New Invoice - ' + settings.description,
       bodyHtml: `<p>A new invoice has been added to your account: <strong>${settings.description}</strong> &mdash; ${payments.formatCents(settings.amountCents)}.${due}${lock} Visit the Accounting page in your portal to pay.</p>`,

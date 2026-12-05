@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', {
+    portalTitle: 'Main Admin',
+  }) %>
+
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <div class="acct-title-row">
+      <h1>Parked</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
+    <p class="hint">Families with a past-due, unpaid invoice that has Auto-Park/Unpark turned on. They are unparked as soon as it is paid.</p>
+
+    <% if (members.length === 0) { %>
+      <p class="roster-empty">No families are parked.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table condensed-table table-stack-mobile acct-parked-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Invoice</th>
+              <th>Due</th>
+              <th>Owed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% members.forEach(function(m) { %>
+              <% m.charges.forEach(function(c, i) { %>
+                <tr>
+                  <td data-label="Member"><% if (i === 0) { %><span><a href="/main-admin/accounting/members/<%= m.id %>"><%= m.name %></a> <span class="badge-pill badge-pill-gray">Parked</span></span><% } %></td>
+                  <td data-label="Invoice"><%= c.description %></td>
+                  <td data-label="Due"><%= c.dueLabel %></td>
+                  <td data-label="Owed"><%= formatCents(c.owedCents) %></td>
+                </tr>
+              <% }); %>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

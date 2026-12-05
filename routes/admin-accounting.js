@@ -770,6 +770,19 @@ router.get('/members/:memberId/open-charges.json', requirePortalPermission('view
 // writes - routes/admin-audit-log.js - pre-filtered to this feature's own
 // target_type). ---
 
+// Accounting > Parked: families parked by an overdue, unpaid invoice that
+// has Auto-Park/Unpark turned on (any invoice, including Co-op Enrollment
+// Fees). Paying it unparks them and they drop off this list.
+router.get('/parked', async (req, res) => {
+  const members = await payments.parkedFamilies();
+  const mdy = (d) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+    return m ? `${m[2]}/${m[3]}/${m[1]}` : '';
+  };
+  members.forEach((m) => m.charges.forEach((c) => (c.dueLabel = mdy(c.due_date))));
+  res.render('admin-accounting-parked', { title: 'Parked', members, formatCents: payments.formatCents });
+});
+
 router.get('/logs', requirePortalPermission('view_accounting_logs'), async (req, res) => {
   const entries = await auditLog.list({ targetType: 'payment_charge' });
   // A real request: "make sure all accounting dates are 9/12/2026,

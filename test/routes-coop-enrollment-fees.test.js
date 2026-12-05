@@ -20,7 +20,6 @@ const db = require('../db');
 const { generateMemberCode } = require('../utils/members');
 const payments = require('../utils/payments');
 const fees = require('../utils/coopEnrollmentFees');
-const { registerForClass } = require('../utils/classRegistration');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -153,20 +152,28 @@ test('settings form saves and Check Now bills', async () => {
   assert.match(decodeURIComponent(run.headers.location), /Sent 1 new invoice/);
 });
 
-test('an unpaid past-due fee with lock on blocks more class registrations', async () => {
+test('an unpaid past-due fee with Auto-Park on parks the family and lists them on Accounting > Parked', async () => {
   const semesterId = await createSemester('Fee Spring D');
   const first = await createClass(semesterId, 'Drama');
-  const second = await createClass(semesterId, 'Chess');
   const fam = await createFamily();
   await enroll(first, fam.kid1);
-  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee', amountCents: 1000, dueDate: '2020-01-01', lockUnpaid: true });
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Drama Semester Fee', amountCents: 1000, dueDate: '2020-01-01', lockUnpaid: true });
   await fees.runForSemester(semesterId);
-  assert.equal(await fees.isLockedForUnpaidFee(fam.parentId), true);
-  const blocked = await registerForClass({ classId: second, studentId: fam.kid2, accountId: null, portalRoles: ['main_admin'], registrantType: 'parent' });
-  assert.equal(blocked.ok, false);
-  assert.match(blocked.error, /enrollment fee is past due/);
+  await fees.runAll();
+  assert.equal(!!(await db.prepare('SELECT parked FROM members WHERE id = ?').get(fam.parentId)).parked, true);
+
+  const cookie = await loginAsAdmin();
+  const feesPage = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  assert.match(feesPage.text, /Auto-Park\/Unpark Family if\/when Unpaid\/Paid\?/);
+  assert.match(feesPage.text, /Parked<\/span>/);
+  const parked = await request(app).get('/main-admin/accounting/parked').set('Cookie', cookie);
+  assert.equal(parked.status, 200);
+  assert.match(parked.text, new RegExp(`Parent Fee${counter}`));
+  assert.match(parked.text, /Drama Semester Fee/);
+  assert.match(parked.text, /01\/01\/2020/);
 
   const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
   await payments.recordPayment(charge.id, 1000, 'manual', null, '');
-  assert.equal(await fees.isLockedForUnpaidFee(fam.parentId), false);
+  const after = await request(app).get('/main-admin/accounting/parked').set('Cookie', cookie);
+  assert.doesNotMatch(after.text, /Drama Semester Fee/);
 });

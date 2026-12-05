@@ -11,10 +11,10 @@
 // billing parent (the same primaryParentForBilling every class charge
 // already goes to) once per semester - coop_enrollment_fee_billing records
 // who has been billed, so nobody is ever invoiced twice, even if an admin
-// later deletes or cancels that invoice. "Lock" uses the existing
-// auto-park flag on the invoice: once it is past due and unpaid the family
-// is parked, and a parked family can't register for more classes until it
-// is paid (utils/classRegistration.js).
+// later deletes or cancels that invoice. "Lock members if it isn't paid"
+// is the same Auto-Park/Unpark option every other invoice has: once it is
+// past due and unpaid the family is parked and shows on Main Admin >
+// Accounting > Parked until it is paid.
 const db = require('../db');
 const payments = require('./payments');
 const { primaryParentForBilling } = require('./members');
@@ -96,7 +96,7 @@ async function runForSemester(semesterId, { accountId = null, notify = null } = 
 
 // The daily check (netlify/functions/coop-enrollment-fees.js): every enabled
 // semester, plus re-checking whether unpaid past-due invoices should
-// lock (park) their family.
+// park their family.
 async function runAll(opts = {}) {
   const rows = await db.prepare('SELECT semester_id FROM coop_enrollment_fee_settings WHERE enabled = 1').all();
   let billed = 0;
@@ -117,9 +117,14 @@ function mdy(value) {
 // Everyone billed for a semester (or every semester when semesterId is
 // null): billed date, amount, paid status and the date it was paid.
 async function billedList(semesterId) {
+  // Fresh Parked badges: a fee that went past due since it was billed.
+  const pending = await db
+    .prepare("SELECT DISTINCT c.member_id FROM coop_enrollment_fee_billing b JOIN payment_charges c ON c.id = b.charge_id WHERE c.status = 'pending' AND c.auto_park_family = true")
+    .all();
+  for (const p of pending) await payments.recalculateParkedStatus(p.member_id);
   const rows = await db
     .prepare(
-      `SELECT b.id, b.semester_id, b.member_id, b.charge_id, b.billed_at, m.name AS member_name, s.title AS semester_title,
+      `SELECT b.id, b.semester_id, b.member_id, b.charge_id, b.billed_at, m.name AS member_name, m.parked, s.title AS semester_title,
               c.amount_cents, c.status, c.due_date, c.description
        FROM coop_enrollment_fee_billing b
        JOIN members m ON m.id = b.member_id
@@ -146,16 +151,4 @@ async function billedList(semesterId) {
   return rows;
 }
 
-// True when this billing parent has an unpaid, past-due, lock-enabled
-// enrollment fee - they can't register for more classes until it's paid.
-async function isLockedForUnpaidFee(memberId) {
-  if (!memberId) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return !!(await db
-    .prepare(
-      "SELECT 1 FROM payment_charges WHERE member_id = ? AND source_type = 'coop_enrollment_fee' AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? LIMIT 1"
-    )
-    .get(memberId, today));
-}
-
-module.exports = { getSettings, saveSettings, membersToBill, runForSemester, runAll, billedList, isLockedForUnpaidFee, mdy };
+module.exports = { getSettings, saveSettings, membersToBill, runForSemester, runAll, billedList, mdy };

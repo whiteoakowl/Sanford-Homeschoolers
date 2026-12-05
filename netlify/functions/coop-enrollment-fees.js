@@ -1,7 +1,7 @@
 // Runs once a day (netlify.toml [functions."coop-enrollment-fees"]):
 // invoices every family with a student newly signed up for a class in a
 // semester whose Co-op Enrollment Fee is turned on, and re-checks
-// whether unpaid past-due fees should lock (park) their family - see
+// whether unpaid past-due fees should park their family - see
 // utils/coopEnrollmentFees.js. Boots the app the same way app.js does
 // so the database is connected and migrated first.
 const app = require('../../server');

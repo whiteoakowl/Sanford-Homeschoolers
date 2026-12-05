@@ -137,6 +137,26 @@ async function recalculateParkedStatus(memberId) {
   await db.prepare('UPDATE members SET parked = ? WHERE id = ?').run(!!overdue, memberId);
 }
 
+// A real request: "they end up on the parked page" - every family that is
+// parked right now (Accounting > Parked), with the overdue auto-park
+// invoices that parked them. Re-checks everyone with an auto-park invoice
+// first, so a family whose invoice went past due since it was last
+// touched shows up without waiting for the next payment or edit.
+async function parkedFamilies() {
+  const candidates = await db.prepare("SELECT DISTINCT member_id FROM payment_charges WHERE auto_park_family = true AND status = 'pending'").all();
+  for (const c of candidates) await recalculateParkedStatus(c.member_id);
+  const today = new Date().toISOString().slice(0, 10);
+  const members = await db.prepare('SELECT id, name FROM members WHERE parked = true ORDER BY name').all();
+  for (const m of members) {
+    m.charges = await db
+      .prepare("SELECT id, description, amount_cents, due_date, source_type FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date")
+      .all(m.id, today);
+    for (const c of m.charges) c.owedCents = Number(c.amount_cents) - (await amountPaidForCharge(c.id));
+    m.owedCents = m.charges.reduce((t, c) => t + c.owedCents, 0);
+  }
+  return members;
+}
+
 async function amountPaidForCharge(chargeId) {
   return Number((await db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payment_payments WHERE charge_id = ?').get(chargeId)).s);
 }
@@ -430,6 +450,7 @@ module.exports = {
   setChargeDetails,
   updateCharge,
   recalculateParkedStatus,
+  parkedFamilies,
   amountPaidForCharge,
   effectiveChargeAmount,
   netCashForCharge,
