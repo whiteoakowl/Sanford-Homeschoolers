@@ -11,7 +11,7 @@
   var main = document.getElementById('main-content');
   if (!main) return;
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/parent' || path === home) return;
+  if (path === home) return;
 
   var hasOwnBack = Array.prototype.some.call(main.querySelectorAll('a'), function (a) {
     return /^\s*(←|&larr;)/.test(a.textContent) || a.hasAttribute('data-leave-warning');

@@ -1011,8 +1011,12 @@ const communityLinksTitle = 'Community';
     public/js/portal-back-link.js adds a "Back" link at the top of every
     Parent Portal / Family School page that doesn't already have one
     (never on the portal's own home page). %>
-<% if (portalTitle === 'Parent Portal' || portalTitle === 'Family School Management') { %>
-  <script src="/js/portal-back-link.js" data-home="<%= portalTitle === 'Family School Management' ? '/parent/family-school' : '/parent' %>" defer></script>
+<%# A later real request: "They should all have the back text and arrow
+    like all of the other pages" - every portal now, each with its own
+    home page (where no Back link is added). %>
+<% var backLinkHome = { 'Parent Portal': '/parent', 'Family School Management': '/parent/family-school', 'Co-op Teacher Portal': '/teacher', 'Student Portal': '/student', 'Main Admin': '/main-admin' }[portalTitle]; %>
+<% if (backLinkHome) { %>
+  <script src="/js/portal-back-link.js" data-home="<%= backLinkHome %>" defer></script>
 <% } %>
 <%# A real request: "shrink the tabs to be seen fully on mobile view" -
     these two already exist and are loaded for the Co-op Admin Portal's

@@ -45,7 +45,7 @@
       linksOf(dialog).forEach((a) => {
         const url = new URL(a.getAttribute('href'), window.location.origin);
         if (url.pathname !== here.pathname) return;
-        const params = Array.prototype.slice.call(url.searchParams.entries());
+        const params = Array.from(url.searchParams.entries());
         const isMatch = params.every(([k, v]) => here.searchParams.get(k) === v);
         if (!isMatch || !params.length) return;
         if (params.length > bestCount) {
