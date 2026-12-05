@@ -1,0 +1,7 @@
+<%# A real request: "Add pdf and print icons side by side on the same row
+    on all accounting pages for main admin and members." PDF re-renders
+    this same page (?pdf=1, routes/admin-accounting.js); Print prints it. %>
+<div class="acct-page-icons no-print">
+  <a class="icon-btn" href="<%= accountingPdfHref %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+  <button type="button" class="icon-btn" onclick="window.print()" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></button>
+</div>

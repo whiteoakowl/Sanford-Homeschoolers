@@ -260,3 +260,20 @@ test('Adjustments page: Give a Credit records a credit on an open invoice and li
   const creditsSection = after.text.slice(after.text.indexOf('<h2>Credits</h2>'), after.text.indexOf('<h2>Refunds</h2>'));
   assert.match(creditsSection, /Volunteer thanks/);
 });
+
+// A real request: "Add pdf and print icons side by side on the same row on
+// all accounting pages for main admin and members." and the Profit and
+// Loss date row: From, To and Apply on one row.
+test('Every accounting page has the PDF + Print icon pair, and ?pdf=1 returns a PDF', async () => {
+  const admin = await loginAsMainAdmin();
+  for (const u of ['adjustments', 'categories', 'invoices', 'logs', 'payments', 'receipts', 'refunds', 'reports', 'reports/profit-and-loss', 'reports/cash-flow', 'reports/balance-sheet', 'transactions']) {
+    const page = await request(app).get(`/main-admin/accounting/${u}`).set('Cookie', admin.cookie);
+    assert.equal(page.status, 200, u);
+    assert.match(page.text, new RegExp(`class="acct-page-icons no-print">\\s*<a class="icon-btn" href="/main-admin/accounting/${u}\\?pdf=1"[\\s\\S]*?#icon-printer`), u);
+  }
+  const pl = await request(app).get('/main-admin/accounting/reports/profit-and-loss').set('Cookie', admin.cookie);
+  assert.match(pl.text, /class="acct-date-filter">[\s\S]*?name="startDate"[\s\S]*?name="endDate"[\s\S]*?>Apply<\/button>/);
+  const pdf = await request(app).get('/main-admin/accounting/reports/profit-and-loss?pdf=1').set('Cookie', admin.cookie);
+  assert.equal(pdf.status, 200);
+  assert.match(pdf.headers['content-type'], /application\/pdf/);
+});

@@ -9,20 +9,21 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Profit and Loss</h1>
+    <div class="acct-title-row">
+      <h1>Profit and Loss</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
 
-    <div class="roster-btn-row roster-btn-row-fit-text accounting-list-toolbar no-print">
-      <form method="GET" action="/main-admin/accounting/reports/profit-and-loss" class="filter-panel-inline">
-        <label for="pl-start-date">From</label>
-        <input type="date" id="pl-start-date" name="startDate" value="<%= filter.startDate || '' %>" />
-        <label for="pl-end-date">To</label>
-        <input type="date" id="pl-end-date" name="endDate" value="<%= filter.endDate || '' %>" />
+    <div class="no-print">
+      <form method="GET" action="/main-admin/accounting/reports/profit-and-loss" class="acct-date-filter">
+        <label for="pl-start-date"><span>From</span><input type="date" id="pl-start-date" name="startDate" value="<%= filter.startDate || '' %>" /></label>
+        <label for="pl-end-date"><span>To</span><input type="date" id="pl-end-date" name="endDate" value="<%= filter.endDate || '' %>" /></label>
         <button type="submit" class="primary-btn">Apply</button>
       </form>
     </div>
 
-    <div class="roster-scroll">
-      <table class="roster-table condensed-table">
+    <div class="roster-scroll acct-report-table">
+      <table class="roster-table">
         <thead>
           <tr><th>Income</th><th>Amount</th></tr>
         </thead>
@@ -38,8 +39,8 @@
       </table>
     </div>
 
-    <div class="roster-scroll">
-      <table class="roster-table condensed-table">
+    <div class="roster-scroll acct-report-table">
+      <table class="roster-table">
         <thead>
           <tr><th>Expenses</th><th>Amount</th></tr>
         </thead>

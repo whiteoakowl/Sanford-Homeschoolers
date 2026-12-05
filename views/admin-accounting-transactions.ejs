@@ -9,7 +9,10 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Transactions</h1>
+    <div class="acct-title-row">
+      <h1>Transactions</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

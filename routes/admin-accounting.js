@@ -50,6 +50,22 @@ function sendPdf(res, filename, pdfBuffer) {
 }
 
 router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_finances'));
+
+// Every accounting page's PDF icon (views/partials/accounting-print-icons.ejs)
+// links back to the same page with ?pdf=1, which renders that same view
+// to a PDF instead of HTML.
+router.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  const url = req.originalUrl.replace(/([?&])pdf=1(&|$)/, '$1').replace(/[?&]$/, '');
+  res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  if (req.query.pdf !== '1') return next();
+  res.render = (view, locals = {}) => {
+    renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })
+      .then((pdf) => sendPdf(res, `${String(locals.title || 'accounting').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`, pdf))
+      .catch(next);
+  };
+  next();
+});
 const onlinePayments = require('../utils/onlinePayments');
 const refundRequests = require('../utils/refundRequests');
 const stripeApi = require('../utils/stripe');

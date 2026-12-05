@@ -9,7 +9,10 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Receipts</h1>
+    <div class="acct-title-row">
+      <h1>Receipts</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
 
     <%# A real request: "add a subpage called receipts. Here you can
         view any of the transactions that have a receipt attached to

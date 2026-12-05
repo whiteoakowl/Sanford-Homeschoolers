@@ -1,4 +1,6 @@
 <meta charset="UTF-8" />
+<% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+<% if (typeof pdfMode !== 'undefined' && pdfMode) { %><style>@page { margin: 0.5in; }</style><% } %>
 <%# viewport-fit=cover is what makes env(safe-area-inset-*) resolve to a
     real value instead of 0 on notched/home-indicator phones (iPhone X+) -
     without it the fixed bottom nav bar (.admin-mobile-tabs) sits flush
