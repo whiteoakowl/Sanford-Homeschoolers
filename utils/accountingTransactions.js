@@ -72,6 +72,17 @@ async function updateTransactionCategory(id, accountingCategoryId) {
     .run(accountingCategoryId || null, id);
 }
 
+// A real request: "Be able to add transactions to an accounting
+// category" (Category/Fiscal Year page) - the checked transactions are
+// filed under this category; ones that were in it and got unchecked go
+// back to Uncategorized.
+async function setCategoryTransactions(categoryId, transactionIds) {
+  const ids = [...new Set((transactionIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  const current = (await db.prepare('SELECT id FROM accounting_transactions WHERE accounting_category_id = ?').all(categoryId)).map((r) => r.id);
+  for (const id of current) if (!ids.includes(id)) await updateTransactionCategory(id, null);
+  for (const id of ids) if (!current.includes(id)) await updateTransactionCategory(id, categoryId);
+}
+
 async function deleteTransaction(id) {
   const txn = await getTransaction(id);
   if (!txn) return;
@@ -160,6 +171,7 @@ async function receiptBuffer(key) {
 }
 
 module.exports = {
+  setCategoryTransactions,
   listTransactions,
   getTransaction,
   createTransaction,

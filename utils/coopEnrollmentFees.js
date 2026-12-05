@@ -19,6 +19,13 @@ const db = require('../db');
 const payments = require('./payments');
 const { primaryParentForBilling } = require('./members');
 
+// Before a semester is set up, the "Co-op Enrollment Fees" category
+// (created by the 20261231400000 migration) is preselected.
+async function defaultCategoryId() {
+  const row = await db.prepare("SELECT id FROM event_accounting_categories WHERE lower(name) = 'co-op enrollment fees' ORDER BY id LIMIT 1").get();
+  return row ? row.id : null;
+}
+
 async function getSettings(semesterId) {
   const row = semesterId ? await db.prepare('SELECT * FROM coop_enrollment_fee_settings WHERE semester_id = ?').get(semesterId) : null;
   return {
@@ -28,18 +35,25 @@ async function getSettings(semesterId) {
     amountCents: row ? Number(row.amount_cents) : 0,
     dueDate: (row && row.due_date) || '',
     lockUnpaid: !!(row && row.lock_unpaid),
+    categoryId: row ? row.accounting_category_id || null : await defaultCategoryId(),
   };
 }
 
-async function saveSettings(semesterId, { enabled, description, amountCents, dueDate, lockUnpaid }) {
+async function saveSettings(semesterId, { enabled, description, amountCents, dueDate, lockUnpaid, categoryId = null }) {
   await db
     .prepare(
-      `INSERT INTO coop_enrollment_fee_settings (semester_id, enabled, description, amount_cents, due_date, lock_unpaid, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, now_text())
+      `INSERT INTO coop_enrollment_fee_settings (semester_id, enabled, description, amount_cents, due_date, lock_unpaid, accounting_category_id, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, now_text())
        ON CONFLICT (semester_id) DO UPDATE SET enabled = excluded.enabled, description = excluded.description,
-         amount_cents = excluded.amount_cents, due_date = excluded.due_date, lock_unpaid = excluded.lock_unpaid, updated_at = now_text()`
+         amount_cents = excluded.amount_cents, due_date = excluded.due_date, lock_unpaid = excluded.lock_unpaid,
+         accounting_category_id = excluded.accounting_category_id, updated_at = now_text()`
     )
-    .run(semesterId, enabled ? 1 : 0, (description || '').trim() || 'Co-op Enrollment Fee', amountCents, dueDate || null, lockUnpaid ? 1 : 0);
+    .run(semesterId, enabled ? 1 : 0, (description || '').trim() || 'Co-op Enrollment Fee', amountCents, dueDate || null, lockUnpaid ? 1 : 0, categoryId || null);
+  // Invoices already sent for this semester move to the chosen category
+  // too, so reports file every enrollment fee the same way.
+  await db
+    .prepare("UPDATE payment_charges SET accounting_category_id = ? WHERE source_type = 'coop_enrollment_fee' AND source_id = ?")
+    .run(categoryId || null, semesterId);
 }
 
 // Billing parents with at least one student enrolled in a class of this
@@ -80,7 +94,7 @@ async function runForSemester(semesterId, { accountId = null, notify = null } = 
       .get(semesterId, memberId);
     if (!claim) continue;
     const chargeId = await payments.createCharge(memberId, accountId, 'coop_enrollment_fee', semesterId, settings.description, settings.amountCents);
-    await payments.setChargeDetails(chargeId, { dueDate: settings.dueDate || null, autoParkFamily: settings.lockUnpaid, emailFamily: false });
+    await payments.setChargeDetails(chargeId, { categoryId: settings.categoryId, dueDate: settings.dueDate || null, autoParkFamily: settings.lockUnpaid, emailFamily: false });
     await db.prepare('UPDATE coop_enrollment_fee_billing SET charge_id = ? WHERE id = ?').run(chargeId, claim.id);
     billed += 1;
     if (notify) {

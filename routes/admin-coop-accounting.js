@@ -14,6 +14,7 @@ const emailComposer = require('../utils/emailComposer');
 const { listSemesters } = require('../utils/classSchedule');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { renderViewToPdf } = require('../utils/pdfRender');
+const { listAccountingCategories } = require('../utils/events');
 
 const BASE = '/admin/coop-accounting/enrollment-fees';
 
@@ -66,6 +67,7 @@ async function pageLocals(req) {
     rows,
     totals,
     formatCents: payments.formatCents,
+    accountingCategories: await listAccountingCategories(),
     error: req.query.error || null,
     notice: req.query.notice || null,
   };
@@ -98,6 +100,7 @@ router.post('/coop-accounting/enrollment-fees/settings', requireAdmin, async (re
   const amountCents = Math.round(parseFloat(req.body.amount) * 100);
   const enabled = req.body.enabled === '1';
   if (enabled && !(amountCents > 0)) return res.redirect(back(semesterId, 'error', 'Enter the fee amount before turning automatic invoices on.'));
+  const categories = await listAccountingCategories();
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(req.body.dueDate || '') ? req.body.dueDate : '';
   await fees.saveSettings(semesterId, {
     enabled,
@@ -105,6 +108,7 @@ router.post('/coop-accounting/enrollment-fees/settings', requireAdmin, async (re
     amountCents: amountCents > 0 ? amountCents : 0,
     dueDate,
     lockUnpaid: req.body.lockUnpaid === '1',
+    categoryId: categories.some((c) => c.id === Number(req.body.accountingCategoryId)) ? Number(req.body.accountingCategoryId) : null,
   });
   res.redirect(back(semesterId, 'notice', 'Enrollment fee settings saved.'));
 });

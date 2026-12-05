@@ -32,20 +32,48 @@
       <p class="roster-empty">No accounting categories yet &mdash; add one above.</p>
     <% } else { %>
       <div class="roster-scroll">
-        <table class="roster-table condensed-table accounting-table-mobile-fit accounting-categories-table-fit">
-          <thead><tr><th>Title</th><th>Code</th><th></th></tr></thead>
+        <table class="roster-table condensed-table table-stack-mobile accounting-categories-table-fit">
+          <thead><tr><th>Title</th><th>Code</th><th>Transactions</th><th></th></tr></thead>
           <tbody>
             <% accountingCategories.forEach(function(c) { %>
               <tr>
-                <td class="roster-name-col"><%= c.name %></td>
-                <td><%= c.code || '—' %></td>
-                <td class="roster-btn-row accounting-row-icons">
+                <td class="roster-name-col" data-label="Title"><%= c.name %></td>
+                <td data-label="Code"><%= c.code || '—' %></td>
+                <td data-label="Transactions"><%= c.transactionCount %></td>
+                <td data-label=""><div class="roster-btn-row accounting-row-icons">
+                  <button type="button" class="icon-btn no-print" onclick="document.getElementById('category-transactions-dialog-<%= c.id %>').showModal()" aria-label="Add transactions to <%= c.name %>" title="Add transactions"><svg class="icon"><use href="#icon-plus"/></svg></button>
                   <button type="button" class="icon-btn" onclick="document.getElementById('edit-category-dialog-<%= c.id %>').showModal()" aria-label="Edit <%= c.name %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
                   <form method="POST" action="/main-admin/accounting/accounting-categories/<%= c.id %>/delete" class="inline-block-form" data-confirm="Delete this accounting category? Events/invoices using it will just show no category.">
                     <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= c.name %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                   </form>
-                </td>
+                </div></td>
               </tr>
+              <%# A real request: "Be able to add transactions to an
+                  accounting category." Check the transactions that
+                  belong here; unchecking one sends it back to
+                  Uncategorized. %>
+              <dialog id="category-transactions-dialog-<%= c.id %>" class="member-picker-dialog category-transactions-dialog">
+                <form method="POST" action="/main-admin/accounting/accounting-categories/<%= c.id %>/transactions">
+                  <h3>Transactions in <%= c.name %></h3>
+                  <% if (allTransactions.length === 0) { %>
+                    <p class="roster-empty">No transactions yet. Add them on the Transactions page.</p>
+                  <% } else { %>
+                    <input type="search" class="category-transactions-search" placeholder="Search transactions" aria-label="Search transactions" oninput="var q=this.value.toLowerCase();this.closest('form').querySelectorAll('[data-txn-name]').forEach(function(l){l.hidden=q&&l.dataset.txnName.indexOf(q)===-1;})" />
+                    <div class="category-transactions-list">
+                      <% allTransactions.forEach(function(t) { %>
+                        <label class="checkbox-option category-transaction-option" data-txn-name="<%= t.name.toLowerCase() %>">
+                          <input type="checkbox" name="transactionIds" value="<%= t.id %>" <%= t.accounting_category_id === c.id ? 'checked' : '' %> />
+                          <span><strong><%= t.name %></strong> &middot; <%= t.dateLabel %> &middot; <%= t.type === 'income' ? 'Income' : 'Purchase' %> <%= formatCents(t.amount_cents) %><% if (t.accounting_category_id && t.accounting_category_id !== c.id) { %> <span class="hint">(now in <%= t.category_name %>)</span><% } %></span>
+                        </label>
+                      <% }); %>
+                    </div>
+                  <% } %>
+                  <div class="notes-dialog-actions">
+                    <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+                    <% if (allTransactions.length > 0) { %><button type="submit" class="primary-btn">Save</button><% } %>
+                  </div>
+                </form>
+              </dialog>
               <dialog id="edit-category-dialog-<%= c.id %>" class="member-picker-dialog dialog-label-stack">
                 <form method="POST" action="/main-admin/accounting/accounting-categories/<%= c.id %>/update">
                   <h3>Edit Category</h3>

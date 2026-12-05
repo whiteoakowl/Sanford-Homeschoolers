@@ -257,13 +257,28 @@ router.get('/categories', requirePortalPermission('view_accounting_categories'),
     startDateLabel: formatDateShort(fy.start_date),
     endDateLabel: formatDateShort(fy.end_date),
   }));
+  const allTransactions = (await transactions.listTransactions()).map((t) => ({ ...t, dateLabel: formatDateShort(t.transaction_date) }));
+  const accountingCategories = (await events.listAccountingCategories()).map((c) => ({
+    ...c,
+    transactionCount: allTransactions.filter((t) => t.accounting_category_id === c.id).length,
+  }));
   res.render('admin-accounting-categories', {
     title: 'Category/Fiscal Year',
-    accountingCategories: await events.listAccountingCategories(),
+    accountingCategories,
+    allTransactions,
+    formatCents: payments.formatCents,
     fiscalYears,
     notice: req.query.notice || null,
     error: req.query.error || null,
   });
+});
+
+router.post('/accounting-categories/:id/transactions', requirePortalPermission('view_accounting_categories'), async (req, res) => {
+  const category = (await events.listAccountingCategories()).find((c) => c.id === Number(req.params.id));
+  if (!category) return res.status(404).render('404', { title: 'Not Found' });
+  const ids = [].concat(req.body.transactionIds || []);
+  await transactions.setCategoryTransactions(category.id, ids);
+  res.redirect('/main-admin/accounting/categories?notice=' + encodeURIComponent(`Transactions saved to ${category.name}.`));
 });
 
 router.post('/accounting-categories', async (req, res) => {

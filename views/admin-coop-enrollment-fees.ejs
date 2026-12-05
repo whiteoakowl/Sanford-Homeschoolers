@@ -60,6 +60,14 @@
                 <input type="date" name="dueDate" value="<%= settings.dueDate %>" />
               </label>
             </div>
+            <label>Accounting Category
+              <select name="accountingCategoryId">
+                <option value="">Uncategorized</option>
+                <% accountingCategories.forEach(function(c) { %>
+                  <option value="<%= c.id %>" <%= settings.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+                <% }); %>
+              </select>
+            </label>
             <label class="checkbox-option"><input type="checkbox" name="lockUnpaid" value="1" <%= settings.lockUnpaid ? 'checked' : '' %> /> Auto-Park/Unpark Family if/when Unpaid/Paid?</label>
             <p class="hint">Parked families can only use their Accounting page, to pay, until the fee is paid. They show on Main Admin &gt; Accounting &gt; Parked.</p>
             <div class="enrollment-fee-actions">

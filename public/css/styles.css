@@ -18241,3 +18241,9 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .enrollment-fee-actions button { margin: 0; min-height: 44px; padding: 10px 20px; font-size: 1rem; line-height: 1.2; flex: 0 0 auto; width: auto; }
 .enrollment-fee-paid { color: var(--green, #2e7d32); font-weight: 600; }
 .enrollment-fee-unpaid { color: var(--red); font-weight: 600; }
+
+/* Category/Fiscal Year > add transactions to a category */
+.category-transactions-dialog { width: min(560px, calc(100vw - 32px)); }
+.category-transactions-search { width: 100%; box-sizing: border-box; margin: 4px 0 10px; }
+.category-transactions-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.category-transaction-option { align-items: flex-start; overflow-wrap: anywhere; }

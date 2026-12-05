@@ -211,3 +211,51 @@ test('a parked parent can only use the Accounting page until the past-due fee is
   await payments.recordPayment(charge.id, 2000, 'manual', null, '');
   assert.equal((await request(app).get('/parent').set('Cookie', cookie)).status, 200);
 });
+
+test('enrollment fee invoices are filed under the chosen accounting category', async () => {
+  const semesterId = await createSemester('Fee Spring F');
+  const cls = await createClass(semesterId, 'Latin');
+  const fam = await createFamily();
+  await enroll(cls, fam.kid1);
+  // The migration's ready-made category is preselected for a new semester.
+  const catId = (await db.prepare("SELECT id FROM event_accounting_categories WHERE name = 'Co-op Enrollment Fees'").get()).id;
+  assert.equal((await fees.getSettings(semesterId)).categoryId, catId);
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  assert.match(page.text, /name="accountingCategoryId"/);
+  assert.match(page.text, new RegExp(`value="${catId}" selected>Co-op Enrollment Fees</option>`));
+  const _csrf = extractCsrf(page.text);
+  await request(app)
+    .post('/admin/coop-accounting/enrollment-fees/settings')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ _csrf, semesterId: String(semesterId), enabled: '1', description: 'Latin Fee', amount: '15.00', dueDate: '2027-02-01', accountingCategoryId: String(catId) });
+  assert.equal((await fees.getSettings(semesterId)).categoryId, catId);
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT accounting_category_id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND source_id = ?").get(semesterId);
+  assert.equal(charge.accounting_category_id, catId);
+});
+
+test('Category page: add transactions to a category and take them back out', async () => {
+  const transactions = require('../utils/accountingTransactions');
+  const catId = (await db.prepare("INSERT INTO event_accounting_categories (name, code) VALUES ('Supplies', 'SUP') RETURNING id").get()).id;
+  const t1 = await transactions.createTransaction({ type: 'expense', name: 'Paper Order', transactionDate: '2026-11-02', amountCents: 2500 });
+  const t2 = await transactions.createTransaction({ type: 'expense', name: 'Glue Sticks', transactionDate: '2026-11-03', amountCents: 800 });
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get('/main-admin/accounting/categories').set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, new RegExp(`category-transactions-dialog-${catId}`));
+  assert.match(page.text, /Paper Order/);
+  const _csrf = extractCsrf(page.text);
+  const save = await request(app)
+    .post(`/main-admin/accounting/accounting-categories/${catId}/transactions`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send(`_csrf=${_csrf}&transactionIds=${t1}&transactionIds=${t2}`);
+  assert.equal(save.status, 302);
+  assert.equal((await transactions.getTransaction(t1)).accounting_category_id, catId);
+  assert.equal((await transactions.getTransaction(t2)).accounting_category_id, catId);
+  await request(app).post(`/main-admin/accounting/accounting-categories/${catId}/transactions`).set('Cookie', cookie).type('form').send(`_csrf=${_csrf}&transactionIds=${t1}`);
+  assert.equal((await transactions.getTransaction(t1)).accounting_category_id, catId);
+  assert.equal((await transactions.getTransaction(t2)).accounting_category_id, null);
+});
