@@ -137,14 +137,22 @@
       <dialog id="receipt-dialog-<%= t.id %>" class="member-picker-dialog">
         <h3>Receipt - <%= t.name %></h3>
         <% if (t.receipt_key) { %>
-          <p><img src="/main-admin/accounting/transactions/<%= t.id %>/receipt/file" alt="Current receipt for <%= t.name %>" class="accounting-receipt-preview" /></p>
+          <%- include('partials/accounting-receipt-preview', { src: '/main-admin/accounting/transactions/' + t.id + '/receipt/file', contentType: t.receipt_content_type, alt: 'Current receipt for ' + t.name }) %>
         <% } else { %>
           <p class="roster-empty">No receipt uploaded yet.</p>
         <% } %>
         <form method="POST" action="/main-admin/accounting/transactions/<%= t.id %>/receipt" enctype="multipart/form-data" class="stack-form">
-          <label>Upload Image
-            <input type="file" name="receipt" accept="image/*" required />
-          </label>
+          <%- include('partials/accounting-receipt-inputs') %>
+          <% if (unlinkedReceipts.length > 0) { %>
+            <label>Or link a receipt already uploaded
+              <select name="receiptId">
+                <option value="">Choose an uploaded receipt&hellip;</option>
+                <% unlinkedReceipts.forEach(function(r) { %>
+                  <option value="<%= r.id %>"><%= r.label || r.receipt_name || 'Receipt #' + r.id %></option>
+                <% }); %>
+              </select>
+            </label>
+          <% } %>
           <div class="member-form-footer">
             <div class="member-form-footer-edit">
               <button type="submit" class="primary-btn">Save</button>
@@ -156,5 +164,6 @@
     <% }); %>
   </main>
   <script src="/js/filter-details-dismiss.js"></script>
+  <script src="/js/receipt-inputs.js"></script>
 </body>
 </html>

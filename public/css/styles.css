@@ -18212,3 +18212,10 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
   .acct-report-table th:last-child, .acct-report-table td:last-child { width: 6.5rem; }
 }
 .acct-report-table td[colspan] { text-align: left; }
+/* Receipts: Take Picture / Upload File buttons */
+.receipt-input-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.receipt-input-btn { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; margin: 0; }
+.receipt-input-btn .icon { width: 16px; height: 16px; }
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.receipt-input-chosen { margin: 0.25rem 0 0.5rem; }
+.accounting-receipt-pdf { width: 100%; height: 60vh; border: 1px solid var(--border); border-radius: var(--radius); }

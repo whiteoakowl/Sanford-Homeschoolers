@@ -997,7 +997,19 @@ router.post('/charges/:id/cancel', async (req, res) => {
 // settings dropdown and the Events Finance tab both already read from,
 // rather than a second category list. ---
 
-const receiptUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: imageFileFilter });
+// Receipts: a photo/image or a PDF ("Should be able to take a picture of
+// the receipt or upload the image or pdf file"). Two inputs - Take Picture
+// (camera) and Upload File - so whichever one was used is the receipt.
+function receiptFileFilter(req, file, cb) {
+  const isPdf = file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname || '');
+  if (isPdf) return cb(null, true);
+  imageFileFilter(req, file, cb);
+}
+const receiptUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: receiptFileFilter });
+function pickedReceiptFile(req) {
+  const f = req.files || {};
+  return (f.receiptPhoto && f.receiptPhoto[0]) || (f.receipt && f.receipt[0]) || null;
+}
 
 function transactionsFilterFromQuery(req) {
   return {
@@ -1013,6 +1025,7 @@ router.get('/transactions', requirePortalPermission('view_accounting_transaction
   res.render('admin-accounting-transactions', {
     title: 'Transactions',
     rows,
+    unlinkedReceipts: await transactions.listUnlinkedReceipts(),
     filter,
     accountingCategories: await events.listAccountingCategories(),
     formatCents: payments.formatCents,
@@ -1046,9 +1059,10 @@ router.post('/transactions/:id/category', requirePortalPermission('view_accounti
 });
 
 function uploadReceipt(req, res, next) {
-  receiptUpload.single('receipt')(req, res, (err) => {
+  receiptUpload.fields([{ name: 'receipt', maxCount: 1 }, { name: 'receiptPhoto', maxCount: 1 }])(req, res, (err) => {
     if (err && err.code === 'LIMIT_FILE_SIZE') {
-      return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('That image is too large - receipts are limited to 10MB.'));
+      const back = req.originalUrl.startsWith('/main-admin/accounting/receipts') ? '/main-admin/accounting/receipts' : '/main-admin/accounting/transactions';
+      return res.redirect(back + '?error=' + encodeURIComponent('That file is too large - receipts are limited to 10MB.'));
     }
     next(err);
   });
@@ -1060,8 +1074,14 @@ function uploadReceipt(req, res, next) {
 router.post('/transactions/:id/receipt', requirePortalPermission('view_accounting_transactions'), uploadReceipt, async (req, res) => {
   const txn = await transactions.getTransaction(req.params.id);
   if (!txn) return res.status(404).render('404', { title: 'Not Found' });
-  if (!req.file) return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('Choose an image to upload first.'));
-  await transactions.saveReceipt(txn.id, req.file);
+  const file = pickedReceiptFile(req);
+  // "Transaction page be able to link a receipt that has been uploaded."
+  if (!file && req.body.receiptId) {
+    const linked = await transactions.linkReceipt(Number(req.body.receiptId), txn.id);
+    return res.redirect('/main-admin/accounting/transactions?' + (linked ? 'notice=' + encodeURIComponent('Receipt linked.') : 'error=' + encodeURIComponent('That receipt is no longer available.')));
+  }
+  if (!file) return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('Take a picture, choose a file, or pick an uploaded receipt first.'));
+  await transactions.saveReceipt(txn.id, file);
   res.redirect('/main-admin/accounting/transactions?notice=' + encodeURIComponent('Receipt saved.'));
 });
 
@@ -1106,8 +1126,48 @@ router.get('/receipts', requirePortalPermission('view_accounting_receipts'), asy
     title: 'Receipts',
     rows,
     filter,
+    unlinkedReceipts: (await transactions.listUnlinkedReceipts()).map((r) => ({ ...r, dateLabel: formatTimestamp(r.created_at) })),
+    allTransactions: (await transactions.listTransactions({})).map((t) => ({ ...t, dateLabel: formatDateShort(t.transaction_date) })),
     formatCents: payments.formatCents,
+    notice: req.query.notice || null,
+    error: req.query.error || null,
   });
+});
+
+// A real request: "Receipts, there should be an add a receipt button on
+// that page and be able to link it to a transaction." Linking is optional
+// here - a receipt can wait under "Not Linked Yet" until its transaction
+// is entered.
+router.post('/receipts', requirePortalPermission('view_accounting_receipts'), uploadReceipt, async (req, res) => {
+  const back = '/main-admin/accounting/receipts';
+  const file = pickedReceiptFile(req);
+  if (!file) return res.redirect(back + '?error=' + encodeURIComponent('Take a picture or choose an image or PDF file first.'));
+  const transactionId = Number(req.body.transactionId) || null;
+  if (transactionId && (await transactions.getTransaction(transactionId))) {
+    await transactions.saveReceipt(transactionId, file);
+    return res.redirect(back + '?notice=' + encodeURIComponent('Receipt added and linked.'));
+  }
+  await transactions.addUnlinkedReceipt(file, (req.body.label || '').trim());
+  res.redirect(back + '?notice=' + encodeURIComponent('Receipt added.'));
+});
+
+router.post('/receipts/:id/link', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const ok = await transactions.linkReceipt(Number(req.params.id), Number(req.body.transactionId));
+  res.redirect('/main-admin/accounting/receipts?' + (ok ? 'notice=' + encodeURIComponent('Receipt linked.') : 'error=' + encodeURIComponent('Pick a transaction to link it to.')));
+});
+
+router.post('/receipts/:id/delete', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const ok = await transactions.deleteUnlinkedReceipt(Number(req.params.id));
+  if (wantsJson(req)) return ok ? res.json({ ok: true }) : res.status(404).json({ ok: false });
+  res.redirect('/main-admin/accounting/receipts?notice=' + encodeURIComponent('Receipt deleted.'));
+});
+
+router.get('/receipts/:id/file', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const r = await transactions.getUnlinkedReceipt(Number(req.params.id));
+  const buffer = r ? await transactions.receiptBuffer(r.receipt_key) : null;
+  if (!buffer) return res.status(404).render('404', { title: 'Not Found' });
+  res.set('Content-Type', r.receipt_content_type || 'application/octet-stream');
+  res.send(buffer);
 });
 
 // --- Reports - a real request: "add a subpage called reports. Here

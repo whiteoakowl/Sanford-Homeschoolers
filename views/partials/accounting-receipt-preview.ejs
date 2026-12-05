@@ -1,0 +1,7 @@
+<%# A receipt can be a photo/image or a PDF. %>
+<% if (contentType === 'application/pdf') { %>
+  <p><a class="roster-action-btn" href="<%= src %>" target="_blank" rel="noopener">Open PDF</a></p>
+  <iframe src="<%= src %>" title="<%= alt %>" class="accounting-receipt-preview accounting-receipt-pdf"></iframe>
+<% } else { %>
+  <p><img src="<%= src %>" alt="<%= alt %>" class="accounting-receipt-preview" /></p>
+<% } %>

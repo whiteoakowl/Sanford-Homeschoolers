@@ -18,7 +18,12 @@
         view any of the transactions that have a receipt attached to
         it." Same date-range Filter as Transactions, pre-scoped to rows
         that actually have a receipt on file. %>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <div class="alert alert-error" id="acct-ajax-error" hidden></div>
+
     <div class="roster-btn-row roster-btn-row-fit-text accounting-list-toolbar no-print">
+      <button type="button" class="roster-action-btn" onclick="document.getElementById('add-receipt-dialog').showModal()">+ Add Receipt</button>
       <details class="filter-details" data-filter-details>
         <summary class="roster-action-btn">Filter</summary>
         <form method="GET" action="/main-admin/accounting/receipts" class="filter-panel">
@@ -31,8 +36,46 @@
       </details>
     </div>
 
+    <%# Receipts added here without a transaction yet. %>
+    <% if (unlinkedReceipts.length > 0) { %>
+      <div class="manage-section">
+        <div class="grid-box-header"><h2>Not Linked Yet</h2></div>
+        <div class="roster-scroll">
+          <table class="roster-table condensed-table accounting-table-mobile-fit table-stack-mobile">
+            <thead><tr><th>Receipt</th><th>Uploaded</th><th>Link to Transaction</th><th></th></tr></thead>
+            <tbody>
+              <% unlinkedReceipts.forEach(function(r) { %>
+                <tr>
+                  <td class="table-stack-heading"><%= r.label || r.receipt_name || 'Receipt' %></td>
+                  <td data-label="Uploaded"><%= r.dateLabel %></td>
+                  <td data-label="Link to">
+                    <form method="POST" action="/main-admin/accounting/receipts/<%= r.id %>/link" class="inline-block-form">
+                      <select name="transactionId" onchange="this.form.submit()" aria-label="Link to a transaction">
+                        <option value="">Choose a transaction&hellip;</option>
+                        <% allTransactions.forEach(function(t) { %>
+                          <option value="<%= t.id %>"><%= t.dateLabel %> &mdash; <%= t.name %> (<%= formatCents(t.amount_cents) %>)<%= t.receipt_key ? ' - has a receipt' : '' %></option>
+                        <% }); %>
+                      </select>
+                    </form>
+                  </td>
+                  <td>
+                    <div class="roster-btn-row accounting-row-icons">
+                      <button type="button" class="icon-btn" onclick="document.getElementById('unlinked-receipt-<%= r.id %>').showModal()" aria-label="View receipt" title="View receipt"><svg class="icon"><use href="#icon-file-text"/></svg></button>
+                      <form method="POST" action="/main-admin/accounting/receipts/<%= r.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this receipt?">
+                        <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete receipt" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+
     <% if (rows.length === 0) { %>
-      <p class="roster-empty">No receipts on file yet.</p>
+      <p class="roster-empty">No receipts linked to a transaction yet.</p>
     <% } else { %>
       <div class="roster-scroll">
         <table class="roster-table condensed-table accounting-table-mobile-fit accounting-table-mobile-fit-tighter">
@@ -67,13 +110,45 @@
     <% rows.forEach(function(t) { %>
       <dialog id="receipt-view-<%= t.id %>" class="member-picker-dialog">
         <h3>Receipt - <%= t.name %></h3>
-        <p><img src="/main-admin/accounting/transactions/<%= t.id %>/receipt/file" alt="Receipt for <%= t.name %>" class="accounting-receipt-preview" /></p>
+        <%- include('partials/accounting-receipt-preview', { src: '/main-admin/accounting/transactions/' + t.id + '/receipt/file', contentType: t.receipt_content_type, alt: 'Receipt for ' + t.name }) %>
         <div class="notes-dialog-actions">
           <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Close</button>
         </div>
       </dialog>
     <% }); %>
+    <% unlinkedReceipts.forEach(function(r) { %>
+      <dialog id="unlinked-receipt-<%= r.id %>" class="member-picker-dialog">
+        <h3><%= r.label || r.receipt_name || 'Receipt' %></h3>
+        <%- include('partials/accounting-receipt-preview', { src: '/main-admin/accounting/receipts/' + r.id + '/file', contentType: r.receipt_content_type, alt: 'Receipt' }) %>
+        <div class="notes-dialog-actions">
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Close</button>
+        </div>
+      </dialog>
+    <% }); %>
+
+    <dialog id="add-receipt-dialog" class="member-picker-dialog">
+      <form method="POST" action="/main-admin/accounting/receipts" enctype="multipart/form-data" class="stack-form">
+        <h3>Add Receipt</h3>
+        <%- include('partials/accounting-receipt-inputs') %>
+        <label>Name (optional)
+          <input type="text" name="label" placeholder="e.g. Costco - craft supplies" />
+        </label>
+        <label>Link to Transaction (optional)
+          <select name="transactionId">
+            <option value="">Not yet - link it later</option>
+            <% allTransactions.forEach(function(t) { %>
+              <option value="<%= t.id %>"><%= t.dateLabel %> &mdash; <%= t.name %> (<%= formatCents(t.amount_cents) %>)<%= t.receipt_key ? ' - has a receipt' : '' %></option>
+            <% }); %>
+          </select>
+        </label>
+        <div class="notes-dialog-actions">
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+          <button type="submit" class="primary-btn">Save Receipt</button>
+        </div>
+      </form>
+    </dialog>
   </main>
   <script src="/js/filter-details-dismiss.js"></script>
+  <script src="/js/receipt-inputs.js"></script>
 </body>
 </html>

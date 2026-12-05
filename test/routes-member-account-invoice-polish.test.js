@@ -277,3 +277,56 @@ test('Every accounting page has the PDF + Print icon pair, and ?pdf=1 returns a 
   assert.equal(pdf.status, 200);
   assert.match(pdf.headers['content-type'], /application\/pdf/);
 });
+
+// A real request: "Receipts, there should be an add a receipt button on
+// that page and be able to link it to a transaction. Transaction page be
+// able to link a receipt that has been uploaded. Should be able to take a
+// picture of the receipt or upload the image or pdf file."
+test('Receipts: add a photo or PDF, link it from Receipts or from Transactions', async () => {
+  const admin = await loginAsMainAdmin();
+  const page = await request(app).get('/main-admin/accounting/receipts').set('Cookie', admin.cookie);
+  assert.match(page.text, /\+ Add Receipt/);
+  assert.match(page.text, /name="receiptPhoto" accept="image\/\*" capture="environment"/);
+  assert.match(page.text, /name="receipt" accept="image\/\*,application\/pdf,\.pdf"/);
+  const csrf = extractCsrf(page.text);
+  const txn = (await db.prepare("INSERT INTO accounting_transactions (type, name, transaction_date, amount_cents) VALUES ('expense', 'Craft Supplies', '2026-11-02', 4210) RETURNING id").get()).id;
+  const txn2 = (await db.prepare("INSERT INTO accounting_transactions (type, name, transaction_date, amount_cents) VALUES ('expense', 'Paper Order', '2026-11-03', 999) RETURNING id").get()).id;
+
+  // A PDF uploaded with no transaction waits under Not Linked Yet.
+  const pdfRes = await request(app)
+    .post('/main-admin/accounting/receipts?_csrf=' + encodeURIComponent(csrf))
+    .set('Cookie', admin.cookie)
+    .field('_csrf', csrf)
+    .field('label', 'Staples PDF receipt')
+    .attach('receipt', Buffer.from('%PDF-1.4\n%%EOF'), { filename: 'staples.pdf', contentType: 'application/pdf' });
+  assert.match(pdfRes.headers.location, /notice=Receipt%20added/);
+  const unlinked = await db.prepare("SELECT * FROM accounting_receipts WHERE label = 'Staples PDF receipt'").get();
+  assert.equal(unlinked.receipt_content_type, 'application/pdf');
+  const listed = await request(app).get('/main-admin/accounting/receipts').set('Cookie', admin.cookie);
+  assert.match(listed.text, /Not Linked Yet[\s\S]*Staples PDF receipt/);
+  const file = await request(app).get(`/main-admin/accounting/receipts/${unlinked.id}/file`).set('Cookie', admin.cookie);
+  assert.equal(file.status, 200);
+
+  // Transactions page offers it, and linking moves it onto the transaction.
+  const txPage = await request(app).get('/main-admin/accounting/transactions').set('Cookie', admin.cookie);
+  assert.match(txPage.text, new RegExp(`<option value="${unlinked.id}">Staples PDF receipt</option>`));
+  await request(app).post(`/main-admin/accounting/transactions/${txn}/receipt?_csrf=` + encodeURIComponent(csrf)).set('Cookie', admin.cookie).field('_csrf', csrf).field('receiptId', String(unlinked.id));
+  const linked = await db.prepare('SELECT * FROM accounting_transactions WHERE id = ?').get(txn);
+  assert.equal(linked.receipt_key, unlinked.receipt_key);
+  assert.equal(await db.prepare('SELECT id FROM accounting_receipts WHERE id = ?').get(unlinked.id), undefined);
+
+  // A camera photo with a transaction chosen links straight away.
+  await request(app)
+    .post('/main-admin/accounting/receipts?_csrf=' + encodeURIComponent(csrf))
+    .set('Cookie', admin.cookie)
+    .field('_csrf', csrf)
+    .field('transactionId', String(txn2))
+    .attach('receiptPhoto', Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { filename: 'photo.jpg', contentType: 'image/jpeg' });
+  assert.ok((await db.prepare('SELECT receipt_key FROM accounting_transactions WHERE id = ?').get(txn2)).receipt_key);
+
+  // Link from the Receipts page's own menu.
+  await request(app).post('/main-admin/accounting/receipts?_csrf=' + encodeURIComponent(csrf)).set('Cookie', admin.cookie).field('_csrf', csrf).attach('receipt', Buffer.from([0x89, 0x50]), { filename: 'r.png', contentType: 'image/png' });
+  const r2 = await db.prepare("SELECT * FROM accounting_receipts WHERE receipt_name = 'r.png'").get();
+  await request(app).post(`/main-admin/accounting/receipts/${r2.id}/link`).set('Cookie', admin.cookie).type('form').send({ transactionId: String(txn2), _csrf: csrf });
+  assert.equal((await db.prepare('SELECT receipt_name FROM accounting_transactions WHERE id = ?').get(txn2)).receipt_name, 'r.png');
+});
