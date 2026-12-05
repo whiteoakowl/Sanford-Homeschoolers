@@ -18,7 +18,7 @@ const db = require('../db');
 const { familyOf, generateMemberCode } = require('./members');
 const { parseArrayField, savePhotoFile } = require('./memberIntake');
 const { deletePhotoFile } = require('./memberPhoto');
-const { ensurePortalAccountForMember, hashPassword } = require('./portalAuth');
+const { ensurePortalAccountForMember, hashPassword, syncLoginEmail } = require('./portalAuth');
 const { portalStatusForMembers } = require('./portalPermissions');
 const { listFields, fieldValuesForView, saveFieldValues } = require('./membershipFormFields');
 
@@ -94,6 +94,8 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
       await db
         .prepare('UPDATE members SET name = ?, email = ?, phone = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, photo_path = ? WHERE id = ?')
         .run(name, email, phone, aAddress, aAddress2, aCity, aState, aZip, photoPath, existing.id);
+      // Their login email follows (skipped if another login has it).
+      await syncLoginEmail(existing.id, email);
 
       // A real request: "Allow member to create portal. The two
       // checkboxes on the member request form" - back to the opt-in

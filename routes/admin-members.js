@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const db = require('../db');
+const { loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
 const { sendCsv, toCsvRow } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
@@ -792,6 +793,11 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // clean it up now rather than leaving it orphaned indefinitely.
   if (photoFile && existing && existing.photo_path) await deletePhotoFile(existing.photo_path);
 
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail) - refused here if another login already uses it.
+  if (existing && (await loginEmailTaken(id, f.email))) {
+    return res.redirect(`/admin/members/${id}/edit?error=` + encodeURIComponent('That email is already in use by another portal account.'));
+  }
   await db.prepare(
     `UPDATE members SET
        name = ?, member_type = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, phone = ?, email = ?,
@@ -813,6 +819,7 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
     f.medicalNotes,
     id
   );
+  await syncLoginEmail(id, f.email);
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   await setMemberFamily(id, f.familyId);

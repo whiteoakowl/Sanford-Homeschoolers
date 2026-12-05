@@ -65,7 +65,7 @@ const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberSche
 const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles, addMemberRoles } = require('../utils/portalPermissions');
 const { setFamilySections, addFamilySections } = require('../utils/sections');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
-const { hashPassword, findAccountByEmail, ensurePortalAccountForMember } = require('../utils/portalAuth');
+const { hashPassword, findAccountByEmail, ensurePortalAccountForMember, loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
 const {
   resolveFamilyId: resolveIntakeFamilyId,
@@ -1518,12 +1518,18 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
     }
   }
 
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail) - refused here if another login already uses it.
+  if (portalStatus.account && (await loginEmailTaken(id, f.email))) {
+    return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent('That email is already in use by another portal account.'));
+  }
   await db
     .prepare(
       `UPDATE members SET name = ?, member_type = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, phone = ?, email = ?,
          photo_path = ?, birthday = ?, grade_level = ?, medical_notes = ? WHERE id = ?`
     )
     .run(f.name, f.memberType, f.address, f.address2, f.city, f.state, f.zip, f.phone, f.email, photoPath, f.birthday, f.gradeLevel, f.medicalNotes, id);
+  await syncLoginEmail(id, f.email);
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   const finalFamilyId = await resolveFamilyId(f);

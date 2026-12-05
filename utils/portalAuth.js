@@ -188,8 +188,32 @@ async function masterAccountId() {
   return masterAccountIdCache;
 }
 
+// A real request: "When an email is update on a member profile the
+// account log in email should automatically change as well." Every
+// member profile save calls syncLoginEmail after saving members.email;
+// loginEmailTaken lets a form refuse the change up front when another
+// login already uses that email (logins must stay unique).
+async function loginEmailTaken(memberId, email) {
+  const wanted = (email || '').trim();
+  if (!wanted) return false;
+  const other = await findAccountByEmail(wanted);
+  return !!(other && other.member_id !== memberId);
+}
+
+async function syncLoginEmail(memberId, email) {
+  const wanted = (email || '').trim();
+  if (!wanted) return false;
+  const account = await db.prepare("SELECT id, email FROM member_accounts WHERE member_id = ? AND status != 'closed'").get(memberId);
+  if (!account || account.email === wanted) return false;
+  if (await loginEmailTaken(memberId, wanted)) return false;
+  await db.prepare('UPDATE member_accounts SET email = ? WHERE id = ?').run(wanted, account.id);
+  return true;
+}
+
 module.exports = {
   masterAccountId,
+  loginEmailTaken,
+  syncLoginEmail,
   findAccountByEmail,
   findAccountById,
   verifyPassword,
