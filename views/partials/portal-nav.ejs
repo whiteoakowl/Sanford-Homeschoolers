@@ -178,7 +178,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/name-tags?tab=print', label: 'Print', perm: 'view_name_tags_print' },
     { href: '/main-admin/name-tags?tab=requests', label: 'Requests', perm: 'view_name_tags_requests' },
   ] },
-  { href: '/main-admin/photos', icon: 'image', label: 'Photos', perm: 'manage_publications', subpages: [
+  { href: '/main-admin/photos', icon: 'image', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'manage_publications', subpages: [
     { href: '/main-admin/photos', label: 'Photos' },
     { href: '/main-admin/photos?tab=archive', label: 'Archive', perm: 'view_admin_photos_archive' },
     { href: '/main-admin/photos?tab=yearbook', label: 'Yearbook', perm: 'view_admin_yearbook' },
@@ -342,7 +342,7 @@ const PARENT_NAV_LINKS = [
   { href: '/store', icon: 'grid', label: 'Store', perm: 'view_parent_store' },
   // A real request: "Photos tab should be Photos/Yearbook. There should be
   // a subpage for photos and subpage for yearbook."
-  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_parent_photos', subpages: [
+  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_parent_photos', subpages: [
     { href: '/photos?portal=parent', label: 'Photos' },
     { href: '/photos/yearbook?portal=parent', label: 'Yearbook', perm: 'view_parent_yearbook' },
   ] },
@@ -427,7 +427,7 @@ const TEACHER_NAV_LINKS = [
   { href: '/forums?portal=teacher', icon: 'users', label: 'Chat', perm: 'view_teacher_chat' },
   // A real request: "Photos tab should be Photos/Yearbook. There should be
   // a subpage for photos and subpage for yearbook."
-  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_teacher_photos', subpages: [
+  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_teacher_photos', subpages: [
     { href: '/photos?portal=teacher', label: 'Photos' },
     { href: '/photos/yearbook?portal=teacher', label: 'Yearbook', perm: 'view_teacher_yearbook' },
   ] },
@@ -551,7 +551,7 @@ const STUDENT_NAV_LINKS = [
   { href: '/student/resources', icon: 'book', label: 'Resources', perm: 'view_student_resources' },
   // A real request: "Photos tab should be Photos/Yearbook. There should be
   // a subpage for photos and subpage for yearbook."
-  { href: '/photos?portal=student', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos', perm: 'view_student_photos', subpages: [
+  { href: '/photos?portal=student', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_student_photos', subpages: [
     { href: '/photos?portal=student', label: 'Photos' },
     { href: '/photos/yearbook?portal=student', label: 'Yearbook', perm: 'view_student_yearbook' },
   ] },
@@ -691,7 +691,7 @@ const COMMUNITY_LINKS = [
   { href: '/forms', icon: 'clipboard-list', label: 'Forms' },
   { href: '/store', icon: 'grid', label: 'Store' },
   { href: '/newsletter', icon: 'mail', label: 'Newsletter' },
-  { href: '/photos', icon: 'camera', label: 'Photos' },
+  { href: '/photos', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook' },
   { href: '/publications', icon: 'file-text', label: 'Publications' },
   { href: '/accounting', icon: 'check-circle', label: 'Accounting' },
   { href: '/notifications', icon: 'bell', label: 'Notifications' },

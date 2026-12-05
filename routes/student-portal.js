@@ -166,7 +166,7 @@ const STUDENT_DASHBOARD_CATEGORIES = {
     links: [
       { href: '/events?view=calendar&portal=student', icon: 'icon-calendar-check', label: 'Events Calendar' },
       { href: '/forums?portal=student', icon: 'icon-users', label: 'Chat' },
-      { href: '/photos?portal=student', icon: 'icon-camera', label: 'Photos' },
+      { href: '/photos?portal=student', icon: 'icon-camera', label: 'Photos/Yearbook' },
       { href: '/student/resources', icon: 'icon-book', label: 'Resources' },
       { href: '/student/babysitter', icon: 'icon-user', label: 'Babysitter Profile' },
     ],
