@@ -30,6 +30,9 @@
 
       grid.style.setProperty('--annual-calendar-month-color', monthRowColor);
       grid.style.setProperty('--annual-calendar-weekday-color', weekdayRowColor);
+      // Saved - close the popup (same as the Add/Edit Key popup).
+      const dialog = saveBtn.closest('dialog');
+      if (dialog) dialog.close();
     } catch (err) {
       window.alert(err.message || 'Could not save colors.');
     } finally {
