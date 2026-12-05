@@ -18286,3 +18286,15 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 /* Classroom Dashboard > Viewing classes for: All - one section per
    family member, each with its own day headings. */
 .class-dash-person-heading { margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+
+/* Photo album Export page (views/photos-export.ejs) - a real request:
+   "open a page that allows you to download the entire album or check
+   mark individual photos to download." */
+.photo-export-actions { margin: 0.75rem 0; }
+.photo-export-select-all { margin: 0.25rem 0 0.75rem; }
+.photo-export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+.photo-export-item { position: relative; display: flex; flex-direction: column; gap: 0.3rem; cursor: pointer; margin: 0; }
+.photo-export-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); border: 3px solid transparent; }
+.photo-export-item input[type="checkbox"] { position: absolute; top: 0.5rem; left: 0.5rem; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--btn-blue); }
+.photo-export-item input[type="checkbox"]:checked ~ img { border-color: var(--btn-blue); }
+@media (max-width: 640px) { .photo-export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<%
+  // A real request: "Export buttons on photo albums got to 404 error they
+  // should open a page that allows you to download the entire album or
+  // check mark individual photos to download." Same nav shell choice as
+  // photos-detail.ejs; Main Admin's own Export icon (?from=admin) keeps
+  // the Main Admin shell.
+  const hasParentRole = typeof portalRoles !== 'undefined' && portalRoles.some((r) => r.key === 'parent');
+  const hasStudentRole = typeof portalRoles !== 'undefined' && portalRoles.some((r) => r.key === 'student');
+  const hasTeacherRole = typeof portalRoles !== 'undefined' && portalRoles.some((r) => r.key === 'teacher');
+  const usesPortalNavShell = fromAdmin || hasParentRole || hasStudentRole || hasTeacherRole;
+  const backHref = fromAdmin ? '/main-admin/photos' : `/photos/${album.id}`;
+%>
+<body>
+  <% if (fromAdmin) { %>
+    <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <% } else if (usesPortalNavShell) { %>
+    <%- include('partials/portal-nav', { portalTitle: sharedPortalTitle(hasParentRole ? 'Parent Portal' : hasStudentRole ? 'Student Portal' : 'Co-op Teacher Portal') }) %>
+  <% } else { %>
+  <%- include('partials/icon-sprite') %>
+  <header class="site-header">
+    <a class="site-header-brand" href="/welcome">
+      <img src="/img/logo.png" alt="" />
+      <%= settings.org_name %>
+    </a>
+  </header>
+  <% } %>
+
+  <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main"<% } %>>
+    <p class="subtitle no-print"><a href="<%= backHref %>">&larr; Back</a></p>
+    <h1>Export <%= album.title %></h1>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <% if (photos.length === 0) { %>
+      <p class="roster-empty">This album has no photos to download yet.</p>
+    <% } else { %>
+      <form method="GET" action="/photos/<%= album.id %>/download" class="photo-export-form" data-photo-export>
+        <% if (fromAdmin) { %><input type="hidden" name="from" value="admin" /><% } %>
+        <div class="roster-btn-row photo-export-actions">
+          <a class="roster-action-btn" href="/photos/<%= album.id %>/download<%= fromAdmin ? '?from=admin' : '' %>">Download Entire Album (<%= photos.length %>)</a>
+          <button type="submit" class="roster-action-btn" data-export-selected disabled><span>Download Selected (<span data-export-count>0</span>)</span></button>
+        </div>
+        <label class="checkbox-option photo-export-select-all">
+          <input type="checkbox" data-export-select-all /> Select all
+        </label>
+        <div class="photo-export-grid">
+          <% photos.forEach(function(p) { %>
+            <label class="photo-export-item">
+              <input type="checkbox" name="photo" value="<%= p.id %>" data-export-photo />
+              <img src="/photos/<%= album.id %>/image/<%= p.id %>" alt="<%= p.caption || 'Photo' %>" loading="lazy" />
+              <% if (p.caption) { %><span class="hint"><%= p.caption %></span><% } %>
+            </label>
+          <% }); %>
+        </div>
+      </form>
+    <% } %>
+  </main>
+  <script src="/js/photo-export.js"></script>
+</body>
+</html>

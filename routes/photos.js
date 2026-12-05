@@ -174,6 +174,23 @@ router.post('/:id/upload', requirePortalAuth, upload.array('images', 20), async 
   res.redirect(`/photos/${album.id}?notice=` + encodeURIComponent('Thanks - your photo(s) were submitted for approval.'));
 });
 
+// A real request: "Export buttons on photo albums got to 404 error they
+// should open a page that allows you to download the entire album or
+// check mark individual photos to download." Every Export/Download
+// button opens this page; its two buttons submit to /:id/download below
+// (no photo ids = the whole album).
+router.get('/:id/export', async (req, res) => {
+  const album = await photos.getAlbum(req.params.id);
+  if (!(await canView(req, album))) {
+    if (!req.portalAccount) return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
+    return res.status(404).render('404', { title: 'Not Found' });
+  }
+  const albumPhotos = await photos.listPhotos(album.id, { status: 'approved' });
+  const settings = await db.prepare('SELECT * FROM site_settings WHERE id = 1').get();
+  const fromAdmin = req.query.from === 'admin' && (req.portalRoles || []).some((r) => r.key === 'main_admin');
+  res.render('photos-export', { title: `Export ${album.title}`, settings, album, photos: albumPhotos, fromAdmin, error: req.query.error || null });
+});
+
 // A real request: "there should be a download button for each album so
 // admins and members can download an entire album." Streams a zip
 // straight to the response rather than building one on disk first - an
@@ -185,11 +202,15 @@ router.get('/:id/download', async (req, res) => {
     if (!req.portalAccount) return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
     return res.status(404).render('404', { title: 'Not Found' });
   }
-  const albumPhotos = await photos.listPhotos(album.id, { status: 'approved' });
-  if (albumPhotos.length === 0) return res.status(404).render('404', { title: 'Not Found' });
+  let albumPhotos = await photos.listPhotos(album.id, { status: 'approved' });
+  // Download Selected (the Export page's checkboxes): only those photos.
+  const wanted = new Set([].concat(req.query.photo || []).map((v) => parseInt(v, 10)).filter(Number.isInteger));
+  if (wanted.size) albumPhotos = albumPhotos.filter((p) => wanted.has(Number(p.id)));
+  const back = `/photos/${album.id}/export${req.query.from === 'admin' ? '?from=admin&' : '?'}error=`;
+  if (albumPhotos.length === 0) return res.redirect(back + encodeURIComponent(wanted.size ? 'Choose at least one photo.' : 'This album has no photos to download yet.'));
 
   const safeTitle = (album.title || 'album').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-  res.attachment(`${safeTitle}.zip`);
+  res.attachment(wanted.size ? `${safeTitle}-selected.zip` : `${safeTitle}.zip`);
   const archive = archiver('zip', { zlib: { level: 9 } });
   archive.on('error', (err) => res.status(500).end(String(err)));
   archive.pipe(res);

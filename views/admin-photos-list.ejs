@@ -132,7 +132,7 @@
               mobile `display: grid` (styles.css) at one implicit column. %>
           <div class="roster-btn-row photo-album-card-icons" data-fixed-columns="3">
             <a class="icon-btn" href="/main-admin/photos/<%= a.id %>/edit" aria-label="Edit <%= a.title %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></a>
-            <a class="icon-btn" href="/photos/<%= a.id %>/download" aria-label="Export <%= a.title %>" title="Export"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <a class="icon-btn" href="/photos/<%= a.id %>/export?from=admin" aria-label="Export <%= a.title %>" title="Export"><svg class="icon"><use href="#icon-download"/></svg></a>
             <form method="POST" action="/main-admin/photos/<%= a.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= a.title %>&quot; and all its photos? This cannot be undone.">
               <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= a.title %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
             </form>

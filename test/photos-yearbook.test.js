@@ -65,7 +65,16 @@ test('Main Admin sets the yearbook; members see Photos/Yearbook with the order l
   const photoId = await photos.addPhoto(albumId, KEY, 'Picnic', null, 'approved');
   const album = await parent.get(`/photos/${albumId}`);
   assert.match(album.text, /name="images" accept="image\/\*" multiple required/, 'many photos at once');
-  assert.match(album.text, new RegExp(`href="/photos/${albumId}/download"`), 'whole album download');
+  // A later real request: Download/Export opens a page to download the
+  // whole album or check off individual photos.
+  assert.match(album.text, new RegExp(`href="/photos/${albumId}/export"`), 'album export page');
+  const exportPage = await parent.get(`/photos/${albumId}/export`);
+  assert.equal(exportPage.status, 200);
+  assert.match(exportPage.text, new RegExp(`href="/photos/${albumId}/download">Download Entire Album \\(1\\)`));
+  assert.match(exportPage.text, new RegExp(`name="photo" value="${photoId}"`));
+  const selected = await parent.get(`/photos/${albumId}/download?photo=${photoId}`);
+  assert.equal(selected.status, 200);
+  assert.match(selected.headers['content-disposition'], /selected\.zip/);
   assert.match(album.text, new RegExp(`href="/photos/${albumId}/image/${photoId}\\?download=1" download`), 'single photo download');
   const one = await parent.get(`/photos/${albumId}/image/${photoId}?download=1`);
   assert.equal(one.status, 200);
