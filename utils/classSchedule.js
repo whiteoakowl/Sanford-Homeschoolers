@@ -125,25 +125,26 @@ function formatGradeRange(ageGroup) {
 // schedule is colorful without an admin having to pick a color every time.
 // A real request: "The teal color should be more teal. The greens,
 // purple, blue and pink should have a distinct lighter and darker version
-// for each color. Still [want a] grey, add a red." Every shade stays light
-// enough for the cards' dark text. Old colors are moved onto these by the
+// for each color. Still [want a] grey, add a red." and "The colors
+// should still be mostly pastel" - every shade is a pastel; the darker
+// one of each pair is just a deeper pastel. Old colors are moved onto these by the
 // 20261231410000_class_palette_shades migration.
 const COLOR_PALETTE = [
   '#F5B67D', // peach
   '#F0DB6E', // yellow
-  '#B8DE7A', // light green
-  '#4CAF68', // dark green
-  '#26B5A8', // teal
-  '#A8D4F7', // light blue
-  '#5B93E0', // dark blue
-  '#CDB8F3', // light purple
-  '#9B74DB', // dark purple
-  '#F8BCD6', // light pink
-  '#E46AA6', // dark pink
+  '#C9E9A0', // light green
+  '#93CF94', // dark green
+  '#66C4C2', // teal
+  '#BFE0FA', // light blue
+  '#8DB8EE', // dark blue
+  '#DCCDF6', // light purple
+  '#B49BE6', // dark purple
+  '#FAC8DE', // light pink
+  '#EE9CC4', // dark pink
   '#F29A8E', // coral
-  '#E45B5B', // red
+  '#E57373', // red
   '#CBAE8B', // sand
-  '#AEB3BA', // grey
+  '#C3C7CD', // grey
 ];
 
 async function nextPaletteColor() {
