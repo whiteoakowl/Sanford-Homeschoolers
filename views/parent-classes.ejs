@@ -9,15 +9,21 @@
   <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <div class="acct-title-row">
-      <h1>Class Registration</h1>
-      <%- include('partials/accounting-print-icons') %>
-    </div>
+    <h1>Class Registration</h1>
     <% var currentCombo = combos.find(function(c) { return c.id === selectedComboId; }); %>
     <% if (currentCombo) { %><p class="print-only class-registration-print-label"><strong><%= currentCombo.label %></strong></p><% } %>
     <%- include('partials/help/link', { slug: 'register-for-a-class', label: 'Class registration help' }) %>
     <p class="hint">Tap a class below for details, seats, and to register your children. A class shown here isn't
       necessarily open for registration yet - it's still worth seeing what's scheduled.</p>
+    <%# A real request: "Classes needing an assistant or teacher button
+        should be below the description row and above the icon pdf/print
+        row. Center the button on mobile." %>
+    <div class="needing-staff-btn-row no-print">
+      <a class="roster-action-btn needing-staff-btn" href="/parent/classes/needing-staff?day=<%= day %><%= selectedSemesterId ? '&semesterId=' + selectedSemesterId : '' %>">Classes Needing a Teacher or Assistant</a>
+    </div>
+    <div class="class-registration-icon-row">
+      <%- include('partials/accounting-print-icons') %>
+    </div>
 
     <%# A real request: "Add a button at the top that says, classes
         needing a teacher or assistant" - a standing recruiting list
@@ -105,10 +111,6 @@
           </div>
         </details>
       <% } %>
-      <%# A real request: "Desktop, classes needed a teacher or assistant
-          button should be on the same row as the semester picker and
-          filters buttons all the way to the right." %>
-      <a class="roster-action-btn needing-staff-btn" href="/parent/classes/needing-staff?day=<%= day %><%= semesterQuery %>">Classes Needing a Teacher or Assistant</a>
     </div>
 
     <%- include('partials/member-class-schedule-grid', { roomGrid, classList, day, view, enrolledClassIds }) %>

@@ -9147,9 +9147,14 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 }
 /* Class Registration: the Classes Needing a Teacher or Assistant button
    on the semester/filter row, pushed all the way right (a real request). */
-.filter-row .needing-staff-btn { margin-left: auto; white-space: nowrap; flex: 0 0 auto; width: auto; }
+/* Later moved to its own row under the description, above the PDF/print
+   icons, centered on mobile (a real request). */
+.needing-staff-btn-row { display: flex; margin: 0.75rem 0 0.5rem; }
+.needing-staff-btn-row .needing-staff-btn { width: auto; flex: 0 0 auto; }
+.class-registration-icon-row { margin-bottom: 0.75rem; }
 @media (max-width: 640px) {
-  .filter-row .needing-staff-btn { margin-left: 0; white-space: normal; }
+  .needing-staff-btn-row { justify-content: center; }
+  .needing-staff-btn-row .needing-staff-btn { white-space: normal; text-align: center; }
 }
 .class-card-row { display: flex; flex-wrap: wrap; gap: 1rem; }
 .class-card {
