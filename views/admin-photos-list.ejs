@@ -10,7 +10,7 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
-      <h1><%= activeTab === 'archive' ? 'Archive' : activeTab === 'yearbook' ? 'Yearbook' : 'Photos' %></h1>
+      <h1><%= activeTab === 'archive' ? 'Archive' : activeTab === 'yearbook' ? 'Yearbook' : activeTab === 'submissions' ? 'Photo Submissions' : 'Photos' %></h1>
       <% if (activeTab === 'photos') { %>
         <button type="button" class="roster-action-btn" onclick="document.getElementById('new-album-dialog').showModal()">+ New Album</button>
       <% } %>
@@ -48,9 +48,12 @@
     <%# Item 6 - Main Admin homepage links straight to #pending-photos so
         approving a submission is one click from the pending-requests
         counter, not a hunt through every album's own edit page. %>
-    <% if (pendingPhotos.length > 0) { %>
+    <% if (activeTab === 'submissions') { %>
+      <% if (pendingPhotos.length === 0) { %>
+        <p class="roster-empty">No photos waiting for approval.</p>
+      <% } else { %>
+      <p class="hint">Photos members added to albums. Approve to show them in the album, or reject.</p>
       <section id="pending-photos" class="manage-section">
-        <div class="grid-box-header"><h2>Pending Photos</h2></div>
         <div class="team-card-grid">
           <% pendingPhotos.forEach(function(p) { %>
             <div class="team-col">
@@ -61,10 +64,12 @@
                 <div class="roster-btn-row">
                   <form method="POST" action="/main-admin/photos/<%= p.album_id %>/photos/<%= p.id %>/decide" class="inline-block-form">
                     <input type="hidden" name="decision" value="approve" />
+                    <input type="hidden" name="back" value="submissions" />
                     <button type="submit" class="roster-action-btn">Approve</button>
                   </form>
                   <form method="POST" action="/main-admin/photos/<%= p.album_id %>/photos/<%= p.id %>/decide" class="inline-block-form">
                     <input type="hidden" name="decision" value="reject" />
+                    <input type="hidden" name="back" value="submissions" />
                     <button type="submit" class="roster-action-btn roster-action-btn-danger">Reject</button>
                   </form>
                 </div>
@@ -73,7 +78,8 @@
           <% }); %>
         </div>
       </section>
-    <% } %>
+      <% } %>
+    <% } else { %>
 
     <% if (albums.length === 0) { %>
       <p class="roster-empty"><%= activeTab === 'archive' ? 'Nothing archived.' : 'No albums yet — create one above.' %></p>
@@ -134,6 +140,7 @@
         </div>
       <% }); %>
     </div>
+    <% } %>
 
     <dialog id="new-album-dialog" class="member-picker-dialog dialog-label-stack">
       <form method="POST" action="/main-admin/photos">

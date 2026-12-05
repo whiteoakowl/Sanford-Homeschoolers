@@ -89,7 +89,7 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
   assert.match(res.text, /class="pr-card-item" href="\/main-admin\/members\?tab=approvals"[^]*?Membership Requests/);
   assert.match(res.text, /href="\/main-admin\/events\?tab=requests"[^]*?Event Requests/);
   assert.match(res.text, /href="\/main-admin\/babysitters\?tab=approvals"[^]*?Babysitter Approvals/);
-  assert.match(res.text, /href="\/main-admin\/photos#pending-photos"[^]*?Photo Submissions/);
+  assert.match(res.text, /href="\/main-admin\/photos\?tab=submissions"[^]*?Photo Submissions/);
   assert.match(res.text, /href="\/main-admin\/directory\?tab=requests"[^]*?Business Directory Requests/);
   assert.match(res.text, /href="\/main-admin\/classifieds\?tab=requests"[^]*?Classifieds Requests/);
 

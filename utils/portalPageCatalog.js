@@ -90,8 +90,8 @@ const MAIN_ADMIN_PAGES = [
   // pre-existing coupling this pass doesn't change, just labels clearly
   // rather than listing the same checkbox three separate times.
   { key: 'manage_publications', label: 'Publications & Photos', subpages: [
-    { key: 'view_admin_photos_archive', label: 'Photos Archive' },
     { key: 'view_admin_yearbook', label: 'Yearbook' },
+    { key: 'view_admin_photos_archive', label: 'Photos Archive' },
   ] },
   { key: 'manage_resources', label: 'Resource Links', subpages: [
     { key: 'view_resource_links_approvals', label: 'Approvals' },
