@@ -248,6 +248,8 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
+    // Admins can delete outright (see requireChatAdmin below).
+    isChatAdmin: req.portalPermissions.has('manage_forum'),
     viewOnly: req.viewOnly,
     // Earlier versions of edited posts - moderators only.
     revisions: (await canModerate(req)) ? await forums.revisionsForThread(req.thread.id) : {},
@@ -377,6 +379,31 @@ async function requireModerator(req, res, next) {
 router.post('/threads/:threadId/posts/:postId/remove', loadThread, requireModerator, async (req, res) => {
   await forums.removePost(req.params.postId, req.portalAccount.id);
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
+});
+
+// A real request: "Admins should be able to delete any posts, comments
+// or chat submissions without moderator approval." Admins (manage_forum)
+// get a real delete right in the chat; a chat's own moderator still only
+// gets Remove/Restore above.
+function requireChatAdmin(req, res, next) {
+  if (!req.portalPermissions.has('manage_forum')) return res.status(403).render('403', { title: 'Not Authorized', message: 'Only admins can delete chat posts.', backHref: withPortal('/forums', portalParam(req)), backLabel: 'Back to Chat' });
+  next();
+}
+
+router.post('/threads/:threadId/posts/:postId/delete', loadThread, requireChatAdmin, async (req, res) => {
+  const post = await forums.getPost(req.params.postId);
+  if (!post || Number(post.thread_id) !== Number(req.thread.id)) return res.status(404).render('404', { title: 'Not Found' });
+  if (await forums.postDeletesThread(post, req.category)) {
+    await forums.deleteThread(req.thread.id, req.portalAccount.id);
+    return res.redirect(withPortal(`/forums/${req.thread.category_id}`, portalParam(req)));
+  }
+  await forums.deletePost(post.id, req.portalAccount.id);
+  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
+});
+
+router.post('/threads/:threadId/delete', loadThread, requireChatAdmin, async (req, res) => {
+  await forums.deleteThread(req.thread.id, req.portalAccount.id);
+  res.redirect(withPortal(`/forums/${req.thread.category_id}`, portalParam(req)));
 });
 
 router.post('/threads/:threadId/posts/:postId/restore', loadThread, requireModerator, async (req, res) => {

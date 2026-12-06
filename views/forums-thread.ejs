@@ -88,7 +88,7 @@
     %>
     <div <% if (category.is_chat_room) { %>data-chat-room-feed data-thread-id="<%= thread.id %>" data-self-member-id="<%= selfMemberId || '' %>"<% } %>>
       <div data-chat-room-messages class="<%= category.is_chat_room ? 'forum-chat-room-messages' : '' %>">
-        <% posts.forEach(function(p) { %>
+        <% posts.forEach(function(p, i) { %>
           <%
           // A real request: "remove the edit and delete buttons on chat
           // room posts. Only admins can edit or delete posts." - a chat
@@ -132,7 +132,23 @@
                     <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()">Edit</button>
                   <% } %>
                 <% } %>
-                <% if (canModerate) { %>
+                <% if (typeof isChatAdmin !== 'undefined' && isChatAdmin) { %>
+                  <%# A real request: "Admins should be able to delete any
+                      posts, comments or chat submissions without moderator
+                      approval." Admins get a real delete (removed or not);
+                      a chat's own moderator keeps Remove/Restore below. %>
+                  <% var deletesThread = !category.is_chat_room && pagination.startIndex - 1 + i === 0; %>
+                  <% if (p.status !== 'active') { %>
+                    <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/restore<%= threadActionPortalQuery %>" class="inline-block-form"><button type="submit" class="roster-action-btn">Restore</button></form>
+                  <% } %>
+                  <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/delete<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="<%= deletesThread ? 'Delete this post and all of its comments? This cannot be undone.' : 'Delete this ' + (category.is_chat_room ? 'message' : 'comment') + '? This cannot be undone.' %>">
+                    <% if (category.is_chat_room) { %>
+                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                    <% } else { %>
+                      <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete</button>
+                    <% } %>
+                  </form>
+                <% } else if (canModerate) { %>
                   <% if (p.status === 'active') { %>
                     <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/remove<%= threadActionPortalQuery %>" class="inline-block-form">
                       <% if (category.is_chat_room) { %>

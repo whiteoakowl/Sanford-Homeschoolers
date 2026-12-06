@@ -416,6 +416,30 @@ async function removePost(id, actorAccountId, reason = 'moderator') {
   await logModeration(actorAccountId, 'remove', 'post', id, reason === 'moderator' ? null : reason);
 }
 
+// A real request: "Admins should be able to delete any posts, comments
+// or chat submissions without moderator approval." A real delete (gone
+// for everyone, no "Removed" placeholder, no Restore) - the soft
+// removePost above is still what a non-admin chat moderator gets.
+async function deletePost(id, actorAccountId) {
+  await db.prepare('DELETE FROM forum_posts WHERE id = ?').run(id);
+  await logModeration(actorAccountId, 'delete', 'post', id, null);
+}
+
+// Deletes a whole thread (its opening post and every comment).
+async function deleteThread(id, actorAccountId) {
+  await db.prepare('DELETE FROM forum_threads WHERE id = ?').run(id);
+  await logModeration(actorAccountId, 'delete', 'thread', id, null);
+}
+
+// Whether deleting this post means deleting its whole thread: a chat
+// group's opening post IS the thread, but a chat room keeps every message
+// in one long-lived thread, so a room message is only ever itself.
+async function postDeletesThread(post, category) {
+  if (!post || (category && category.is_chat_room)) return false;
+  const first = await db.prepare('SELECT id FROM forum_posts WHERE thread_id = ? ORDER BY created_at, id LIMIT 1').get(post.thread_id);
+  return !!first && Number(first.id) === Number(post.id);
+}
+
 async function restorePost(id, actorAccountId) {
   await db.prepare("UPDATE forum_posts SET status = 'active', removed_reason = NULL, updated_at = now_text() WHERE id = ?").run(id);
   await logModeration(actorAccountId, 'restore', 'post', id, null);
@@ -478,6 +502,9 @@ async function moderationLog(limit = 100) {
 }
 
 module.exports = {
+  deletePost,
+  deleteThread,
+  postDeletesThread,
   listCategories,
   getCategory,
   createCategory,
