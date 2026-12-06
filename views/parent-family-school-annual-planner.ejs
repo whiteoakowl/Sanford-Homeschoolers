@@ -76,7 +76,11 @@
           </div>
           <p class="roster-empty" data-curriculum-empty <%- items.length > 0 ? 'hidden' : '' %>>No curriculum added yet.</p>
           <div class="roster-scroll" <%- items.length === 0 ? 'hidden' : '' %>>
-            <%# A real request: "Edit and trash icons on each curriculum
+            <%# A later real request: "Edit and trash icon should stay top
+                right of the box. Curriculum listed in row under title,
+                then level next to curriculum. Price under that row."
+                Columns now run Curriculum, Level, Brand, Price.
+                A real request: "Edit and trash icons on each curriculum
                 card should be on the title row to the right. Shrink
                 cards by height, about half." fs-annual-planner-
                 curriculum-table's own mobile CSS reorders the Subject
@@ -84,15 +88,15 @@
                 row together, and lets Curriculum/Brand/Level/Price wrap
                 inline instead of each taking a full stacked row. %>
             <table class="roster-table members-table condensed-table table-stack-mobile fs-annual-planner-curriculum-table">
-              <thead><tr><th>Subject</th><th>Curriculum</th><th>Brand</th><th>Level</th><th>Price</th><th></th></tr></thead>
+              <thead><tr><th>Subject</th><th>Curriculum</th><th>Level</th><th>Brand</th><th>Price</th><th></th></tr></thead>
               <tbody>
                 <% items.forEach(function(item) { %>
                   <tr data-curriculum-id="<%= item.id %>">
                     <td data-label="Subject" class="table-stack-heading"><%= item.subject || '—' %></td>
-                    <td data-label="Curriculum"><%= item.name %></td>
-                    <td data-label="Brand"><%= item.brand || '' %></td>
-                    <td data-label="Level"><%= item.level || '' %></td>
-                    <td data-label="Price"><%= item.price != null ? '$' + Number(item.price).toFixed(2) : '' %></td>
+                    <td data-label="Curriculum" class="fs-curriculum-name"><%= item.name %></td>
+                    <td data-label="Level" class="fs-curriculum-level"><%= item.level || '' %></td>
+                    <td data-label="Brand" class="fs-curriculum-brand"><%= item.brand || '' %></td>
+                    <td data-label="Price" class="fs-curriculum-price"><%= item.price != null ? '$' + Number(item.price).toFixed(2) : '' %></td>
                     <td class="roster-btn-row accounting-row-icons">
                       <button type="button" class="icon-btn" aria-label="Edit" title="Edit"
                         data-edit-curriculum="<%= item.id %>"

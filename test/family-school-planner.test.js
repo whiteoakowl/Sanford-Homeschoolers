@@ -215,7 +215,8 @@ test('Annual Planner: the student header and curriculum table carry the shrink-t
   // DOM order (desktop's real column order) is otherwise untouched.
   assert.match(page.text, /<table class="roster-table members-table condensed-table table-stack-mobile fs-annual-planner-curriculum-table">/);
   const row = /<tr data-curriculum-id="\d+">([\s\S]*?)<\/tr>/.exec(page.text)[1];
-  assert.match(row, /table-stack-heading[\s\S]*Curriculum[\s\S]*Brand[\s\S]*Level[\s\S]*Price[\s\S]*accounting-row-icons/, 'desktop column order (Subject, Curriculum, Brand, Level, Price, icons) is unchanged');
+  // A later real request: "then level next to curriculum."
+  assert.match(row, /table-stack-heading[\s\S]*Curriculum[\s\S]*Level[\s\S]*Brand[\s\S]*Price[\s\S]*accounting-row-icons/, 'column order is Subject, Curriculum, Level, Brand, Price, icons');
 });
 
 test('Annual Planner: a curriculum name is required, and another family cannot delete this item', async () => {
