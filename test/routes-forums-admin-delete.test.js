@@ -142,3 +142,29 @@ test('member-facing chat: an admin gets Delete on every post; a regular member c
   assert.equal(ok.status, 302);
   assert.equal(await db.prepare('SELECT id FROM forum_posts WHERE id = ?').get(commentId), undefined);
 });
+
+// A real request: "Main admin portal chat room and chat group pages the
+// back buttons don't work well. On mobile there should be a menu bubble
+// drop down for this page."
+test('Main Admin chat pages: Back goes to the right list (no chat room loop) and the title Menu is enabled', async () => {
+  const admin = await loginAsMainAdmin();
+  const { categoryId, threadId } = await makeGroupThread('Back Link Group');
+  const roomId = (await db.prepare("INSERT INTO forum_categories (name, scope, is_chat_room) VALUES ('Back Link Room', 'general', 1) RETURNING id").get()).id;
+  const parent = await createParent();
+  const roomThreadId = await forums.createThread(roomId, 'Back Link Room', '<p>Hi</p>', parent.memberId, parent.accountId);
+  await db.prepare('UPDATE forum_categories SET room_thread_id = ? WHERE id = ?').run(roomThreadId, roomId);
+
+  const cases = [
+    [`/main-admin/forums/${categoryId}`, '/main-admin/forums'],
+    [`/main-admin/forums/threads/${threadId}`, `/main-admin/forums/${categoryId}`],
+    [`/main-admin/forums/threads/${roomThreadId}`, '/main-admin/forums?tab=rooms'],
+    [`/main-admin/forums/${categoryId}/edit`, `/main-admin/forums/${categoryId}`],
+    [`/main-admin/forums/${roomId}/edit`, `/main-admin/forums/threads/${roomThreadId}`],
+  ];
+  for (const [url, back] of cases) {
+    const page = await request(app).get(url).set('Cookie', admin.cookie);
+    assert.equal(page.status, 200, url);
+    assert.ok(page.text.includes(`<p class="subtitle no-print"><a href="${back}">&larr; Back</a></p>`), `${url} should go back to ${back}`);
+    assert.match(page.text, /<span hidden data-subpages-prefix-match><\/span>/, `${url} should turn on the title Menu`);
+  }
+});

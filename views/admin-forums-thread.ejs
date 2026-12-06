@@ -16,7 +16,11 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <p><a href="/main-admin/forums/<%= category.id %>">&larr; <%= category.name %></a></p>
+    <%# A chat room's own page IS this feed (its /main-admin/forums/:id
+        sends you straight back here), so Back from a room goes to the
+        Chat Rooms list instead - the old link looped. %>
+    <p class="subtitle no-print"><a href="<%= category.is_chat_room ? '/main-admin/forums?tab=rooms' : '/main-admin/forums/' + category.id %>">&larr; Back</a></p>
+    <span hidden data-subpages-prefix-match></span>
     <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (category.moderation_locked) { %>
       <div class="alert alert-error chat-moderation-locked" role="status">

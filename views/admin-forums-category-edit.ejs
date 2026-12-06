@@ -16,10 +16,13 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
+    <%# Back to where Edit was opened from: a chat room's own feed, or the
+        chat group's thread list. %>
+    <p class="subtitle no-print"><a href="<%= category.is_chat_room && category.room_thread_id ? '/main-admin/forums/threads/' + category.room_thread_id : '/main-admin/forums/' + category.id %>">&larr; Back</a></p>
+    <span hidden data-subpages-prefix-match></span>
     <div class="grid-box-header">
       <h1>Edit <%= category.name %></h1>
     </div>
-    <p><a href="/main-admin/forums/<%= category.id %>">&larr; <%= category.name %></a></p>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
