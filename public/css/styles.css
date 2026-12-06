@@ -18339,3 +18339,9 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 }
 .fs-attendance-who-pill:hover { border-color: var(--brand-dark); }
 .fs-attendance-who-pill.is-selected { background: var(--brand); border-color: var(--brand); color: var(--ink); }
+
+/* Weekly Planner - the Week dropdown sits on the page, not inside the
+   Filter popover (a real request). */
+.fs-weekly-week-picker { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; max-width: 100%; }
+.fs-weekly-week-picker label { font-weight: 700; margin: 0; }
+.fs-weekly-week-picker select { flex: 0 1 auto; min-width: 0; max-width: min(22rem, 100%); width: auto; }

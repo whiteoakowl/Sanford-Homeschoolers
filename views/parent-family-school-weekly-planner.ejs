@@ -47,14 +47,6 @@
                 <% }); %>
               </select>
             </label>
-            <label for="weekly-planner-week-select">Week
-              <select id="weekly-planner-week-select" name="weekId">
-                <option value="">Choose a week&hellip;</option>
-                <% weeks.forEach(function(w) { %>
-                  <option value="<%= w.id %>" <%= selectedWeek && selectedWeek.id === w.id ? 'selected' : '' %>><%= w.title %></option>
-                <% }); %>
-              </select>
-            </label>
             <button type="submit" class="primary-btn">Apply</button>
           </form>
         </details>
@@ -67,11 +59,30 @@
       </div>
     </div>
 
+    <%# A real request: "Weekly planner. Choose week drop down should not
+        be under filter button it should be on the page." Its own row
+        under the toolbar; picking a week opens it right away, keeping
+        the Filter's Student and School Year. %>
+    <% if (weeks.length > 0) { %>
+      <form method="GET" action="/parent/family-school/weekly-planner" class="fs-weekly-week-picker no-print">
+        <input type="hidden" name="owner" value="<%= ownerParam %>" />
+        <input type="hidden" name="schoolYear" value="<%= schoolYearFilter %>" />
+        <label for="weekly-planner-week-select">Week</label>
+        <select id="weekly-planner-week-select" name="weekId" onchange="this.form.submit()">
+          <option value="" disabled <%= selectedWeek ? '' : 'selected' %>>Choose a week&hellip;</option>
+          <% weeks.forEach(function(w) { %>
+            <option value="<%= w.id %>" <%= selectedWeek && selectedWeek.id === w.id ? 'selected' : '' %>><%= w.title %></option>
+          <% }); %>
+        </select>
+        <noscript><button type="submit" class="roster-action-btn">Go</button></noscript>
+      </form>
+    <% } %>
+
     <% if (!selectedWeek) { %>
       <% if (weeks.length === 0) { %>
         <p class="roster-empty">No weeks yet. Click "+ Add Week" to create one.</p>
       <% } else { %>
-        <p class="roster-empty">Pick a week above to see its grid.</p>
+        <p class="roster-empty">Choose a week above to see its grid.</p>
       <% } %>
     <% } else { %>
       <%# A real request: "a label that says the week title with an

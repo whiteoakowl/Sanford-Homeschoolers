@@ -69,7 +69,23 @@ test('the old standalone "Plan for" dropdown is gone - the Filter popover has St
   assert.match(page.text, /<summary class="roster-action-btn">Filter<\/summary>/);
   assert.match(page.text, /id="weekly-planner-owner-select"/);
   assert.match(page.text, /id="weekly-planner-school-year-select"/);
-  assert.match(page.text, /id="weekly-planner-week-select"/);
+});
+
+// A real request: "Weekly planner. Choose week drop down should not be
+// under filter button it should be on the page."
+test('the Week dropdown sits on the page, outside the Filter popover, and opens a week on change', async () => {
+  const familyId = await createFamily('Week Picker Family');
+  const parent = await createParent(familyId);
+  const weekId = await createWeek({ familyId, ownerType: 'parent', studentId: null, title: 'Picker Week', dates: ['2026-11-09'], createdByAccountId: null });
+
+  const page = await request(app).get(`/parent/family-school/weekly-planner?owner=parent&weekId=${weekId}`).set('Cookie', parent.cookie);
+  assert.equal(page.status, 200);
+  const detailsEnd = page.text.indexOf('</details>');
+  const pickerIndex = page.text.indexOf('id="weekly-planner-week-select"');
+  assert.ok(detailsEnd > 0 && pickerIndex > detailsEnd, 'the Week dropdown comes after (outside) the Filter popover');
+  assert.match(page.text, /<select id="weekly-planner-week-select" name="weekId" onchange="this\.form\.submit\(\)">/);
+  assert.match(page.text, /<input type="hidden" name="owner" value="parent" \/>/);
+  assert.match(page.text, new RegExp(`<option value="${weekId}" selected>Picker Week</option>`));
 });
 
 // A later real request ("all pages filter button first, all import,
