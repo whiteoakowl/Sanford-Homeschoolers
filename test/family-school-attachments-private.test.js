@@ -227,3 +227,44 @@ test('a student can download a lesson attachment shared with their own family, b
   const outsiderRes = await request(app).get(`/family-school/files/${contentItem.attachment_url}`).set('Cookie', outsider.cookie);
   assert.equal(outsiderRes.status, 404);
 });
+
+// A real request: "Be able to upload a photo to family classes in family
+// school management portal."
+test('a parent can upload a family class photo; it shows on the class cards and only the family can fetch it', async () => {
+  const familyId = await createFamily('Class Photo Family');
+  const parent = await createPortalMember({ name: 'Class Photo Parent', familyId, memberType: 'parent', roleKey: 'parent' });
+  const otherFamilyId = await createFamily('Class Photo Other Family');
+  const other = await createPortalMember({ name: 'Class Photo Other Parent', familyId: otherFamilyId, memberType: 'parent', roleKey: 'parent' });
+  const classId = (await db.prepare("INSERT INTO family_school_classes (family_id, class_name) VALUES (?, 'Nature Study') RETURNING id").get(familyId)).id;
+
+  const manage = await request(app).get(`/parent/family-school/classes/${classId}`).set('Cookie', parent.cookie);
+  assert.match(manage.text, /Class Photo/);
+  assert.match(manage.text, /data-store-image-input/);
+
+  const csrf = await csrfFrom(parent.cookie, `/parent/family-school/classes/${classId}`);
+  const up = await request(app)
+    .post(`/parent/family-school/classes/${classId}/image?_csrf=` + encodeURIComponent(csrf))
+    .set('Cookie', parent.cookie)
+    .field('_csrf', csrf)
+    .attach('image', PNG_1X1, { filename: 'class.png', contentType: 'image/png' });
+  assert.equal(up.status, 302);
+  assert.match(up.headers.location, /notice=Class%20photo%20updated/);
+
+  const row = await db.prepare('SELECT image_key, image_mime FROM family_school_classes WHERE id = ?').get(classId);
+  assert.ok(row.image_key);
+  assert.equal(row.image_mime, 'image/png');
+
+  const list = await request(app).get('/parent/family-school/classes').set('Cookie', parent.cookie);
+  assert.match(list.text, new RegExp(`<img class="class-dash-card-image" src="/family-school/files/${row.image_key}"`));
+
+  const fileRes = await getFileResponse(`/family-school/files/${row.image_key}`, parent.cookie);
+  assert.equal(fileRes.status, 200);
+  assert.equal(fileRes.headers['content-type'], 'image/png');
+  const otherRes = await getFileResponse(`/family-school/files/${row.image_key}`, other.cookie);
+  assert.equal(otherRes.status, 404);
+
+  const csrf2 = await csrfFrom(parent.cookie, `/parent/family-school/classes/${classId}`);
+  await request(app).post(`/parent/family-school/classes/${classId}/image/delete`).set('Cookie', parent.cookie).type('form').send({ _csrf: csrf2 });
+  const cleared = await db.prepare('SELECT image_key FROM family_school_classes WHERE id = ?').get(classId);
+  assert.equal(cleared.image_key, null);
+});

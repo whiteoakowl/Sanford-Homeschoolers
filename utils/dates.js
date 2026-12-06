@@ -214,6 +214,16 @@ function formatDateShort(iso) {
   return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
 }
 
+// A real request: "Date for volunteer hours log should be 12-6-2026" -
+// M-D-YYYY with dashes, no zero-padding.
+function formatDateDashed(iso) {
+  if (!iso) return '';
+  if (iso instanceof Date) return `${iso.getUTCMonth() + 1}-${iso.getUTCDate()}-${iso.getUTCFullYear()}`;
+  const d = parseISO(String(iso).slice(0, 10));
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return `${d.getMonth() + 1}-${d.getDate()}-${d.getFullYear()}`;
+}
+
 // epochMs comes straight from a Postgres bigint column (attendance.
 // check_in_time, checkouts.check_out_time) - the pg driver returns a
 // bigint as a STRING, not a number, to avoid silent precision loss on
@@ -501,6 +511,7 @@ function formatClockTime(value) {
 }
 
 module.exports = {
+  formatDateDashed,
   formatPublishedStamp,
   formatClockTime,
   todayISO,

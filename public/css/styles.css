@@ -4067,6 +4067,19 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
   .fs-annual-planner-curriculum-table.table-stack-mobile td.table-stack-heading { order: 1; flex: 1 1 auto; border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
   .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons { order: 2; flex: 0 0 auto; width: auto; }
   .fs-annual-planner-curriculum-table.table-stack-mobile td:not(.table-stack-heading):not(.accounting-row-icons) { order: 3; flex: 0 1 auto; width: auto; justify-content: flex-start; gap: 0.3rem; margin-right: 0.7rem; }
+  /* "Edit and trash icon should stay top right of the box. Curriculum
+     listed in row under title, then level next to curriculum. Price
+     under that row." The title shrinks (never the icons), so the icons
+     never wrap below it; Curriculum, Level and Brand share the second
+     row; Price always starts its own row. */
+  .fs-annual-planner-curriculum-table.table-stack-mobile tr { align-items: flex-start; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.table-stack-heading { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons { flex-wrap: nowrap; margin-left: 0.4rem; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons::before { content: none; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.fs-curriculum-name::before { content: none; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile tr::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.fs-curriculum-price:not(.table-stack-heading):not(.accounting-row-icons) { order: 5; flex: 0 0 100%; margin-right: 0; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td:empty { display: none; }
 }
 
 /* The "Add/Edit Semester" list's own rename row (partials/semester-
@@ -18298,3 +18311,31 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .photo-export-item input[type="checkbox"] { position: absolute; top: 0.5rem; left: 0.5rem; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--btn-blue); }
 .photo-export-item input[type="checkbox"]:checked ~ img { border-color: var(--btn-blue); }
 @media (max-width: 640px) { .photo-export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Family School Management > class page > Class Photo. */
+.fs-class-photo-preview {
+  display: block;
+  max-width: min(320px, 100%);
+  border-radius: var(--radius);
+  margin-bottom: 0.75rem;
+}
+
+/* Family Attendance - a real request: "be able to mark attendance for
+   all family members at once or individually." One row of pills: All
+   Family, then each child; the picked one is filled. */
+.fs-attendance-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0.25rem; }
+.fs-attendance-who-label { font-weight: 700; font-size: 0.9rem; margin-right: 0.2rem; }
+.fs-attendance-who-pill {
+  display: inline-block;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fs-attendance-who-pill:hover { border-color: var(--brand-dark); }
+.fs-attendance-who-pill.is-selected { background: var(--brand); border-color: var(--brand); color: var(--ink); }

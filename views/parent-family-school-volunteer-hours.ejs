@@ -72,7 +72,7 @@
             <% } else { %>
               <% entries.forEach(function(e) { %>
                 <tr>
-                  <td><%= e.hour_date %></td>
+                  <td><%= formatDateDashed(e.hour_date) %></td>
                   <td><%= e.hours %></td>
                   <td><%= e.activity_description || '—' %></td>
                   <td>
@@ -97,9 +97,21 @@
             <span class="class-form-dialog-icon"><svg class="icon"><use href="#icon-check-circle"/></svg></span>
             <h3>Add Volunteer Hours</h3>
           </div>
-          <input type="hidden" name="studentId" value="<%= selectedStudentId %>" />
+          <%# A real request: "When adding volunteer hours it should show
+              a list of the family members to check who attended those
+              hours." One entry is saved for each checked member. %>
+          <fieldset class="volunteer-hours-members">
+            <legend>Who attended?</legend>
+            <% familyStudents.forEach(function(s) { %>
+              <label class="checkbox-option">
+                <input type="checkbox" name="studentIds" value="<%= s.id %>" <%= selectedStudentId === s.id ? 'checked' : '' %> /> <%= s.name %>
+              </label>
+            <% }); %>
+          </fieldset>
           <label>Date
-            <input type="date" name="hourDate" value="<%= new Date().toISOString().slice(0, 10) %>" required />
+            <%# Today on the family's own clock, set by the script below
+                (the server's date can already be tomorrow in UTC). %>
+            <input type="date" name="hourDate" value="<%= todayISO() %>" data-local-today required />
           </label>
           <label>Hours
             <input type="number" name="hours" step="0.25" min="0.25" required />
@@ -116,5 +128,20 @@
     <% } %>
   </main>
   <script src="/js/filter-details-dismiss.js"></script>
+  <script>
+    (function () {
+      var input = document.querySelector('[data-local-today]');
+      if (!input) return;
+      var d = new Date();
+      input.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var form = input.form;
+      form.addEventListener('submit', function (e) {
+        if (!form.querySelector('input[name="studentIds"]:checked')) {
+          e.preventDefault();
+          alert('Check at least one family member.');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

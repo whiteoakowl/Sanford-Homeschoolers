@@ -24,7 +24,7 @@
           <tbody>
             <% entries.forEach(function(e) { %>
               <tr>
-                <td><%= e.hour_date %></td>
+                <td><%= formatDateDashed(e.hour_date) %></td>
                 <td><%= e.hours %></td>
                 <td><%= e.activity_description || '—' %></td>
               </tr>
@@ -47,7 +47,7 @@
               <tbody>
                 <% group.entries.forEach(function(e) { %>
                   <tr>
-                    <td><%= e.hour_date %></td>
+                    <td><%= formatDateDashed(e.hour_date) %></td>
                     <td><%= e.hours %></td>
                     <td><%= e.activity_description || '—' %></td>
                   </tr>

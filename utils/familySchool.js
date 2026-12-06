@@ -120,6 +120,9 @@ async function attachmentAccessForFamily(familyId, key) {
   const settingsRow = await db.prepare('SELECT logo_mime FROM family_school_settings WHERE family_id = ? AND logo_key = ?').get(familyId, key);
   if (settingsRow) return { mimeType: settingsRow.logo_mime };
 
+  const classImageRow = await db.prepare('SELECT image_mime FROM family_school_classes WHERE family_id = ? AND image_key = ?').get(familyId, key);
+  if (classImageRow) return { mimeType: classImageRow.image_mime };
+
   const contentItemRow = await db
     .prepare(
       `SELECT ci.attachment_mime FROM family_school_content_items ci
@@ -175,6 +178,11 @@ async function classesForFamily(familyId) {
       return { ...c, students, lessonCount: Number(lessonCount) };
     })
   );
+}
+
+// A real request: "Be able to upload a photo to family classes."
+async function setClassImage(id, imageKey, imageMime) {
+  await db.prepare('UPDATE family_school_classes SET image_key = ?, image_mime = ?, updated_at = now_text() WHERE id = ?').run(imageKey || null, imageMime || null, id);
 }
 
 async function getClass(id) {
@@ -1416,6 +1424,7 @@ async function saveFamilySchoolSettings({ familyId, schoolName, colorPrimary, co
 }
 
 module.exports = {
+  setClassImage,
   CONTENT_ITEM_TYPES,
   attachmentUrl,
   saveAttachment,

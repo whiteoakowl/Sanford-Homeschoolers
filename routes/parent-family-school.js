@@ -40,6 +40,7 @@ const {
   createClass,
   createClassFromLessonPlan,
   updateClass,
+  setClassImage,
   deleteClass,
   studentsForClass,
   assignClassToStudents,
@@ -108,7 +109,7 @@ const {
   familySettingsForPdf,
   saveFamilySchoolSettings,
 } = require('../utils/familySchool');
-const { isValidISODate, formatDateLabel, formatDateLongNoWeekday } = require('../utils/dates');
+const { isValidISODate, formatDateLabel, formatDateLongNoWeekday, formatDateDashed } = require('../utils/dates');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
 
@@ -442,6 +443,32 @@ router.post('/family-school/classes/:id/edit', requirePortalPermission('view_fsm
   if (!className) return res.redirect(`/parent/family-school/classes/${cls.id}?error=` + encodeURIComponent('A class name is required.'));
   await updateClass(cls.id, { className, description: (req.body.description || '').trim() });
   res.redirect(`/parent/family-school/classes/${cls.id}?notice=` + encodeURIComponent('Class updated.'));
+});
+
+// A real request: "Be able to upload a photo to family classes in
+// family school management portal." Same image-only multer setup as the
+// school logo (classImageUpload, defined with logoUpload's settings).
+const CLASS_IMAGE_BYTES = 10 * 1024 * 1024;
+const classImageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: CLASS_IMAGE_BYTES }, fileFilter: imageFileFilter });
+router.post('/family-school/classes/:id/image', requirePortalPermission('view_fsm_classes'), (req, res, next) => {
+  classImageUpload.single('image')(req, res, (err) => {
+    if (err) return res.redirect(`/parent/family-school/classes/${parseInt(req.params.id, 10)}?error=` + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? `That photo is too large - photos are limited to ${CLASS_IMAGE_BYTES / (1024 * 1024)}MB.` : 'Please choose an image file.'));
+    next();
+  });
+}, async (req, res) => {
+  const cls = await requireOwnClass(req);
+  if (!cls) return res.status(404).send('Not found');
+  if (!req.file) return res.redirect(`/parent/family-school/classes/${cls.id}?error=` + encodeURIComponent('Please choose a photo.'));
+  const key = await saveAttachment(req.file);
+  await setClassImage(cls.id, key, req.file.mimetype);
+  res.redirect(`/parent/family-school/classes/${cls.id}?notice=` + encodeURIComponent('Class photo updated.'));
+});
+
+router.post('/family-school/classes/:id/image/delete', requirePortalPermission('view_fsm_classes'), async (req, res) => {
+  const cls = await requireOwnClass(req);
+  if (!cls) return res.status(404).send('Not found');
+  await setClassImage(cls.id, null, null);
+  res.redirect(`/parent/family-school/classes/${cls.id}?notice=` + encodeURIComponent('Class photo removed.'));
 });
 
 router.post('/family-school/classes/:id/students', requirePortalPermission('view_fsm_classes'), async (req, res) => {
@@ -1198,7 +1225,7 @@ router.get('/family-school/volunteer-hours/export.csv', requirePortalPermission(
   const selectedStudentId = req.query.studentId ? parseInt(req.query.studentId, 10) : familyStudents[0] ? familyStudents[0].id : null;
   const student = familyStudents.find((s) => s.id === selectedStudentId);
   const entries = student ? filterVolunteerHoursBySchoolYear(await volunteerHoursForStudent(student.id), req.query.schoolYear || 'all') : [];
-  const lines = [toCsvRow(['Student', 'Date', 'Hours', 'Activity']), ...entries.map((e) => toCsvRow([student.name, e.hour_date, e.hours, e.activity_description || '']))];
+  const lines = [toCsvRow(['Student', 'Date', 'Hours', 'Activity']), ...entries.map((e) => toCsvRow([student.name, formatDateDashed(e.hour_date), e.hours, e.activity_description || '']))];
   sendCsv(res, 'volunteer-hours.csv', lines);
 });
 
@@ -1239,16 +1266,25 @@ router.get('/family-school/volunteer-hours/download.pdf', requirePortalPermissio
 });
 
 router.post('/family-school/volunteer-hours', requirePortalPermission('view_fsm_volunteer_hours'), async (req, res) => {
-  const studentId = parseInt(req.body.studentId, 10);
-  if (!(await requireOwnStudent(req, studentId))) return res.status(404).send('Not found');
+  // A real request: "When adding volunteer hours it should show a list of
+  // the family members to check who attended those hours." Every checked
+  // member gets their own entry; the older single studentId still works.
+  const studentIds = [...new Set([].concat(req.body.studentIds || req.body.studentId || []).map((v) => parseInt(v, 10)).filter(Number.isInteger))];
+  const familyId = await familyIdForAccount(req.portalAccount);
+  const ownIds = new Set((await studentsForFamily(familyId)).map((s) => s.id));
+  if (studentIds.some((id) => !ownIds.has(id))) return res.status(404).send('Not found');
+  const firstId = studentIds[0] || [...ownIds][0] || '';
+  const backUrl = `/parent/family-school/volunteer-hours?studentId=${firstId}`;
+  if (!studentIds.length) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Check at least one family member.'));
   const hourDate = (req.body.hourDate || '').trim();
   const hours = Number(req.body.hours);
   const activityDescription = (req.body.activityDescription || '').trim();
-  const backUrl = `/parent/family-school/volunteer-hours?studentId=${studentId}`;
   if (!isValidISODate(hourDate)) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Choose a valid date.'));
   if (!Number.isFinite(hours) || hours <= 0) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Hours must be a positive number.'));
-  await createVolunteerHourEntry({ studentId, hourDate, hours, activityDescription, createdByAccountId: req.portalAccount.id });
-  res.redirect(`${backUrl}&notice=` + encodeURIComponent('Volunteer hours added.'));
+  for (const studentId of studentIds) {
+    await createVolunteerHourEntry({ studentId, hourDate, hours, activityDescription, createdByAccountId: req.portalAccount.id });
+  }
+  res.redirect(`${backUrl}&notice=` + encodeURIComponent(studentIds.length > 1 ? `Volunteer hours added for ${studentIds.length} family members.` : 'Volunteer hours added.'));
 });
 
 router.post('/family-school/volunteer-hours/:id/delete', requirePortalPermission('view_fsm_volunteer_hours'), async (req, res) => {
