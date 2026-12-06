@@ -70,3 +70,36 @@ test('Parent Portal Forms card includes the Annual Calendar quick link', async (
   assert.equal(res.status, 200);
   assert.match(res.text, /<li><a href="\/parent\/annual-calendar">Annual Calendar<\/a><\/li>/);
 });
+
+// A real request: "Parent portal annual calendar add a pdf and print icon."
+test('Parent Portal: Annual Calendar has Print and PDF icons that open the one-page print layout', async () => {
+  const fy = await db.prepare('INSERT INTO fiscal_years (start_date, end_date) VALUES (?, ?) RETURNING *').get('2027-08-01', '2028-07-31');
+  const calendar = await db.prepare('INSERT INTO annual_calendars (fiscal_year_id) VALUES (?) RETURNING *').get(fy.id);
+  const key = await db.prepare("INSERT INTO annual_calendar_keys (calendar_id, label, color) VALUES (?, 'Spring Break', '#00aaaa') RETURNING *").get(calendar.id);
+  await db.prepare('INSERT INTO annual_calendar_days (calendar_id, day_date, key_id) VALUES (?, ?, ?)').run(calendar.id, '2028-03-20', key.id);
+
+  const parent = await createParentWithFamily();
+  const page = await request(app).get(`/parent/annual-calendar?fiscalYearId=${fy.id}`).set('Cookie', parent.cookie);
+  assert.match(page.text, new RegExp(`href="/parent/annual-calendar/print\\?fiscalYearId=${fy.id}"`));
+  assert.match(page.text, new RegExp(`href="/parent/annual-calendar/download\\.pdf\\?fiscalYearId=${fy.id}"`));
+
+  const print = await request(app).get(`/parent/annual-calendar/print?fiscalYearId=${fy.id}`).set('Cookie', parent.cookie);
+  assert.equal(print.status, 200);
+  assert.match(print.text, /2027-2028 Annual Calendar/);
+  assert.match(print.text, /Spring Break/);
+  assert.match(print.text, /onclick="window\.print\(\)"/);
+  assert.match(print.text, /Parent Portal/);
+
+  const pdf = await request(app)
+    .get(`/parent/annual-calendar/download.pdf?fiscalYearId=${fy.id}`)
+    .set('Cookie', parent.cookie)
+    .buffer(true)
+    .parse((res, cb) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers['content-type'], 'application/pdf');
+  assert.equal(pdf.body.slice(0, 4).toString(), '%PDF');
+});

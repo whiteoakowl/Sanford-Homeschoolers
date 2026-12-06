@@ -1901,7 +1901,7 @@ router.post('/reading/goal', requirePortalPermission('view_parent_reading'), asy
 // calendar" - its own tab now, and the dropdown lists only the years
 // Main Admin has a calendar for, labelled the same way (2026-2027),
 // opening on the current school year when there is one.
-router.get('/annual-calendar', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+async function loadParentAnnualCalendar(req) {
   // Only years with at least one marked date - Main Admin's page quietly
   // creates an empty calendar for any year it merely opens.
   const calendarYearIds = new Set(
@@ -1919,16 +1919,34 @@ router.get('/annual-calendar', requirePortalPermission('view_parent_annual_calen
   const keys = calendar ? await annualCalendar.keysForCalendar(calendar.id) : [];
   const keyByDate = calendar ? await annualCalendar.keyByDateForCalendar(calendar.id) : {};
   const months = selectedFiscalYear ? annualCalendar.monthsForFiscalYear(selectedFiscalYear, keyByDate) : [];
-  res.render('parent-annual-calendar', {
-    title: 'Annual Calendar',
+  return {
     MONTH_NAMES: annualCalendar.MONTH_NAMES,
     fiscalYears,
     selectedFiscalYearId,
     selectedFiscalYear,
+    schoolYearLabel: selectedFiscalYear ? selectedFiscalYear.label : '',
     calendar,
     keys,
     months,
-  });
+  };
+}
+
+router.get('/annual-calendar', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  res.render('parent-annual-calendar', { title: 'Annual Calendar', ...(await loadParentAnnualCalendar(req)) });
+});
+
+// A real request: "Parent portal annual calendar add a pdf and print
+// icon." The same one-page print layout Main Admin's own Print/PDF use.
+router.get('/annual-calendar/print', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  res.render('main-admin-annual-calendar-print', { title: 'Annual Calendar', navPortalTitle: 'Parent Portal', ...(await loadParentAnnualCalendar(req)) });
+});
+
+router.get('/annual-calendar/download.pdf', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  const data = await loadParentAnnualCalendar(req);
+  const pdf = await renderViewToPdf(req, 'main-admin-annual-calendar-print', { title: 'Annual Calendar', navPortalTitle: 'Parent Portal', ...data });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="annual-calendar${data.schoolYearLabel ? '-' + data.schoolYearLabel : ''}.pdf"`);
+  res.send(pdf);
 });
 
 // Game invites per child. A real request had Student Portal games show

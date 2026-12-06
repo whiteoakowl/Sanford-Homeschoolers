@@ -21,7 +21,7 @@
   <style>@page { size: letter portrait; margin: 0.5in; }</style>
 </head>
 <body class="admin-page">
-  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <%- include('partials/portal-nav', { portalTitle: typeof navPortalTitle !== 'undefined' ? navPortalTitle : 'Main Admin' }) %>
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="print-preview-header no-print">
       <h1>Annual Calendar</h1>

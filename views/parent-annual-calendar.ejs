@@ -20,6 +20,10 @@
             <option value="<%= fy.id %>" <%= selectedFiscalYearId === fy.id ? 'selected' : '' %>><%= fy.label %></option>
           <% }); %>
         </select>
+        <%# A real request: "Parent portal annual calendar add a pdf and
+            print icon." %>
+        <a class="icon-btn" href="/parent/annual-calendar/print?fiscalYearId=<%= selectedFiscalYearId %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+        <a class="icon-btn" href="/parent/annual-calendar/download.pdf?fiscalYearId=<%= selectedFiscalYearId %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
       </form>
 
       <% if (!calendar) { %>
