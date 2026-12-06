@@ -199,3 +199,18 @@ test('Export CSV with studentId=family falls back to every family student\'s row
   assert.match(res.text, /"Export Fallback Family Student A","2026-07-01","present"/);
   assert.match(res.text, /"Export Fallback Family Student B","2026-07-02","absent"/);
 });
+
+// A real request: "Family attendance be able to mark attendance for all
+// family members at once or individually."
+test('Mark attendance for: an All Family pill and one pill per child, right on the page', async () => {
+  const { parent, studentA, studentB } = await setupFamilyOfTwo('Who Pills Family');
+  const one = await request(app).get(`/parent/family-school/attendance?studentId=${studentA.memberId}`).set('Cookie', parent.cookie);
+  assert.match(one.text, /Mark attendance for:/);
+  assert.match(one.text, /<a class="fs-attendance-who-pill" href="\/parent\/family-school\/attendance\?studentId=family&schoolYear=\d{4}-\d{4}">All Family<\/a>/);
+  assert.match(one.text, new RegExp(`<a class="fs-attendance-who-pill is-selected" href="/parent/family-school/attendance\\?studentId=${studentA.memberId}&schoolYear=\\d{4}-\\d{4}" aria-current="true">Who Pills Family Student A</a>`));
+  assert.match(one.text, new RegExp(`studentId=${studentB.memberId}&schoolYear=\\d{4}-\\d{4}">Who Pills Family Student B</a>`));
+
+  const all = await request(app).get('/parent/family-school/attendance?studentId=family').set('Cookie', parent.cookie);
+  assert.match(all.text, /<a class="fs-attendance-who-pill is-selected" href="\/parent\/family-school\/attendance\?studentId=family&schoolYear=\d{4}-\d{4}" aria-current="true">All Family<\/a>/);
+  assert.match(all.text, /Each day you mark is saved for every child\./);
+});

@@ -61,6 +61,18 @@
         </span>
       </div>
 
+      <%# A real request: "Family attendance be able to mark attendance
+          for all family members at once or individually." Right on the
+          page (not only inside Filter): All Family marks every child on
+          each clicked day; a child's own pill marks just that child. %>
+      <div class="fs-attendance-who no-print" role="group" aria-label="Mark attendance for">
+        <span class="fs-attendance-who-label">Mark attendance for:</span>
+        <a class="fs-attendance-who-pill<%= isFamilyMode ? ' is-selected' : '' %>" href="/parent/family-school/attendance?studentId=family&schoolYear=<%= schoolYear %>"<%- isFamilyMode ? ' aria-current="true"' : '' %>>All Family</a>
+        <% familyStudents.forEach(function(s) { %>
+          <a class="fs-attendance-who-pill<%= !isFamilyMode && selectedStudentId === s.id ? ' is-selected' : '' %>" href="/parent/family-school/attendance?studentId=<%= s.id %>&schoolYear=<%= schoolYear %>"<%- !isFamilyMode && selectedStudentId === s.id ? ' aria-current="true"' : '' %>><%= s.name %></a>
+        <% }); %>
+      </div>
+
       <%# "View a calendar and mark days student is present for school by
           clicking on the date and it highlights gren. If you click again
           it becomes red for didn't do school." Click cycles unmarked ->
@@ -73,7 +85,7 @@
           was actually clicked - the same .annual-calendar-months-grid/
           .annual-calendar-month/.annual-calendar-table shrink-to-fit
           CSS the Main Admin Annual Calendar's own live view uses. %>
-      <p class="hint fs-attendance-mode-hint no-print">Choose Present or Absent above, then click days to mark them. Click a marked day again to clear it.</p>
+      <p class="hint fs-attendance-mode-hint no-print">Choose Present or Absent above, then click days to mark them. Click a marked day again to clear it.<%= isFamilyMode ? ' Each day you mark is saved for every child.' : '' %></p>
       <div class="annual-calendar-months-grid" data-fs-attendance-calendar data-student-id="<%= studentIdParam %>" data-toggle-url="<%= isFamilyMode ? '/parent/family-school/attendance/family/toggle' : '/parent/family-school/attendance/' + selectedStudentId + '/toggle' %>">
         <% months.forEach(function(m) { %>
           <div class="annual-calendar-month">
