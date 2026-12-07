@@ -137,3 +137,28 @@ test('a grade-locked chat: only students in those grades see and post; their par
   assert.equal(newThread.status, 403);
   assert.match((await request(app).get(`/forums/${group.id}`).set('Cookie', student.cookie)).text, /\+ New Thread/);
 });
+
+test('a chat locked to a family section only shows for members in that section, even when it shows on the Parent portal', async () => {
+  const admin = await loginAsMainAdmin();
+  const sectionId = (await db.prepare("INSERT INTO sections (name) VALUES ('Teen Co-op')").run()).lastInsertRowid;
+  const group = await createCategory(admin, 'Teen Parents Forum');
+  const parentRole = 'parent';
+  await request(app).post(`/main-admin/forums/${group.id}/settings`).set('Cookie', admin.cookie).type('form')
+    .send({ name: 'Teen Parents Forum', allowComments: 'on', sectionIds: String(sectionId), roleKeys: [parentRole], _csrf: admin.csrfToken });
+  const edit = await request(app).get(`/main-admin/forums/${group.id}/edit`).set('Cookie', admin.cookie);
+  assert.match(edit.text, /Lock to Family Section/);
+
+  // Parent in the section: sees it. Parent not in it whose child is: doesn't.
+  const famIn = await addFamily('Section In Family');
+  const inMember = await addMember('Section Parent', 'parent', famIn);
+  await db.prepare('INSERT INTO member_sections (member_id, section_id) VALUES (?, ?)').run(inMember, sectionId);
+  const inParent = await addAccount(inMember, 'parent');
+  const famOut = await addFamily('Section Out Family');
+  const outKid = await addMember('Section Kid', 'student', famOut, '9th');
+  await db.prepare('INSERT INTO member_sections (member_id, section_id) VALUES (?, ?)').run(outKid, sectionId);
+  const outParent = await addAccount(await addMember('Other Parent', 'parent', famOut), 'parent');
+
+  assert.ok((await request(app).get('/forums?portal=parent').set('Cookie', inParent.cookie)).text.includes('Teen Parents Forum'));
+  assert.ok(!(await request(app).get('/forums?portal=parent').set('Cookie', outParent.cookie)).text.includes('Teen Parents Forum'));
+  assert.equal((await request(app).get(`/forums/${group.id}`).set('Cookie', outParent.cookie)).status, 403);
+});

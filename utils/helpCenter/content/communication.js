@@ -26,7 +26,7 @@ module.exports = {
       keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group', 'curse words', 'locked'],
       body: [
         { p: 'The Chat page has three sections: **Group Forums** (threads), **Live Chat** (rooms where messages show up as they\'re sent) and **Co-op Class Chat** (chats for classes you or your children are in).' },
-        { p: 'Some chats are only for certain grades or ages. Only students in those grades can see and post in them. Their parents can read along but can\'t post. Other families don\'t see them.' },
+        { p: 'Some chats are only for certain grades or ages. Only students in those grades can see and post in them. Their parents can read along but can\'t post. Other families don\'t see them. A chat can also be locked to a family section, so only members in that section see it.' },
         { h: 'Read and reply' },
         { steps: [
           'Open **Chat** in your portal menu.',

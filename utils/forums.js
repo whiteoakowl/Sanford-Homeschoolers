@@ -190,13 +190,21 @@ async function canAccessCategory(category, family, accountRoleKeys) {
       staffMatch || (await db.prepare(`SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id IN (${placeholders})`).get(category.class_id, ...memberIds));
     if (!enrolledMatch) return false;
   }
+  // A later real request: "should also be able to lock by family
+  // section. Even if you click for it to show on parent portal only the
+  // members in that section will see it." A group forum or live chat
+  // locked to sections only opens for a signed-in member who is in one
+  // of them themselves - not because someone else in their family is. A
+  // class chat keeps the family-wide check, so a parent still sees their
+  // enrolled child's section-restricted class chat.
   const restriction = await forumCategorySectionIds(category.id);
   if (restriction.length > 0) {
-    const familySectionIds = new Set();
-    for (const m of family) {
-      for (const sectionId of await sectionIdsForMember(m.id)) familySectionIds.add(sectionId);
+    const sectionIds = new Set();
+    const whose = category.scope === 'class' ? family : family.slice(0, 1);
+    for (const m of whose) {
+      for (const sectionId of await sectionIdsForMember(m.id)) sectionIds.add(sectionId);
     }
-    if (!memberSatisfiesRestriction(familySectionIds, restriction)) return false;
+    if (!memberSatisfiesRestriction(sectionIds, restriction)) return false;
   }
 
   // A real request: "secure - if you only want certain families to be
