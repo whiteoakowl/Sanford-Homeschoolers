@@ -24,12 +24,13 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
       <h1><%= category.name %></h1>
-      <% if ((!category.is_locked && !category.moderation_locked) || canModerate) { %>
+      <% if (!readOnly && ((!category.is_locked && !category.moderation_locked) || canModerate)) { %>
         <a class="roster-action-btn" href="/forums/<%= category.id %>/new<%= portalParam ? '?portal=' + portalParam : '' %>">+ New Thread</a>
       <% } %>
     </div>
     <p><a href="/forums<%= portalParam ? '?portal=' + portalParam : '' %>">&larr; All Chats</a></p>
     <% if (category.description) { %><p class="hint"><%= category.description %></p><% } %>
+    <% if (readOnly) { %><p class="hint chat-read-only-note">Only the students in this chat's grades can post here. Parents can read along.</p><% } %>
     <% if (category.is_locked) { %><p class="hint">This chat is locked - only moderators can start new threads.</p><% } %>
     <%# Chat moderation: a trigger word locked this chat (utils/chatModeration.js). %>
     <% if (category.moderation_locked) { %>

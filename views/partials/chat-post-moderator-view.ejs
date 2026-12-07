@@ -7,7 +7,8 @@
   <p class="chat-hidden-reason">
     <% if (p.removed_reason === 'blocked_word') { %>Not posted - it had a blocked or curse word. Only moderators can see this.
     <% } else if (p.removed_reason === 'trigger_word') { %>Hidden - it had a trigger word and locked the chat. Only moderators can see this.
-    <% } else { %>Removed - only moderators can see this.<% } %>
+    <% } else if (p.removed_reason === 'author') { %>Deleted by <%= p.authorName || 'its author' %> - only moderators can see this.
+    <% } else { %>Deleted by a moderator - only moderators can see this.<% } %>
   </p>
   <div class="forum-post-body"><%- p.body_html %></div>
 <% } %>

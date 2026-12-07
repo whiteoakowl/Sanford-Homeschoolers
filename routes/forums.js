@@ -79,6 +79,14 @@ async function canModerate(req) {
   return forums.isCategoryModerator(req.category, self ? self.id : null);
 }
 
+// Parents can read a chat locked to grade/age levels but can't post in it
+// (utils/forums.js isReadOnlyForMember); moderators always can.
+const READ_ONLY_MESSAGE = 'Only the students in this chat\'s grades can post here. Parents can read along.';
+async function readOnly(req) {
+  if (await canModerate(req)) return false;
+  return forums.isReadOnlyForMember(req.category, await memberForAccount(req.portalAccount.id));
+}
+
 // Loads req.category (verifying it exists and the account's family can
 // access it) and req.family for every route that needs either - the
 // single place category-access denial happens, so no individual route
@@ -142,7 +150,7 @@ async function moderateMessage(req, moderator, texts, { threadId = null, onTrigg
 router.get('/', async (req, res) => {
   const family = await familyForAccount(req.portalAccount.id);
   const categories = await forums.accessibleCategories(family, req.portalRoles.map((r) => r.key));
-  res.render('forums-list', { title: 'Chat', categories, portalParam: portalParam(req) });
+  res.render('forums-list', { title: 'Chat', categories, sections: forums.groupCategoriesForChatPage(categories), portalParam: portalParam(req) });
 });
 
 router.get('/:categoryId', loadCategory, async (req, res) => {
@@ -151,12 +159,15 @@ router.get('/:categoryId', loadCategory, async (req, res) => {
   // land straight on it instead of a thread list with one row.
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
   const threads = await forums.listThreads(req.category.id);
-  res.render('forums-category', { title: req.category.name, category: req.category, threads, canModerate: await canModerate(req), portalParam: portal });
+  res.render('forums-category', { title: req.category.name, category: req.category, threads, canModerate: await canModerate(req), readOnly: await readOnly(req), portalParam: portal });
 });
 
 router.get('/:categoryId/new', loadCategory, async (req, res) => {
   const portal = portalParam(req);
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
+  if (await readOnly(req)) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: READ_ONLY_MESSAGE, backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
+  }
   if ((req.category.is_locked || req.category.moderation_locked) && !(await canModerate(req))) {
     return res.status(403).render('403', { title: 'Not Authorized', message: req.category.moderation_locked ? chatModeration.LOCKED_MESSAGE : 'This chat is locked - only moderators can start new threads.', backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
   }
@@ -166,6 +177,9 @@ router.get('/:categoryId/new', loadCategory, async (req, res) => {
 router.post('/:categoryId/threads', loadCategory, async (req, res) => {
   const portal = portalParam(req);
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
+  if (await readOnly(req)) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: READ_ONLY_MESSAGE, backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
+  }
   if (req.category.is_locked && !(await canModerate(req))) {
     return res.status(403).render('403', { title: 'Not Authorized', message: 'This chat is locked.', backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
   }
@@ -181,12 +195,13 @@ router.post('/:categoryId/threads', loadCategory, async (req, res) => {
   res.redirect(withPortal(`/forums/threads/${threadId}`, portal));
 });
 
-// Messages that never went out (blocked word) or that locked the chat
-// (trigger word) are only ever shown to moderators - other members don't
-// even see a "removed" placeholder for them. A post a moderator removed
-// still shows its placeholder, same as before.
+// Hidden messages (deleted by their author or a moderator, blocked
+// words, trigger words) are only ever shown to moderators and admins.
+// A real request later made every deleted message disappear for members
+// ("Trash icon deletes the comment"), so no hidden message of any kind
+// shows - not even a "removed" placeholder.
 function visiblePosts(posts, moderator) {
-  return moderator ? posts : posts.filter((p) => !(p.status === 'removed' && (p.removed_reason === 'blocked_word' || p.removed_reason === 'trigger_word')));
+  return moderator ? posts : posts.filter((p) => p.status === 'active');
 }
 
 router.get('/threads/:threadId', loadThread, async (req, res) => {
@@ -211,6 +226,7 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
+    readOnly: await readOnly(req),
     // Earlier versions of edited posts - moderators only.
     revisions: (await canModerate(req)) ? await forums.revisionsForThread(req.thread.id) : {},
     selfMemberId: self ? self.id : null,
@@ -239,7 +255,11 @@ router.get('/threads/:threadId/feed.json', loadThread, async (req, res) => {
   const moderator = await canModerate(req);
   // A removed post's text only ever goes to moderators - everyone else
   // just gets "removed" (the page itself already worked this way).
-  const posts = visiblePosts(await forums.listPosts(req.thread.id), moderator).map((p) => (p.status === 'active' || moderator ? p : { ...p, body_html: '' }));
+  const self = await memberForAccount(req.portalAccount.id);
+  const posts = visiblePosts(await forums.listPosts(req.thread.id), moderator).map((p) => ({
+    ...p,
+    canDelete: p.status === 'active' && (moderator || (!!self && p.member_id === self.id)),
+  }));
   const afterId = parseInt(req.query.afterId, 10);
   res.json({ posts: Number.isInteger(afterId) ? posts.filter((p) => p.id > afterId) : posts });
 });
@@ -255,6 +275,10 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   // Moderate tab's own "allow comments" checkbox (utils/forums.js's
   // updateCategorySettings) - a category with it off is announcement-
   // only: moderators can still reply, everyone else can only read.
+  if (!moderator && forums.isReadOnlyForMember(req.category, await memberForAccount(req.portalAccount.id))) {
+    if (wantsJson(req)) return res.status(403).json({ ok: false, error: READ_ONLY_MESSAGE });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(READ_ONLY_MESSAGE), portal));
+  }
   if (!req.category.allow_comments && !moderator) {
     const message = 'Comments are turned off for this chat.';
     if (wantsJson(req)) return res.status(422).json({ ok: false, error: message });
@@ -294,7 +318,7 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   // The live chat room feed posts here via fetch() so it can append the
   // new message without a full page reload - everyone else (the normal
   // threaded-reply form) still gets the usual redirect.
-  if (wantsJson(req)) return res.json({ post: await forums.getPostWithAuthor(postId) });
+  if (wantsJson(req)) return res.json({ post: { ...(await forums.getPostWithAuthor(postId)), canDelete: true } });
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
 });
 
@@ -334,13 +358,23 @@ async function requireModerator(req, res, next) {
   next();
 }
 
-router.post('/threads/:threadId/posts/:postId/remove', loadThread, requireModerator, async (req, res) => {
-  await forums.removePost(req.params.postId, req.portalAccount.id);
-  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
-});
-
-router.post('/threads/:threadId/posts/:postId/restore', loadThread, requireModerator, async (req, res) => {
-  await forums.restorePost(req.params.postId, req.portalAccount.id);
+// Trash a message. A real request: "If the student or member clicks
+// delete admin can still see the deleted comment. No ability to restore."
+// A member can trash their own message; a moderator any message in this
+// chat. Either way it's hidden from everyone but moderators and admins
+// (removed_reason 'author' or 'moderator'); there's no restore. Only the
+// Main Admin chat page deletes a message for good (routes/admin-forums.js).
+router.post('/threads/:threadId/posts/:postId/remove', loadThread, async (req, res) => {
+  const post = await forums.getPost(req.params.postId);
+  const self = await memberForAccount(req.portalAccount.id);
+  const moderator = await canModerate(req);
+  const isAuthor = !!(post && self && post.member_id === self.id);
+  if (!post || post.thread_id !== req.thread.id || !(moderator || isAuthor)) {
+    if (wantsJson(req)) return res.status(403).json({ ok: false, error: "You can't delete that message." });
+    return res.status(403).render('403', { title: 'Not Authorized', message: "You can't delete that message.", backHref: withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)), backLabel: 'Back' });
+  }
+  if (post.status === 'active') await forums.removePost(post.id, req.portalAccount.id, isAuthor && !moderator ? 'author' : 'moderator');
+  if (wantsJson(req)) return res.json({ ok: true });
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
 });
 

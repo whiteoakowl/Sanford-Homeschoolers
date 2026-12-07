@@ -1,0 +1,20 @@
+<%# A message's name/title/date header, shared by the member chat page and
+    the Main Admin chat page (and mirrored in public/js/chat-room-feed.js).
+    A real request: "Member name and admin title should be on the same row.
+    Shrink to fit. It shouldn't say message just simply the date and time
+    under the name. If member doesn't have a title date and time will be on
+    the same row next to the member name." Locals: p (the post). %>
+<% var hasTitle = !!p.authorAdminTitle; %>
+<div class="forum-post-header<%= hasTitle ? '' : ' forum-post-header-inline' %>">
+  <div class="forum-post-name-row">
+    <span class="forum-post-author"><%= p.authorName || 'Unknown' %></span>
+    <% if (hasTitle) { %>
+      <span class="badge-pill forum-post-admin-badge" title="<%= p.authorAdminTitle %>"><%= p.authorAdminTitle %></span>
+    <% } else { %>
+      <span class="hint forum-post-date"><%= p.createdAtLabel || p.created_at %><% if (p.edited_at) { %> (edited)<% } %></span>
+    <% } %>
+  </div>
+  <% if (hasTitle) { %>
+    <div class="forum-post-meta-row"><span class="hint forum-post-date"><%= p.createdAtLabel || p.created_at %><% if (p.edited_at) { %> (edited)<% } %></span></div>
+  <% } %>
+</div>

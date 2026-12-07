@@ -175,9 +175,9 @@ router.post('/:id/settings', async (req, res) => {
     isSecure: req.body.isSecure === 'on',
     familyIds,
     roleKeys,
-    lockByGrade: req.body.lockByGrade === 'on',
+    lockByGrade: req.body.lockByGrade === 'on' || req.body.lockByGrade === '1',
     gradeRestriction,
-    lockByAge: req.body.lockByAge === 'on',
+    lockByAge: req.body.lockByAge === 'on' || req.body.lockByAge === '1',
     ageRestriction,
   });
   await forums.setSubscribers(req.params.id, notifyMemberIds);
@@ -341,14 +341,12 @@ router.post('/threads/:threadId/archive', async (req, res) => {
   res.redirect(thread ? `/main-admin/forums/${thread.category_id}` : '/main-admin/forums');
 });
 
+// A real request: "Trash icon deletes the comment if the admin clicks
+// it... No ability to restore." From the Main Admin chat page, Trash
+// deletes the message for good (its earlier versions go with it).
 router.post('/threads/:threadId/posts/:postId/remove', async (req, res) => {
-  await forums.removePost(req.params.postId, req.portalAccount.id);
-  res.redirect(`/main-admin/forums/threads/${req.params.threadId}`);
-});
-
-router.post('/threads/:threadId/posts/:postId/restore', async (req, res) => {
-  await forums.restorePost(req.params.postId, req.portalAccount.id);
-  res.redirect(`/main-admin/forums/threads/${req.params.threadId}`);
+  await forums.deletePost(req.params.postId, req.params.threadId, req.portalAccount.id);
+  res.redirect(`/main-admin/forums/threads/${req.params.threadId}?notice=` + encodeURIComponent('Message deleted.'));
 });
 
 router.post('/threads/:threadId/posts/:postId/edit', async (req, res) => {

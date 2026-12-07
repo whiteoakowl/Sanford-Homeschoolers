@@ -230,15 +230,53 @@ async function canAccessCategory(category, family, accountRoleKeys) {
   // family" shape the section restriction above already uses - a parent
   // whose own grade/age obviously doesn't apply still sees a chat their
   // enrolled child qualifies for.
+  //
+  // A later real request: "the live chat group or forum only shows up for
+  // the students of the grade levels marked... The parents of those
+  // students can see it as well but not comment. No other parents can see
+  // it." A student only qualifies through their OWN grade/age (a brother
+  // in another grade doesn't open it for them); a parent qualifies
+  // through any of their own students.
+  if (category.lock_by_grade || category.lock_by_age) {
+    const self = family[0];
+    const candidates = self && self.member_type === 'student' ? [self] : family.filter((m) => m.member_type === 'student');
+    if (!candidates.some((m) => memberMeetsGradeOrAgeLock(category, m))) return false;
+  }
+  return true;
+}
+
+function memberMeetsGradeOrAgeLock(category, m) {
+  if (!m) return false;
   if (category.lock_by_grade) {
     const allowed = parseAgeGroupList(category.grade_restriction);
-    if (allowed.length > 0 && !family.some((m) => allowed.includes(m.grade_level))) return false;
+    if (allowed.length > 0 && !allowed.includes(m.grade_level)) return false;
   }
   if (category.lock_by_age) {
     const allowed = parseAgeGroupList(category.age_restriction);
-    if (allowed.length > 0 && !family.some((m) => { const age = ageFromBirthday(m.birthday); return age != null && allowed.includes(String(age)); })) return false;
+    const age = ageFromBirthday(m.birthday);
+    if (allowed.length > 0 && !(age != null && allowed.includes(String(age)))) return false;
   }
   return true;
+}
+
+// A chat locked to grade or age levels is read-only for parents: only the
+// students in those grades/ages can post (moderators always can - the
+// caller checks that). `self` is the signed-in account's own member row.
+function isReadOnlyForMember(category, self) {
+  if (!category || !(category.lock_by_grade || category.lock_by_age)) return false;
+  return !(self && self.member_type === 'student' && memberMeetsGradeOrAgeLock(category, self));
+}
+
+// The member Chat page's three sections: group forums, live chat rooms,
+// and co-op class chats.
+function groupCategoriesForChatPage(categories) {
+  const out = { forums: [], liveChats: [], classChats: [] };
+  for (const c of categories) {
+    if (c.scope === 'class') out.classChats.push(c);
+    else if (c.is_chat_room) out.liveChats.push(c);
+    else out.forums.push(c);
+  }
+  return out;
 }
 
 // True if `memberId` is the one member specifically assigned to moderate
@@ -392,6 +430,15 @@ async function removePost(id, actorAccountId, reason = 'moderator') {
   await logModeration(actorAccountId, 'remove', 'post', id, reason === 'moderator' ? null : reason);
 }
 
+// Main Admin's Trash: the message is gone for good (no restore).
+async function deletePost(id, threadId, actorAccountId) {
+  const post = await db.prepare('SELECT id FROM forum_posts WHERE id = ? AND thread_id = ?').get(id, threadId);
+  if (!post) return false;
+  await db.prepare('DELETE FROM forum_posts WHERE id = ?').run(id);
+  await logModeration(actorAccountId, 'remove', 'post', id, 'deleted permanently');
+  return true;
+}
+
 async function restorePost(id, actorAccountId) {
   await db.prepare("UPDATE forum_posts SET status = 'active', removed_reason = NULL, updated_at = now_text() WHERE id = ?").run(id);
   await logModeration(actorAccountId, 'restore', 'post', id, null);
@@ -454,6 +501,8 @@ async function moderationLog(limit = 100) {
 }
 
 module.exports = {
+  isReadOnlyForMember,
+  groupCategoriesForChatPage,
   listCategories,
   getCategory,
   createCategory,
@@ -483,6 +532,7 @@ module.exports = {
   revisionsForThread,
   addHiddenPost,
   removePost,
+  deletePost,
   restorePost,
   setThreadPinned,
   setThreadLocked,

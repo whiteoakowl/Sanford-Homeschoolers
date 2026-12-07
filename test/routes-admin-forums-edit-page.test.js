@@ -265,8 +265,10 @@ test('Grade/age lock restricts access to family members matching, and implicitly
   const forums = require('../utils/forums');
   const fullCategory = await db.prepare('SELECT * FROM forum_categories WHERE id = ?').get(category.id);
 
-  const matchingFamily = [{ id: 1, grade_level: '5th Grade' }];
-  const nonMatchingFamily = [{ id: 2, grade_level: '2nd Grade' }];
+  // The signed-in parent comes first, then their children (see
+  // utils/portalAuth.js familyForAccount).
+  const matchingFamily = [{ id: 9, member_type: 'parent' }, { id: 1, member_type: 'student', grade_level: '5th Grade' }];
+  const nonMatchingFamily = [{ id: 8, member_type: 'parent' }, { id: 2, member_type: 'student', grade_level: '2nd Grade' }];
 
   assert.equal(await forums.canAccessCategory(fullCategory, matchingFamily, ['parent']), true, 'a parent whose child matches the grade should see it');
   assert.equal(await forums.canAccessCategory(fullCategory, nonMatchingFamily, ['parent']), false, 'a non-matching grade should be blocked');
@@ -289,8 +291,8 @@ test('Age lock restricts access to family members matching that exact age', asyn
   const eightYearsAgo = new Date();
   eightYearsAgo.setFullYear(eightYearsAgo.getFullYear() - 8);
 
-  const matchingFamily = [{ id: 1, birthday: tenYearsAgo.toISOString().slice(0, 10) }];
-  const nonMatchingFamily = [{ id: 2, birthday: eightYearsAgo.toISOString().slice(0, 10) }];
+  const matchingFamily = [{ id: 1, member_type: 'student', birthday: tenYearsAgo.toISOString().slice(0, 10) }];
+  const nonMatchingFamily = [{ id: 2, member_type: 'student', birthday: eightYearsAgo.toISOString().slice(0, 10) }];
 
   assert.equal(await forums.canAccessCategory(fullCategory, matchingFamily, ['student']), true);
   assert.equal(await forums.canAccessCategory(fullCategory, nonMatchingFamily, ['student']), false);

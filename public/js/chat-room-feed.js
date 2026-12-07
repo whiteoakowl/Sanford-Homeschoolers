@@ -31,31 +31,38 @@
     return window.innerHeight + window.scrollY >= document.body.offsetHeight - 200;
   }
 
+  function hiddenReason(p) {
+    if (p.removed_reason === 'blocked_word') return 'Not posted - it had a blocked or curse word. Only moderators can see this.';
+    if (p.removed_reason === 'trigger_word') return 'Hidden - it had a trigger word and locked the chat. Only moderators can see this.';
+    if (p.removed_reason === 'author') return 'Deleted by ' + (p.authorName || 'its author') + ' - only moderators can see this.';
+    return 'Deleted by a moderator - only moderators can see this.';
+  }
+
+  // Same layout as views/partials/chat-post-header.ejs: name + admin
+  // title on one row with the date under them, or name + date on one row
+  // when there's no title. Hidden messages only ever reach moderators
+  // (routes/forums.js feed.json).
   function renderMessage(p) {
     var div = document.createElement('div');
     div.className = 'forum-post' + (p.status === 'removed' ? ' forum-post-removed' : '');
     div.setAttribute('data-post-id', p.id);
-    var authorTitle = p.authorAdminTitle ? '<span class="badge-pill forum-post-admin-badge" title="Admin Position">' + escapeHtml(p.authorAdminTitle) + '</span>' : '';
-    // Moderators get a hidden post's text from feed.json (everyone else
-    // gets it blank) - show it to them with why it's hidden.
-    var reason = p.removed_reason === 'blocked_word' ? 'Not posted - it had a blocked or curse word. Only moderators can see this.'
-      : p.removed_reason === 'trigger_word' ? 'Hidden - it had a trigger word and locked the chat. Only moderators can see this.'
-      : 'Removed - only moderators can see this.';
-    var body = p.status === 'active' ? '<div class="forum-post-body">' + p.body_html + '</div>'
-      : p.body_html ? '<p class="chat-hidden-reason">' + reason + '</p><div class="forum-post-body">' + p.body_html + '</div>'
-      : '<p class="hint">This post was removed by a moderator.</p>';
-    div.innerHTML =
-      '<div class="forum-post-header">' +
-      '<div class="forum-post-name-row"><span class="forum-post-author">' +
-      escapeHtml(p.authorName || 'Unknown') +
-      '</span>' +
-      authorTitle +
-      '</div>' +
-      '<div class="forum-post-meta-row"><span class="hint">' +
-      escapeHtml(p.createdAtLabel || p.created_at) +
-      '</span></div>' +
-      '</div>' +
-      body;
+    var date = escapeHtml(p.createdAtLabel || p.created_at) + (p.edited_at ? ' (edited)' : '');
+    var header = p.authorAdminTitle
+      ? '<div class="forum-post-header"><div class="forum-post-name-row"><span class="forum-post-author">' + escapeHtml(p.authorName || 'Unknown') +
+        '</span><span class="badge-pill forum-post-admin-badge" title="' + escapeHtml(p.authorAdminTitle) + '">' + escapeHtml(p.authorAdminTitle) +
+        '</span></div><div class="forum-post-meta-row"><span class="hint forum-post-date">' + date + '</span></div></div>'
+      : '<div class="forum-post-header forum-post-header-inline"><div class="forum-post-name-row"><span class="forum-post-author">' + escapeHtml(p.authorName || 'Unknown') +
+        '</span><span class="hint forum-post-date">' + date + '</span></div></div>';
+    var body = p.status === 'active'
+      ? '<div class="forum-post-body">' + p.body_html + '</div>'
+      : '<p class="chat-hidden-reason">' + hiddenReason(p) + '</p><div class="forum-post-body">' + p.body_html + '</div>';
+    var actions = '';
+    if (p.canDelete) {
+      actions = '<div class="chat-post-actions"><form method="POST" action="/forums/threads/' + threadId + '/posts/' + p.id + '/remove" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">' +
+        '<input type="hidden" name="_csrf" value="' + escapeHtml(window.CSRF_TOKEN || '') + '" />' +
+        '<button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button></form></div>';
+    }
+    div.innerHTML = header + body + actions;
     return div;
   }
 

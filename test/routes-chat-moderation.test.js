@@ -304,12 +304,67 @@ test('moderators see removed posts and every earlier version of an edited post',
   const authorPage = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', parent.cookie);
   assert.doesNotMatch(authorPage.text, /I said something mean|Earlier version/);
 
-  // A moderator removes a post: other members see only a placeholder,
-  // moderators still see the text.
+  // A moderator trashes a post: it disappears for members, moderators
+  // still see it (no Restore).
   await request(app).post(`/forums/threads/${thread.id}/posts/${post.id}/remove`).set('Cookie', moderator.cookie).type('form').send({ _csrf: moderator.csrfToken });
   const after = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', other.cookie);
-  assert.match(after.text, /This post was removed by a moderator/);
+  assert.doesNotMatch(after.text, /This post was removed/);
+  assert.ok(!after.text.includes(`data-post-id="${post.id}"`));
   const modAfter = await request(app).get(`/forums/threads/${thread.id}`).set('Cookie', moderator.cookie);
-  assert.match(modAfter.text, /Removed - only moderators can see this/);
+  assert.match(modAfter.text, /Deleted by a moderator - only moderators can see this/);
   assert.match(modAfter.text, /I said something mean about Sam/);
+  assert.doesNotMatch(modAfter.text, /Restore/);
+});
+
+test('a member can delete their own message; admins and moderators still see it; Main Admin trash deletes for good', async () => {
+  const admin = await loginAsMainAdmin();
+  const category = await createChatRoom(admin, 'Self Delete Room');
+  await saveModeration(admin, category, {});
+  const author = await createParentAccount();
+  const other = await createParentAccount();
+  const mine = (await postToRoom(author, category, 'oops wrong chat')).body.post;
+  assert.equal(mine.canDelete, true);
+  const theirs = (await postToRoom(other, category, 'not yours to delete')).body.post;
+
+  // Only your own message has a trash icon, and you can't trash someone else's.
+  const page = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', author.cookie);
+  assert.ok(page.text.includes(`posts/${mine.id}/remove`));
+  assert.ok(!page.text.includes(`posts/${theirs.id}/remove`));
+  const denied = await request(app).post(`/forums/threads/${category.room_thread_id}/posts/${theirs.id}/remove`).set('Cookie', author.cookie).type('form').send({ _csrf: author.csrfToken });
+  assert.equal(denied.status, 403);
+  const feed = await request(app).get(`/forums/threads/${category.room_thread_id}/feed.json`).set('Cookie', author.cookie);
+  assert.equal(feed.body.posts.find((p) => p.id === theirs.id).canDelete, false);
+
+  const del = await request(app).post(`/forums/threads/${category.room_thread_id}/posts/${mine.id}/remove`).set('Cookie', author.cookie).type('form').send({ _csrf: author.csrfToken });
+  assert.equal(del.status, 302);
+  const row = await db.prepare('SELECT status, removed_reason FROM forum_posts WHERE id = ?').get(mine.id);
+  assert.equal(row.status, 'removed');
+  assert.equal(row.removed_reason, 'author');
+  for (const viewer of [author, other]) {
+    const v = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', viewer.cookie);
+    assert.doesNotMatch(v.text, /oops wrong chat/);
+  }
+  const adminView = await request(app).get(`/main-admin/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
+  assert.match(adminView.text, /Deleted by Mod Parent \d+ - only moderators can see this/);
+  assert.match(adminView.text, /oops wrong chat/);
+  assert.doesNotMatch(adminView.text, /Restore/);
+
+  // Main Admin trash: gone for good.
+  const gone = await request(app).post(`/main-admin/forums/threads/${category.room_thread_id}/posts/${mine.id}/remove`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  assert.equal(gone.status, 302);
+  assert.equal(await db.prepare('SELECT id FROM forum_posts WHERE id = ?').get(mine.id), undefined);
+  // A post id from another thread can't be deleted through this one.
+  await request(app).post(`/main-admin/forums/threads/999999/posts/${theirs.id}/remove`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  assert.ok(await db.prepare('SELECT id FROM forum_posts WHERE id = ?').get(theirs.id));
+});
+
+test('message header: name and title on one row with the date under them, or name and date on one row', async () => {
+  const admin = await loginAsMainAdmin();
+  const category = await createChatRoom(admin, 'Header Room');
+  await saveModeration(admin, category, {});
+  const parent = await createParentAccount();
+  await postToRoom(parent, category, 'no title here');
+  const page = await request(app).get(`/main-admin/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
+  assert.match(page.text, /<div class="forum-post-header forum-post-header-inline">\s*<div class="forum-post-name-row">\s*<span class="forum-post-author">Mod Parent \d+<\/span>\s*<span class="hint forum-post-date">/);
+  assert.doesNotMatch(page.text, /Message &middot;/);
 });

@@ -25,6 +25,8 @@ module.exports = {
       audiences: ['parent', 'student', 'teacher'],
       keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group', 'curse words', 'locked'],
       body: [
+        { p: 'The Chat page has three sections: **Group Forums** (threads), **Live Chat** (rooms where messages show up as they\'re sent) and **Co-op Class Chat** (chats for classes you or your children are in).' },
+        { p: 'Some chats are only for certain grades or ages. Only students in those grades can see and post in them. Their parents can read along but can\'t post. Other families don\'t see them.' },
         { h: 'Read and reply' },
         { steps: [
           'Open **Chat** in your portal menu.',
@@ -88,9 +90,10 @@ module.exports = {
           '**Lock** / **Unlock**: stop or allow new replies.',
           '**Archive** / **Unarchive**: put away an old thread.',
           '**Move**: move a thread to another group.',
-          '**Remove** / **Restore**: hide or bring back a post.',
+          '**Trash**: delete a post. Members no longer see it, but moderators and admins still can. It can\'t be brought back.',
         ] },
         { p: 'If you don\'t see these buttons, you aren\'t a moderator of that group.' },
+        { p: 'Anyone can delete their own message with the trash icon. Moderators and admins can still see deleted messages.' },
         { p: 'Moderators can still read removed posts, messages that weren\'t posted because of a blocked word, and the earlier versions of edited posts (**Earlier versions** under a post).' },
         { h: 'Trigger words' },
         { p: 'The co-op can set words that lock a chat as soon as someone uses them. Its moderator gets a **Chat locked** notification. Open the chat to read the hidden message, then select **Unlock Chat**.' },

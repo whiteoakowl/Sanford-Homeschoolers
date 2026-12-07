@@ -17732,3 +17732,30 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .chat-post-history { margin-top: .5rem; font-size: .9rem; }
 .chat-post-history summary { cursor: pointer; color: var(--brand-dark); font-weight: 600; }
 .chat-post-revision { border-left: 3px solid var(--border, #e5e7eb); padding: .25rem 0 .25rem .65rem; margin: .5rem 0; }
+
+/* Chat message header (views/partials/chat-post-header.ejs). Name + admin
+   title share one row and shrink to fit (the title gives way first, with
+   an ellipsis); the date sits under them, or right beside the name when
+   there's no title. */
+.forum-post-name-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; min-width: 0; }
+.forum-post-name-row .forum-post-author { flex: 0 1 auto; }
+.forum-post-name-row .forum-post-admin-badge { flex: 0 100 auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forum-post-header-inline .forum-post-date { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .forum-post-name-row .forum-post-admin-badge { font-size: 0.68rem; padding: 0.1rem 0.45rem; }
+  .forum-post-date { font-size: 0.75rem; }
+}
+/* Edit + trash icons, side by side in the message's bottom-right corner
+   on every screen size. */
+.chat-post-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
+.chat-post-actions form { margin: 0; }
+/* No title: name and date share the row; on a screen too narrow for both,
+   the date drops under the name instead of cutting the name short. */
+.forum-post-header-inline .forum-post-name-row { flex-wrap: wrap; row-gap: 0.1rem; }
+.forum-post-header-inline .forum-post-author { flex: 0 0 auto; max-width: 100%; }
+@media (max-width: 640px) {
+  .forum-post-header-inline .forum-post-name-row { column-gap: 0.3rem; }
+  .forum-post .forum-post-header-inline .forum-post-author { font-size: 0.8rem; }
+  .forum-post .forum-post-header .forum-post-date { font-size: 0.66rem; }
+}
+.chat-list-section { margin-bottom: 1.5rem; }

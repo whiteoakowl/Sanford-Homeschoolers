@@ -201,7 +201,8 @@ test('manage_forum lets a non-main_admin role moderate, and removal shows up for
 
   const view = await request(app).get(`/forums/threads/${threadId}`).set('Cookie', author.cookie);
   assert.doesNotMatch(view.text, /Some content/);
-  assert.match(view.text, /removed by a moderator/);
+  // A later real request: a trashed message disappears for members.
+  assert.doesNotMatch(view.text, /removed by a moderator/);
 
   const logEntry = await db.prepare("SELECT * FROM forum_moderation_actions WHERE action = 'remove' AND target_id = ?").get(post.id);
   assert.ok(logEntry, 'expected a moderation log entry for the removal');

@@ -266,8 +266,13 @@ test('the assigned category moderator can remove a post without holding manage_f
   const removed = await request(app).post(`/forums/threads/${threadId}/posts/${post.id}/remove`).set('Cookie', assignedModerator.cookie).type('form').send({ _csrf: assignedModerator.csrfToken });
   assert.equal(removed.status, 302);
 
+  // A later real request: a trashed message disappears for members (no
+  // placeholder); the moderator still sees it.
   const view = await request(app).get(`/forums/threads/${threadId}`).set('Cookie', author.cookie);
-  assert.match(view.text, /removed by a moderator/);
+  assert.doesNotMatch(view.text, /Some content/);
+  const modView = await request(app).get(`/forums/threads/${threadId}`).set('Cookie', assignedModerator.cookie);
+  assert.match(modView.text, /Deleted by a moderator - only moderators can see this/);
+  assert.match(modView.text, /Some content/);
 });
 
 test('clicking a chat category from Main Admin opens the admin thread view, not the member-facing /forums route', async () => {
@@ -303,8 +308,10 @@ test('clicking a chat category from Main Admin opens the admin thread view, not 
   assert.match(threadView.text, /portal-nav-title">Main Admin</);
   assert.match(threadView.text, /Original post/);
   assert.match(threadView.text, /A comment/);
-  assert.match(threadView.text, /class="hint">Post &middot;/);
-  assert.match(threadView.text, /class="hint">Comment &middot;/);
+  // A later real request: "It shouldn't say message just simply the date
+  // and time under the name."
+  assert.doesNotMatch(threadView.text, /class="hint">(Post|Comment|Message) &middot;/);
+  assert.match(threadView.text, /class="hint forum-post-date">/);
   const post = await db.prepare('SELECT id FROM forum_posts WHERE thread_id = ? ORDER BY created_at LIMIT 1').get(threadId);
   assert.match(threadView.text, new RegExp(`action="/main-admin/forums/threads/${threadId}/posts/${post.id}/edit"`));
   assert.match(threadView.text, new RegExp(`action="/main-admin/forums/threads/${threadId}/posts/${post.id}/remove"`));
@@ -340,8 +347,10 @@ test('admin Trash and Edit actually remove/edit a post from the admin thread vie
     .type('form')
     .send({ _csrf: admin.csrfToken });
   assert.equal(trashRes.status, 302);
+  // A later real request: "Trash icon deletes the comment if the admin
+  // clicks it... No ability to restore." - gone for good.
   stored = await db.prepare('SELECT status FROM forum_posts WHERE id = ?').get(post.id);
-  assert.equal(stored.status, 'removed');
+  assert.equal(stored, undefined);
 
   const archiveRes = await request(app)
     .post(`/main-admin/forums/threads/${threadId}/archive`)
@@ -380,12 +389,13 @@ test('Main Admin chat room thread view shows Edit/Delete as icon buttons, right-
 
   const threadView = await request(app).get(`/main-admin/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
   assert.equal(threadView.status, 200);
-  assert.match(threadView.text, /class="roster-btn-row forum-post-actions-icons"/);
+  assert.match(threadView.text, /class="chat-post-actions"/);
   assert.match(threadView.text, /<button type="button" class="icon-btn" onclick="document\.getElementById\('edit-post-\d+'\)\.showModal\(\)" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"\/><\/svg><\/button>/);
   assert.match(
     threadView.text,
-    new RegExp(`<form method="POST" action="/main-admin/forums/threads/${category.room_thread_id}/posts/${post.id}/remove" class="inline-block-form"><button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/><\\/svg></button>`)
+    new RegExp(`<form method="POST" action="/main-admin/forums/threads/${category.room_thread_id}/posts/${post.id}/remove" class="inline-block-form" data-confirm="[^"]*" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete"><button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/><\\/svg></button>`)
   );
+  assert.doesNotMatch(threadView.text, /Restore/);
   assert.doesNotMatch(threadView.text, />Edit<\/button>/);
   assert.doesNotMatch(threadView.text, />Trash<\/button>/);
 });

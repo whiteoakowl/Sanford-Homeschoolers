@@ -33,24 +33,37 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Chat</h1>
 
-    <% if (categories.length === 0) { %>
-      <p class="roster-empty">No chats yet.</p>
-    <% } else { %>
-      <div class="team-card-grid">
-        <% categories.forEach(function(c) { %>
-          <div class="team-col">
-            <div class="team-info-card">
-              <span class="team-info-icon"><svg class="icon"><use href="#icon-users"/></svg></span>
-              <h3 class="team-info-title"><a href="/forums/<%= c.id %><%= portalParam ? '?portal=' + portalParam : '' %>"><%= c.name %></a></h3>
-              <% if (c.scope === 'class') { %><span class="badge-pill">Class: <%= c.class_name %></span><% } %>
-              <% if (c.is_chat_room) { %><span class="badge-pill badge-pill-green">Live Chat Room</span><% } %>
-              <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
-              <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
-            </div>
+    <%# A real request: "Chat tab on parent, and teacher portal should have
+        group forum section, live chat section and co-op class chat
+        section." Who sees each chat is still decided by
+        utils/forums.js canAccessCategory. %>
+    <% [
+      { key: 'forums', title: 'Group Forums', empty: 'No group forums yet.' },
+      { key: 'liveChats', title: 'Live Chat', empty: 'No live chats yet.' },
+      { key: 'classChats', title: 'Co-op Class Chat', empty: 'No class chats yet.' },
+    ].forEach(function(section) { var list = sections[section.key]; %>
+      <section class="chat-list-section" data-chat-section="<%= section.key %>">
+        <div class="grid-box-header"><h2><%= section.title %></h2></div>
+        <% if (list.length === 0) { %>
+          <p class="roster-empty"><%= section.empty %></p>
+        <% } else { %>
+          <div class="team-card-grid">
+            <% list.forEach(function(c) { %>
+              <div class="team-col">
+                <div class="team-info-card">
+                  <span class="team-info-icon"><svg class="icon"><use href="#icon-users"/></svg></span>
+                  <h3 class="team-info-title"><a href="/forums/<%= c.id %><%= portalParam ? '?portal=' + portalParam : '' %>"><%= c.name %></a></h3>
+                  <% if (c.scope === 'class') { %><span class="badge-pill">Class: <%= c.class_name %></span><% } %>
+                  <% if (c.is_chat_room) { %><span class="badge-pill badge-pill-green">Live Chat Room</span><% } %>
+                  <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
+                  <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
+                </div>
+              </div>
+            <% }); %>
           </div>
-        <% }); %>
-      </div>
-    <% } %>
+        <% } %>
+      </section>
+    <% }); %>
   </main>
 </body>
 </html>
