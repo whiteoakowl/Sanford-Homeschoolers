@@ -1493,8 +1493,12 @@ router.get('/family-school/annual-planner/print', requirePortalPermission('view_
 // above calls for; anything else is read as a specific family student
 // id. Falls back to the family's first student (or 'family' if there
 // are none) - never an id that isn't actually this family's own.
+// A later real request: "The page should show each student's weekly
+// planner schedule with clear titles." 'all' (the default when the
+// family has students) shows every student's own week, one section each.
 function resolveWeekOwner(req, familyStudents) {
-  const raw = req.query.owner || (familyStudents[0] ? String(familyStudents[0].id) : 'family');
+  const raw = req.query.owner || (familyStudents[0] ? 'all' : 'family');
+  if (raw === 'all' && familyStudents.length) return { ownerType: 'all', studentId: null };
   if (raw === 'parent' || raw === 'family') return { ownerType: raw, studentId: null };
   const studentId = parseInt(raw, 10);
   if (familyStudents.some((s) => s.id === studentId)) return { ownerType: 'student', studentId };
@@ -1506,6 +1510,7 @@ function ownerParam(owner) {
 }
 
 function ownerDisplayLabel(owner, familyStudents) {
+  if (owner.ownerType === 'all') return 'All Students';
   if (owner.ownerType === 'parent') return 'Parent';
   if (owner.ownerType === 'family') return 'Whole Family';
   const student = familyStudents.find((s) => s.id === owner.studentId);
@@ -1532,22 +1537,57 @@ async function requireOwnWeek(req, weekId) {
 // familySchool.js) and Week itself (so the filter alone can jump
 // straight to a week, instead of needing the separate tab row below it
 // for that).
+// Weeks added together for several students share a title and dates;
+// in All Students view they're one choice in the Week dropdown.
+function weekGroupKey(w) {
+  return `${w.title}|${w.first_date || ''}`;
+}
+
+async function weekSection(week, heading) {
+  const grid = await weekGrid(week.id);
+  grid.forEach((d) => { d.dateLabel = formatDateLabel(d.date); });
+  return { week, heading, grid, subjectBreakdown: subjectBreakdownForGrid(grid) };
+}
+
 router.get('/family-school/weekly-planner', requirePortalPermission('view_fsm_weekly_planner'), async (req, res) => {
   const familyId = await familyIdForAccount(req.portalAccount);
   const familyStudents = await studentsForFamily(familyId);
   const owner = resolveWeekOwner(req, familyStudents);
-  const allWeeks = await weeksForOwner(familyId, owner.ownerType, owner.studentId);
-  const weekSchoolYearOptions = [...new Set(allWeeks.map((w) => w.schoolYear).filter(Boolean))].sort();
   const schoolYearFilter = req.query.schoolYear || 'all';
-  const weeks = schoolYearFilter === 'all' ? allWeeks : allWeeks.filter((w) => w.schoolYear === schoolYearFilter);
-  const selectedWeekId = req.query.weekId ? parseInt(req.query.weekId, 10) : null;
-  const selectedWeek = selectedWeekId ? weeks.find((w) => w.id === selectedWeekId) : null;
-  let grid = null;
-  let subjectBreakdown = null;
-  if (selectedWeek) {
-    grid = await weekGrid(selectedWeek.id);
-    grid.forEach((d) => { d.dateLabel = formatDateLabel(d.date); });
-    subjectBreakdown = subjectBreakdownForGrid(grid);
+  let weeks;
+  let weekSchoolYearOptions;
+  let selectedWeek = null;
+  const weekSections = [];
+
+  if (owner.ownerType === 'all') {
+    const perStudent = [];
+    for (const student of familyStudents) perStudent.push({ student, weeks: await weeksForOwner(familyId, 'student', student.id) });
+    const allWeeks = perStudent.flatMap((p) => p.weeks);
+    weekSchoolYearOptions = [...new Set(allWeeks.map((w) => w.schoolYear).filter(Boolean))].sort();
+    const inYear = (w) => schoolYearFilter === 'all' || w.schoolYear === schoolYearFilter;
+    // One dropdown choice per group, newest first.
+    const groups = new Map();
+    allWeeks.filter(inYear).sort((x, y) => String(y.first_date || '').localeCompare(String(x.first_date || '')) || y.id - x.id).forEach((w) => {
+      const key = weekGroupKey(w);
+      if (!groups.has(key)) groups.set(key, { id: `g:${key}`, title: w.title, key });
+    });
+    weeks = [...groups.values()];
+    const requested = req.query.weekId ? String(req.query.weekId) : null;
+    const group = weeks.find((g) => g.id === requested) || weeks[0] || null;
+    if (group) {
+      selectedWeek = group;
+      for (const p of perStudent) {
+        const week = p.weeks.find((w) => inYear(w) && weekGroupKey(w) === group.key);
+        weekSections.push(week ? await weekSection(week, `${p.student.name}'s Weekly Planner`) : { week: null, heading: `${p.student.name}'s Weekly Planner` });
+      }
+    }
+  } else {
+    const allWeeks = await weeksForOwner(familyId, owner.ownerType, owner.studentId);
+    weekSchoolYearOptions = [...new Set(allWeeks.map((w) => w.schoolYear).filter(Boolean))].sort();
+    weeks = schoolYearFilter === 'all' ? allWeeks : allWeeks.filter((w) => w.schoolYear === schoolYearFilter);
+    const selectedWeekId = req.query.weekId ? parseInt(req.query.weekId, 10) : null;
+    selectedWeek = selectedWeekId ? weeks.find((w) => w.id === selectedWeekId) || null : null;
+    if (selectedWeek) weekSections.push(await weekSection(selectedWeek, `${ownerDisplayLabel(owner, familyStudents)}'s Weekly Planner`));
   }
 
   res.render('parent-family-school-weekly-planner', {
@@ -1559,22 +1599,36 @@ router.get('/family-school/weekly-planner', requirePortalPermission('view_fsm_we
     schoolYearFilter,
     weekSchoolYearOptions,
     selectedWeek,
-    grid,
-    subjectBreakdown,
+    weekSections,
+    returnTo: owner.ownerType === 'all' ? `/parent/family-school/weekly-planner?owner=all${selectedWeek ? `&weekId=${encodeURIComponent(selectedWeek.id)}` : ''}${schoolYearFilter !== 'all' ? `&schoolYear=${encodeURIComponent(schoolYearFilter)}` : ''}` : null,
     assignmentOptions: await assignmentOptionsForFamily(familyId),
     notice: req.query.notice || null,
     error: req.query.error || null,
   });
 });
 
+// A real request: "Add a week button should include choosing a student
+// from the checkbox list." owners[] holds each checked student id (or
+// 'parent'/'family'); the same week (title and dates) is made for each.
+// The older single ownerType/studentId pair still works.
 router.post('/family-school/weekly-planner', requirePortalPermission('view_fsm_weekly_planner'), async (req, res) => {
   const familyId = await familyIdForAccount(req.portalAccount);
   const familyStudents = await studentsForFamily(familyId);
-  const ownerTypeRaw = (req.body.ownerType || '').trim();
-  const studentId = ownerTypeRaw === 'student' ? parseInt(req.body.studentId, 10) : null;
-  const backUrl = `/parent/family-school/weekly-planner?owner=${encodeURIComponent(req.body.ownerType === 'student' ? req.body.studentId : ownerTypeRaw)}`;
-  if (!['student', 'parent', 'family'].includes(ownerTypeRaw)) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Choose who this week is for.'));
-  if (ownerTypeRaw === 'student' && !familyStudents.some((s) => s.id === studentId)) return res.status(404).send('Not found');
+  let rawOwners = [].concat(req.body.owners || []).map((v) => String(v).trim()).filter(Boolean);
+  if (!rawOwners.length && req.body.ownerType) rawOwners = [req.body.ownerType === 'student' ? String(req.body.studentId) : String(req.body.ownerType)];
+  rawOwners = [...new Set(rawOwners)];
+  const owners = [];
+  for (const raw of rawOwners) {
+    if (raw === 'parent' || raw === 'family') owners.push({ ownerType: raw, studentId: null });
+    else {
+      const id = parseInt(raw, 10);
+      if (!familyStudents.some((st) => st.id === id)) return res.status(404).send('Not found');
+      owners.push({ ownerType: 'student', studentId: id });
+    }
+  }
+  const backOwner = req.body.backOwner || (owners.length === 1 ? ownerParam(owners[0]) : 'all');
+  const backUrl = `/parent/family-school/weekly-planner?owner=${encodeURIComponent(backOwner)}`;
+  if (!owners.length) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Check who this week is for.'));
   const title = (req.body.title || '').trim();
   if (!title) return res.redirect(`${backUrl}&error=` + encodeURIComponent('A title (e.g. "Week 1") is required.'));
   // "Choose up to 7 dates" - the form sends up to 7 same-named fields;
@@ -1582,9 +1636,26 @@ router.post('/family-school/weekly-planner', requirePortalPermission('view_fsm_w
   // one real date is required to make a grid out of.
   const dates = [...new Set([].concat(req.body.date || []).map((d) => (d || '').trim()).filter((d) => isValidISODate(d)))].slice(0, 7);
   if (dates.length === 0) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Choose at least one date.'));
-  const weekId = await createWeek({ familyId, ownerType: ownerTypeRaw, studentId, title, dates, createdByAccountId: req.portalAccount.id });
-  res.redirect(`/parent/family-school/weekly-planner?owner=${encodeURIComponent(ownerTypeRaw === 'student' ? studentId : ownerTypeRaw)}&weekId=${weekId}&notice=` + encodeURIComponent('Week created.'));
+  let lastId = null;
+  for (const o of owners) {
+    lastId = await createWeek({ familyId, ownerType: o.ownerType, studentId: o.studentId, title, dates, createdByAccountId: req.portalAccount.id });
+  }
+  const onlyOne = owners.length === 1 && backOwner !== 'all';
+  const weekParam = onlyOne ? lastId : `g:${title}|${[...dates].sort()[0]}`;
+  res.redirect(`${backUrl}&weekId=${encodeURIComponent(weekParam)}&notice=` + encodeURIComponent(owners.length > 1 ? `Week created for ${owners.length}.` : 'Week created.'));
 });
+
+// All Students view: after an edit, go back to that same view (the page
+// adds returnTo to its forms) instead of jumping to one student's page.
+function weeklyRedirect(req, res, url) {
+  const back = req.body && typeof req.body.returnTo === 'string' ? req.body.returnTo : '';
+  if (/^\/parent\/family-school\/weekly-planner\?owner=all(&|$)/.test(back)) {
+    const q = new URL(url, 'http://x').searchParams;
+    const extra = ['notice', 'error'].filter((k) => q.has(k)).map((k) => `&${k}=${encodeURIComponent(q.get(k))}`).join('');
+    return res.redirect(back + extra);
+  }
+  return res.redirect(url);
+}
 
 // A real request: "a label that says the week title with an edit icon
 // on it. When you click the edit icon it allows you to edit the week
@@ -1597,11 +1668,11 @@ router.post('/family-school/weekly-planner/:id/edit', requirePortalPermission('v
   const owner = week.owner_type === 'student' ? week.student_id : week.owner_type;
   const backUrl = `/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`;
   const title = (req.body.title || '').trim();
-  if (!title) return res.redirect(`${backUrl}&error=` + encodeURIComponent('A title (e.g. "Week 1") is required.'));
+  if (!title) return weeklyRedirect(req, res, `${backUrl}&error=` + encodeURIComponent('A title (e.g. "Week 1") is required.'));
   const dates = [...new Set([].concat(req.body.date || []).map((d) => (d || '').trim()).filter((d) => isValidISODate(d)))].slice(0, 7);
-  if (dates.length === 0) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Choose at least one date.'));
+  if (dates.length === 0) return weeklyRedirect(req, res, `${backUrl}&error=` + encodeURIComponent('Choose at least one date.'));
   await updateWeek(week.id, { title, description: (req.body.description || '').trim(), dates });
-  res.redirect(`${backUrl}&notice=` + encodeURIComponent('Week updated.'));
+  weeklyRedirect(req, res, `${backUrl}&notice=` + encodeURIComponent('Week updated.'));
 });
 
 router.post('/family-school/weekly-planner/:id/delete', requirePortalPermission('view_fsm_weekly_planner'), async (req, res) => {
@@ -1609,7 +1680,7 @@ router.post('/family-school/weekly-planner/:id/delete', requirePortalPermission(
   if (!week) return res.status(404).send('Not found');
   await deleteWeek(week.id);
   const owner = week.owner_type === 'student' ? week.student_id : week.owner_type;
-  res.redirect(`/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&notice=` + encodeURIComponent('Week removed.'));
+  weeklyRedirect(req, res, `/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&notice=` + encodeURIComponent('Week removed.'));
 });
 
 // "Add two buttons add class assignment and add new assignment... When
@@ -1652,7 +1723,7 @@ router.post('/family-school/weekly-planner/dates/:dateId/assignments', requirePo
     subject = subject || picked.class_name;
     title = title || picked.title || picked.class_name;
   }
-  if (!title) return res.redirect(`${backUrl}&error=` + encodeURIComponent('A title is required.'));
+  if (!title) return weeklyRedirect(req, res, `${backUrl}&error=` + encodeURIComponent('A title is required.'));
   // content_item_id is a real foreign key into family_school_content_
   // items only - a 'plan-' id (lesson_plan_content_items' own, separate
   // sequence) is never a valid value there, so it's left null; the
@@ -1667,7 +1738,7 @@ router.post('/family-school/weekly-planner/dates/:dateId/assignments', requirePo
     fileMime = req.file.mimetype;
   }
   await createWeekAssignment({ weekDateId: weekDate.id, subject, title, contentItemId, description, linkUrl, fileKey, fileName, fileMime, grade });
-  res.redirect(`${backUrl}&notice=` + encodeURIComponent('Assignment added.'));
+  weeklyRedirect(req, res, `${backUrl}&notice=` + encodeURIComponent('Assignment added.'));
 });
 
 // A real request: "Add edit icon and delete to all weekly planner
@@ -1681,7 +1752,7 @@ router.post('/family-school/weekly-planner/assignments/:id/edit', requirePortalP
   const owner = week.owner_type === 'student' ? week.student_id : week.owner_type;
   const backUrl = `/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`;
   const title = (req.body.title || '').trim();
-  if (!title) return res.redirect(`${backUrl}&error=` + encodeURIComponent('A title is required.'));
+  if (!title) return weeklyRedirect(req, res, `${backUrl}&error=` + encodeURIComponent('A title is required.'));
   await updateWeekAssignment(assignment.id, {
     subject: (req.body.subject || '').trim(),
     title,
@@ -1689,7 +1760,7 @@ router.post('/family-school/weekly-planner/assignments/:id/edit', requirePortalP
     linkUrl: (req.body.link || '').trim(),
     grade: (req.body.grade || '').trim(),
   });
-  res.redirect(`${backUrl}&notice=` + encodeURIComponent('Assignment updated.'));
+  weeklyRedirect(req, res, `${backUrl}&notice=` + encodeURIComponent('Assignment updated.'));
 });
 
 // A real request: "No refresh page when delete, it simple disappears
@@ -1738,7 +1809,7 @@ router.post('/family-school/weekly-planner/assignments/:id/toggle-complete', req
   if (!week) return res.status(404).send('Not found');
   await toggleWeekAssignmentComplete(assignment.id);
   const owner = week.owner_type === 'student' ? week.student_id : week.owner_type;
-  res.redirect(`/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`);
+  weeklyRedirect(req, res, `/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`);
 });
 
 // "Check box on each day for teacher to confirm the day is complete."
@@ -1748,7 +1819,7 @@ router.post('/family-school/weekly-planner/dates/:dateId/toggle-complete', requi
   if (!week) return res.status(404).send('Not found');
   await toggleWeekDateComplete(weekDate.id);
   const owner = week.owner_type === 'student' ? week.student_id : week.owner_type;
-  res.redirect(`/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`);
+  weeklyRedirect(req, res, `/parent/family-school/weekly-planner?owner=${encodeURIComponent(owner)}&weekId=${week.id}`);
 });
 
 // "Print, pdf and export icon to the left" - Weekly Planner's own

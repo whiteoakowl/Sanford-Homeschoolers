@@ -1,0 +1,243 @@
+<%# One student's week on the Weekly Planner page. A real request:
+    "The page should show each student's weekly planner schedule with
+    clear titles." Locals: heading, week, grid, subjectBreakdown,
+    assignmentOptions, rtInput (hidden returnTo input or ''), showIcons. %>
+<section class="fs-weekly-student-section">
+  <h2 class="fs-weekly-student-header"><%= heading %></h2>
+  <% if (!week) { %>
+    <p class="roster-empty">No week planned for this student.</p>
+  <% } else { %>
+      <div class="roster-btn-row roster-btn-row-fit-text no-print fs-weekly-plan-row-spaced fs-weekly-plan-week-title-row">
+        <span class="fs-weekly-plan-week-title"><%= week.title %></span>
+        <button type="button" class="icon-btn" aria-label="Edit week" title="Edit week" onclick="document.getElementById('edit-week-dialog-<%= week.id %>').showModal()"><svg class="icon"><use href="#icon-edit"/></svg></button>
+        <% if (showIcons) { %>
+          <a class="icon-btn" href="/parent/family-school/weekly-planner/export.csv?weekId=<%= week.id %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+          <a class="icon-btn" href="/parent/family-school/weekly-planner/print?weekId=<%= week.id %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/parent/family-school/weekly-planner/download.pdf?weekId=<%= week.id %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+        <% } %>
+      </div>
+
+      <div class="roster-scroll">
+        <table class="roster-table condensed-table fs-weekly-plan-grid">
+          <thead>
+            <tr>
+              <%# A real request: "Day completed check box should be on
+                  the title bar next to each date." Replaces the old
+                  separate "Day complete" checkbox+label row inside the
+                  cell body below with one inline checkbox right next to
+                  the date itself, in the header that's already each
+                  day's own title bar. %>
+              <% grid.forEach(function(d) { %>
+                <th>
+                  <div class="fs-weekly-plan-day-title-row">
+                    <span><%= d.dateLabel %></span>
+                    <form method="POST" action="/parent/family-school/weekly-planner/dates/<%= d.id %>/toggle-complete" class="inline-block-form fs-weekly-plan-day-complete-inline-form"><%- rtInput %>
+                      <input type="checkbox" class="fs-weekly-plan-day-complete-checkbox" <%= d.completed ? 'checked' : '' %> onchange="this.form.requestSubmit()" aria-label="Mark <%= d.dateLabel %> complete" title="Day complete" />
+                    </form>
+                  </div>
+                </th>
+              <% }); %>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <%# "Allow to drag and drop lessons and assignments between
+                  days." Every day's own content (whether it already has
+                  assignments or not) is wrapped in one drop-target div
+                  tagged with its own week-date id, so an empty day is
+                  just as valid a drop target as one that already has a
+                  list - public/js/weekly-planner-dragdrop.js. %>
+              <% grid.forEach(function(d) { %>
+                <td>
+                  <%# Hidden on desktop (the real <th> above already
+                      shows this day's label, checkbox included) - shown
+                      only in the mobile stacked layout below, where
+                      each day becomes its own full-width block with no
+                      column headers left to read. Same inline checkbox,
+                      same "plain form, no fetch" convention as every
+                      other checkbox toggle in this app. %>
+                  <div class="fs-weekly-plan-day-label-mobile fs-weekly-plan-day-title-row">
+                    <span><%= d.dateLabel %></span>
+                    <form method="POST" action="/parent/family-school/weekly-planner/dates/<%= d.id %>/toggle-complete" class="inline-block-form fs-weekly-plan-day-complete-inline-form"><%- rtInput %>
+                      <input type="checkbox" class="fs-weekly-plan-day-complete-checkbox" <%= d.completed ? 'checked' : '' %> onchange="this.form.requestSubmit()" aria-label="Mark <%= d.dateLabel %> complete" title="Day complete" />
+                    </form>
+                  </div>
+                  <div class="fs-weekly-plan-dropzone" data-week-date-id="<%= d.id %>">
+                    <% if (d.assignments.length === 0) { %>
+                      <p class="roster-empty fs-weekly-plan-empty-hint">Nothing yet.</p>
+                    <% } %>
+                    <ul class="fs-weekly-plan-assignment-list" <%= d.assignments.length === 0 ? 'hidden' : '' %>>
+                      <% d.assignments.forEach(function(a) { %>
+                        <li data-assignment-id="<%= a.id %>" class="<%= a.completed ? 'fs-weekly-plan-assignment-done' : '' %>">
+                          <span class="lesson-drag-handle fs-weekly-plan-drag-handle" data-assignment-drag-handle title="Drag to move to another day">&#9776;</span>
+                          <%# "Check boxes next to each assignment." %>
+                          <form method="POST" action="/parent/family-school/weekly-planner/assignments/<%= a.id %>/toggle-complete" class="inline-block-form"><%- rtInput %>
+                            <input type="checkbox" <%= a.completed ? 'checked' : '' %> onchange="this.form.requestSubmit()" aria-label="Mark <%= a.title %> complete" title="Mark complete" />
+                          </form>
+                          <span class="fs-weekly-plan-assignment-text">
+                            <% if (a.subject) { %><strong><%= a.subject %>:</strong> <% } %><%= a.title %>
+                            <% if (a.description) { %><br /><span class="hint"><%= a.description %></span><% } %>
+                            <% if (a.link_url) { %> &middot; <a href="<%= a.link_url %>" target="_blank" rel="noopener">Link</a><% } %>
+                            <% if (a.fileUrl) { %> &middot; <a href="<%= a.fileUrl %>" target="_blank" rel="noopener"><%= a.file_name %></a><% } %>
+                            <% if (a.grade) { %> <span class="badge-pill">Grade: <%= a.grade %></span><% } %>
+                          </span>
+                          <%# "Add edit icon and delete to all weekly
+                              planner assignments. No refresh page when
+                              delete" - public/js/weekly-planner-
+                              assignment-edit.js. %>
+                          <button type="button" class="icon-btn" aria-label="Edit assignment" title="Edit"
+                            data-edit-assignment="<%= a.id %>"
+                            data-subject="<%= a.subject || '' %>"
+                            data-title="<%= a.title %>"
+                            data-description="<%= a.description || '' %>"
+                            data-link="<%= a.link_url || '' %>"
+                            data-grade="<%= a.grade || '' %>"><svg class="icon"><use href="#icon-edit"/></svg></button>
+                          <button type="button" class="icon-btn icon-btn-danger" aria-label="Delete assignment" title="Delete"
+                            data-delete-assignment="<%= a.id %>"
+                            data-assignment-title="<%= a.title %>"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                        </li>
+                      <% }); %>
+                    </ul>
+                  </div>
+                  <%# "Add two buttons add class assignment and add new
+                      assignment." Two separate dialogs below (one per
+                      day, same as before this split) instead of the one
+                      combined dialog this used to open. %>
+                  <div class="roster-btn-row roster-btn-row-fit-text fs-weekly-plan-add-btn-row">
+                    <button type="button" class="roster-action-btn fs-weekly-plan-add-btn" onclick="document.getElementById('add-class-assignment-dialog-<%= d.id %>').showModal()">+ Class Assignment</button>
+                    <button type="button" class="roster-action-btn fs-weekly-plan-add-btn" onclick="document.getElementById('add-new-assignment-dialog-<%= d.id %>').showModal()">+ New Assignment</button>
+                  </div>
+                </td>
+              <% }); %>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="manage-section">
+        <h3>This Week by Subject</h3>
+        <%- include('family-school-subject-chart', { subjectBreakdown }) %>
+      </div>
+
+      <%# "Add two buttons add class assignment and add new assignment.
+          When adding a new class assignment popup, it should show a
+          dropdown of classes, lessons and assignments to choose from
+          that the parent has created and assigned to the student."
+          Dropdown-only - no freeform subject/title fields here, unlike
+          before this split. One pair of dialogs per date column, same
+          as before. %>
+      <% grid.forEach(function(d) { %>
+        <dialog id="add-class-assignment-dialog-<%= d.id %>" class="class-form-dialog">
+          <form method="POST" action="/parent/family-school/weekly-planner/dates/<%= d.id %>/assignments" class="stack-form"><%- rtInput %>
+            <div class="class-form-dialog-header">
+              <span class="class-form-dialog-icon"><svg class="icon"><use href="#icon-book"/></svg></span>
+              <h3>Add Class Assignment &mdash; <%= d.dateLabel %></h3>
+            </div>
+            <% if (assignmentOptions.length > 0) { %>
+              <label>Choose a class assignment
+                <select name="contentItemId" required>
+                  <option value="">Select one&hellip;</option>
+                  <% assignmentOptions.forEach(function(a) { %>
+                    <option value="<%= a.id %>"><%= a.class_name %> &mdash; <%= a.title %></option>
+                  <% }); %>
+                </select>
+              </label>
+            <% } else { %>
+              <p class="hint">No class assignments created yet - add one under Family Classes first.</p>
+            <% } %>
+            <div class="notes-dialog-actions">
+              <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+              <button type="submit" class="primary-btn" <%= assignmentOptions.length === 0 ? 'disabled' : '' %>>Save</button>
+            </div>
+          </form>
+        </dialog>
+      <% }); %>
+
+      <%# "When clicking the add new assignment button you can add a
+          fresh and new assignment and it will ask title, description,
+          link, upload, grade, subject." multipart/form-data for the
+          upload field - routes/parent-family-school.js's own
+          uploadWeekAssignmentFile (multer) only engages for this
+          dialog's own multipart POST, leaving the Class Assignment
+          dialog's plain urlencoded POST above untouched. %>
+      <% grid.forEach(function(d) { %>
+        <dialog id="add-new-assignment-dialog-<%= d.id %>" class="class-form-dialog">
+          <form method="POST" action="/parent/family-school/weekly-planner/dates/<%= d.id %>/assignments" enctype="multipart/form-data" class="stack-form"><%- rtInput %>
+            <div class="class-form-dialog-header">
+              <span class="class-form-dialog-icon"><svg class="icon"><use href="#icon-book"/></svg></span>
+              <h3>Add New Assignment &mdash; <%= d.dateLabel %></h3>
+            </div>
+            <label>Title
+              <input type="text" name="title" placeholder="e.g. Chapter 3 worksheet" required />
+            </label>
+            <label>Subject
+              <input type="text" name="subject" placeholder="e.g. Math" />
+            </label>
+            <label>Description
+              <textarea name="description" rows="2" placeholder="Details about this assignment"></textarea>
+            </label>
+            <label>Link
+              <input type="url" name="link" placeholder="https://&hellip;" />
+            </label>
+            <label>Upload
+              <input type="file" name="upload" />
+            </label>
+            <label>Grade
+              <input type="text" name="grade" placeholder="e.g. A, 95%, Pass" />
+            </label>
+            <div class="notes-dialog-actions">
+              <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+              <button type="submit" class="primary-btn">Save</button>
+            </div>
+          </form>
+        </dialog>
+      <% }); %>
+
+      <%# A real request: "a label that says the week title with an
+          edit icon on it. When you click the edit icon it allows you
+          to edit the week such as the dates, title, description or
+          delete the week completely." Pre-filled server-side straight
+          from week/grid (there's only ever one week open on
+          this page at a time, unlike the per-assignment Edit dialog
+          above, which needs JS to repopulate itself per row) - same
+          up-to-7-dates shape as Add Week, with Delete Week folded in
+          as this dialog's own danger action instead of a bare icon
+          sitting in the main toolbar. %>
+      <dialog id="edit-week-dialog-<%= week.id %>" class="class-form-dialog">
+        <%# A <form> can't contain another <form> - a browser's HTML
+            parser silently drops a nested one, which left the "Delete
+            Week" button submitting this SAME edit form instead (and
+            the real edit form's own closing tag got consumed by the
+            delete form's stray </form>, so "Save Changes" ended up
+            outside any form at all and stopped submitting anything).
+            Fixed by keeping Delete Week's own <form> as a sibling
+            after this one closes, and pointing "Save Changes" back at
+            the edit form by id (the standard HTML `form` attribute)
+            instead of relying on DOM nesting. %>
+        <form method="POST" action="/parent/family-school/weekly-planner/<%= week.id %>/edit" id="edit-week-form-<%= week.id %>" class="stack-form"><%- rtInput %>
+          <div class="class-form-dialog-header">
+            <span class="class-form-dialog-icon"><svg class="icon"><use href="#icon-book"/></svg></span>
+            <h3>Edit Week</h3>
+          </div>
+          <label>Title
+            <input type="text" name="title" value="<%= week.title %>" required />
+          </label>
+          <label>Description
+            <textarea name="description" rows="2" placeholder="Details about this week"><%= week.description || '' %></textarea>
+          </label>
+          <% for (var i = 0; i < 7; i++) { %>
+            <label>Date <%= i + 1 %><% if (i > 0) { %> <span class="hint">(optional)</span><% } %>
+              <input type="date" name="date" value="<%= grid[i] ? grid[i].date : '' %>" <%= i === 0 ? 'required' : '' %> />
+            </label>
+          <% } %>
+        </form>
+        <div class="notes-dialog-actions">
+          <form method="POST" action="/parent/family-school/weekly-planner/<%= week.id %>/delete" data-confirm="Delete &quot;<%= week.title %>&quot;? This removes every assignment in it too." class="inline-block-form"><%- rtInput %>
+            <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete Week</button>
+          </form>
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+          <button type="submit" form="edit-week-form-<%= week.id %>" class="primary-btn">Save Changes</button>
+        </div>
+      </dialog>
+  <% } %>
+</section>

@@ -3830,7 +3830,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    notes, not a checklist that should vanish on check. */
 .fs-weekly-plan-assignment-done .fs-weekly-plan-assignment-text { text-decoration: line-through; color: var(--muted); }
 .fs-weekly-plan-add-btn-row { margin-top: 0.5rem; }
-.fs-weekly-plan-day-label-mobile { display: none; }
+.fs-weekly-plan-grid .fs-weekly-plan-day-label-mobile { display: none; }
 
 /* A real request: "Day completed check box should be on the title bar
    next to each date." Each day's title bar (the real <th> on desktop,
@@ -3904,7 +3904,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
     white-space: normal;
   }
   .fs-weekly-plan-grid td:last-child { margin-bottom: 0; }
-  .fs-weekly-plan-day-label-mobile {
+  .fs-weekly-plan-grid .fs-weekly-plan-day-label-mobile {
     display: flex;
     font-weight: 700;
     margin-bottom: 0.5rem;
@@ -18351,3 +18351,11 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 
 /* Volunteer Hours - one table per child (a real request: "Separate charts"). */
 .fs-volunteer-student-header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+/* Weekly Planner: one section per student, and the Add Week checklist. */
+.fs-weekly-student-section { margin-top: 1.5rem; }
+.fs-weekly-student-section + .fs-weekly-student-section { border-top: 2px solid var(--line, #ddd); padding-top: 1.25rem; }
+.fs-weekly-student-header { margin: 0 0 0.6rem; }
+.fs-weekly-owner-checklist { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.stack-form .fs-weekly-owner-checklist .checkbox-option { margin-top: 0; justify-content: flex-start; text-align: left; }
+.fs-weekly-owner-checklist input[type="checkbox"] { width: auto; margin: 0; }
+.fs-weekly-owner-checklist legend { font-weight: 600; padding: 0 0.25rem; }
