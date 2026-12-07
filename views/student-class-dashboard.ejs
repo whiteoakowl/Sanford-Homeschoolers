@@ -15,68 +15,21 @@
         classes have their own Homeschool Classes page
         (/student/family-school), so the old Co-op/Homeschool pill toggle
         is gone. %>
-    <% if (days.length === 0 && familyClasses.length === 0) { %>
-      <p class="roster-empty">You're not enrolled in any classes yet.</p>
+    <%# A real request: "the student portal co-op class page and
+        homeschool class page should look like the classroom dashboard
+        page on parent portal" - same day · semester headings and the
+        same clickable cards (partials/class-dash-card.ejs). %>
+    <% if (days.length === 0) { %>
+      <p class="roster-empty">You're not enrolled in any co-op classes yet.</p>
     <% } else { %>
-      <% if (days.length > 0) { %>
-        <h2>Co-op Classes</h2>
-        <% days.forEach(function(d) { %>
-          <h3><%= dayLabels[d] %></h3>
-          <div class="class-dash-grid">
-            <% byDay[d].forEach(function(c) { %>
-              <div class="class-dash-card">
-                <div class="class-dash-card-color-bar" style="background:<%= c.color %>"></div>
-                <div class="class-dash-card-body">
-                  <% if (c.classImageUrl) { %>
-                    <img class="class-dash-card-image" src="<%= c.classImageUrl %>" alt="" />
-                  <% } else { %>
-                    <span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-graduation-cap"/></svg></span>
-                  <% } %>
-                  <div class="class-dash-card-text">
-                    <h3 class="class-dash-card-title"><%= c.class_name %></h3>
-                    <p class="class-dash-card-meta"><%= c.timeLabel %></p>
-                    <p class="class-dash-card-meta"><%= c.room || 'No room set' %></p>
-                    <p class="class-dash-card-meta"><%= c.teacherNames.length ? c.teacherNames.join(', ') : 'No teacher assigned' %></p>
-                  </div>
-                </div>
-                <div class="class-dash-card-actions">
-                  <a class="roster-action-btn" href="/student/classes/dashboard/<%= c.id %>">View Class</a>
-                </div>
-              </div>
-            <% }); %>
-          </div>
-        <% }); %>
-      <% } %>
-
-      <%# A real request: "when you click on a family class it has the
-          same tabs as the co-op classes. Details, lessons, grades."
-          Same .class-dash-card shape as the Co-op section above (a real
-          request: "class cards should look like co-op class cards") -
-          family_school_classes has no color/image/day-time of its own
-          (see that table's own migration comment), so every card here
-          uses the same fixed accent bar and a Family Homeschooling-
-          flavored placeholder icon instead. %>
-      <% if (familyClasses.length > 0) { %>
-        <h2>Homeschool Family Classes</h2>
-        <div class="class-dash-grid">
-          <% familyClasses.forEach(function(c) { %>
-            <div class="class-dash-card">
-              <div class="class-dash-card-color-bar" style="background:var(--accent)"></div>
-              <div class="class-dash-card-body">
-                <% if (familyClassImageUrl(c)) { %><img class="class-dash-card-image" src="<%= familyClassImageUrl(c) %>" alt="" /><% } else { %><span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span><% } %>
-                <div class="class-dash-card-text">
-                  <h3 class="class-dash-card-title"><%= c.class_name %></h3>
-                  <p class="class-dash-card-meta">Homeschool Family Class</p>
-                  <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>
-                </div>
-              </div>
-              <div class="class-dash-card-actions">
-                <a class="roster-action-btn" href="/student/family-school/classes/<%= c.id %>">View Class</a>
-              </div>
-            </div>
+      <% days.forEach(function(d) { %>
+        <h2><%= groupLabels[d] %></h2>
+        <div class="class-dash-grid parent-class-dash-grid">
+          <% byDay[d].forEach(function(c) { %>
+            <%- include('partials/class-dash-card', { c: c, href: '/student/classes/dashboard/' + c.id, selectedChild: null, selectedParent: null }) %>
           <% }); %>
         </div>
-      <% } %>
+      <% }); %>
     <% } %>
   </main>
 </body>

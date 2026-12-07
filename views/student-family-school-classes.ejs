@@ -20,21 +20,9 @@
     <% if (classes.length === 0) { %>
       <p class="roster-empty">No classes assigned to you yet.</p>
     <% } else { %>
-      <div class="class-dash-grid">
+      <div class="class-dash-grid parent-class-dash-grid">
         <% classes.forEach(function(c) { %>
-          <div class="class-dash-card">
-            <div class="class-dash-card-color-bar" style="background:var(--accent)"></div>
-            <div class="class-dash-card-body">
-              <% if (familyClassImageUrl(c)) { %><img class="class-dash-card-image" src="<%= familyClassImageUrl(c) %>" alt="" /><% } else { %><span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span><% } %>
-              <div class="class-dash-card-text">
-                <h3 class="class-dash-card-title"><%= c.class_name %></h3>
-                <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>
-              </div>
-            </div>
-            <div class="class-dash-card-actions">
-              <a class="roster-action-btn" href="/student/family-school/classes/<%= c.id %>">View Class</a>
-            </div>
-          </div>
+          <%- include('partials/family-class-dash-card', { c: c, href: '/student/family-school/classes/' + c.id }) %>
         <% }); %>
       </div>
     <% } %>

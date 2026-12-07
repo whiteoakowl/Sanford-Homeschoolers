@@ -81,7 +81,7 @@ async function createFamilyWithParentAndStudent() {
   };
 }
 
-test('Classroom Dashboard shows both a Co-op class and a Homeschool Family class, categorized under their own headings', async () => {
+test('Classroom Dashboard shows co-op classes under day headings', async () => {
   const { studentId, studentCookie } = await createFamilyWithParentAndStudent();
 
   const coopClassId = await classSchedule.createClass({ day: 'monday', hourPosition: 1, className: 'Merge Co-op Art' });
@@ -89,9 +89,11 @@ test('Classroom Dashboard shows both a Co-op class and a Homeschool Family class
 
   const dashboard = await request(app).get('/student/classes/dashboard').set('Cookie', studentCookie);
   assert.equal(dashboard.status, 200);
-  assert.match(dashboard.text, /<h2>Co-op Classes<\/h2>/);
+  // Now grouped by day like Parent Portal's Classroom Dashboard (a later
+  // real request), co-op classes only.
+  assert.match(dashboard.text, /<h2>Monday<\/h2>/);
   assert.match(dashboard.text, /Merge Co-op Art/);
-  assert.doesNotMatch(dashboard.text, /<h2>Homeschool Family Classes<\/h2>/, 'no family classes assigned yet, so that section should not render');
+  assert.doesNotMatch(dashboard.text, /Homeschool Family Classes/);
 });
 
 test('Classroom Dashboard shows only Co-op classes, Homeschool Classes shows only Family classes, and a Family class card links to the tabbed family class detail page', async () => {
@@ -127,7 +129,8 @@ test('Classroom Dashboard shows only Co-op classes, Homeschool Classes shows onl
 
   // "Class cards should look like co-op class cards" - the same
   // .class-dash-card component the Co-op Classes section above uses.
-  assert.match(familyOnly.text, new RegExp(`class-dash-card"[\\s\\S]*?Merge Filter Family Class[\\s\\S]*?href="/student/family-school/classes/${familyClassId}"`));
+  // The whole card is the link now, like Parent Portal's Classroom Dashboard.
+  assert.match(familyOnly.text, new RegExp(`class-dash-card-link" href="/student/family-school/classes/${familyClassId}">[\\s\\S]*?Merge Filter Family Class`));
 
   // "When you click on a family class it has the same tabs as the co-op
   // classes. Details, lessons, grades."

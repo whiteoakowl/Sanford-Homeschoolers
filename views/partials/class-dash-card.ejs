@@ -25,9 +25,15 @@
 // ?viewer=parent-<id> for exactly this card, read-only (Details/Lessons/
 // Chat only, no Withdraw - staffing isn't a registration to withdraw
 // from the way a child's enrollment is).
+//
+// A later real request ("the student portal co-op class page and
+// homeschool class page should look like the classroom dashboard page
+// on parent portal") reuses this card on Student Portal too: pass
+// `href` (the card's own link) instead of selectedChild/selectedParent.
 %>
+<% var cardHref = locals.href || null; %>
 <div class="class-dash-card">
-  <% if (selectedChild) { %><a class="class-dash-card-link" href="/parent/classes/dashboard/<%= c.id %>?studentId=<%= selectedChild.id %>"><% } else if (selectedParent) { %><a class="class-dash-card-link" href="/parent/classes/dashboard/<%= c.id %>?viewer=parent-<%= selectedParent.id %>"><% } %>
+  <% if (cardHref) { %><a class="class-dash-card-link" href="<%= cardHref %>"><% } else if (selectedChild) { %><a class="class-dash-card-link" href="/parent/classes/dashboard/<%= c.id %>?studentId=<%= selectedChild.id %>"><% } else if (selectedParent) { %><a class="class-dash-card-link" href="/parent/classes/dashboard/<%= c.id %>?viewer=parent-<%= selectedParent.id %>"><% } %>
     <div class="class-dash-card-color-bar" style="background:<%= c.color %>"></div>
     <div class="class-dash-card-body">
       <% if (c.classImageUrl) { %>
@@ -42,7 +48,7 @@
         <p class="class-dash-card-meta">Teacher: <%= c.teacherNames.length ? c.teacherNames.join(', ') : 'No teacher assigned' %></p>
       </div>
     </div>
-  <% if (selectedChild || selectedParent) { %></a><% } %>
+  <% if (cardHref || selectedChild || selectedParent) { %></a><% } %>
   <%# The per-class Withdraw button was removed (a real request) -
       withdrawing now goes through the dashboard's Schedule
       Changes/Withdraw button. %>

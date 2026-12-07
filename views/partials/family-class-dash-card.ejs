@@ -1,0 +1,22 @@
+<%# One homeschool (Family School) class card - the same clickable
+    .class-dash-card look as partials/class-dash-card.ejs (Parent
+    Portal's Classroom Dashboard). family_school_classes has no
+    color/day/time/room, so it uses the accent bar and a home icon.
+    locals: c, href. %>
+<div class="class-dash-card">
+  <a class="class-dash-card-link" href="<%= href %>">
+    <div class="class-dash-card-color-bar" style="background:var(--accent)"></div>
+    <div class="class-dash-card-body">
+      <% if (familyClassImageUrl(c)) { %>
+        <img class="class-dash-card-image" src="<%= familyClassImageUrl(c) %>" alt="" />
+      <% } else { %>
+        <span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span>
+      <% } %>
+      <div class="class-dash-card-text">
+        <h3 class="class-dash-card-title"><%= c.class_name %></h3>
+        <p class="class-dash-card-meta">Homeschool Class</p>
+        <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>
+      </div>
+    </div>
+  </a>
+</div>

@@ -29,7 +29,6 @@
               <div><dt>Grade</dt><dd><%= member.grade_level || 'Not set' %></dd></div>
               <div><dt>Birthday</dt><dd><%= birthdayLabel || 'Not set' %></dd></div>
               <div><dt>Age</dt><dd><%= age != null ? age : 'Not set' %></dd></div>
-              <div><dt>Family Section<%= sectionNames.length === 1 ? '' : 's' %></dt><dd><% if (sectionNames.length) { %><span class="student-coop-section-pills"><% sectionNames.forEach(function(n) { %><span class="badge-pill student-coop-section-pill"><%= n %></span><% }); %></span><% } else { %>Not assigned yet<% } %></dd></div>
             </dl>
           </div>
         </div>
@@ -39,39 +38,16 @@
       <% if (classes.length === 0) { %>
         <p class="roster-empty">You're not enrolled in any co-op classes yet.</p>
       <% } else { %>
-        <%# A real request: "The co-op class list cards should look like
-            they do on teacher portal" - the same card as Co-op Teacher
-            Portal's home page (views/teacher-home.ejs): class photo (or
-            the blue panel), name pill, enrolled count, day and time,
-            grades, room and teachers, and a View Class button. %>
-        <div class="teacher-class-card-grid">
-          <% classes.forEach(function(c) { %>
-            <article class="teacher-class-card">
-              <div class="teacher-class-card-art">
-                <% if (c.classImageUrl) { %>
-                  <img src="<%= c.classImageUrl %>" alt="" loading="lazy" />
-                <% } else { %>
-                  <span class="teacher-class-card-art-icon" aria-hidden="true"><svg class="icon"><use href="#icon-graduation-cap"/></svg></span>
-                <% } %>
-              </div>
-              <div class="teacher-class-card-body">
-                <span class="teacher-class-card-pill"><%= c.class_name %></span>
-                <p class="teacher-class-card-count"><span class="teacher-class-card-count-num"><%= c.studentCount %></span><span class="teacher-class-card-count-label">student<%= Number(c.studentCount) === 1 ? '' : 's' %><br />enrolled</span></p>
-                <hr class="teacher-class-card-divider" />
-                <p class="teacher-class-card-meta"><svg class="icon"><use href="#icon-calendar-check"/></svg><span><%= c.dayLabel %><% if (c.timeLabel) { %><br /><%= c.timeLabel %><% } %></span></p>
-                <p class="teacher-class-card-meta"><svg class="icon"><use href="#icon-graduation-cap"/></svg><span><% if (!c.gradeLabel) { %>All grades<% } else if (/grade/i.test(c.gradeLabel)) { %><%= c.gradeLabel %><% } else { %>Grades <%= c.gradeLabel %><% } %></span></p>
-                <% if (c.room) { %>
-                  <p class="teacher-class-card-meta"><svg class="icon"><use href="#icon-map-pin"/></svg><span><%= c.room %></span></p>
-                <% } %>
-                <% var staff = [].concat(c.teacherNames || [], c.assistantNames || []); %>
-                <% if (staff.length) { %>
-                  <p class="teacher-class-card-meta"><svg class="icon"><use href="#icon-users"/></svg><span>Taught by <strong><%= staff.join(', ') %></strong></span></p>
-                <% } %>
-                <a class="teacher-class-card-btn" href="/student/classes/dashboard/<%= c.id %>">View Class <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
-              </div>
-            </article>
-          <% }); %>
-        </div>
+        <%# Same day · semester headings and clickable cards as Parent
+            Portal's Classroom Dashboard (a real request). %>
+        <% days.forEach(function(d) { %>
+          <h3><%= groupLabels[d] %></h3>
+          <div class="class-dash-grid parent-class-dash-grid">
+            <% byDay[d].forEach(function(c) { %>
+              <%- include('partials/class-dash-card', { c: c, href: '/student/classes/dashboard/' + c.id, selectedChild: null, selectedParent: null }) %>
+            <% }); %>
+          </div>
+        <% }); %>
       <% } %>
     <% } %>
   </main>

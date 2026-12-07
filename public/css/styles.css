@@ -18760,5 +18760,3 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .student-coop-info-card .teacher-student-info-top { flex-direction: column; align-items: center; text-align: center; }
   .student-coop-info-card .teacher-student-facts div { grid-template-columns: 1fr 1fr; text-align: left; }
 }
-.student-coop-section-pills { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
-.student-coop-section-pill { background: var(--brand-light, #eef4ff); color: var(--brand-dark, #1e3a8a); border: 1px solid var(--brand, #2563eb); font-weight: 600; }

@@ -31,10 +31,10 @@ const {
   getClass,
   classImageUrl,
   formatGradeRange,
+  listSemesters,
 } = require('../utils/classSchedule');
 const { CLASS_DAY_ORDER } = require('../utils/classDays');
 const { formatFriendlyTimestamp, formatClockTime, formatDateLabel, ageFromBirthday } = require('../utils/dates');
-const { familySectionNamesForMembers } = require('../utils/sections');
 const {
   assignmentsForStudent,
   assignmentsForStudentInClass,
@@ -116,6 +116,31 @@ async function classesForStudent(member) {
   if (classIds.size === 0) return [];
   const all = await allClassesList(null);
   return all.filter((c) => classIds.has(c.id));
+}
+
+// Day · semester groups ("Monday · Spring 2026"), each in time-slot
+// order - the same grouping Parent Portal's Classroom Dashboard uses
+// (routes/parent-portal.js GET /classes/dashboard). A real request: "the
+// student portal co-op class page and homeschool class page should look
+// like the classroom dashboard page on parent portal."
+async function groupClassesByDaySemester(classes) {
+  const semesterTitles = new Map((await listSemesters({ includeArchived: true })).map((sem) => [sem.id, sem.title]));
+  const byDay = {};
+  const groupLabels = {};
+  const groupOrder = {};
+  classes.forEach((c) => {
+    const key = `${c.day}|${c.semester_id || ''}`;
+    if (!byDay[key]) {
+      byDay[key] = [];
+      const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
+      groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
+      groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
+    }
+    byDay[key].push(c);
+  });
+  const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
+  days.forEach((d) => byDay[d].sort((a, b) => a.hour_position - b.hour_position));
+  return { days, byDay, groupLabels };
 }
 
 // Announcements on the homepage - same site-wide + per-account
@@ -268,18 +293,16 @@ router.get('/events', requirePortalPermission('view_student_event_registrations'
 // A real request: "Student portal, we need to separate homeschool family
 // management from co-op class information... Student co-op information
 // will be the first subpage." The signed-in student's own co-op facts
-// (photo, grade, birthday, family sections) and the co-op classes they
+// (photo, grade, birthday) and the co-op classes they
 // are enrolled in. Only ever this account's own member.
 router.get('/co-op', requirePortalPermission('view_student_classes'), async (req, res) => {
   const member = await memberForAccount(req.portalAccount.id);
   const classes = await classesForStudent(member);
-  classes.sort((a, b) => (CLASS_DAY_ORDER[a.day] ?? 99) - (CLASS_DAY_ORDER[b.day] ?? 99) || a.hour_position - b.hour_position);
-  const sectionNames = member ? (await familySectionNamesForMembers([member]))[member.id] || [] : [];
   res.render('student-coop-info', {
     title: 'Co-op Information',
     member,
     classes,
-    sectionNames,
+    ...(await groupClassesByDaySemester(classes)),
     age: member && member.birthday ? ageFromBirthday(member.birthday) : null,
     birthdayLabel: member && member.birthday ? formatDateLabel(member.birthday) : null,
   });
@@ -453,29 +476,16 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_student_classe
 // section below it. The Filter narrows to just one category instead of
 // hiding either section's own markup conditionally in the view.
 router.get('/classes/dashboard', requirePortalPermission('view_student_classes_dashboard'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
-  const classes = await classesForStudent(member);
-  const byHourPosition = (a, b) => a.hour_position - b.hour_position;
-  const byDay = {};
-  classes.forEach((c) => {
-    (byDay[c.day] = byDay[c.day] || []).push(c);
-  });
-  const days = Object.keys(byDay).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
-  days.forEach((d) => byDay[d].sort(byHourPosition));
-
   // A real request: "we need to separate homeschool family management
   // from co-op class information." Co-op classes only now - homeschool
   // classes live on the Homeschool Classes tab (/student/family-school).
   // The old ?type=family pill link sends the student there.
   if (req.query.type === 'family') return res.redirect('/student/family-school');
-
+  const member = await memberForAccount(req.portalAccount.id);
+  const classes = await classesForStudent(member);
   res.render('student-class-dashboard', {
     title: 'Classroom Dashboard',
-    type: 'coop',
-    days,
-    dayLabels: CLASS_DAY_LABELS_FULL,
-    byDay,
-    familyClasses: [],
+    ...(await groupClassesByDaySemester(classes)),
   });
 });
 

@@ -157,7 +157,11 @@ test('Volunteer Hours needs its own permission', async () => {
   }
 });
 
-test('Co-op Information shows the family\'s sections and teacher-style class cards', async () => {
+// Later real requests: "It doesn't need to show the family sections on
+// that page" and "the student portal co-op class page and homeschool
+// class page should look like the classroom dashboard page on parent
+// portal".
+test('Co-op Information, Classroom Dashboard and Homeschool Classes use Parent Portal\'s clickable class cards; no family sections', async () => {
   const { studentId, cookie } = await createStudent();
   const { family_id: familyId } = await db.prepare('SELECT family_id FROM members WHERE id = ?').get(studentId);
   const parentId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, active) VALUES ('Sec Parent', 'sec-p', 'sec-p', 'parent', ?, 1) RETURNING id").get(familyId)).id;
@@ -166,10 +170,20 @@ test('Co-op Information shows the family\'s sections and teacher-style class car
   const { createClass, setEnrollment } = require('../utils/classSchedule');
   const classId = await createClass({ day: 'monday', hourPosition: 1, className: 'Card Class', room: 'Room 9' });
   await setEnrollment(classId, [studentId]);
-  const res = await request(app).get('/student/co-op').set('Cookie', cookie);
-  assert.equal(res.status, 200);
-  assert.match(res.text, /student-coop-section-pill">Blue Section</);
-  assert.match(res.text, /class="teacher-class-card"/);
-  assert.match(res.text, /teacher-class-card-pill">Card Class</);
-  assert.match(res.text, new RegExp(`href="/student/classes/dashboard/${classId}">View Class`));
+  const fcId = (await db.prepare("INSERT INTO family_school_classes (family_id, class_name) VALUES (?, 'Home Math') RETURNING id").get(familyId)).id;
+  await db.prepare('INSERT INTO family_school_class_students (class_id, student_id) VALUES (?, ?)').run(fcId, studentId);
+
+  const info = await request(app).get('/student/co-op').set('Cookie', cookie);
+  assert.equal(info.status, 200);
+  assert.doesNotMatch(info.text, /Blue Section/);
+  assert.doesNotMatch(info.text, /Family Section/);
+  for (const page of [info, await request(app).get('/student/classes/dashboard').set('Cookie', cookie)]) {
+    assert.match(page.text, />Monday</);
+    assert.match(page.text, /class-dash-grid parent-class-dash-grid/);
+    assert.match(page.text, new RegExp(`<a class="class-dash-card-link" href="/student/classes/dashboard/${classId}">[\\s\\S]*?Card Class[\\s\\S]*?Teacher: `));
+    assert.doesNotMatch(page.text, />View Class</);
+  }
+  const hs = await request(app).get('/student/family-school').set('Cookie', cookie);
+  assert.match(hs.text, new RegExp(`<a class="class-dash-card-link" href="/student/family-school/classes/${fcId}">[\\s\\S]*?Home Math`));
+  assert.doesNotMatch(hs.text, />View Class</);
 });
