@@ -679,7 +679,9 @@ router.post('/classes/:id/register', requirePortalPermission('view_parent_classe
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {
-    return res.redirect(back + 'error=' + encodeURIComponent('You can only register your own children.'));
+    const message = 'You can only register your own children.';
+    if (isFetch(req)) return res.status(403).json({ error: message });
+    return res.redirect(back + 'error=' + encodeURIComponent(message));
   }
 
   const result = await registerForClass({
@@ -689,6 +691,14 @@ router.post('/classes/:id/register', requirePortalPermission('view_parent_classe
     portalRoles: req.portalRoles,
     registrantType: 'parent',
   });
+  // A real request: "When registering for a class that page should not
+  // refresh at all. It should simply turn the register button into
+  // withdraw." public/js/parent-class-register-withdraw.js sends this
+  // with fetch() and swaps the button in place.
+  if (isFetch(req)) {
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    return res.json({ ok: true, notice: result.notice, status: result.status, waitlistPosition: result.waitlistPosition });
+  }
   if (!result.ok) return res.redirect(back + 'error=' + encodeURIComponent(result.error));
   res.redirect(back + 'notice=' + encodeURIComponent(result.notice));
 });

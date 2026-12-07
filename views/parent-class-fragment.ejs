@@ -212,7 +212,7 @@
           return '<button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled' + attrs + '>Not Eligible</button>';
         }
         return (
-          '<form method="POST" action="/parent/classes/' + cls.id + '/register" class="inline-block-form parent-class-child-trailing"' + attrs + '>' +
+          '<form method="POST" action="/parent/classes/' + cls.id + '/register" class="inline-block-form parent-class-child-trailing" data-register-form' + attrs + '>' +
           '<input type="hidden" name="studentId" value="' + child.id + '" />' +
           '<input type="hidden" name="day" value="' + escapeHtml(day) + '" />' +
           '<button type="submit" class="primary-btn primary-btn-dark">Register</button>' +
@@ -240,7 +240,7 @@
           );
         }
         return (
-          '<div class="parent-class-child-row">' +
+          '<div class="parent-class-child-row" data-child-row data-class-id="' + cls.id + '" data-student-id="' + child.id + '" data-day="' + escapeHtml(day) + '" data-allow-cancel="' + (cls.allow_cancel ? '1' : '0') + '">' +
           '<span class="parent-class-child-name"><span class="parent-class-child-name-text">' + name + '</span></span>' +
           registerControl(child, false) +
           '</div>'

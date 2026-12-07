@@ -62,3 +62,65 @@
       });
   });
 })();
+
+// A real request: "When registering for a class that page should not
+// refresh at all. It should simply turn the register button into
+// withdraw." Register posts with fetch(), then the row shows its
+// Registered (or Waitlisted) badge and a Withdraw button in place. The
+// Register form stays in the row, hidden, so Withdraw above can bring
+// it back.
+(function () {
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-register-form]');
+    if (!form) return;
+    const row = form.closest('[data-child-row]');
+    if (!row) return;
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    fetch(form.action, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+        'X-Requested-With': 'fetch',
+        'X-CSRF-Token': window.CSRF_TOKEN || '',
+      },
+      body: new URLSearchParams(new FormData(form)),
+    })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not register for this class.');
+        const waitlisted = data.status === 'waitlisted';
+        const badge = document.createElement('span');
+        badge.className = 'badge-pill' + (waitlisted ? '' : ' badge-pill-present');
+        badge.setAttribute('data-registered-state', '');
+        badge.textContent = waitlisted ? `Waitlisted (#${data.waitlistPosition})` : 'Registered';
+        const nameEl = row.querySelector('.parent-class-child-name');
+        if (nameEl) nameEl.appendChild(badge);
+
+        let trailing;
+        if (row.dataset.allowCancel === '1') {
+          trailing = document.createElement('button');
+          trailing.type = 'button';
+          trailing.className = 'roster-action-btn roster-action-btn-danger parent-class-child-trailing';
+          trailing.setAttribute('data-withdraw-btn', '');
+          trailing.textContent = 'Withdraw';
+        } else {
+          trailing = document.createElement('span');
+          trailing.className = 'hint parent-class-child-trailing';
+          trailing.textContent = 'Cancellation not allowed for this class';
+        }
+        trailing.setAttribute('data-registered-state', '');
+        form.before(trailing);
+
+        if (btn) btn.disabled = false;
+        form.setAttribute('data-not-registered-state', '');
+        form.hidden = true;
+      })
+      .catch((err) => {
+        if (btn) btn.disabled = false;
+        window.alert(err.message || 'Could not register for this class.');
+      });
+  });
+})();
