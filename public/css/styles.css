@@ -18375,3 +18375,13 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .background-save-toast[data-kind="ok"] { background: #2e7d32; }
 .background-save-toast[data-kind="error"] { background: #c62828; }
 @media (max-width: 640px) { .background-save-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }
+/* A real request: "On member profiles. While editing make the admin only
+   editing features a different colored box to help distinguish for
+   admins." Slate-blue dashed box with an "Admins Only" tag, used for
+   Admin Settings and every Portal Login section on the edit page. */
+.admin-only-section, .admin-only-box { border: 2px dashed #5b6b8c !important; background: #eef1f8 !important; }
+.admin-only-section h2 { color: #3a4766; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.admin-only-box { border-radius: 10px; padding: 0.75rem 0.9rem; margin-top: 0.9rem; }
+.admin-only-box-title { margin: 0 0 0.5rem; font-weight: 700; color: #3a4766; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.admin-only-badge { display: inline-flex; align-items: center; gap: 0.25rem; background: #3a4766; color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; }
+.admin-only-badge .icon { width: 0.85em; height: 0.85em; }

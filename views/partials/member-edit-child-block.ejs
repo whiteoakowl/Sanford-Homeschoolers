@@ -63,6 +63,9 @@ const showLoginSection = typeof showLogin === 'undefined' || showLogin;
   </div>
 
   <% if (showLoginSection) { %>
+  <%# A real request: "While editing make the admin only editing features a different colored box to help distinguish for admins." %>
+  <div class="admin-only-box">
+    <p class="admin-only-box-title">Portal Login <span class="admin-only-badge"><svg class="icon"><use href="#icon-lock"/></svg> Admins Only</span></p>
     <% if (hasAccount) { %>
       <div class="member-form-grid">
         <p class="hint member-form-full">Account: <%= portalStatus.account.email %></p>
@@ -84,6 +87,7 @@ const showLoginSection = typeof showLogin === 'undefined' || showLogin;
         </label>
       </div>
     <% } %>
+  </div>
   <% } %>
   <% (childFields || []).forEach(function(f) { %>
     <%- include('membership-form-field', { field: f, namePrefix: 'children[' + index + '][customFields]', values: (typeof customFieldValues !== 'undefined' ? customFieldValues : null) }) %>
