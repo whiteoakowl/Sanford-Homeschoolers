@@ -34,8 +34,10 @@
             <tr>
               <td><%= m.name %></td>
               <td>
-                <form method="POST" action="/admin/teachers/instructor-profiles/<%= m.id %>/enabled">
-                  <input type="checkbox" name="enabled" value="1" <%= m.profile && m.profile.enabled ? 'checked' : '' %> onchange="this.form.submit()" aria-label="Enable instructor profile for <%= m.name %>" />
+                <form method="POST" action="/admin/teachers/instructor-profiles/<%= m.id %>/enabled" data-instructor-enabled-form>
+                  <input type="checkbox" name="enabled" value="1" <%= m.profile && m.profile.enabled ? 'checked' : '' %> aria-label="Enable instructor profile for <%= m.name %>" />
+                  <span class="hint" data-saved-note hidden>Saved</span>
+                  <noscript><button type="submit" class="roster-action-btn">Save</button></noscript>
                 </form>
               </td>
               <td><a class="roster-action-btn" href="/admin/teachers/instructor-profiles/<%= m.id %>/edit">Edit</a></td>
@@ -45,5 +47,40 @@
       </table>
     <% } %>
   </main>
+  <script>
+    // Saves the Profile Enabled checkbox without reloading the page.
+    document.addEventListener('change', function (e) {
+      var box = e.target;
+      var form = box.closest && box.closest('[data-instructor-enabled-form]');
+      if (!form || box.name !== 'enabled') return;
+      var note = form.querySelector('[data-saved-note]');
+      box.disabled = true;
+      var body = new URLSearchParams();
+      if (box.checked) body.set('enabled', '1');
+      fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          'X-Requested-With': 'fetch',
+          'X-CSRF-Token': window.CSRF_TOKEN || ''
+        },
+        body: body
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('save failed');
+          if (note) {
+            note.hidden = false;
+            clearTimeout(note._t);
+            note._t = setTimeout(function () { note.hidden = true; }, 1500);
+          }
+        })
+        .catch(function () {
+          box.checked = !box.checked;
+          window.alert('Could not save that change. Please try again.');
+        })
+        .finally(function () { box.disabled = false; });
+    });
+  </script>
 </body>
 </html>

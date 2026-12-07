@@ -13,7 +13,7 @@
       job and this <base> tag is simply absent. %>
   <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
   <%- include('partials/head', { title }) %>
-  <style>@page { size: letter; margin: 0.4in; }</style>
+  <style>@page { size: letter; margin: 0.4in 1in 1in 1in; }</style>
 </head>
 <%# A real request: "Transcripts should print like this" - a picture of an
     Official High School Transcript: Student Information and School
@@ -31,7 +31,7 @@
   var fmtDate = function (iso) {
     if (!iso) return '';
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    return m ? m[2] + '/' + m[3] + '/' + m[1] : iso;
+    return m ? (+m[2]) + '-' + (+m[3]) + '-' + m[1] : iso;
   };
   var gpa = function (v) { return v != null ? v.toFixed(2) : '—'; };
   var credits = function (v) { return Number(v || 0).toString(); };
@@ -43,19 +43,38 @@
   <%- include('partials/portal-nav', { portalTitle: typeof portalTitle !== 'undefined' && portalTitle ? portalTitle : 'Family School Management' }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
+    <% var isExample = typeof exampleMode !== 'undefined' && exampleMode; %>
+    <% if (isExample) { %>
+      <%# A real request: an Example Transcript "print preview with download
+          and print icons. And will say example somewhere in capital letters". %>
+      <p class="subtitle no-print"><a href="<%= typeof backHref !== 'undefined' && backHref ? backHref : '/parent/academics' %>">&larr; Transcripts</a></p>
+      <div class="print-preview-header no-print">
+        <h1>Example Transcript</h1>
+        <div class="roster-btn-row roster-btn-row-fit-text transcript-example-icons">
+          <button type="button" class="icon-btn" onclick="window.print()" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></button>
+          <a class="icon-btn" href="<%= typeof pdfHref !== 'undefined' ? pdfHref : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+        </div>
+      </div>
+    <% } else { %>
     <div class="print-preview-header no-print">
       <p><a href="<%= typeof backHref !== 'undefined' && backHref ? backHref : '/parent/academics' %>">&larr; Transcripts</a></p>
       <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
     </div>
+    <% } %>
 
     <div class="print-page">
+      <%# The family's own school header (Family School Management
+          settings) sits in the page's header space - the top margin, like
+          a Word document's header - above the 1in-margin body. A real
+          request: "Header for transcript should still be in the header
+          space." %>
+      <div class="transcript-header-slot">
+        <%- include('partials/family-school-print-header', { familySettings, subtitle: 'Official Transcript' }) %>
+      </div>
       <div class="class-roster-print-fit" data-shrink-to-fit>
-        <div class="transcript-sheet">
-          <%# The family's own school name/logo/colors header (Family School
-              Management settings - an earlier real request), above the
-              transcript itself. Shown only when printing / in the PDF. %>
-          <%- include('partials/family-school-print-header', { familySettings, subtitle: 'Official Transcript' }) %>
-          <h1 class="transcript-title">Official High School Transcript</h1>
+        <div class="transcript-sheet<%= isExample ? ' transcript-sheet-example' : '' %>">
+          <% if (isExample) { %><div class="transcript-example-stamp" aria-hidden="true"><span>EXAMPLE</span></div><% } %>
+          <h1 class="transcript-title"><% if (isExample) { %>EXAMPLE &mdash; <% } %>Official High School Transcript</h1>
 
           <div class="transcript-info-row">
             <section class="transcript-box">
@@ -63,12 +82,12 @@
               <div class="transcript-box-body">
                 <p><strong>Student Name:</strong> <%= member.name %></p>
                 <% if (d.studentAddress) { %><p><strong>Address:</strong> <%= d.studentAddress %></p><% } %>
-                <p class="transcript-two">
-                  <span><% if (d.studentPhone) { %><strong>Phone:</strong> <%= d.studentPhone %><% } %></span>
-                  <span><% if (d.birthday) { %><strong>DOB:</strong> <%= fmtDate(d.birthday) %><% } %></span>
-                </p>
+                <% if (d.studentPhone) { %><p><strong>Phone:</strong> <%= d.studentPhone %></p><% } %>
                 <% if (d.studentEmail) { %><p><strong>Email:</strong> <%= d.studentEmail %></p><% } %>
                 <% if (d.graduationDate) { %><p><strong>Graduation Date:</strong> <%= fmtDate(d.graduationDate) %></p><% } %>
+                <%# A real request: "Date of birth ... should be a row under all
+                    the other information for student." %>
+                <% if (d.birthday) { %><p><strong>Date of Birth:</strong> <%= fmtDate(d.birthday) %></p><% } %>
               </div>
             </section>
             <section class="transcript-box">

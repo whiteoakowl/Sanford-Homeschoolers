@@ -74,14 +74,16 @@ test('Co-op Admin Edit Member page can now set Sections and Portal Roles, not ju
   // just this member to a per-family-member sectionIds_<memberId>
   // multi-select (views/partials/member-portal-roles.ejs) - same naming
   // convention roleIds_<memberId> already uses just below.
-  assert.match(editPage.text, new RegExp(`name="sectionIds_${memberId}" value="${sectionId}"`), 'Co-op Admin edit form now renders a writable Sections checkbox');
+  // A later request: "The sections should be per family not per member"
+  // - one Family Sections control (familySectionIds) for the whole family.
+  assert.match(editPage.text, new RegExp(`name="familySectionIds" value="${sectionId}"`), 'Co-op Admin edit form renders a writable Family Sections checkbox');
   const csrfToken = extractCsrf(editPage.text);
 
   const res = await request(app)
     .post(`/admin/members/${memberId}/edit`)
     .set('Cookie', cookie)
     .type('form')
-    .send({ name: 'Coop Sections Test', email: 'coopsections@example.com', [`sectionIds_${memberId}`]: String(sectionId), _csrf: csrfToken });
+    .send({ name: 'Coop Sections Test', email: 'coopsections@example.com', familySectionsShown: '1', familySectionIds: String(sectionId), _csrf: csrfToken });
   assert.equal(res.status, 302);
 
   const sectionRows = await db.prepare('SELECT section_id FROM member_sections WHERE member_id = ?').all(memberId);

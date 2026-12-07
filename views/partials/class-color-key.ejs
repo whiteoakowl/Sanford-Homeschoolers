@@ -1,0 +1,12 @@
+<%# The class schedule's color key (utils/classColorKey.js) - under the
+    grid on screen and on its Print/PDF. Locals: entries [{ color, label }]. %>
+<% if (entries && entries.length) { %>
+  <div class="class-color-key" aria-label="Color key">
+    <span class="class-color-key-title">Color Key</span>
+    <ul class="class-color-key-list">
+      <% entries.forEach(function(e) { %>
+        <li><span class="class-color-key-swatch" style="background: <%= e.color %>;"></span><%= e.label %></li>
+      <% }); %>
+    </ul>
+  </div>
+<% } %>

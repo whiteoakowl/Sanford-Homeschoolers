@@ -120,7 +120,7 @@ test('Transactions: a receipt image can be uploaded to an expense and is served 
   const txn = await db.prepare("SELECT * FROM accounting_transactions WHERE name = 'Receipted Purchase'").get();
 
   const receiptsBefore = await request(app).get('/main-admin/accounting/receipts').set('Cookie', admin.cookie);
-  assert.doesNotMatch(receiptsBefore.text, /Receipted Purchase/);
+  assert.doesNotMatch(receiptsBefore.text, /<td>Receipted Purchase<\/td>/);
 
   await request(app)
     .post(`/main-admin/accounting/transactions/${txn.id}/receipt?_csrf=` + encodeURIComponent(csrf))
@@ -136,7 +136,7 @@ test('Transactions: a receipt image can be uploaded to an expense and is served 
   assert.equal(fileRes.headers['content-type'], 'image/png');
 
   const receiptsAfter = await request(app).get('/main-admin/accounting/receipts').set('Cookie', admin.cookie);
-  assert.match(receiptsAfter.text, /Receipted Purchase/);
+  assert.match(receiptsAfter.text, /<td>Receipted Purchase<\/td>/);
 });
 
 test('Reports: index links to all 3 reports, and each computes real numbers from Transactions', async () => {

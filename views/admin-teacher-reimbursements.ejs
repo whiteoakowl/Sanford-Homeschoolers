@@ -51,26 +51,32 @@
       <table class="roster-table members-table condensed-table reimbursement-log-table">
         <thead>
           <tr>
-            <th>Submitted</th><th>Name</th><th>Semester</th><th>Day</th><th>Class</th><th>Items</th><th>Receipts</th><th class="reimbursement-amount-col">Total</th><th>Status</th>
+            <th>Submitted</th><th>Name</th><th class="reimb-col-day">Day</th><th>Class</th><th class="reimbursement-amount-col">Total</th><th>Status</th>
           </tr>
         </thead>
         <tbody>
-          <% requests.forEach(function(r) { %>
-            <tr class="reimbursement-log-row">
-              <td><a href="/admin/teachers/reimbursements/<%= r.id %>"><%= formatTimestamp(r.submitted_at) %></a></td>
-              <td><a href="/admin/teachers/reimbursements/<%= r.id %>"><%= r.member_name %></a></td>
-              <td><%= r.semester_title %></td>
-              <td><%= r.dayLabel %></td>
-              <td><%= r.class_name %></td>
-              <td><%= r.itemCount %></td>
-              <td><%= r.receiptCount %></td>
+          <%# A real request: the log doesn't need the time, semester, items or
+              receipts, and no print/PDF icons per row. Clicking a row opens
+              the full reimbursement: receipts, note, approve or reject, and
+              its own print and PDF. %>
+          <% requests.forEach(function(r) { var href = '/admin/teachers/reimbursements/' + r.id; %>
+            <tr class="reimbursement-log-row" data-href="<%= href %>">
+              <td class="reimb-col-date"><a href="<%= href %>"><%= formatDateMDY(r.submitted_at) %></a></td>
+              <td><a href="<%= href %>"><%= r.member_name %></a></td>
+              <td class="reimb-col-day"><%= r.dayLabel %></td>
+              <td class="reimb-col-class"><%= r.class_name %></td>
               <td class="reimbursement-amount-col"><%= r.totalLabel %></td>
               <td><span class="badge-pill <%= { submitted: 'badge-pill-orange', approved: 'badge-pill-green', rejected: 'badge-pill-red' }[r.status] || 'badge-pill-gray' %>"><%= r.statusLabel %></span></td>
             </tr>
           <% }); %>
         </tbody>
-        <tfoot><tr><th colspan="7">Total</th><th class="reimbursement-amount-col"><%= grandTotalLabel %></th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="2">Total</th><th class="reimb-col-day"></th><th></th><th class="reimbursement-amount-col"><%= grandTotalLabel %></th><th></th></tr></tfoot>
       </table>
+      <script>
+        document.querySelectorAll('.reimbursement-log-table tr[data-href]').forEach(function (row) {
+          row.addEventListener('click', function (e) { if (!e.target.closest('a')) window.location.href = row.dataset.href; });
+        });
+      </script>
     <% } %>
 
     <dialog id="import-reimbursements-dialog" class="member-picker-dialog">

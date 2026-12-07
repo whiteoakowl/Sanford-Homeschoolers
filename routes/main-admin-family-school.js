@@ -44,6 +44,7 @@ const {
   TRANSCRIPT_GRADE_LETTERS,
   diplomaForStudent,
   issueDiploma,
+  exampleTranscript,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const {
@@ -162,6 +163,35 @@ router.post('/family-school/transcripts/:id/delete', requirePortalPermission('vi
   res.redirect(`/main-admin/family-school?studentId=${studentId}&notice=` + encodeURIComponent('Entry removed.'));
 });
 
+// A real request: "Add a button to all transcript pages that says example
+// transcript" - mock four-year transcript on the real template, with the
+// chosen student's family header (if one is chosen), marked EXAMPLE.
+async function adminExampleSettings(req) {
+  const studentId = parseInt(req.query.studentId, 10);
+  const student = studentId ? await requireStudent(studentId) : null;
+  return student ? getFamilySchoolSettings(student.family_id) : null;
+}
+function adminExampleLocals(familySettings, req) {
+  const q = req.query.studentId ? `?studentId=${parseInt(req.query.studentId, 10)}` : '';
+  return {
+    title: 'Example Transcript',
+    ...exampleTranscript(familySettings),
+    courseLevels: TRANSCRIPT_COURSE_LEVELS,
+    familySettings,
+    exampleMode: true,
+    portalTitle: 'Main Admin',
+    backHref: `/main-admin/family-school${q}`,
+    pdfHref: `/main-admin/family-school/transcripts/example/download.pdf${q}`,
+  };
+}
+router.get('/family-school/transcripts/example/print', requirePortalPermission('view_family_school_main_admin'), async (req, res) => {
+  res.render('parent-academics-transcript-print', adminExampleLocals(await adminExampleSettings(req), req));
+});
+router.get('/family-school/transcripts/example/download.pdf', requirePortalPermission('view_family_school_main_admin'), async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'parent-academics-transcript-print', adminExampleLocals(await familySettingsForPdf(await adminExampleSettings(req)), req));
+  sendPdf(res, 'example-transcript.pdf', pdf);
+});
+
 router.get('/family-school/transcripts/:studentId/print', requirePortalPermission('view_family_school_main_admin'), async (req, res) => {
   const studentId = parseInt(req.params.studentId, 10);
   const student = await requireStudent(studentId);
@@ -258,7 +288,7 @@ router.get('/family-school/diplomas/:studentId/download.pdf', requirePortalPermi
 
 // --- Grade Level Awards (same builder as Family School Management) ---
 
-router.get('/family-school/awards', requirePortalPermission('view_family_school_diplomas_main_admin'), async (req, res) => {
+router.get('/family-school/awards', requirePortalPermission('view_family_school_certificates_main_admin'), async (req, res) => {
   res.render('grade-awards', {
     title: 'Rewards Certificates',
     portalTitle: 'Main Admin',
@@ -268,7 +298,7 @@ router.get('/family-school/awards', requirePortalPermission('view_family_school_
   });
 });
 
-router.get('/family-school/awards/print', requirePortalPermission('view_family_school_diplomas_main_admin'), (req, res) => {
+router.get('/family-school/awards/print', requirePortalPermission('view_family_school_certificates_main_admin'), (req, res) => {
   const award = awardFromQuery(req.query);
   res.render('grade-award-print', { title: 'Rewards Certificate', award, backHref: '/main-admin/family-school/awards?' + awardQuery(award) });
 });

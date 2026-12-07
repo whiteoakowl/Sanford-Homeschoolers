@@ -7,7 +7,7 @@
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
   <%# Attendance > class > View Substitute Plan - read-only, every status with
       its approval badge (this is the teacher's own class). %>
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <main id="main-content" tabindex="-1" class="admin-main teacher-fit-btns">
     <p><a href="/teacher/classes/<%= cls.id %>/attendance">&larr; Back to <%= cls.class_name %> Attendance</a></p>
     <h1><%= cls.class_name %> Substitute Plan</h1>
     <%- include('partials/substitute-plan-readonly', { plans, showStatus: true }) %>

@@ -41,9 +41,10 @@
       { key: 'forums', title: 'Group Forums', empty: 'No group forums yet.' },
       { key: 'liveChats', title: 'Live Chat', empty: 'No live chats yet.' },
       { key: 'classChats', title: 'Co-op Class Chat', empty: 'No class chats yet.' },
-    ].forEach(function(section) { var list = sections[section.key]; %>
+    ].forEach(function(section, si) { var list = sections[section.key]; %>
       <section class="chat-list-section" data-chat-section="<%= section.key %>">
-        <div class="grid-box-header"><h2><%= section.title %></h2></div>
+        <% if (si > 0) { %><hr class="chat-list-divider" /><% } %>
+        <h2 class="chat-list-section-title"><%= section.title %></h2>
         <% if (list.length === 0) { %>
           <p class="roster-empty"><%= section.empty %></p>
         <% } else { %>
@@ -51,11 +52,13 @@
             <% list.forEach(function(c) { %>
               <div class="team-col">
                 <div class="team-info-card">
-                  <span class="team-info-icon"><svg class="icon"><use href="#icon-users"/></svg></span>
+                  <span class="team-info-icon"><svg class="icon"><use href="#icon-<%= c.is_chat_room ? 'message-square' : 'users' %>"/></svg></span>
                   <h3 class="team-info-title"><a href="/forums/<%= c.id %><%= portalParam ? '?portal=' + portalParam : '' %>"><%= c.name %></a></h3>
                   <% if (c.scope === 'class') { %><span class="badge-pill">Class: <%= c.class_name %></span><% } %>
                   <% if (c.is_chat_room) { %><span class="badge-pill badge-pill-green">Live Chat Room</span><% } %>
                   <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
+                  <%# A chat a parent can read but not post in (their child's grade/age-locked or student chat). %>
+                  <% if (c._viewOnly) { %><span class="badge-pill badge-pill-gray">View Only</span><% } %>
                   <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
                 </div>
               </div>

@@ -41,6 +41,7 @@
   <% } %>
 
   <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main"<% } %>>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'before' }) %><% } %>
     <section class="site-section">
       <div class="site-section-inner">
         <%# A real request: "my listing should be a button that says
@@ -71,6 +72,7 @@
         <% } %>
       </div>
     </section>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'after' }) %><% } %>
   </main>
 </body>
 </html>

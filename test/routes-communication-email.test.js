@@ -220,7 +220,7 @@ test('Main Admin Email: scheduling saves a scheduled campaign without notifying 
   assert.match(listPage.text, /<th>Subject<\/th><th>Recipients<\/th><th>Date &amp; Time<\/th><th><\/th>/);
   const scheduledRowMatch = new RegExp('<td class="roster-name-col">\\s*Scheduled note\\s*<span class="badge-pill badge-pill-orange">Scheduled</span>\\s*</td>').exec(listPage.text);
   assert.ok(scheduledRowMatch, 'expected the Scheduled status badge directly next to the subject text, in the same cell');
-  assert.match(listPage.text, /Scheduled for January 1, 2027/);
+  assert.match(listPage.text, /Scheduled for 1-1-2027/);
 
   const manualSendRes = await request(app)
     .post(`/main-admin/announcements/email/${campaign.id}/send`)

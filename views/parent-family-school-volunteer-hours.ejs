@@ -26,6 +26,7 @@
           <form method="GET" action="/parent/family-school/volunteer-hours" class="filter-panel">
             <label for="volunteer-hours-student-select">Student</label>
             <select id="volunteer-hours-student-select" name="studentId" onchange="this.form.submit()">
+              <option value="all" <%= studentFilter === 'all' ? 'selected' : '' %>>All Students</option>
               <% familyStudents.forEach(function(s) { %>
                 <option value="<%= s.id %>" <%= selectedStudentId === s.id ? 'selected' : '' %>><%= s.name %></option>
               <% }); %>
@@ -41,10 +42,10 @@
             </select>
           </form>
         </details>
-        <a class="icon-btn" href="/parent/family-school/volunteer-hours/export.csv?studentId=<%= selectedStudentId %>&schoolYear=<%= schoolYearFilter %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
-        <a class="icon-btn" href="/parent/family-school/volunteer-hours/print?studentId=<%= selectedStudentId %>&schoolYear=<%= schoolYearFilter %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+        <a class="icon-btn" href="/parent/family-school/volunteer-hours/export.csv?studentId=<%= studentFilter %>&schoolYear=<%= schoolYearFilter %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+        <a class="icon-btn" href="/parent/family-school/volunteer-hours/print?studentId=<%= studentFilter %>&schoolYear=<%= schoolYearFilter %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
         <a class="icon-btn" href="/parent/family-school/volunteer-hours/download.pdf?schoolYear=<%= schoolYearFilter %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('add-volunteer-hours-dialog').showModal()">+ Add Hours</button>
+        <button type="button" class="roster-action-btn btn-fit-text" onclick="document.getElementById('add-volunteer-hours-dialog').showModal()">+ Add Hours</button>
       </div>
     <% } %>
 
@@ -54,42 +55,47 @@
     <% if (familyStudents.length === 0) { %>
       <p class="roster-empty">No students in your family yet.</p>
     <% } else { %>
-      <%# "Then a log below showing all entries." Newest first
-          (volunteerHoursForStudent's own ORDER BY). %>
-      <div class="roster-scroll">
-        <table class="roster-table condensed-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Hours</th>
-              <th>Activity</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% if (entries.length === 0) { %>
-              <tr><td colspan="4"><p class="roster-empty">No volunteer hours logged yet.</p></td></tr>
-            <% } else { %>
-              <% entries.forEach(function(e) { %>
+      <%# A real request: "The log should list hours individual by
+          students... Separate charts." One table per child, each with
+          their own name heading and total (newest entries first). %>
+      <% studentRows.forEach(function(row) { %>
+        <div class="manage-section fs-volunteer-student-section">
+          <div class="grid-box-header">
+            <h2 class="fs-volunteer-student-header"><%= row.student.name %></h2>
+          </div>
+          <div class="roster-scroll">
+            <table class="roster-table condensed-table">
+              <thead>
                 <tr>
-                  <td><%= e.hour_date %></td>
-                  <td><%= e.hours %></td>
-                  <td><%= e.activity_description || '—' %></td>
-                  <td>
-                    <form method="POST" action="/parent/family-school/volunteer-hours/<%= e.id %>/delete" onsubmit="return confirm('Remove this entry?');" class="inline-block-form">
-                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete entry" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                    </form>
-                  </td>
+                  <th>Date</th>
+                  <th>Hours</th>
+                  <th>Activity</th>
+                  <th></th>
                 </tr>
-              <% }); %>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-      <%# A real request: "Volunteer hours total should be at the
-          bottom right of the table" - same right-aligned totals-row
-          convention Accounting's own tables already use. %>
-      <p class="accounting-section-total">Total Hours: <%= totalHours %></p>
+              </thead>
+              <tbody>
+                <% if (row.entries.length === 0) { %>
+                  <tr><td colspan="4"><p class="roster-empty">No volunteer hours logged yet.</p></td></tr>
+                <% } else { %>
+                  <% row.entries.forEach(function(e) { %>
+                    <tr>
+                      <td><%= formatDateDashed(e.hour_date) %></td>
+                      <td><%= e.hours %></td>
+                      <td><%= e.activity_description || '—' %></td>
+                      <td>
+                        <form method="POST" action="/parent/family-school/volunteer-hours/<%= e.id %>/delete" onsubmit="return confirm('Remove this entry?');" class="inline-block-form">
+                          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete entry" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+          <p class="accounting-section-total">Total Hours: <%= row.totalHours %></p>
+        </div>
+      <% }); %>
 
       <dialog id="add-volunteer-hours-dialog" class="class-form-dialog">
         <form method="POST" action="/parent/family-school/volunteer-hours" class="stack-form">
@@ -97,9 +103,21 @@
             <span class="class-form-dialog-icon"><svg class="icon"><use href="#icon-check-circle"/></svg></span>
             <h3>Add Volunteer Hours</h3>
           </div>
-          <input type="hidden" name="studentId" value="<%= selectedStudentId %>" />
+          <%# A real request: "When adding volunteer hours it should show
+              a list of the family members to check who attended those
+              hours." One entry is saved for each checked member. %>
+          <fieldset class="volunteer-hours-members">
+            <legend>Who attended?</legend>
+            <% familyStudents.forEach(function(s) { %>
+              <label class="checkbox-option">
+                <input type="checkbox" name="studentIds" value="<%= s.id %>" <%= selectedStudentId === s.id ? 'checked' : '' %> /> <%= s.name %>
+              </label>
+            <% }); %>
+          </fieldset>
           <label>Date
-            <input type="date" name="hourDate" value="<%= new Date().toISOString().slice(0, 10) %>" required />
+            <%# Today on the family's own clock, set by the script below
+                (the server's date can already be tomorrow in UTC). %>
+            <input type="date" name="hourDate" value="<%= todayISO() %>" data-local-today required />
           </label>
           <label>Hours
             <input type="number" name="hours" step="0.25" min="0.25" required />
@@ -116,5 +134,20 @@
     <% } %>
   </main>
   <script src="/js/filter-details-dismiss.js"></script>
+  <script>
+    (function () {
+      var input = document.querySelector('[data-local-today]');
+      if (!input) return;
+      var d = new Date();
+      input.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var form = input.form;
+      form.addEventListener('submit', function (e) {
+        if (!form.querySelector('input[name="studentIds"]:checked')) {
+          e.preventDefault();
+          alert('Check at least one family member.');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

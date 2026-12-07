@@ -477,3 +477,26 @@ test('Send newsletter immediately with nothing eligible still saves the schedule
   assert.equal(res.status, 302);
   assert.match(decodeURIComponent(res.headers.location), /Nothing to send immediately/);
 });
+
+// A real request: "Be able to upload a banner image for weekly newsletter
+// and emails."
+test('Newsletter banner: upload shows it on the edit page and the newsletter itself; remove clears it', async () => {
+  const admin = await loginAsMainAdmin();
+  const page = await request(app).get('/main-admin/newsletter').set('Cookie', admin.cookie);
+  assert.match(page.text, /<h2>Banner Image<\/h2>/);
+  const upload = await request(app)
+    .post('/main-admin/newsletter/banner?_csrf=' + encodeURIComponent(admin.csrfToken))
+    .set('Cookie', admin.cookie)
+    .attach('banner', Buffer.from([0x89, 0x50, 0x4e, 0x47]), { filename: 'banner.png', contentType: 'image/png' });
+  assert.match(upload.headers.location, /notice=Banner/);
+  const { bannerUrl } = require('../utils/newsletterBanner');
+  const url = await bannerUrl();
+  assert.ok(url);
+  const after = await request(app).get('/main-admin/newsletter').set('Cookie', admin.cookie);
+  assert.ok(after.text.includes(`src="${url}" alt="Current banner"`));
+  const issueId = /\/main-admin\/newsletter\/(\d+)\/preview/.exec(after.text)[1];
+  const preview = await request(app).get(`/main-admin/newsletter/${issueId}/preview`).set('Cookie', admin.cookie);
+  assert.ok(preview.text.includes(`<img src="${url}" alt="" class="newsletter-banner" />`));
+  await request(app).post('/main-admin/newsletter/banner/remove').set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  assert.equal(await bannerUrl(), null);
+});

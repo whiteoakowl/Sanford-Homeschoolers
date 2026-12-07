@@ -24,6 +24,19 @@
         <label class="member-form-full">Description
           <input type="text" name="description" value="<%= section.description || '' %>" />
         </label>
+        <%# A real request: "Be able to have members automatically added
+            to a section if they register for a class that semester,
+            should be drop down to choose which semester its pulling
+            from." %>
+        <label class="member-form-full">Automatically add families registered for classes in
+          <select name="autoClassSemesterId">
+            <option value="">Off - add members by hand only</option>
+            <% semesters.filter(function(s) { return !s.archived_at || s.id === section.auto_class_semester_id; }).forEach(function(s) { %>
+              <option value="<%= s.id %>" <%= s.id === section.auto_class_semester_id ? 'selected' : '' %>><%= s.title %><%= s.archived_at ? ' (archived)' : '' %></option>
+            <% }); %>
+          </select>
+          <span class="hint">Any family with a student enrolled in, or a parent teaching or assisting, a class that semester is added to this section - now and whenever someone registers. Nobody is taken out automatically.</span>
+        </label>
       </div>
       <div class="member-form-footer">
         <div class="member-form-footer-edit">

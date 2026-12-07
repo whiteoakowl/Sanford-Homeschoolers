@@ -370,6 +370,48 @@
           </div>
           <%- include('partials/roster-student-profile-dialog', { classId: cls.id }) %>
         </div>
+
+        <%# A real request: "Add a Wait List section to each class's Staff &
+            Roster tab showing everyone in order, with buttons to move
+            someone into the class or remove them." Whoever is first moves
+            in on their own when a seat opens; Move into Class lets an
+            admin pick anyone, even with the class full. %>
+        <% var waitingList = typeof waitlist !== 'undefined' && waitlist ? waitlist : []; %>
+        <div class="manage-section" id="class-waitlist">
+          <div class="grid-box-header">
+            <h2>Wait List (<%= waitingList.length %>)</h2>
+          </div>
+          <% if (waitingList.length === 0) { %>
+            <p class="roster-log-empty">Nobody is on the wait list.<% if (cls.capacity == null) { %> This class has no student limit, so it never fills.<% } %></p>
+          <% } else { %>
+            <p class="hint">In order - when a student leaves the class, #1 moves in automatically and their family is notified.</p>
+            <div class="roster-scroll">
+              <table class="roster-table condensed-table class-waitlist-table">
+                <thead><tr><th>#</th><th>Student</th><th class="waitlist-col-wide">Family</th><th class="waitlist-col-wide">Added</th><th class="no-print"></th></tr></thead>
+                <tbody>
+                  <% waitingList.forEach(function(w, i) { %>
+                    <tr>
+                      <td><%= w.position != null ? w.position : i + 1 %></td>
+                      <td><%= w.studentName %><% if (w.gradeLevel) { %> <span class="hint">(<%= w.gradeLevel %>)</span><% } %></td>
+                      <td class="waitlist-col-wide"><%= w.familyName || '—' %></td>
+                      <td class="waitlist-col-wide"><%= w.addedLabel %></td>
+                      <td class="actions-cell no-print">
+                        <% if (!isArchivedClass) { %>
+                          <form method="POST" action="/admin/class-schedule/classes/<%= cls.id %>/waitlist/<%= w.id %>/promote" class="inline-block-form" data-confirm="Move <%= w.studentName %> into <%= cls.class_name %>? They'll be registered (and charged, if the class has a fee) even if the class is full, and their family will be notified." data-confirm-safe="1" data-confirm-yes-label="Move into Class">
+                            <button type="submit" class="roster-action-btn">Move into Class</button>
+                          </form>
+                          <form method="POST" action="/admin/class-schedule/classes/<%= cls.id %>/waitlist/<%= w.id %>/remove" class="inline-block-form" data-confirm="Remove <%= w.studentName %> from the wait list?" data-confirm-yes-label="Remove">
+                            <button type="submit" class="icon-btn roster-remove-btn" aria-label="Remove <%= w.studentName %> from the wait list" title="Remove from wait list"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                          </form>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
       </div>
     <% } else if (activeTab === 'assignments') { %>
       <div class="manage-section">

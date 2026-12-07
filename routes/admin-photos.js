@@ -37,7 +37,12 @@ if (!storageClient && !fs.existsSync(PHOTOS_DIR)) {
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_IMAGE_BYTES }, fileFilter: imageFileFilter });
 
-const PHOTOS_TABS = ['photos', 'archive'];
+// A real request: "Order of photo sub pages should be photos, Yearbook,
+// photo submissions, archive." Photo Submissions is every member-uploaded
+// photo waiting for approval, across all albums (it used to sit above
+// the album list on Photos).
+const PHOTOS_TABS = ['photos', 'yearbook', 'submissions', 'archive'];
+const yearbook = require('../utils/yearbook');
 
 router.get('/', async (req, res) => {
   const activeTab = PHOTOS_TABS.includes(req.query.tab) ? req.query.tab : 'photos';
@@ -49,9 +54,26 @@ router.get('/', async (req, res) => {
   if (activeTab === 'archive' && !req.portalPermissions.has('view_admin_photos_archive')) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
   }
-  const albums = await photos.listAlbums({ status: activeTab === 'archive' ? 'archived' : 'active' });
-  const pendingPhotos = activeTab === 'photos' ? await photos.listPendingPhotos() : [];
-  res.render('admin-photos-list', { title: 'Photos', activeTab, albums, pendingPhotos, notice: req.query.notice || null });
+  if (activeTab === 'yearbook' && !req.portalPermissions.has('view_admin_yearbook')) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
+  }
+  const albums = activeTab === 'submissions' ? [] : await photos.listAlbums({ status: activeTab === 'archive' ? 'archived' : 'active' });
+  const pendingPhotos = activeTab === 'submissions' ? await photos.listPendingPhotos() : [];
+  res.render('admin-photos-list', {
+    title: activeTab === 'yearbook' ? 'Yearbook' : activeTab === 'submissions' ? 'Photo Submissions' : activeTab === 'archive' ? 'Archive' : 'Photos',
+    activeTab,
+    albums,
+    pendingPhotos,
+    yearbook: activeTab === 'yearbook' ? await yearbook.getYearbookSettings() : null,
+    notice: req.query.notice || null,
+  });
+});
+
+// Photos > Yearbook (a real request): the yearbook's description, the
+// link to order it, and which album holds the families' yearbook photos.
+router.post('/yearbook', requirePortalPermission('view_admin_yearbook'), async (req, res) => {
+  await yearbook.saveYearbookSettings({ description: req.body.description, orderUrl: req.body.orderUrl, albumId: req.body.albumId });
+  res.redirect('/main-admin/photos?tab=yearbook&notice=' + encodeURIComponent('Yearbook saved.'));
 });
 
 router.post('/', async (req, res) => {
@@ -176,7 +198,10 @@ router.post('/:id/cover', upload.single('coverImage'), async (req, res) => {
 
 router.post('/:id/photos/:photoId/decide', async (req, res) => {
   await photos.decidePhotoSubmission(req.params.photoId, req.body.decision === 'approve');
-  res.redirect(`/main-admin/photos/${req.params.id}/edit?notice=` + encodeURIComponent(req.body.decision === 'approve' ? 'Photo approved.' : 'Photo rejected.'));
+  const notice = encodeURIComponent(req.body.decision === 'approve' ? 'Photo approved.' : 'Photo rejected.');
+  // Decided from Photos/Yearbook > Photo Submissions: back to that list.
+  if (req.body.back === 'submissions') return res.redirect('/main-admin/photos?tab=submissions&notice=' + notice);
+  res.redirect(`/main-admin/photos/${req.params.id}/edit?notice=` + notice);
 });
 
 router.post('/:id/photos/:photoId/delete', async (req, res) => {

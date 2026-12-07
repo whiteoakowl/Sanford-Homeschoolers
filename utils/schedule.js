@@ -268,9 +268,7 @@ async function scheduleMembers(filters) {
 // sharing an hour slot both show up here.
 
 const DAY_SHORT = { sunday: 'Sun', monday: 'Mon', tuesday: 'Tue', wednesday: 'Wed', thursday: 'Thu', friday: 'Fri', saturday: 'Sat' };
-// AP-style month abbreviations - the reference screenshot's own
-// "Aug. 24, 2026 - Nov. 16, 2026".
-const MONTH_SHORT = ['Jan.', 'Feb.', 'March', 'April', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+// Class start/end dates use the site-wide 12-15-2026 format.
 const SCHEDULE_GROUPS = [
   { key: 'student', label: 'Signed Up' },
   { key: 'teacher', label: 'Teaching' },
@@ -282,7 +280,7 @@ const GROUP_LABELS = Object.fromEntries(SCHEDULE_GROUPS.map((g) => [g.key, g.lab
 function formatScheduleDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
   if (!m) return '';
-  return `${MONTH_SHORT[parseInt(m[2], 10) - 1]} ${parseInt(m[3], 10)}, ${m[1]}`;
+  return `${parseInt(m[2], 10)}-${parseInt(m[3], 10)}-${m[1]}`;
 }
 
 function dateRangeLabel(startDate, endDate) {

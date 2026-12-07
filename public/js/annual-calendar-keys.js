@@ -76,11 +76,12 @@
     return btn;
   }
 
-  addForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // Adds whatever is typed in the Add Key form; true when it worked (or
+  // there was nothing to add).
+  async function addTypedKey() {
     const label = addForm.querySelector('[name="label"]').value.trim();
     const color = addForm.querySelector('[name="color"]').value;
-    if (!label) return;
+    if (!label) return true;
     const submitBtn = addForm.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
     try {
@@ -100,11 +101,18 @@
 
       addForm.querySelector('[name="label"]').value = '';
       addForm.querySelector('[name="color"]').value = '#EE9A4D';
+      return true;
     } catch (err) {
       window.alert(err.message || 'Could not add key.');
+      return false;
     } finally {
       submitBtn.disabled = false;
     }
+  }
+
+  addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addTypedKey();
   });
 
   tbody.addEventListener('click', async (e) => {
@@ -144,7 +152,12 @@
   });
 
   if (saveBtn) {
+    // A real request: "When you click save changes after adding a color
+    // to the annual calendar key it saves it but the screen stays in
+    // edit mode and you have to close the window." Save Changes now also
+    // adds a key that was typed but not yet added, then closes the popup.
     saveBtn.addEventListener('click', async () => {
+      if (!(await addTypedKey())) return;
       const rows = Array.from(tbody.querySelectorAll('[data-key-row]'));
       const keys = rows.map((row) => ({
         id: row.dataset.keyId,
@@ -175,6 +188,7 @@
           keyBarBtn.title = `Click, then click calendar dates to apply “${k.label}”`;
           keyBarBtn.lastChild.textContent = k.label;
         });
+        dialog.close();
       } catch (err) {
         window.alert(err.message || 'Could not save changes.');
       } finally {

@@ -11,6 +11,7 @@
 // homepage editor used; CSRF is enforced by the global middleware
 // (fetch calls send X-CSRF-Token).
 const express = require('express');
+const { formatPublishedStamp } = require('../utils/dates');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
@@ -53,7 +54,7 @@ router.get('/', async (req, res) => {
     siteUrl: siteUrl(req),
     homeId: home.id,
     pageCount: state.draft.pages.length,
-    publishedAt: state.publishedAt,
+    publishedAt: formatPublishedStamp(state.publishedAt),
     draftUpdatedAt: state.draftUpdatedAt,
     hasUnpublished: JSON.stringify(state.draft) !== JSON.stringify(state.published),
     notice: req.query.notice || null,
@@ -120,7 +121,7 @@ router.post('/api/publish', async (req, res) => {
 });
 
 router.get('/api/versions', async (req, res) => {
-  res.json({ ok: true, versions: await site.listVersions() });
+  res.json({ ok: true, versions: (await site.listVersions()).map((v) => ({ ...v, publishedLabel: formatPublishedStamp(v.published_at) })) });
 });
 
 // Restore copies an old publish into the editor (the client then

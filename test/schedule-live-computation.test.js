@@ -84,7 +84,7 @@ test('getMemberSchedule reflects a brand-new class immediately, with no separate
   await setEnrollment(classId, [studentId]);
 
   const { byDay } = await getMemberSchedule(studentId);
-  assert.equal(byDay.monday[0].time, '9:00 AM - 9:45 AM', 'the full time range should show immediately, with no cache to go stale');
+  assert.equal(byDay.monday[0].time, '9:00am - 9:45am', 'the full time range should show immediately, with no cache to go stale');
   assert.equal(byDay.monday[0].class_name, 'Live Compute Class');
   assert.equal(byDay.monday[0].room, 'Room Z');
 });
@@ -99,9 +99,9 @@ test('the visual Schedule Card (NameTagRenderCore.renderBadgeElements, the exact
 
   const member = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
   const data = await scheduleCardDataForMember(member);
-  assert.equal(data.mondaySchedule[0].time, '9:00 AM - 9:45 AM');
+  assert.equal(data.mondaySchedule[0].time, '9:00am - 9:45am');
 
   const template = await getScheduleCardTemplate();
   const html = NameTagRenderCore.renderBadgeElements(template.elements, data);
-  assert.match(html, /9:00 AM - 9:45 AM/, 'the rendered card HTML must include the full range, not a start-time-only truncation');
+  assert.match(html, /9:00am - 9:45am/, 'the rendered card HTML must include the full range, not a start-time-only truncation');
 });

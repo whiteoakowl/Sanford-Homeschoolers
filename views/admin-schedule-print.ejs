@@ -13,7 +13,7 @@
       job and this <base> tag is simply absent. %>
   <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
   <%- include('partials/head', { title }) %>
-  <style>@page { size: letter portrait; margin: 0.5in; }</style>
+  <style>@page { size: letter portrait; margin: 0; }</style>
 </head>
 <body class="admin-page">
   <%# Shared by every member schedule Print/PDF (Co-op Admin, Main Admin,
@@ -25,7 +25,7 @@
   <% } else { %>
     <%- include('partials/admin-nav') %>
   <% } %>
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <main id="main-content" tabindex="-1" class="admin-main member-schedule-print-page">
     <div class="print-preview-header no-print">
       <h1>Print Schedules</h1>
       <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
@@ -36,12 +36,24 @@
         renders (partials/member-schedule-table.ejs), one member after
         another, each member's own section kept together on one page
         where it fits (.member-schedule-print-list's break-inside). %>
-    <div class="member-schedule-print-list">
-      <% if (tables.length === 0) { %>
-        <p class="roster-empty">No schedules match your filters.</p>
-      <% } else { %>
-        <%- include('partials/member-schedule-table', { tables, classHref: null }) %>
-      <% } %>
+    <%# A real request: "printing schedules should be an actual print
+        preview page of what the page will look like with Sanford
+        homeschoolers header." %>
+    <div class="print-page">
+      <div class="print-header print-header-preview">
+        <img src="/img/logo.png" alt="" />
+        <div>
+          <p class="print-header-title">Sanford Homeschoolers</p>
+          <p class="print-header-sub">Class Schedules</p>
+        </div>
+      </div>
+      <div class="member-schedule-print-list">
+        <% if (tables.length === 0) { %>
+          <p class="roster-empty">No schedules match your filters.</p>
+        <% } else { %>
+          <%- include('partials/member-schedule-table', { tables, classHref: null }) %>
+        <% } %>
+      </div>
     </div>
   </main>
   <script src="/js/print-auto.js"></script>

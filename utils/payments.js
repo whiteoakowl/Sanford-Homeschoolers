@@ -137,6 +137,26 @@ async function recalculateParkedStatus(memberId) {
   await db.prepare('UPDATE members SET parked = ? WHERE id = ?').run(!!overdue, memberId);
 }
 
+// A real request: "they end up on the parked page" - every family that is
+// parked right now (Accounting > Parked), with the overdue auto-park
+// invoices that parked them. Re-checks everyone with an auto-park invoice
+// first, so a family whose invoice went past due since it was last
+// touched shows up without waiting for the next payment or edit.
+async function parkedFamilies() {
+  const candidates = await db.prepare("SELECT DISTINCT member_id FROM payment_charges WHERE auto_park_family = true AND status = 'pending'").all();
+  for (const c of candidates) await recalculateParkedStatus(c.member_id);
+  const today = new Date().toISOString().slice(0, 10);
+  const members = await db.prepare('SELECT id, name FROM members WHERE parked = true ORDER BY name').all();
+  for (const m of members) {
+    m.charges = await db
+      .prepare("SELECT id, description, amount_cents, due_date, source_type FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date")
+      .all(m.id, today);
+    for (const c of m.charges) c.owedCents = Number(c.amount_cents) - (await amountPaidForCharge(c.id));
+    m.owedCents = m.charges.reduce((t, c) => t + c.owedCents, 0);
+  }
+  return members;
+}
+
 async function amountPaidForCharge(chargeId) {
   return Number((await db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM payment_payments WHERE charge_id = ?').get(chargeId)).s);
 }
@@ -364,9 +384,30 @@ async function receiptHistoryForMember(memberId) {
 // request: "this will be the same account view on parent portal too"),
 // so the two never drift. `yearFilter` is 'current' (default, this
 // calendar year), 'all', or a 4-digit year string from yearsForMember.
+//
+// A real request: "There should be a drop down menu next to pdf and print
+// icons for choosing a fiscal year, including all." `yearFilter` can also
+// be 'fy<id>' (a fiscal_years row). 'current' means the fiscal year that
+// holds today when one exists, otherwise this calendar year.
 async function accountOverviewForMember(memberId, yearFilter = 'current') {
+  const fiscalYears = await db.prepare('SELECT * FROM fiscal_years ORDER BY start_date DESC').all();
+  const today = new Date().toISOString().slice(0, 10);
+  if (yearFilter === 'current') {
+    const fy = fiscalYears.find((f) => f.start_date <= today && today <= f.end_date);
+    if (fy) yearFilter = `fy${fy.id}`;
+  }
+  const fyMatch = /^fy(\d+)$/.exec(yearFilter || '');
+  const fiscalYear = fyMatch ? fiscalYears.find((f) => f.id === Number(fyMatch[1])) : null;
+  if (fyMatch && !fiscalYear) yearFilter = 'all';
   const currentYear = String(new Date().getFullYear());
-  const inYear = (createdAt) => (yearFilter === 'all' ? true : createdAt.slice(0, 4) === (yearFilter === 'current' ? currentYear : yearFilter));
+  const inYear = (createdAt) => {
+    if (yearFilter === 'all') return true;
+    if (fiscalYear) {
+      const d = String(createdAt).slice(0, 10);
+      return d >= fiscalYear.start_date && d <= fiscalYear.end_date;
+    }
+    return String(createdAt).slice(0, 4) === (yearFilter === 'current' ? currentYear : yearFilter);
+  };
 
   const allCharges = await chargesForMember(memberId);
   const invoices = allCharges.filter((c) => inYear(c.created_at));
@@ -382,8 +423,16 @@ async function accountOverviewForMember(memberId, yearFilter = 'current') {
     cancelledCharges,
     years: await yearsForMember(memberId),
     yearFilter,
+    fiscalYears: fiscalYears.map((f) => ({ id: f.id, value: `fy${f.id}`, label: fiscalYearOptionLabel(f) })),
+    yearLabel: yearFilter === 'all' ? 'All Years' : fiscalYear ? fiscalYearOptionLabel(fiscalYear) : yearFilter === 'current' ? 'Current Year' : yearFilter,
     balanceCents: await balanceForMember(memberId),
   };
+}
+
+function fiscalYearOptionLabel(f) {
+  const a = String(f.start_date).slice(0, 4);
+  const b = String(f.end_date).slice(0, 4);
+  return `Fiscal Year ${a === b ? a : `${a}-${b}`}`;
 }
 
 // The one place this app formats a cents integer as a dollar string -
@@ -401,6 +450,7 @@ module.exports = {
   setChargeDetails,
   updateCharge,
   recalculateParkedStatus,
+  parkedFamilies,
   amountPaidForCharge,
   effectiveChargeAmount,
   netCashForCharge,

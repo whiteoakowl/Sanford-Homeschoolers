@@ -326,10 +326,10 @@ test('Settings tab: Registration Opens/Closes render as a calendar date input pl
   assert.equal(page.status, 200);
   assert.doesNotMatch(page.text, /type="datetime-local"/);
   assert.match(page.text, /<input type="date" data-date-time-date data-date-time-group="regOpens" value="2027-08-15" \/>/);
-  assert.match(page.text, /<option value="09:30" selected>9:30 AM<\/option>/);
+  assert.match(page.text, /<option value="09:30" selected>9:30am<\/option>/);
   assert.match(page.text, /<input type="hidden" name="registrationOpensAt" data-date-time-hidden="regOpens" value="2027-08-15T09:30" \/>/);
   assert.match(page.text, /<input type="date" data-date-time-date data-date-time-group="regCloses" value="2027-08-31" \/>/);
-  assert.match(page.text, /<option value="17:00" selected>5:00 PM<\/option>/);
+  assert.match(page.text, /<option value="17:00" selected>5:00pm<\/option>/);
   assert.match(page.text, /<input type="hidden" name="registrationClosesAt" data-date-time-hidden="regCloses" value="2027-08-31T17:00" \/>/);
 });
 

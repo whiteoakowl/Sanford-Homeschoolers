@@ -95,6 +95,9 @@
   <% } %>
 </div>
 
+<%# A real request: "Event calendar should have month in bold as a title
+    above the calendar." %>
+<h2 class="event-calendar-month-title"><%= calendar.label %></h2>
 <% if (calendar.weeks.every(function(w) { return w.every(function(d) { return !d.inMonth || d.events.length === 0; }); })) { %>
   <p class="roster-empty">No published events this month.</p>
 <% } %>

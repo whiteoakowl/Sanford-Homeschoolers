@@ -57,6 +57,11 @@
                   Unlock now lives on the group's own Edit page
                   (admin-forums-category-edit.ejs) instead of here. %>
               <% if (c.status === 'archived') { %><span class="badge-pill badge-pill-gray">Archived</span><% } %>
+              <%# A real request: "Admins should be able to delete chat
+                  rooms or groups." A trash icon on every card. %>
+              <form method="POST" action="/main-admin/forums/<%= c.id %>/delete" class="inline-block-form forum-card-delete-form" data-confirm="Delete &quot;<%= c.name %>&quot;? This removes every post, comment and message in it. This cannot be undone.">
+                <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= c.name %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+              </form>
             </div>
           </div>
         <% }); %>
@@ -84,6 +89,9 @@
                   <td>
                     <form method="POST" action="/main-admin/forums/threads/<%= t.id %>/unarchive" class="inline-block-form">
                       <button type="submit" class="roster-action-btn">Unarchive</button>
+                    </form>
+                    <form method="POST" action="/main-admin/forums/threads/<%= t.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= t.title %>&quot; and all of its comments? This cannot be undone.">
+                      <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete</button>
                     </form>
                   </td>
                 </tr>

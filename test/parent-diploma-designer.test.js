@@ -59,6 +59,7 @@ async function createPortalMember({ name, familyId, memberType, roleKey }) {
   ).id;
   const role = await db.prepare('SELECT id FROM roles WHERE key = ?').get(roleKey);
   await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(accountId, role.id);
+  if (roleKey === 'main_admin') await require('./fixtures/adminPositionGrant').grantAllMainAdminPages(db, memberId);
   const loginRes = await request(app).post('/login').type('form').send({ email, password: 'testpassword123', next: `/${roleKey}` });
   return { memberId, accountId, cookie: loginRes.headers['set-cookie'] };
 }

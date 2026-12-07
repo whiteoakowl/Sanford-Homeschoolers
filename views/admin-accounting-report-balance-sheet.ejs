@@ -9,23 +9,25 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Balance Sheet</h1>
+    <div class="acct-title-row">
+      <h1>Balance Sheet</h1>
+      <%- include('partials/accounting-print-icons') %>
+    </div>
 
     <%# A real decision: there is no chart of accounts anywhere in this
         app, so this honestly shows the one figure it can actually
         compute - a running Cash balance from every recorded Transaction
         through the chosen date - rather than inventing assets,
         liabilities, or equity line items with no real data behind them. %>
-    <div class="roster-btn-row roster-btn-row-fit-text accounting-list-toolbar no-print">
-      <form method="GET" action="/main-admin/accounting/reports/balance-sheet" class="filter-panel-inline">
-        <label for="bs-as-of-date">As of</label>
-        <input type="date" id="bs-as-of-date" name="asOfDate" value="<%= asOfDate || '' %>" />
+    <div class="no-print">
+      <form method="GET" action="/main-admin/accounting/reports/balance-sheet" class="acct-date-filter acct-date-filter-single">
+        <label for="bs-as-of-date"><span>As of</span><input type="date" id="bs-as-of-date" name="asOfDate" value="<%= asOfDate || '' %>" /></label>
         <button type="submit" class="primary-btn">Apply</button>
       </form>
     </div>
 
-    <div class="roster-scroll">
-      <table class="roster-table condensed-table">
+    <div class="roster-scroll acct-report-table">
+      <table class="roster-table">
         <thead>
           <tr><th>Assets</th><th>Amount</th></tr>
         </thead>

@@ -242,7 +242,7 @@ async function matchView(matchId, accountId) {
     .prepare('SELECT ma.id, m.name FROM member_accounts ma JOIN members m ON m.id = ma.member_id WHERE ma.id IN (?, ?)')
     .all(match.player1_account_id, match.player2_account_id);
   const nameOf = (id) => displayName((names.find((n) => n.id === id) || {}).name);
-  let state = null;
+  let state;
   try {
     state = match.state_json ? JSON.parse(match.state_json) : null;
   } catch {

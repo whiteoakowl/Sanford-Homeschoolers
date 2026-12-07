@@ -61,7 +61,7 @@ test('room-grid Hour column headers are derived live from actual class data, not
   await db.prepare("UPDATE class_schedule_hours SET label = 'Some Stale Label' WHERE day = 'monday' AND position = 1").run();
 
   const grid = await roomGridForDay('monday');
-  assert.equal(grid.hours.find((h) => h.position === 1).label, '9:15 AM', 'the header should reflect the real class start time, ignoring the stale stored label');
+  assert.equal(grid.hours.find((h) => h.position === 1).label, '9:15am', 'the header should reflect the real class start time, ignoring the stale stored label');
 });
 
 test('a class with an end_time crossing into a later column spans it, without a second database row', async (t) => {
@@ -79,7 +79,7 @@ test('a class with an end_time crossing into a later column spans it, without a 
     assert.ok(spanRoomRow, 'expected a Span Room row');
     const cell = spanRoomRow.cells.find((c) => c.classes.some((cls) => cls.id === longClassId));
     assert.ok(cell, 'expected a cell containing the long class');
-    assert.equal(cell.span, 2, 'should span into hour 3, whose real start time (10:45 AM) the class\'s own 11:15 AM end_time crosses');
+    assert.equal(cell.span, 2, 'should span into hour 3, whose real start time (10:45am) the class\'s own 11:15am end_time crosses');
   });
 
   await t.test('a class with no end_time falls back to the old name/color/grade adjacent-row merge (regression)', async () => {

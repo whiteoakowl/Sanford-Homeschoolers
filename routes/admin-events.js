@@ -1384,7 +1384,7 @@ router.post('/:id/extra-fields/:fieldId/delete', async (req, res) => {
 function friendlyDateTime(sqlTimestamp) {
   if (!sqlTimestamp) return null;
   const { dateLabel, timeLabel } = formatFriendlyDateAndTime(sqlTimestamp);
-  return `${dateLabel}, ${timeLabel}`;
+  return `${dateLabel} ${timeLabel}`;
 }
 
 function withFriendlyTimestamps(row) {

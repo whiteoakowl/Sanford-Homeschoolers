@@ -34,15 +34,17 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
   await site.publish(null, 'test');
 
   live = await request(app).get('/');
-  for (const s of [/Welcome to Sanford Homeschoolers!/, /We are a 501\(c\)\(3\) nonprofit, secular and inclusive organization, established in 2019, and located in Sanford, North Carolina\. Sanford Homeschooler’s mission is to facilitate/, /Wednesdays (·|&middot;) 9:00 am (–|&ndash;) 2:00 pm/, /Field Trips/, /Park Days/, /Holiday Parties/, /High School Diplomas/, /Custom Transcripts/, /Reading Challenges/, /Rewards/, /Student Portal/, /Homeschool Management/, /href="\/classes"/, /href="\/community"/, /href="\/contact"/]) {
+  for (const s of [/Welcome to Sanford Homeschoolers!/, /We are a 501\(c\)\(3\) nonprofit, secular and inclusive organization, established in 2019, and located in Sanford, North Carolina\. Sanford Homeschooler’s mission is to facilitate/, /Wednesdays (·|&middot;) 9:00 am (–|&ndash;) 2:00 pm/, /Field Trips/, /Park Days/, /Holiday Parties/, /High School Diplomas/, /Custom Transcripts/, /Reading Challenges/, /Rewards/, /Student Portal/, /Weekly Planner/, /Annual Planner for Curriculum/, /Attendance Tracking/, /Kids(’|&#39;|')? Portfolios/, /href="\/classes"/, /href="\/community"/, /href="\/contact"/]) {
     assert.match(live.text, s, String(s));
   }
   assert.doesNotMatch(live.text, /Monday/, 'co-op classes are only on Wednesdays');
-  for (const f of [/No Drop-Off/, /Clubs for Moms/, /Neurodivergent Welcome/, /2-4 Classes, Your Choice/, /August - November/, /February - April/, /10-12 Week Semesters/, /Parent-Led Volunteers/]) {
+  for (const f of [/No Drop-Off/, /Clubs for Moms/, /Neurodivergent Welcome/, /2-4 Classes, Your Choice/, /Fall Semester/, /Spring Semester/, /10-12 Week Semesters/, /Parent-Led Volunteers/]) {
     assert.match(live.text, f, String(f));
   }
   const classesPage = (await request(app).get('/classes')).text;
   assert.match(classesPage, /Every Wednesday/);
+  // The home page cards list feature names only; the details are here.
+  for (const f of [/August - November/, /February - April/]) assert.match(classesPage, f, String(f));
   assert.match((await request(app).get('/community')).text, /Teen Hangouts/);
   // A real request: "Pricing page. $20 annual group membership and
   // features. Co-op $45/semester + additional class fees. Settings on
@@ -69,11 +71,13 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
   assert.match(pricing.text, /\$50<\/span>/);
   assert.match(pricing.text, /Park days/);
   assert.doesNotMatch(pricing.text, /Rewards &amp; reading challenges/);
-  // Family Hub page, with the member hub list at the bottom.
+  // Family Hub page - a later real request: "features are listed twice.
+  // The join section should be at the bottom of the page."
   const hubPage = (await request(app).get("/family-hub")).text;
   assert.match(hubPage, /Family School Management/);
   assert.match(hubPage, /How it works/);
-  assert.ok(Math.max(hubPage.lastIndexOf("Your Family&#39;s Homeschool Hub"), hubPage.lastIndexOf("Your Family's Homeschool Hub")) > hubPage.indexOf("How it works"), "hub list at the bottom");
+  assert.ok(hubPage.indexOf("Ready to bring your homeschool together?") > hubPage.indexOf("How it works"), "Join is after How it works");
+  assert.doesNotMatch(hubPage, /Your Family(&#39;|')s Homeschool Hub/, "no second feature list");
   assert.match(live.text, /href="\/family-hub"/);
   // Signed out: Become a Member + a small Log in link; signed in: My Portals.
   assert.match(live.text, /<a class="wx-btn wx-join-btn" href="\/register"><span class="wx-join-long">Become a Member<\/span>/);

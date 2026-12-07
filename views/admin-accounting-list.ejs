@@ -95,7 +95,7 @@
                   <% if (m.archived) { %> <span class="badge-pill badge-pill-gray" title="Archived or deleted member - accounting is kept">Archived</span><% } %>
                 </td>
                 <td class="roster-btn-row accounting-row-icons">
-                  <a class="icon-btn" href="/main-admin/accounting/members/<%= m.id %>?autoprint=1" aria-label="Print statement for <%= m.name %>" title="Print statement"><svg class="icon"><use href="#icon-printer"/></svg></a>
+                  <a class="icon-btn" href="/main-admin/accounting/members/<%= m.id %>?print=1" target="_blank" aria-label="Print statement for <%= m.name %>" title="Print statement"><svg class="icon"><use href="#icon-printer"/></svg></a>
                   <% if (m.email) { %>
                     <a class="icon-btn" href="mailto:<%= m.email %>" aria-label="Email <%= m.name %>" title="Email <%= m.name %>"><svg class="icon"><use href="#icon-mail"/></svg></a>
                   <% } else { %>

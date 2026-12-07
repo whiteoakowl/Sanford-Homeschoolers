@@ -15,7 +15,6 @@
   var POLL_MS = panel ? 6000 : 15000;
   var shownInvites = {};
   var pollTimer = null;
-  var playersTimer = null;
 
   function post(url, body) {
     return fetch(url, {
@@ -219,7 +218,7 @@
       post(BASE + '/settings', { hidden: !toggle.checked }).then(function () { loadPlayers(); });
     });
     loadPlayers();
-    playersTimer = setInterval(loadPlayers, 10000);
+    setInterval(loadPlayers, 10000);
   }
 
   if (panel) setupPanel();

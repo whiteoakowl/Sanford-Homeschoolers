@@ -156,38 +156,6 @@
 
       <section class="parent-home-card-v2 parent-home-card-v2-blue">
         <div class="parent-home-card-v2-head">
-          <span class="parent-home-card-v2-icon"><svg><use href="#icon-book"/></svg></span>
-          <div class="parent-home-card-v2-titles">
-            <h2>Reading Challenge</h2>
-            <p>Read. Grow. Achieve.</p>
-          </div>
-          <a class="parent-home-card-v2-viewall" href="/parent/leaderboard">View All <svg><use href="#icon-chevron-right"/></svg></a>
-        </div>
-        <div class="parent-home-card-v2-body">
-          <%# A real request: "For the reading challenge its going to only
-              show the parent reading challenge leaderboard" - back to
-              the plain top-5 ranking (readingLeaders), no weekly-goal
-              progress bar or single "Top Reader" callout. %>
-          <% if (readingLeaders.length === 0) { %>
-            <p class="roster-empty">No reading hours logged yet.</p>
-          <% } else { %>
-            <ul class="parent-home-leaderboard-list">
-              <% readingLeaders.forEach(function(l) { %>
-                <li class="parent-home-row">
-                  <span class="parent-home-rank-badge">#<%= l.rank %></span>
-                  <span class="parent-home-row-info">
-                    <span class="parent-home-row-title"><%= l.name %></span>
-                  </span>
-                  <span class="parent-home-leaderboard-hours"><%= l.hours %> hrs</span>
-                </li>
-              <% }); %>
-            </ul>
-          <% } %>
-        </div>
-      </section>
-
-      <section class="parent-home-card-v2 parent-home-card-v2-blue">
-        <div class="parent-home-card-v2-head">
           <span class="parent-home-card-v2-icon"><svg><use href="#icon-megaphone"/></svg></span>
           <div class="parent-home-card-v2-titles">
             <h2>Classifieds</h2>
@@ -257,6 +225,50 @@
             </ul>
           <% } %>
           <a class="parent-home-cta parent-home-cta-outline-blue" href="/directory/mine"><svg><use href="#icon-plus"/></svg> Add Your Business</a>
+        </div>
+      </section>
+
+      <%# A real request: "Desktop, parent portal homepage, the row should be
+          upcoming events, classifieds and business directory. Reading
+          challenge should be the next row and be more of a fun whimsical
+          chart of top adult readers and top student readers." A full-width
+          card under those three: two little bar charts side by side, each
+          bar a stripy bookshelf ribbon sized to that reader's hours. %>
+      <% function readingChart(title, emoji, leaders, tone) {
+           var max = leaders.reduce(function(m, l) { return Math.max(m, l.hours); }, 0) || 1;
+           var medals = ['\u{1F947}', '\u{1F948}', '\u{1F949}']; %>
+        <div class="reading-chart reading-chart-<%= tone %>">
+          <h3 class="reading-chart-title"><span aria-hidden="true"><%= emoji %></span> <%= title %></h3>
+          <% if (leaders.length === 0) { %>
+            <p class="reading-chart-empty">No reading hours logged yet - be the first!</p>
+          <% } else { %>
+            <ol class="reading-chart-list">
+              <% leaders.forEach(function(l, i) { var pct = Math.max(8, Math.round((l.hours / max) * 100)); %>
+                <li class="reading-chart-row">
+                  <span class="reading-chart-rank" aria-label="Rank <%= l.rank %>"><%= i < 3 ? medals[i] : '#' + l.rank %></span>
+                  <span class="reading-chart-name"><%= l.name %></span>
+                  <span class="reading-chart-track"><span class="reading-chart-bar" style="width: <%= pct %>%;"><span class="reading-chart-book" aria-hidden="true">&#x1F4D6;</span></span></span>
+                  <span class="reading-chart-hours"><%= l.hours %> hrs</span>
+                </li>
+              <% }); %>
+            </ol>
+          <% } %>
+        </div>
+      <% } %>
+      <section class="parent-home-card-v2 parent-home-card-v2-blue parent-home-reading-wide">
+        <div class="parent-home-card-v2-head">
+          <span class="parent-home-card-v2-icon"><svg><use href="#icon-book"/></svg></span>
+          <div class="parent-home-card-v2-titles">
+            <h2>Reading Challenge</h2>
+            <p>Read. Grow. Achieve.</p>
+          </div>
+          <a class="parent-home-card-v2-viewall" href="/parent/leaderboard">View All <svg><use href="#icon-chevron-right"/></svg></a>
+        </div>
+        <div class="parent-home-card-v2-body">
+          <div class="reading-charts">
+            <% readingChart('Top Grown-Up Readers', '\u{1F4DA}', readingLeaders, 'adult'); %>
+            <% readingChart('Top Student Readers', '\u{1F31F}', typeof studentReadingLeaders !== 'undefined' ? studentReadingLeaders : [], 'student'); %>
+          </div>
         </div>
       </section>
     </div>

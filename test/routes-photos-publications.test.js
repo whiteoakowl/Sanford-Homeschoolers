@@ -258,7 +258,7 @@ test('album edit page: Save/Archive sit in one row, same size, and there is no D
   // instead (bottom-right, "Manage" renamed to an Edit icon).
   const listPage = await request(app).get('/main-admin/photos').set('Cookie', admin.cookie);
   assert.match(listPage.text, new RegExp(`href="/main-admin/photos/${albumId}/edit" aria-label="Edit`));
-  assert.match(listPage.text, new RegExp(`href="/photos/${albumId}/download" aria-label="Export`));
+  assert.match(listPage.text, new RegExp(`href="/photos/${albumId}/export\\?from=admin" aria-label="Export`));
   assert.match(listPage.text, new RegExp(`action="/main-admin/photos/${albumId}/delete"`));
 });
 

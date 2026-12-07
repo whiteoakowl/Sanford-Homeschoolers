@@ -10,7 +10,8 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1><%= title %></h1>
-    <p><a href="/main-admin/accounting">&larr; Accounts</a></p>
+    <% var backToMember = typeof back !== 'undefined' && back === 'member' && member; %>
+    <p><a href="<%= backToMember ? '/main-admin/accounting/members/' + member.id : '/main-admin/accounting' %>">&larr; <%= backToMember ? member.name : 'Accounts' %></a></p>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -23,6 +24,7 @@
         off that member's own real charges. %>
     <form method="GET" action="/main-admin/accounting/payments/new" class="member-form-grid">
       <input type="hidden" name="direction" value="<%= direction %>" />
+      <% if (typeof back !== 'undefined' && back === 'member') { %><input type="hidden" name="back" value="member" /><% } %>
       <label class="member-form-full">Member
         <select name="memberId" onchange="this.form.requestSubmit()" required>
           <option value="">Select a member&hellip;</option>
@@ -37,6 +39,7 @@
       <p class="roster-empty"><%= member.name %> has no open invoices to apply a <%= direction === 'refund' ? 'refund/adjustment' : 'payment' %> to.</p>
     <% } else if (member) { %>
       <form method="POST" action="/main-admin/accounting/payments" class="manage-section member-form-grid" data-toggle-form>
+      <% if (backToMember) { %><input type="hidden" name="back" value="member" /><% } %>
         <input type="hidden" name="memberId" value="<%= member.id %>" />
 
         <label class="member-form-full">Invoice

@@ -260,37 +260,24 @@
 
         <div id="print-schedule-cards-section">
           <form method="POST" action="/admin/schedule/print-cards" target="_blank" id="schedule-print-form" data-bulk-print-refresh>
-            <div class="roster-toolbar no-print">
-              <div class="schedule-filters">
-                <%# A real request: "separate primary parent and parent in
-                    the dropdown menu of choices for printing any name tag,
-                    schedule card, or barcode" - this is the one member
-                    picker list that never had a type filter at all (search
-                    was the only narrowing tool), so it gets the same select
-                    every other bulk print panel already has, combined with
-                    its own existing search box (see design-print-hub.js's
-                    wireBulkMemberList). %>
-                <%# A real request: "search dropdown menu should be next
-                    to search bar. Search bar doesn't need search title
-                    because it has a description in the text bar." Both
-                    share one wrapper so they wrap together as a pair
-                    (not split apart by Select All) on narrow screens,
-                    and the placeholder alone now explains the field. %>
-                <div class="schedule-search-group">
-                  <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: qrFilterOptions }) %>
-                  <div class="category-filter schedule-search">
-                    <label for="schedule-print-search-input" class="sr-only">Search</label>
-                    <input type="search" id="schedule-print-search-input" placeholder="Search by member name&hellip;" />
-                  </div>
-                </div>
-                <label class="checkbox-option schedule-print-select-all">
-                  <input type="checkbox" id="schedule-print-select-all-checkbox" />
-                  Select All
-                </label>
+            <%# A real request: "Row should be filter button, print button and
+                pdf download button. Fit to text side by side." Search and
+                Select All sit on the row below. %>
+            <div class="print-action-row">
+              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <button type="submit" class="primary-btn">Print</button>
+              <button type="submit" formaction="/admin/schedule/print-cards/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+              <div class="category-filter schedule-search">
+                <label for="schedule-print-search-input" class="sr-only">Search</label>
+                <input type="search" id="schedule-print-search-input" placeholder="Search by member name&hellip;" />
               </div>
-              <div class="roster-btn-row">
-                <button type="submit" class="primary-btn">Print</button>
-              </div>
+              <label class="checkbox-option schedule-print-select-all">
+                <input type="checkbox" id="schedule-print-select-all-checkbox" />
+                Select All
+              </label>
             </div>
             <div class="roster-scroll print-picker-scroll">
               <%- include('partials/print-picker-table', { members: members, listId: 'schedule-print-list' }) %>
@@ -300,19 +287,24 @@
 
         <div id="print-name-tags-section" hidden>
           <form method="POST" action="/admin/name-tag/print" target="_blank" id="bulk-print-form" data-bulk-print-refresh>
-            <div class="name-tag-bulk-filter">
+            <%# A real request: "Row should be filter button, print button and
+                pdf download button. Fit to text side by side." %>
               <%# A real request: "we usually only need to print primary
                   parent" - Primary Parents Only defaults selected here (the
                   common case), with Parents Only (every parent, primary or
                   not) still available for the rare time a full family print
                   is actually wanted. %>
-              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: qrFilterOptions, defaultType: 'primaryParent' }) %>
+            <div class="print-action-row">
+              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: qrFilterOptions, defaultType: 'primaryParent', parts: ['button'] }) %>
+              <button type="submit" class="primary-btn">Print</button>
+              <button type="submit" formaction="/admin/name-tag/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: qrFilterOptions, defaultType: 'primaryParent', parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="name-tag-select-all-checkbox" />
                 Select All
               </label>
-              <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
-              <button type="submit" formaction="/admin/name-tag/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="roster-scroll print-picker-scroll">
               <%- include('partials/print-picker-table', { members: members, listId: 'name-tag-bulk-list', skipRows: true }) %>
@@ -337,14 +329,19 @@
               <p class="roster-empty">No name tag requests need printing right now.</p>
             <% } else { %>
               <p class="hint">Prints each selected member's Name Tag on the front of a sheet and their Schedule Card on the back, in matching positions - print double-sided (flip on the long edge) and cut apart for two-sided cards.</p>
-              <div class="name-tag-bulk-filter">
-                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: qrFilterOptions }) %>
+              <%# A real request: "Row should be filter button, print button and
+                  pdf download button. Fit to text side by side." %>
+              <div class="print-action-row">
+                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+                <button type="submit" class="primary-btn">Print</button>
+                <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+              </div>
+              <div class="print-options-row">
+                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
                 <label class="checkbox-option name-tag-select-all">
                   <input type="checkbox" id="name-tag-requests-select-all-checkbox" />
                   Select All
                 </label>
-                <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
-                <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
               </div>
               <div class="roster-scroll print-picker-scroll">
                 <table class="roster-table members-table condensed-table" id="name-tag-requests-bulk-list">
@@ -369,14 +366,19 @@
         <div id="print-cardsDuplex-section" hidden>
           <form method="POST" action="/admin/design/print-duplex" target="_blank" id="cards-duplex-print-form" data-bulk-print-refresh>
             <p class="hint">Prints each selected member's Name Tag on the front of a sheet and their Schedule Card on the back, in matching positions. Printer settings: Step 1 - flip on long edge. Step 2 - print double sided. Then cut apart for two-sided cards.</p>
-            <div class="name-tag-bulk-filter">
-              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: qrFilterOptions }) %>
+            <%# A real request: "Row should be filter button, print button and
+                pdf download button. Fit to text side by side." %>
+            <div class="print-action-row">
+              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <button type="submit" class="primary-btn">Print</button>
+              <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="cards-duplex-select-all-checkbox" />
                 Select All
               </label>
-              <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
-              <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="roster-scroll print-picker-scroll">
               <%- include('partials/print-picker-table', { members: members, listId: 'cards-duplex-bulk-list', skipRows: true }) %>
@@ -386,14 +388,19 @@
 
         <div id="print-barcodes-section" hidden>
           <form method="POST" action="/admin/name-tag/print-barcodes" target="_blank" id="barcodes-print-form" data-bulk-print-refresh>
-            <div class="name-tag-bulk-filter">
-              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: qrFilterOptions }) %>
+            <%# A real request: "Row should be filter button, print button and
+                pdf download button. Fit to text side by side." %>
+            <div class="print-action-row">
+              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <button type="submit" class="primary-btn">Print</button>
+              <button type="submit" formaction="/admin/name-tag/download-barcodes.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="barcodes-select-all-checkbox" />
                 Select All
               </label>
-              <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
-              <button type="submit" formaction="/admin/name-tag/download-barcodes.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="roster-scroll print-picker-scroll">
               <%- include('partials/print-picker-table', { members: members, listId: 'barcodes-bulk-list', skipRows: true }) %>
@@ -404,14 +411,19 @@
         <div id="print-barcodeLabels-section" hidden>
           <form method="POST" action="/admin/name-tag/print-barcode-labels" target="_blank" id="barcode-labels-print-form" data-bulk-print-refresh>
             <p class="hint">Barcode, name, and ID number per label - sized for Avery 08160-style address label sheets (1in x 2-5/8in, 30 per sheet).</p>
-            <div class="name-tag-bulk-filter">
-              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: qrFilterOptions }) %>
+            <%# A real request: "Row should be filter button, print button and
+                pdf download button. Fit to text side by side." %>
+            <div class="print-action-row">
+              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <button type="submit" class="primary-btn">Print</button>
+              <button type="submit" formaction="/admin/name-tag/download-barcode-labels.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="barcode-labels-select-all-checkbox" />
                 Select All
               </label>
-              <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
-              <button type="submit" formaction="/admin/name-tag/download-barcode-labels.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="roster-scroll print-picker-scroll">
               <%- include('partials/print-picker-table', { members: members, listId: 'barcode-labels-bulk-list', skipRows: true }) %>
@@ -448,10 +460,8 @@
                   <% } %>
                 </select>
               </label>
-              <div class="roster-btn-row">
+              <div class="print-action-row">
                 <button type="submit" class="primary-btn">Print</button>
-              </div>
-              <div class="roster-btn-row">
                 <button type="submit" formaction="/admin/design/badges/bypass/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
               </div>
             </form>
@@ -473,14 +483,10 @@
         %>
         <div id="print-classCheckinQr-section" hidden>
           <form method="POST" action="/admin/design/print-classcheckin-qr" target="_blank" id="classcheckin-qr-print-form" data-bulk-print-refresh>
-            <div class="name-tag-bulk-filter">
-              <label class="checkbox-option name-tag-select-all">
-                <input type="checkbox" id="classcheckin-qr-select-all-checkbox" />
-                Select All
-              </label>
-              <%- include('partials/print-filter-popup', { prefix: 'classcheckin-qr', title: 'Filter Classes', parts: ['button', 'summary'], fields: qrPickerFilterFields }) %>
+            <div class="print-action-row">
+              <%- include('partials/print-filter-popup', { prefix: 'classcheckin-qr', title: 'Filter Classes', parts: ['button'], fields: qrPickerFilterFields }) %>
               <% if (classesForQr.length > 0) { %>
-                <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
+                <button type="submit" class="primary-btn">Print</button>
                 <%# A real request: "the download should be a pdf of exactly
                     how it would also look when printing" - this button
                     submits the exact same checked classIds, as a GET so
@@ -489,6 +495,13 @@
                     route). %>
                 <button type="submit" class="icon-btn" formaction="/admin/design/print-classcheckin-qr/download.pdf" formmethod="GET" formtarget="_self" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
               <% } %>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/print-filter-popup', { prefix: 'classcheckin-qr', title: 'Filter Classes', parts: ['summary'], fields: qrPickerFilterFields }) %>
+              <label class="checkbox-option name-tag-select-all">
+                <input type="checkbox" id="classcheckin-qr-select-all-checkbox" />
+                Select All
+              </label>
             </div>
             <% if (classesForQr.length === 0) { %>
               <p class="roster-empty">No classes yet &mdash; add one on the <a href="/admin/schedule">Schedules</a> page.</p>
@@ -529,8 +542,10 @@
             admin-playground-qr-print.ejs). %>
         <div id="print-playgroundQr-section" hidden>
           <p class="hint">Prints one QR code per playground hour, 4 to a page (one page per day) - anybody can scan one to check in or out, no roster required.</p>
-          <a class="primary-btn" href="/admin/design/print-playground-qr" target="_blank">Print Playground Check-In QR Codes</a>
-          <a class="icon-btn" href="/admin/design/print-playground-qr/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <div class="print-action-row">
+            <a class="primary-btn" href="/admin/design/print-playground-qr" target="_blank">Print</a>
+            <a class="icon-btn" href="/admin/design/print-playground-qr/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          </div>
         </div>
 
         <%# Library Barcodes: a real request - "Under printing add printing
@@ -546,14 +561,11 @@
             twin of the member barcode-labels Avery sheet. %>
         <div id="print-libraryBarcodes-section" hidden>
           <form method="POST" action="/admin/design/print-library-barcodes" target="_blank" id="library-barcodes-print-form" data-bulk-print-refresh>
-            <div class="name-tag-bulk-filter">
-              <%- include('partials/print-filter-popup', { prefix: 'library-barcodes', title: 'Filter Library Items', fields: [{ name: 'category', label: 'Category', allLabel: 'All Categories', options: libraryTypes.map(function(t) { return { value: t, label: t }; }) }] }) %>
-              <label class="checkbox-option name-tag-select-all">
-                <input type="checkbox" id="library-barcodes-select-all-checkbox" />
-                Select All
-              </label>
+            <% var libraryFilterFields = [{ name: 'category', label: 'Category', allLabel: 'All Categories', options: libraryTypes.map(function(t) { return { value: t, label: t }; }) }]; %>
+            <div class="print-action-row">
+              <%- include('partials/print-filter-popup', { prefix: 'library-barcodes', title: 'Filter Library Items', parts: ['button'], fields: libraryFilterFields }) %>
               <% if (libraryItems.length > 0) { %>
-                <button type="submit" class="primary-btn name-tag-bulk-submit">Print</button>
+                <button type="submit" class="primary-btn">Print</button>
                 <%# A real request: "the download should be a pdf of exactly
                     how it would also look when printing" - this button
                     submits the exact same checked itemIds, as a GET so the
@@ -562,6 +574,13 @@
                     route). %>
                 <button type="submit" class="icon-btn" formaction="/admin/design/print-library-barcodes/download.pdf" formmethod="GET" formtarget="_self" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
               <% } %>
+            </div>
+            <div class="print-options-row">
+              <%- include('partials/print-filter-popup', { prefix: 'library-barcodes', title: 'Filter Library Items', parts: ['summary', 'dialog'], fields: libraryFilterFields }) %>
+              <label class="checkbox-option name-tag-select-all">
+                <input type="checkbox" id="library-barcodes-select-all-checkbox" />
+                Select All
+              </label>
             </div>
             <% if (libraryItems.length === 0) { %>
               <p class="roster-empty">No library items yet &mdash; add one on the <a href="/admin/library?tab=titles">Library</a> page.</p>

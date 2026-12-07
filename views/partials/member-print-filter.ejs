@@ -8,7 +8,9 @@
 // Check-In QR picker uses (utils/qrSheetPages.js's qrPickerFilterOptions -
 // only semesters and days that actually have classes, days in calendar
 // order). Locals: prefix, families (allFamilies(), already sorted by
-// name), qrFilterOptions, defaultType (optional, e.g. 'primaryParent').
+// name), qrFilterOptions, defaultType (optional, e.g. 'primaryParent'),
+// parts (optional - passed to print-filter-popup, e.g. ['button'] for the
+// action row and ['summary', 'dialog'] below it).
 var memberFilterFields = [
   {
     name: 'type',
@@ -28,4 +30,4 @@ var memberFilterFields = [
   { name: 'day', label: 'Day', allLabel: 'All Days', options: qrFilterOptions.dayOptions },
 ];
 %>
-<%- include('print-filter-popup', { prefix: prefix, title: 'Filter Members', fields: memberFilterFields }) %>
+<%- include('print-filter-popup', { prefix: prefix, title: 'Filter Members', fields: memberFilterFields, parts: typeof parts !== 'undefined' ? parts : undefined }) %>

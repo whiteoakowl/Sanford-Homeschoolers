@@ -56,7 +56,8 @@ test('archive a class: hidden everywhere, kept view-only, listed with filters, u
   const frag = await request(app).get(`/admin/class-schedule/classes/${gone}/view-fragment`).set('Cookie', admin);
   assert.match(frag.text, new RegExp(`action="/admin/class-schedule/classes/${gone}/archive"`));
   const grid = await request(app).get(`/admin/schedule?tab=monday&semesterId=${fall}`).set('Cookie', admin);
-  assert.match(grid.text, /href="\/admin\/class-schedule\/archived"/);
+  // An icon next to Print and PDF (a later request).
+  assert.match(grid.text, /href="\/admin\/class-schedule\/[a-z]+\/print[^"]*" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"\/><\/svg><\/a>\s*<a class="icon-btn" href="\/admin\/class-schedule\/archived" aria-label="Archived Classes" title="Archived Classes"><svg class="icon"><use href="#icon-archive"\/>/);
   assert.match(grid.text, /action="\/admin\/class-schedule\/classes\/bulk-archive"/);
   const csrf = csrfOf(manage.text);
 

@@ -25,7 +25,7 @@
           <div class="class-dash-card">
             <div class="class-dash-card-color-bar" style="background:var(--accent)"></div>
             <div class="class-dash-card-body">
-              <span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span>
+              <% if (familyClassImageUrl(c)) { %><img class="class-dash-card-image" src="<%= familyClassImageUrl(c) %>" alt="" /><% } else { %><span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span><% } %>
               <div class="class-dash-card-text">
                 <h3 class="class-dash-card-title"><%= c.class_name %></h3>
                 <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>

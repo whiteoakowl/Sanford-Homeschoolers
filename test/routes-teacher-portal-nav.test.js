@@ -133,15 +133,24 @@ test('Co-op Teacher Portal Class Schedule tab: Grid view shows the entire co-op 
   await makeClass('Spring Only Grid Class', { day: 'monday', hourPosition: 3, semesterId: spring });
   const cookie = await loginTeacher([myClass]);
 
-  const allSemesters = await request(app).get('/teacher/classes?view=grid&day=monday').set('Cookie', cookie);
-  assert.equal(allSemesters.status, 200);
-  assert.match(allSemesters.text, /My Own Grid Class/);
-  assert.match(allSemesters.text, /Someone Elses Grid Class/, 'the grid should show every class in the co-op, not just this teacher\'s own');
-  assert.match(allSemesters.text, /Spring Only Grid Class/, '"All Semesters" should include every semester\'s classes');
+  // A later real request replaced the separate Semester dropdown + day
+  // pill toggle with one semester/day menu, same as every other portal's
+  // class schedule page - so there's no "All Semesters" choice anymore.
+  // Each menu entry is one class_schedules (semester + day) row.
+  for (const [title, sid] of [['Fall Grid Monday', fall], ['Spring Grid Monday', spring]]) {
+    await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id, visible_to_members) VALUES (?, 'monday', ?, 1)").run(title, sid);
+  }
+  const springOnly = await request(app).get(`/teacher/classes?view=grid&day=monday&semesterId=${spring}`).set('Cookie', cookie);
+  assert.equal(springOnly.status, 200);
+  assert.match(springOnly.text, /Spring Only Grid Class/);
+  assert.doesNotMatch(springOnly.text, /day-toggle-option/, 'no Monday/Wednesday pill toggle');
+  assert.match(springOnly.text, /Fall Grid Test - Monday/, 'the menu lists each semester + day');
+  assert.match(springOnly.text, /selected>Spring Grid Test - Monday</);
 
   const fallOnly = await request(app).get(`/teacher/classes?view=grid&day=monday&semesterId=${fall}`).set('Cookie', cookie);
   assert.equal(fallOnly.status, 200);
-  assert.match(fallOnly.text, /Someone Elses Grid Class/);
+  assert.match(fallOnly.text, /My Own Grid Class/);
+  assert.match(fallOnly.text, /Someone Elses Grid Class/, 'the grid should show every class in the co-op, not just this teacher\'s own');
   assert.doesNotMatch(fallOnly.text, /Spring Only Grid Class/, 'the semester dropdown should scope the whole-co-op grid too');
 });
 

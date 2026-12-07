@@ -123,22 +123,28 @@ function formatGradeRange(ageGroup) {
 
 // Cycled through in order as new classes are created, so a freshly built
 // schedule is colorful without an admin having to pick a color every time.
-// 12 pastel tones spanning the hue wheel, deep/saturated enough to stand
-// out on the grid at a glance (not the washed-out, barely-there pastels
-// this palette started as) while still reading as "pastel", not neon.
+// A real request: "The teal color should be more teal. The greens,
+// purple, blue and pink should have a distinct lighter and darker version
+// for each color. Still [want a] grey, add a red." and "The colors
+// should still be mostly pastel" - every shade is a pastel; the darker
+// one of each pair is just a deeper pastel. Old colors are moved onto these by the
+// 20261231410000_class_palette_shades migration.
 const COLOR_PALETTE = [
   '#F5B67D', // peach
   '#F0DB6E', // yellow
-  '#B8DE7A', // lime
-  '#86D1A3', // mint
-  '#7BD2C6', // teal
-  '#7CBBF0', // sky blue
-  '#93A4F0', // periwinkle
-  '#B79BEA', // lavender
-  '#DE93E0', // orchid
-  '#F291BE', // pink
+  '#C9E9A0', // light green
+  '#93CF94', // dark green
+  '#66C4C2', // teal
+  '#BFE0FA', // light blue
+  '#8DB8EE', // dark blue
+  '#DCCDF6', // light purple
+  '#B49BE6', // dark purple
+  '#FAC8DE', // light pink
+  '#EE9CC4', // dark pink
   '#F29A8E', // coral
+  '#E57373', // red
   '#CBAE8B', // sand
+  '#C3C7CD', // grey
 ];
 
 async function nextPaletteColor() {
@@ -510,10 +516,10 @@ function parseClockMinutesLocal(raw) {
 function minutesToClockLabelLocal(minutes) {
   let hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
-  const period = hour >= 12 ? 'PM' : 'AM';
+  const period = hour >= 12 ? 'pm' : 'am';
   hour %= 12;
   if (hour === 0) hour = 12;
-  return `${hour}:${String(minute).padStart(2, '0')} ${period}`;
+  return `${hour}:${String(minute).padStart(2, '0')}${period}`;
 }
 
 // A { startMin, endMin } range (see effectiveClassRange/hourOnlyRange
@@ -2650,22 +2656,53 @@ async function removeNonPrimaryParentsFromFloaterTeams(day) {
   return removed;
 }
 
-// Everyone floating any hour on a day's Floater Assignments list - a
-// parent only needs to be assigned to ONE hour to count as floating that
-// day, same "day-level" granularity as teaching/assisting a class.
-async function floaterMemberIdsForDay(day) {
-  const list = await getListByDay(day);
-  if (!list) return [];
-  return (await membersForList(list.id)).map((m) => m.id);
-}
-
 // Rebuilds a day's Parent and Student roster membership from everyone
 // enrolled in (students) or staffing/floating (parents) that day - a
 // class's teacher/assistants, or anyone on the Floater Assignments list
-// for any hour that day.
+// for any hour that day (one hour is enough to count as floating).
+// A real request: "Make sure for co-op attendance sheets the names are
+// only added to the correct semester/day. If they are teaching a
+// Wednesday class in spring they [shouldn't] be showing up on the fall
+// Wednesday attendance roster." Every semester has its own Parent and
+// Student roster for a day (ensureDayRoster), and each is rebuilt from
+// ONLY that semester's classes (plus any class with no semester at all)
+// and that semester's own Floater list. This used to gather every
+// semester's classes on the day into the active Kiosk semester's roster.
+// Archived semesters are left as they were.
 async function syncDayMemberRosters(day) {
   await autoAssignFloatersForDay(day);
-  const classIds = (await db.prepare('SELECT id FROM classes WHERE day = ?').all(day)).map((r) => r.id);
+  for (const semesterId of await semestersForDayRosters(day)) {
+    await syncDayMemberRostersForSemester(day, semesterId);
+  }
+  await syncMemberSchedulesForDay(day);
+  // Sections set to auto-add a semester's registered families.
+  await require('./sections').applySectionClassSemesterRules();
+}
+
+// Every live (not archived) semester a day's rosters belong to: any with
+// classes, a class grid or rosters on that day, plus the Kiosk's active
+// semester. null stands for "no semester" when the co-op hasn't made any.
+async function semestersForDayRosters(day) {
+  const rows = await db
+    .prepare(
+      `SELECT semester_id FROM classes WHERE day = ? AND semester_id IS NOT NULL
+       UNION SELECT semester_id FROM class_schedules WHERE day_of_week = ? AND semester_id IS NOT NULL
+       UNION SELECT semester_id FROM rosters WHERE category = 'Class Schedule' AND schedule_day = ? AND semester_id IS NOT NULL`
+    )
+    .all(day, day, day);
+  const ids = new Set(rows.map((r) => r.semester_id));
+  const active = await getActiveKioskSemesterId();
+  ids.add(active == null ? null : active);
+  const archived = new Set((await db.prepare('SELECT id FROM semesters WHERE archived_at IS NOT NULL').all()).map((r) => r.id));
+  return [...ids].filter((id) => id == null || !archived.has(id));
+}
+
+async function syncDayMemberRostersForSemester(day, semesterId) {
+  const classIds = (
+    await db
+      .prepare('SELECT id FROM classes WHERE day = ? AND archived_at IS NULL AND (semester_id IS NOT DISTINCT FROM ? OR semester_id IS NULL)')
+      .all(day, semesterId)
+  ).map((r) => r.id);
   const studentIds = new Set();
   const parentIds = new Set();
   if (classIds.length > 0) {
@@ -2707,10 +2744,20 @@ async function syncDayMemberRosters(day) {
       Object.values(await primaryParentIdsByFamily(Array.from(familyIds))).forEach((id) => parentIds.add(id));
     }
   }
-  (await floaterMemberIdsForDay(day)).forEach((id) => parentIds.add(id));
-  await setRosterMembership(await ensureDayRoster(day, 'student'), studentIds);
-  await setRosterMembership(await ensureDayRoster(day, 'parent'), parentIds);
-  await syncMemberSchedulesForDay(day);
+  // That semester's own Floater list only (never created here).
+  const floaterList = await db.prepare('SELECT id FROM volunteer_lists WHERE day = ? AND semester_id IS NOT DISTINCT FROM ?').get(day, semesterId);
+  if (floaterList) (await membersForList(floaterList.id)).forEach((m) => parentIds.add(m.id));
+  await setRosterMembership(await ensureDayRoster(day, 'student', semesterId), studentIds);
+  await setRosterMembership(await ensureDayRoster(day, 'parent', semesterId), parentIds);
+}
+
+// One time, on the first boot after this fix: rebuild every day's rosters
+// so names already sitting on the wrong semester's roster come off.
+async function resyncDayRostersBySemesterOnce() {
+  const key = 'day_rosters_semester_resync_v1';
+  if (await appSetting(key, null)) return;
+  for (const day of await listActiveClassDays()) await syncDayMemberRosters(day);
+  await setAppSetting(key, new Date().toISOString());
 }
 
 // The real, parseable start/end time for each hour POSITION on a day -
@@ -2977,6 +3024,7 @@ module.exports = {
   NOT_IN_ARCHIVED_SEMESTER_SQL,
   isSemesterArchived,
   isClassArchived,
+  resyncDayRostersBySemesterOnce,
   setClassesArchived,
   listArchivedClasses,
   setSemesterArchived,

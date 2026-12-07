@@ -70,6 +70,7 @@
   <% } %>
 
   <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main<%= effectivePortal === 'student' ? ' student-events-portal' : '' %>"<% } %>>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'before' }) %><% } %>
     <section class="site-section">
       <div class="site-section-inner">
         <h1><%= (effectivePortal === 'parent' || effectivePortal === 'student') ? 'Event Calendar' : 'Events' %></h1>
@@ -89,8 +90,10 @@
               <% } else if (effectivePortal === 'student') { %>
                 <a class="roster-action-btn" href="/student/events">My Event Registrations</a>
               <% } %>
-              <% if (typeof portalAccount !== 'undefined' && portalAccount) { %>
-                <a class="roster-action-btn" href="/events/submit">+ Submit an Event</a>
+              <%# A real request: "Students should not have an add event
+                  button on the event calendar page." %>
+              <% if (typeof portalAccount !== 'undefined' && portalAccount && effectivePortal !== 'student') { %>
+                <a class="roster-action-btn" href="/events/submit<%= effectivePortal ? '?portal=' + effectivePortal : '' %>">+ Submit an Event</a>
               <% } %>
             </div>
           <% } %>
@@ -186,6 +189,7 @@
         <% } %>
       </div>
     </section>
+    <% if (!usesPortalNavShell) { %><%- include('partials/app-page-embed', { where: 'after' }) %><% } %>
   </main>
 
   <dialog id="event-card-dialog" class="parent-class-dialog event-card-dialog"></dialog>

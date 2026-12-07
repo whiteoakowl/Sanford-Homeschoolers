@@ -1,7 +1,11 @@
 <%# Read-only lesson plan (utils/lessonPlanSummary.js) - the class QR
     code's View Lesson Plan page and Co-op Teacher Portal's Attendance >
     class > View Lesson Plan. Locals: lessons, showStatus (optional -
-    the approval badge on each lesson, for the teacher's own view). %>
+    the approval badge on each lesson, for the teacher's own view),
+    itemHref (optional function(item) -> URL, makes each item a link - a
+    real request: "Be able to click on each assignment and read them, or
+    click on the videos, view the quiz etc"). %>
+<% var linkFor = typeof locals.itemHref === 'function' ? locals.itemHref : function () { return null; }; %>
 <% if (lessons.length === 0) { %>
   <p class="roster-empty"><%= typeof showStatus !== 'undefined' && showStatus ? 'No lessons have been added to this class yet.' : 'No approved lessons have been added to this class yet.' %></p>
 <% } %>
@@ -15,7 +19,8 @@
     <% if (lesson.contentItems.length) { %>
       <ul class="kiosk-plan-items">
         <% lesson.contentItems.forEach(function(item) { %>
-          <li><%= item.title || 'Untitled' %><% if (item.teacherOnly || item.teacher_only) { %> <span class="badge-pill badge-pill-gray teacher-only-badge">Teacher only</span><% } %><% if (item.dueDateLabel) { %> &mdash; due <%= item.dueDateLabel %><% } %></li>
+          <% var itemLink = linkFor(item); %>
+          <li><% if (itemLink) { %><a class="kiosk-plan-item-link" href="<%= itemLink %>"><%= item.title || 'Untitled' %></a><% } else { %><%= item.title || 'Untitled' %><% } %><% if (itemLink && item.type) { %> <span class="badge-pill badge-pill-gray"><%= item.type.charAt(0).toUpperCase() + item.type.slice(1) %></span><% } %><% if (item.teacherOnly || item.teacher_only) { %> <span class="badge-pill badge-pill-gray teacher-only-badge">Teacher only</span><% } %><% if (item.dueDateLabel) { %> &mdash; due <%= item.dueDateLabel %><% } %></li>
         <% }); %>
       </ul>
     <% } %>

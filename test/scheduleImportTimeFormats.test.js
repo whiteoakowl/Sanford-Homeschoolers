@@ -155,6 +155,6 @@ test('a Student Schedule import row whose Start Time cell is a genuine Excel Tim
   // classes (10:00 AM through 11:30 AM), not just whichever one happened
   // to import cleanly.
   const { arrival, departure } = await arrivalDepartureLabels(studentId, 'wednesday');
-  assert.equal(arrival, '10:00 AM');
-  assert.equal(departure, '11:30 AM');
+  assert.equal(arrival, '10:00am');
+  assert.equal(departure, '11:30am');
 });

@@ -21,7 +21,9 @@
     ],
   }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <%# A real request: "Desktop, live chat room. Shrink the window width for
+      the chat room by half." %>
+  <main id="main-content" tabindex="-1" class="admin-main<%= category.is_chat_room ? ' chat-room-main' : '' %>">
     <p><a href="/forums/<%= category.id %><%= portalParam ? '?portal=' + portalParam : '' %>">&larr; <%= category.name %></a></p>
 
     <div class="grid-box-header">
@@ -86,7 +88,7 @@
     %>
     <div <% if (category.is_chat_room) { %>data-chat-room-feed data-thread-id="<%= thread.id %>" data-self-member-id="<%= selfMemberId || '' %>"<% } %>>
       <div data-chat-room-messages class="<%= category.is_chat_room ? 'forum-chat-room-messages' : '' %>">
-        <% posts.forEach(function(p) { %>
+        <% posts.forEach(function(p, i) { %>
           <%
           // A real request: "remove the edit and delete buttons on chat
           // room posts. Only admins can edit or delete posts." - a chat
@@ -95,7 +97,7 @@
           // route); a normal threaded forum reply is unaffected and still
           // lets its author edit it. Delete (Remove/Restore below) was
           // already moderator-only either way.
-          const canEditThisPost = category.is_chat_room ? canModerate : (p.member_id === selfMemberId);
+          const canEditThisPost = (typeof viewOnly !== 'undefined' && viewOnly) ? false : (category.is_chat_room ? canModerate : (p.member_id === selfMemberId));
           %>
           <div class="forum-post <%= p.status === 'removed' ? 'forum-post-removed' : '' %>" data-post-id="<%= p.id %>">
             <%- include('partials/chat-post-header', { p: p }) %>
@@ -111,12 +113,21 @@
                 and admins - a member can trash their own messages, a
                 moderator any message. %>
             <% var canTrashThisPost = p.status === 'active' && (canModerate || (selfMemberId && p.member_id === selfMemberId)); %>
-            <% if ((canEditThisPost && p.status === 'active') || canTrashThisPost) { %>
+            <% var adminTrash = typeof isChatAdmin !== 'undefined' && isChatAdmin; %>
+            <% if ((canEditThisPost && p.status === 'active') || canTrashThisPost || adminTrash) { %>
               <div class="chat-post-actions">
                 <% if (canEditThisPost && p.status === 'active') { %>
                   <button type="button" class="icon-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
                 <% } %>
-                <% if (canTrashThisPost) { %>
+                <% if (typeof isChatAdmin !== 'undefined' && isChatAdmin) { %>
+                  <%# Admins delete for good (routes/forums.js /delete);
+                      deleting a chat group's opening post deletes the
+                      whole post with its comments. %>
+                  <% var deletesThread = !category.is_chat_room && pagination.startIndex - 1 + i === 0; %>
+                  <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/delete<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="<%= deletesThread ? 'Delete this post and all of its comments? It can\'t be brought back.' : 'Delete this ' + (category.is_chat_room ? 'message' : 'comment') + ' for good? It can\'t be brought back.' %>" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+                    <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                  </form>
+                <% } else if (canTrashThisPost) { %>
                   <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/remove<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
                     <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                   </form>
@@ -155,7 +166,7 @@
       <% } %>
 
       <% if (readOnly) { %>
-        <p class="hint chat-read-only-note">Only the students in this chat's grades can post here. Parents can read along.</p>
+        <p class="hint chat-read-only-note"><span class="badge-pill badge-pill-gray">View Only</span> Only the students in this chat's grades can post here. Parents can read along.</p>
       <% } else if (thread.status === 'active' && (!thread.is_locked || canModerate) && (!category.moderation_locked || canModerate) && (category.allow_comments || canModerate)) { %>
         <div class="manage-section">
           <% if (!category.is_chat_room) { %><div class="grid-box-header"><h2>Reply</h2></div><% } %>

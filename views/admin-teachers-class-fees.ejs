@@ -49,7 +49,7 @@
       <% teachers.forEach(function(t) { %>
         <section class="class-fees-teacher" data-class-fees-teacher="<%= t.name %>">
           <h2><%= t.name %></h2>
-          <%- include('partials/class-fees-table', { classes: t.classes, totals: t.classes.length > 1 ? t.totals : null, classLinkBase: null }) %>
+          <%- include('partials/class-fees-table', { classes: t.classes, totals: t.classes.length > 1 ? t.totals : null, classLinkBase: null, recordLinkBase: (typeof printMode !== 'undefined' && printMode) ? null : '/admin/teachers/class-fees/classes/' }) %>
         </section>
       <% }); %>
       <p class="reimbursement-total">All classes: supply fees <strong><%= grand.availableLabel %></strong> &middot; paid out <strong><%= grand.payoutLabel %></strong> &middot; left <strong class="<%= grand.leftoverCents < 0 ? 'money-negative' : '' %>"><%= grand.leftoverLabel %></strong></p>

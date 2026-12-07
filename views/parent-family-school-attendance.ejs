@@ -53,10 +53,24 @@
         <a class="icon-btn" href="/parent/family-school/attendance/export.csv?studentId=<%= studentIdParam %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
         <a class="icon-btn" href="/parent/family-school/attendance/print?studentId=<%= studentIdParam %>&schoolYear=<%= schoolYear %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
         <a class="icon-btn" href="/parent/family-school/attendance/download.pdf?studentId=<%= studentIdParam %>&schoolYear=<%= schoolYear %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-        <span class="fs-attendance-legend-row">
-          <span class="badge-pill fs-attendance-legend-present">Present</span>
-          <span class="badge-pill fs-attendance-legend-absent">Absent</span>
+        <%# Pick Present or Absent here, then click days to mark them
+            (public/js/family-school-attendance.js). %>
+        <span class="fs-attendance-legend-row" role="radiogroup" aria-label="Mark days as">
+          <button type="button" class="badge-pill fs-attendance-legend-present fs-attendance-mode is-selected" data-fs-attendance-mode="present" role="radio" aria-checked="true">Present</button>
+          <button type="button" class="badge-pill fs-attendance-legend-absent fs-attendance-mode" data-fs-attendance-mode="absent" role="radio" aria-checked="false">Absent</button>
         </span>
+      </div>
+
+      <%# A real request: "Family attendance be able to mark attendance
+          for all family members at once or individually." Right on the
+          page (not only inside Filter): All Family marks every child on
+          each clicked day; a child's own pill marks just that child. %>
+      <div class="fs-attendance-who no-print" role="group" aria-label="Mark attendance for">
+        <span class="fs-attendance-who-label">Mark attendance for:</span>
+        <a class="fs-attendance-who-pill<%= isFamilyMode ? ' is-selected' : '' %>" href="/parent/family-school/attendance?studentId=family&schoolYear=<%= schoolYear %>"<%- isFamilyMode ? ' aria-current="true"' : '' %>>All Family</a>
+        <% familyStudents.forEach(function(s) { %>
+          <a class="fs-attendance-who-pill<%= !isFamilyMode && selectedStudentId === s.id ? ' is-selected' : '' %>" href="/parent/family-school/attendance?studentId=<%= s.id %>&schoolYear=<%= schoolYear %>"<%- !isFamilyMode && selectedStudentId === s.id ? ' aria-current="true"' : '' %>><%= s.name %></a>
+        <% }); %>
       </div>
 
       <%# "View a calendar and mark days student is present for school by
@@ -71,6 +85,7 @@
           was actually clicked - the same .annual-calendar-months-grid/
           .annual-calendar-month/.annual-calendar-table shrink-to-fit
           CSS the Main Admin Annual Calendar's own live view uses. %>
+      <p class="hint fs-attendance-mode-hint no-print">Choose Present or Absent above, then click days to mark them. Click a marked day again to clear it.<%= isFamilyMode ? ' Each day you mark is saved for every child.' : '' %></p>
       <div class="annual-calendar-months-grid" data-fs-attendance-calendar data-student-id="<%= studentIdParam %>" data-toggle-url="<%= isFamilyMode ? '/parent/family-school/attendance/family/toggle' : '/parent/family-school/attendance/' + selectedStudentId + '/toggle' %>">
         <% months.forEach(function(m) { %>
           <div class="annual-calendar-month">

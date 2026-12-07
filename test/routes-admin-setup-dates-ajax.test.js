@@ -54,7 +54,7 @@ test('POST .../dates/add from a fetch caller returns the dialog\'s date list HTM
 
   assert.equal(res.status, 200, 'a fetch caller should get the fragment back, not a 302 redirect');
   assert.match(res.text, /roster-table members-table condensed-table/, 'should render the same dialog list markup');
-  assert.match(res.text, /Mon 3\/8\/27|3\/8/, 'the newly added date should already be in the returned list');
+  assert.match(res.text, /Mon 3-8-2027/, 'the newly added date should already be in the returned list');
   assert.doesNotMatch(res.text, /<!doctype html>/i, 'a fragment response should not be a full page');
 });
 
@@ -89,7 +89,7 @@ test('POST .../dates/:date/remove from a fetch caller removes the date and retur
     .send({ _csrf: csrfToken });
 
   assert.equal(res.status, 200);
-  assert.doesNotMatch(res.text, /4\/5\/27/, 'the removed date should no longer be in the returned list');
+  assert.doesNotMatch(res.text, /4-5-2027/, 'the removed date should no longer be in the returned list');
 });
 
 test('POST .../dates/:date/remove without the fetch header still redirects', async () => {

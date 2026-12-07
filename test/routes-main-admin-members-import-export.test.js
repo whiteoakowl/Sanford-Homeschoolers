@@ -162,7 +162,7 @@ test('GET /main-admin/members/export.csv labels an admin-type member as Admin, n
   assert.doesNotMatch(row, /,"Student",/);
 });
 
-test('GET /main-admin/members/import-template.xlsx downloads the same template shape as Co-op Admin', async () => {
+test('GET /main-admin/members/import-template.xlsx downloads the family-per-row template (Mom first, 6 children)', async () => {
   const { cookie } = await loginAsMainAdmin();
   const res = await request(app).get('/main-admin/members/import-template.xlsx').set('Cookie', cookie).buffer(true).parse((response, callback) => {
     const chunks = [];
@@ -172,7 +172,9 @@ test('GET /main-admin/members/import-template.xlsx downloads the same template s
   assert.equal(res.status, 200);
   const wb = XLSX.read(res.body, { type: 'buffer' });
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-  assert.deepEqual(rows[0].slice(0, 2), ['First Name', 'Last Name']);
+  assert.deepEqual(rows[0].slice(0, 4), ['Mom Last Name', 'Mom First Name', 'Dad Last Name', 'Dad First Name']);
+  assert.deepEqual(rows[0].slice(11, 15), ['Child 1 Last Name', 'Child 1 First Name', 'Birthdate', 'Grade']);
+  assert.equal(rows[0].length, 11 + 6 * 4);
 });
 
 test('POST /main-admin/members/import creates a new member from an uploaded spreadsheet', async () => {

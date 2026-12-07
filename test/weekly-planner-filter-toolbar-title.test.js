@@ -69,7 +69,23 @@ test('the old standalone "Plan for" dropdown is gone - the Filter popover has St
   assert.match(page.text, /<summary class="roster-action-btn">Filter<\/summary>/);
   assert.match(page.text, /id="weekly-planner-owner-select"/);
   assert.match(page.text, /id="weekly-planner-school-year-select"/);
-  assert.match(page.text, /id="weekly-planner-week-select"/);
+});
+
+// A real request: "Weekly planner. Choose week drop down should not be
+// under filter button it should be on the page."
+test('the Week dropdown sits on the page, outside the Filter popover, and opens a week on change', async () => {
+  const familyId = await createFamily('Week Picker Family');
+  const parent = await createParent(familyId);
+  const weekId = await createWeek({ familyId, ownerType: 'parent', studentId: null, title: 'Picker Week', dates: ['2026-11-09'], createdByAccountId: null });
+
+  const page = await request(app).get(`/parent/family-school/weekly-planner?owner=parent&weekId=${weekId}`).set('Cookie', parent.cookie);
+  assert.equal(page.status, 200);
+  const detailsEnd = page.text.indexOf('</details>');
+  const pickerIndex = page.text.indexOf('id="weekly-planner-week-select"');
+  assert.ok(detailsEnd > 0 && pickerIndex > detailsEnd, 'the Week dropdown comes after (outside) the Filter popover');
+  assert.match(page.text, /<select id="weekly-planner-week-select" name="weekId" onchange="this\.form\.submit\(\)">/);
+  assert.match(page.text, /<input type="hidden" name="owner" value="parent" \/>/);
+  assert.match(page.text, new RegExp(`<option value="${weekId}" selected>Picker Week</option>`));
 });
 
 // A later real request ("all pages filter button first, all import,
@@ -154,4 +170,42 @@ test('a parent from a different family cannot export another family\'s week', as
   const res = await request(app).get(`/parent/family-school/weekly-planner/export.csv?weekId=${weekId}`).set('Cookie', outsider.cookie);
   assert.equal(res.status, 404);
   void owner;
+});
+
+// A real request: "Weekly planner. Add a week button should include
+// choosing a student from the checkbox list. The page should show each
+// student's weekly planner schedule with clear titles."
+test('Add Week has a student checklist; checking two students makes the week for both, and All Students shows each with a title', async () => {
+  const familyId = await createFamily('Checklist Family');
+  const parent = await createParent(familyId);
+  const kid = async (name) => (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, active) VALUES (?, ?, ?, 'student', ?, 1) RETURNING id").get(name, `wpck-${name}-${counter}`, `wpck-${name}-${counter}`, familyId)).id;
+  const ava = await kid('Ava');
+  const ben = await kid('Ben');
+
+  const page = await request(app).get('/parent/family-school/weekly-planner').set('Cookie', parent.cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<option value="all" selected>All Students<\/option>/, 'All Students is the default view');
+  assert.match(page.text, new RegExp(`<input type="checkbox" name="owners" value="${ava}" checked />`));
+  assert.match(page.text, new RegExp(`<input type="checkbox" name="owners" value="${ben}" checked />`));
+  assert.match(page.text, /name="owners" value="parent"/);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+
+  const created = await request(app).post('/parent/family-school/weekly-planner').set('Cookie', parent.cookie).type('form')
+    .send({ title: 'Week 7', date: ['2026-12-07', '2026-12-08'], owners: [String(ava), String(ben)], backOwner: 'all', _csrf: csrf });
+  assert.equal(created.status, 302);
+  assert.match(created.headers.location, /owner=all/);
+  const weeks = await db.prepare("SELECT student_id FROM family_school_weeks WHERE family_id = ? AND title = 'Week 7' ORDER BY student_id").all(familyId);
+  assert.deepEqual(weeks.map((w) => w.student_id), [ava, ben].sort((a, b) => a - b));
+
+  const all = await request(app).get(created.headers.location).set('Cookie', parent.cookie);
+  assert.equal(all.status, 200);
+  assert.match(all.text, /<h2 class="fs-weekly-student-header">Ava&#39;s Weekly Planner<\/h2>/);
+  assert.match(all.text, /<h2 class="fs-weekly-student-header">Ben&#39;s Weekly Planner<\/h2>/);
+  assert.equal((all.text.match(/fs-weekly-plan-week-title">Week 7</g) || []).length, 2);
+  assert.match(all.text, /name="returnTo" value="\/parent\/family-school\/weekly-planner\?owner=all/, 'forms bring the parent back to the All Students view');
+
+  const none = await request(app).post('/parent/family-school/weekly-planner').set('Cookie', parent.cookie).type('form')
+    .send({ title: 'Week 8', date: ['2026-12-14'], backOwner: 'all', _csrf: csrf });
+  assert.equal(none.status, 302);
+  assert.match(decodeURIComponent(none.headers.location), /Check who this week is for/);
 });

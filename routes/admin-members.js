@@ -4,6 +4,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const db = require('../db');
+const { loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
 const { sendCsv, toCsvRow } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
@@ -45,7 +46,8 @@ const { buildCardPairs } = require('../utils/cardPairs');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE, memberFamilyGroupKey } = require('../utils/pagination');
 const { listAdminPositions, adminPositionIdsForMember, syncMemberAdminPositions, adminPositionTitlesForMembers } = require('../utils/adminPositions');
-const { portalStatusForMembers, sectionIdsForMembers, setMemberSections, setMemberRoles } = require('../utils/portalPermissions');
+const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles } = require('../utils/portalPermissions');
+const { familySectionNamesForMembers, setFamilySections } = require('../utils/sections');
 const memberImport = require('../utils/memberImport');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
 const { uploadIntakePhotos } = require('../utils/memberIntake');
@@ -219,6 +221,9 @@ async function filteredMembersForPrint(req) {
   if (teacherIds) withRosters = withRosters.filter((m) => teacherIds.has(m.id));
   if (assistantIds) withRosters = withRosters.filter((m) => assistantIds.has(m.id));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
+  // Each row shows its family's sections (not rosters) - a real request.
+  const sectionsByMember = await familySectionNamesForMembers(withRosters);
+  withRosters.forEach((m) => { m.familySections = sectionsByMember[m.id] || []; });
   return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters };
 }
 
@@ -740,7 +745,7 @@ router.get('/members/:id/edit', async (req, res) => {
 
 router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${req.params.id}/edit`), async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const existing = await db.prepare('SELECT photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT name, photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
   const f = memberFormFields(req, existing ? existing.birthday : null);
   // multer.any() (uploadIntakePhotos) replaces the old single-file
   // uploadMemberPhoto middleware now that this same submission can also
@@ -759,7 +764,14 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // (generateMemberCode) and never reassigned just because their name
   // was edited (a typo fix or legal name change shouldn't invalidate an
   // already-printed barcode).
-  const clash = await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id);
+  // A real request: "I changed a family a student member is under and
+  // when I click save member it says this member is already in the list.
+  // That is fine but I need to save the changes." The duplicate-name
+  // block only applies when the name itself is being changed to one
+  // another member already has - saving any other edit (family, grade,
+  // address...) on a member who shares a name with someone works.
+  const nameChanged = !existing || String(existing.name || '').trim().toLowerCase() !== f.name.trim().toLowerCase();
+  const clash = nameChanged && (await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id));
   if (clash) {
     return res.redirect(`/admin/members/${id}/edit?error=` + encodeURIComponent(`"${f.name}" is already in the member list.`));
   }
@@ -781,6 +793,11 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // clean it up now rather than leaving it orphaned indefinitely.
   if (photoFile && existing && existing.photo_path) await deletePhotoFile(existing.photo_path);
 
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail) - refused here if another login already uses it.
+  if (existing && (await loginEmailTaken(id, f.email))) {
+    return res.redirect(`/admin/members/${id}/edit?error=` + encodeURIComponent('That email is already in use by another portal account.'));
+  }
   await db.prepare(
     `UPDATE members SET
        name = ?, member_type = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, phone = ?, email = ?,
@@ -802,6 +819,7 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
     f.medicalNotes,
     id
   );
+  await syncLoginEmail(id, f.email);
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   await setMemberFamily(id, f.familyId);
@@ -823,9 +841,12 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // lists (and now always saves) every family member regardless of
   // member type or portal-account status.
   const familyIds = [id, ...(await familyOf(id)).map((fm) => fm.id)];
-  for (const fmId of familyIds) {
-    const fmSectionIds = [].concat(req.body['sectionIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberSections(fmId, fmSectionIds);
+  // A real request: "On member profiles for add members to sections. The
+  // sections should be per family not per member." One Sections choice
+  // for the whole family (views/partials/member-portal-roles.ejs), saved
+  // onto every member of it (utils/sections.js setFamilySections).
+  if (req.body.familySectionsShown) {
+    await setFamilySections(id, [].concat(req.body.familySectionIds || []).map((v) => parseInt(v, 10)).filter(Boolean));
   }
   // Portal Roles - see views/partials/member-portal-roles.ejs and
   // routes/main-admin-members.js's own identical POST /:id/edit comment.

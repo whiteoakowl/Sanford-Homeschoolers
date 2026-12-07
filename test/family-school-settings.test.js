@@ -295,6 +295,10 @@ test('Settings gear: both Family School Management and Parent Portal gears open 
   assert.match(hub.text, /class="team-card-grid settings-hub-card-grid"/);
   assert.match(hub.text, /href="\/parent\/family-school\/settings"[^>]*>[\s\S]*?Family School Settings/);
   assert.match(hub.text, /href="\/portal\/settings"[^>]*>[\s\S]*?My Privacy/);
+  // A real request: "Parent portal under settings gear icon. Should be a
+  // link for the public website."
+  const parentHub = await request(app).get('/parent/family-school/settings-hub?portal=parent').set('Cookie', parent.cookie);
+  assert.match(parentHub.text, /<a class="team-info-card" href="\/">[\s\S]*?Public Website<\/h3>/);
   // A later real request: "a notifications settings card to control
   // email, text and push notifications" - links to the existing shared
   // Notification Preferences page rather than a new one.

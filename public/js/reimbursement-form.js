@@ -128,6 +128,7 @@
       var all = receiptsWrap.querySelectorAll('[data-reimb-receipt]');
       var clone = all[all.length - 1].cloneNode(true);
       clone.querySelector('input').value = '';
+      clearPreview(clone);
       receiptsWrap.appendChild(clone);
     });
     receiptsWrap.addEventListener('click', function (e) {
@@ -135,7 +136,45 @@
       if (!btn) return;
       var row = btn.closest('[data-reimb-receipt]');
       if (receiptsWrap.querySelectorAll('[data-reimb-receipt]').length > 1) row.remove();
-      else row.querySelector('input').value = '';
+      else {
+        row.querySelector('input').value = '';
+        clearPreview(row);
+      }
+    });
+
+    // A real request: "uploading a photo of a receipt, automatically show
+    // the photos you uploaded." A thumbnail appears as soon as a file is
+    // chosen (a PDF shows its name instead).
+    function clearPreview(row) {
+      var old = row.querySelector('[data-reimb-receipt-preview]');
+      if (old) {
+        var img = old.querySelector('img');
+        if (img && img.src.indexOf('blob:') === 0) URL.revokeObjectURL(img.src);
+        old.remove();
+      }
+    }
+    receiptsWrap.addEventListener('change', function (e) {
+      var input = e.target;
+      if (!input.matches('input[type="file"]')) return;
+      var row = input.closest('[data-reimb-receipt]');
+      clearPreview(row);
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var box = document.createElement('div');
+      box.className = 'reimbursement-receipt-preview';
+      box.setAttribute('data-reimb-receipt-preview', '');
+      if (/^image\//.test(file.type) && !/hei[cf]/i.test(file.type)) {
+        var img = document.createElement('img');
+        img.alt = 'Receipt preview: ' + file.name;
+        img.src = URL.createObjectURL(file);
+        box.appendChild(img);
+      } else {
+        var name = document.createElement('span');
+        name.className = 'reimbursement-receipt-preview-name';
+        name.textContent = (/pdf/i.test(file.type) ? 'PDF: ' : '') + file.name;
+        box.appendChild(name);
+      }
+      row.appendChild(box);
     });
   }
 

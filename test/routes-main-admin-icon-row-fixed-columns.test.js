@@ -126,6 +126,10 @@ test('Main Admin pages: icon/button rows that the mobile grid JS cannot auto-cou
   // File+Print+PDF).
   const nameTagsPrint = await request(app).get('/main-admin/name-tags?tab=print').set('Cookie', cookie);
   assert.equal(nameTagsPrint.status, 200);
-  assert.equal(countFixedColumnRows(nameTagsPrint.text, 3), 1, 'setupCleanup badges panel should have one data-fixed-columns="3" row (Filter+Print+PDF)');
-  assert.equal(countFixedColumnRows(nameTagsPrint.text, 4), 1, 'custom badges panel should have one data-fixed-columns="4" row (Import+Sample File+Print+PDF)');
+  // A later request: "Row should be filter button, print button and pdf
+  // download button. Fit to text side by side." - Filter/Print/PDF moved
+  // to a content-sized .print-action-row (no grid); only custom badges'
+  // own Import + Sample File row is still a 2-column grid row.
+  assert.equal(countFixedColumnRows(nameTagsPrint.text, 2), 1, 'custom badges panel should have one data-fixed-columns="2" row (Import+Sample File)');
+  assert.ok((nameTagsPrint.text.match(/class="print-action-row no-print"/g) || []).length >= 2, 'each badge panel has its own Filter/Print/PDF action row');
 });

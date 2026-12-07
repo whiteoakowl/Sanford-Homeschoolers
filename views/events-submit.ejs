@@ -4,30 +4,26 @@
   <%- include('partials/head', { title }) %>
 </head>
 <body>
-  <%- include('partials/icon-sprite') %>
+  <%# A real request: "Submit an event button should go to a page that is
+      still in the portal with dashboard menu and back button to go back to
+      the event calendar, warning that changes won't be saved." The portal's
+      own menu (sharedPortalTitle reads ?portal=), and Back to Event
+      Calendar asks first when anything has been typed in. %>
+  <%- include('partials/portal-nav', { portalTitle: sharedPortalTitle('Events') }) %>
 
-  <header class="site-header">
-    <a class="site-header-brand" href="/welcome">
-      <img src="/img/logo.png" alt="" />
-    </a>
-    <div class="site-header-actions">
-      <a class="primary-btn" href="/portal">My Portals</a>
-    </div>
-  </header>
-
-  <main id="main-content" tabindex="-1">
-    <section class="site-section">
-      <div class="site-section-inner member-form-page-panel">
-        <h1>Submit an Event</h1>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="<%= calendarHref %>" data-leave-warning>&larr; Back to Event Calendar</a></p>
+    <h1>Submit an Event</h1>
+    <div class="member-form-page-panel">
         <p>Propose an event for the co-op calendar. A Main Admin will review it before it's published.</p>
-        <p><a href="/events">&larr; Back to Events</a></p>
 
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
         <% if (!submissionsOpen) { %>
           <p class="alert alert-error">Event submissions are turned off right now.</p>
         <% } else { %>
-        <form method="POST" action="/events/submit" class="stack-form">
+        <form method="POST" action="/events/submit" class="stack-form" data-unsaved-form>
+          <% if (portal) { %><input type="hidden" name="portal" value="<%= portal %>" /><% } %>
           <div class="member-form-grid">
             <label class="member-form-full">Title
               <input type="text" name="title" required />
@@ -50,14 +46,15 @@
           </div>
           <div class="member-form-footer">
             <div class="member-form-footer-edit">
+              <a class="btn-secondary" href="<%= calendarHref %>" data-leave-warning>Cancel</a>
               <button type="submit" class="primary-btn">Submit for Approval</button>
             </div>
           </div>
         </form>
         <% } %>
-      </div>
-    </section>
+    </div>
   </main>
   <script src="/js/forum-editor.js"></script>
+  <script src="/js/unsaved-leave-warning.js"></script>
 </body>
 </html>

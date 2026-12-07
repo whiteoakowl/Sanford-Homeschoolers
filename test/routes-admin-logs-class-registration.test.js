@@ -276,14 +276,14 @@ test('Class Registration Log: family dropdowns, newest registration first, with 
     const names = families.map((f) => /crl-family-name">[\s\S]*?<\/svg>\s*([^<]+?)\s*<\/span>/.exec(f)[1]);
     assert.deepEqual(names.slice(0, 2), ['Early Bird Family', 'Late Owl Family'], `${url}: the family with the newest registration first`);
     // Early Bird's dropdown: newest first, with Eastern times.
-    assert.match(families[0], /Aug 19, 2026 · 9:47 PM/, 'family header shows its newest registration');
+    assert.match(families[0], /8-19-2026 · 9:47pm/, 'family header shows its newest registration');
     const rows = families[0].split('<tr>').slice(2);
-    assert.match(rows[0], /Logs Test Order B[\s\S]*Aug 19, 2026 <span class="crl-time">9:47 PM<\/span>/);
-    assert.match(rows[1], /Logs Test Order A[\s\S]*Aug 18, 2026 <span class="crl-time">10:05 AM<\/span>/);
+    assert.match(rows[0], /Logs Test Order B[\s\S]*8-19-2026 <span class="crl-time">9:47pm<\/span>/);
+    assert.match(rows[1], /Logs Test Order A[\s\S]*8-18-2026 <span class="crl-time">10:05am<\/span>/);
     assert.match(families[0], /2 registrations/);
   }
 
   const print = await request(app).get('/admin/schedule/classregistrationlog/print').set('Cookie', admin.cookie);
   assert.match(print.text, /<th>Time<\/th>/);
-  assert.match(print.text, /9:47 PM/);
+  assert.match(print.text, /9:47pm/);
 });

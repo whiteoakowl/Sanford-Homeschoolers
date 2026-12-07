@@ -16,7 +16,11 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <p><a href="/main-admin/forums/<%= category.id %>">&larr; <%= category.name %></a></p>
+    <%# A chat room's own page IS this feed (its /main-admin/forums/:id
+        sends you straight back here), so Back from a room goes to the
+        Chat Rooms list instead - the old link looped. %>
+    <p class="subtitle no-print"><a href="<%= category.is_chat_room ? '/main-admin/forums?tab=rooms' : '/main-admin/forums/' + category.id %>">&larr; Back</a></p>
+    <span hidden data-subpages-prefix-match></span>
     <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (category.moderation_locked) { %>
       <div class="alert alert-error chat-moderation-locked" role="status">
@@ -40,6 +44,9 @@
           <% if (thread.is_locked) { %> <span class="badge-pill badge-pill-gray">Locked</span><% } %>
           <% if (thread.status === 'archived') { %> <span class="badge-pill badge-pill-gray">Archived</span><% } %>
         </h1>
+        <form method="POST" action="/main-admin/forums/threads/<%= thread.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= thread.title %>&quot; and all of its comments? This cannot be undone.">
+          <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete Post</button>
+        </form>
       <% } %>
     </div>
 
@@ -64,14 +71,18 @@
         <%- include('partials/chat-post-moderator-view', { p: p, postRevisions: revisions[p.id] }) %>
         <%# A real request: "Each message should have edit icon, trash icon.
             Trash icon deletes the comment if the admin clicks it... No
-            ability to restore." Trash here deletes the message for good
+            ability to restore." Trash here deletes for good
             (routes/admin-forums.js); a message already hidden (deleted by
-            its author, removed by a moderator, blocked) only has Trash. %>
+            its author, removed by a moderator, blocked) only has Trash.
+            Deleting a chat group's opening post deletes the whole post
+            with its comments. %>
+        <% var deletesThread = !category.is_chat_room && absoluteIndex === 0; %>
+        <% var deleteConfirm = deletesThread ? 'Delete this post and all of its comments? It can\'t be brought back.' : 'Delete this ' + (category.is_chat_room ? 'message' : 'comment') + ' for good? It can\'t be brought back.'; %>
         <div class="chat-post-actions">
           <% if (p.status === 'active') { %>
             <button type="button" class="icon-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
           <% } %>
-          <form method="POST" action="/main-admin/forums/threads/<%= thread.id %>/posts/<%= p.id %>/remove" class="inline-block-form" data-confirm="Delete this message for good? It can't be brought back." data-confirm-icon="icon-trash" data-confirm-yes-label="Delete"><button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button></form>
+          <form method="POST" action="/main-admin/forums/threads/<%= thread.id %>/posts/<%= p.id %>/delete" class="inline-block-form" data-confirm="<%= deleteConfirm %>" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete"><button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button></form>
         </div>
       </div>
 

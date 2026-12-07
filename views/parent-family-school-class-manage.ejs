@@ -37,6 +37,31 @@
       </form>
     </div>
 
+    <%# A real request: "Be able to upload a photo to family classes in
+        family school management portal." Picking a photo shows it and
+        uploads it right away (public/js/store-image-upload.js); the
+        Upload button is only for browsers without JavaScript. %>
+    <div class="manage-section">
+      <div class="grid-box-header">
+        <h2>Class Photo</h2>
+      </div>
+      <form method="POST" action="/parent/family-school/classes/<%= cls.id %>/image" enctype="multipart/form-data" class="member-form-grid" data-store-image-form>
+        <div class="member-form-full">
+          <img class="fs-class-photo-preview" src="<%= familyClassImageUrl(cls) || '' %>" alt="Class photo" data-store-image-preview<% if (!familyClassImageUrl(cls)) { %> style="display:none"<% } %> />
+          <label>Choose a photo
+            <input type="file" name="image" accept="image/*" data-store-image-input />
+          </label>
+          <p class="hint" data-store-image-status hidden></p>
+          <noscript><button type="submit" class="primary-btn">Upload Photo</button></noscript>
+        </div>
+      </form>
+      <% if (cls.image_key) { %>
+        <form method="POST" action="/parent/family-school/classes/<%= cls.id %>/image/delete" class="inline-block-form">
+          <button type="submit" class="btn-secondary">Remove Photo</button>
+        </form>
+      <% } %>
+    </div>
+
     <%# "assign these classes to their own students in their family." A
         plain checkbox set of this family's own students - unassigned by
         default, same "pick from a checkbox list, post the whole set"
@@ -116,6 +141,7 @@
       </div>
     </div>
   </main>
+  <script src="/js/store-image-upload.js"></script>
 
   <%# A real request: "Family school management tab, subpage, pages,
       popups etc. Make sure all buttons, text bars, lists etc all have

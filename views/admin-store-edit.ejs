@@ -46,8 +46,8 @@
         restructuring views/admin-events-builder.ejs's own Details tab
         already uses for the same request there. Image stays its own
         <form> (an HTML form can't nest inside another, and a file upload
-        needs its own enctype/multipart body) - its Upload button submits
-        and shows the photo immediately, with no need to also click Save. %>
+        needs its own enctype/multipart body) - choosing a photo uploads
+        and shows it immediately, with no need to also click Save. %>
     <div class="manage-section">
       <div class="grid-box-header"><h2>Details</h2></div>
       <form method="POST" action="/main-admin/store/<%= product.id %>" class="member-form-grid" id="details-form">
@@ -135,20 +135,18 @@
 
     <div class="manage-section">
       <div class="grid-box-header"><h2>Image</h2></div>
-      <% if (imageUrl) { %>
-        <%# A real bug report: "edit product, photo should be within the
-            mobile window. It drifts off the page." max-width alone is a
-            hard pixel ceiling, not a percentage of whatever's actually
-            available - on a phone narrower than 320px (or with side
-            padding eating into it), the image stayed 320px wide and
-            overflowed the viewport. min(320px, 100%) caps it at 320px on
-            a wide screen but never exceeds the container on a narrow one. %>
-        <img src="<%= imageUrl %>" alt="" style="max-width: min(320px, 100%); border-radius: var(--radius); display: block; margin-bottom: 0.75rem;" />
-      <% } %>
-      <form method="POST" action="/main-admin/store/<%= product.id %>/image" enctype="multipart/form-data" class="roster-btn-row">
-        <input type="file" name="image" accept="image/*" required />
-        <button type="submit" class="roster-action-btn" style="flex: 0 0 auto; min-width: 0;">Upload</button>
+      <%# A real bug report: "edit product, photo should be within the
+          mobile window. It drifts off the page." - min(320px, 100%).
+          A later real request: "When uploading photos for products it
+          should appear automatically like pictures do on classes" - the
+          chosen photo shows here straight away and uploads itself
+          (public/js/store-image-upload.js); no Upload button to click. %>
+      <img src="<%= imageUrl || '' %>" alt="" data-store-image-preview style="max-width: min(320px, 100%); border-radius: var(--radius); display: <%= imageUrl ? 'block' : 'none' %>; margin-bottom: 0.75rem;" />
+      <form method="POST" action="/main-admin/store/<%= product.id %>/image" enctype="multipart/form-data" class="roster-btn-row" data-store-image-form>
+        <input type="file" name="image" accept="image/*" required aria-label="Product photo" data-store-image-input />
+        <noscript><button type="submit" class="roster-action-btn" style="flex: 0 0 auto; min-width: 0;">Upload</button></noscript>
       </form>
+      <p class="hint" data-store-image-status hidden>Uploading&hellip;</p>
     </div>
 
     <div class="member-form-full">
@@ -156,5 +154,6 @@
     </div>
   </main>
   <script src="/js/store-product-options.js"></script>
+  <script src="/js/store-image-upload.js"></script>
 </body>
 </html>

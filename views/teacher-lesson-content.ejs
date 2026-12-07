@@ -6,8 +6,8 @@
 <body>
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
-    <p class="subtitle"><a href="/teacher/classes/<%= cls.id %>?tab=lessons">&larr; <%= cls.class_name %> Lessons</a></p>
+  <main id="main-content" tabindex="-1" class="admin-main teacher-fit-btns">
+    <p class="subtitle"><a href="<%= backHref %>">&larr; <%= backLabel %></a></p>
     <%- include('partials/lesson-content-detail', { lesson, item, canTakeQuiz: false, quizBasePathLocal: '/teacher', quizQueryLocal: '', nextItemHref }) %>
   </main>
 </body>

@@ -68,7 +68,15 @@
     applyPageScale(page, 1);
     const wrap = page.parentElement;
     if (!wrap) return;
-    const available = wrap.clientWidth;
+    // clientWidth includes the wrapper's own padding; the page only has
+    // the space inside it (otherwise it ran past the right edge on phones).
+    // Document pages only - Design/Print label and card sheets keep
+    // their original fit.
+    let available = wrap.clientWidth;
+    if (page.classList.contains('print-page') && !page.closest('[data-design-print]')) {
+      const cs = getComputedStyle(wrap);
+      available -= (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    }
     if (!available) return;
     const scale = Math.min(1, available / page.scrollWidth);
     applyPageScale(page, scale);

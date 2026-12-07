@@ -19,7 +19,7 @@ router.use(requirePortalAuth, requirePortal('main_admin'));
 
 // Website Feedback is the tab's own first subpage, so it shares the
 // tab's top-level key (same convention as Members/Accounting).
-const PERMISSION_BY_TYPE = { feedback: 'manage_support', support: 'view_support_requests', contact: 'view_support_requests' };
+const PERMISSION_BY_TYPE = { feedback: 'manage_support', support: 'view_support_requests', contact: 'view_support_contact_messages' };
 const STATUS_FILTERS = ['all', 'open', 'completed'];
 
 function requireTypePermission(req, res, next) {
@@ -53,7 +53,7 @@ async function renderLog(req, res, typeKey) {
 
 router.get('/', requirePortalPermission('manage_support'), (req, res) => renderLog(req, res, 'feedback'));
 router.get('/requests', requirePortalPermission('view_support_requests'), (req, res) => renderLog(req, res, 'support'));
-router.get('/contact', requirePortalPermission('view_support_requests'), (req, res) => renderLog(req, res, 'contact'));
+router.get('/contact', requirePortalPermission('view_support_contact_messages'), (req, res) => renderLog(req, res, 'contact'));
 
 // "Create Form" - makes the type's backing Custom Form on first use, then
 // always lands in the existing builder (which links back here).

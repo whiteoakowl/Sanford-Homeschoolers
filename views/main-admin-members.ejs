@@ -39,6 +39,12 @@
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
+    <% if (typeof memberCounts !== 'undefined' && memberCounts) { %>
+      <div class="member-counts-wrap no-print">
+        <%- include('partials/member-counts-card', { ...memberCounts, viewAll: false }) %>
+      </div>
+    <% } %>
+
     <% if (activeTab === 'members' || activeTab === 'archive') { %>
       <%# Default action is the safe one (Archive) rather than Delete -
           public/js/members-bulk-edit.js always overwrites this with
@@ -111,6 +117,7 @@
         <dialog id="main-admin-import-dialog" class="member-picker-dialog">
           <form method="POST" action="/main-admin/members/import" enctype="multipart/form-data">
             <h3>Import</h3>
+            <p class="hint">One row per family: Mom, Dad, address, phones and emails, then up to 6 children (name, birthdate, grade). Mom is listed as the primary parent. Anyone already in the system is skipped, not added again.</p>
             <a class="btn-secondary import-sample-link" href="/main-admin/members/import-template.xlsx">Download Sample File</a>
             <input type="file" name="file" accept=".csv,.txt,.xlsx" required />
             <div class="notes-dialog-actions">

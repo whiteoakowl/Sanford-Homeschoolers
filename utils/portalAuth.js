@@ -72,14 +72,33 @@ async function rolesForAccount(accountId) {
 // same grant, same as a role. A plain Set of strings (e.g.
 // 'manage_classes') so a route only ever needs
 // `permissions.has('manage_classes')`, never a role-name comparison.
+// A real request: "An admin should not have automatic access by default
+// to every page. Even if they are added to the co-op admin or main admin
+// portal i should be able to lock them from... certain features." Holding
+// the main_admin/coop_admin role only opens that portal - its pages come
+// from the admin positions this member holds (Main Admin > Settings >
+// Admins), never from the role's own blanket grants. The master account keeps every
+// permission so it can never lock itself out. Member portal permissions
+// (parent/student/teacher/family_school) still come from roles as before,
+// and so does anything a Main Admin deliberately grants to any OTHER role
+// (e.g. a custom Moderator role holding manage_forum) - only the blanket
+// defaults that come with the main_admin/coop_admin roles are ignored.
+const ADMIN_ROLE_KEYS = ['main_admin', 'coop_admin'];
+
 async function permissionsForAccount(accountId) {
+  if (accountId && accountId === (await masterAccountId())) {
+    const all = await db.prepare('SELECT key FROM permissions').all();
+    return new Set(all.map((r) => r.key));
+  }
   const rows = await db
     .prepare(
       `SELECT DISTINCT p.key
        FROM permissions p
        JOIN role_permissions rp ON rp.permission_id = p.id
        JOIN member_account_roles mar ON mar.role_id = rp.role_id
+       JOIN roles r ON r.id = mar.role_id
        WHERE mar.member_account_id = ?
+         AND r.key NOT IN ('${ADMIN_ROLE_KEYS.join("', '")}')
        UNION
        SELECT DISTINCT p.key
        FROM permissions p
@@ -169,8 +188,32 @@ async function masterAccountId() {
   return masterAccountIdCache;
 }
 
+// A real request: "When an email is update on a member profile the
+// account log in email should automatically change as well." Every
+// member profile save calls syncLoginEmail after saving members.email;
+// loginEmailTaken lets a form refuse the change up front when another
+// login already uses that email (logins must stay unique).
+async function loginEmailTaken(memberId, email) {
+  const wanted = (email || '').trim();
+  if (!wanted) return false;
+  const other = await findAccountByEmail(wanted);
+  return !!(other && other.member_id !== memberId);
+}
+
+async function syncLoginEmail(memberId, email) {
+  const wanted = (email || '').trim();
+  if (!wanted) return false;
+  const account = await db.prepare("SELECT id, email FROM member_accounts WHERE member_id = ? AND status != 'closed'").get(memberId);
+  if (!account || account.email === wanted) return false;
+  if (await loginEmailTaken(memberId, wanted)) return false;
+  await db.prepare('UPDATE member_accounts SET email = ? WHERE id = ?').run(wanted, account.id);
+  return true;
+}
+
 module.exports = {
   masterAccountId,
+  loginEmailTaken,
+  syncLoginEmail,
   findAccountByEmail,
   findAccountById,
   verifyPassword,

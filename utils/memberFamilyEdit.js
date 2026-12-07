@@ -18,7 +18,7 @@ const db = require('../db');
 const { familyOf, generateMemberCode } = require('./members');
 const { parseArrayField, savePhotoFile } = require('./memberIntake');
 const { deletePhotoFile } = require('./memberPhoto');
-const { ensurePortalAccountForMember, hashPassword } = require('./portalAuth');
+const { ensurePortalAccountForMember, hashPassword, syncLoginEmail } = require('./portalAuth');
 const { portalStatusForMembers } = require('./portalPermissions');
 const { listFields, fieldValuesForView, saveFieldValues } = require('./membershipFormFields');
 
@@ -69,6 +69,10 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
     const name = (a.name || '').trim();
     const id = parseInt(a.id, 10);
     const existing = Number.isInteger(id) ? existingById.get(id) : null;
+    // A block for a real member who isn't in this family (the page still
+    // shows the OLD family's people when this member was just moved to a
+    // different family) is left alone - never re-created as a new copy.
+    if (Number.isInteger(id) && !existing) continue;
     const photoFile = fileFor(req.files, `additionalParents[${i}][photo]`);
     const sameAddress = a.sameAddress === '1';
     const email = (a.email || '').trim() || null;
@@ -90,6 +94,8 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
       await db
         .prepare('UPDATE members SET name = ?, email = ?, phone = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, photo_path = ? WHERE id = ?')
         .run(name, email, phone, aAddress, aAddress2, aCity, aState, aZip, photoPath, existing.id);
+      // Their login email follows (skipped if another login has it).
+      await syncLoginEmail(existing.id, email);
 
       // A real request: "Allow member to create portal. The two
       // checkboxes on the member request form" - back to the opt-in
@@ -143,6 +149,10 @@ async function applyChildren(req, familyId, createdByAccountId, allowLogin) {
     const name = (c.name || '').trim();
     const id = parseInt(c.id, 10);
     const existing = Number.isInteger(id) ? existingById.get(id) : null;
+    // A block for a real member who isn't in this family (the page still
+    // shows the OLD family's people when this member was just moved to a
+    // different family) is left alone - never re-created as a new copy.
+    if (Number.isInteger(id) && !existing) continue;
     const photoFile = fileFor(req.files, `children[${i}][photo]`);
     const birthday = (c.birthdate || '').trim() || null;
     const medicalNotes = (c.medicalNotes || '').trim() || null;

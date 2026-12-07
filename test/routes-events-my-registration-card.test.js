@@ -119,7 +119,7 @@ test('after registering, the My Registration card lists the member with no regis
   assert.match(page.text, /id="edit-registration-dialog"/);
   // A real request: "a new card appears...showing everything the member
   // signed up for, date of registration and what the member paid."
-  assert.match(page.text, /Registered [A-Z][a-z]+ \d{1,2}, \d{4}/);
+  assert.match(page.text, /Registered \d{1,2}-\d{1,2}-\d{4}/);
 
   // No register/unregister button inside the My Registration card's own
   // member column (up to the Edit Registration dialog, which legitimately

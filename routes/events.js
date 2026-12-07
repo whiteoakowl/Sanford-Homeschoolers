@@ -200,16 +200,42 @@ router.get('/download.pdf', async (req, res) => {
 // event; it lands in the Main Admin's Submitted Events queue (utils/
 // events.js's submitEvent) and is invisible everywhere else until
 // decided.
-router.get('/submit', requirePortalAuth, async (req, res) => {
+// A real request: "Submit an event button should go to a page that is
+// still in the portal with dashboard menu and back button to go back to
+// the event calendar, warning that changes won't be saved." ?portal=
+// (parent|student|teacher, like /events itself) keeps the portal's own
+// menu and is carried through to the calendar it goes back to.
+function submitPortal(req) {
+  const p = req.query.portal || req.body.portal;
+  return ['parent', 'student', 'teacher'].includes(p) ? p : null;
+}
+// A real request: "Students should not have an add event button on the
+// event calendar page." An account that is only a student can't submit
+// (an account that is also a parent, teacher or admin still can).
+function refuseStudentOnly(req, res, next) {
+  const keys = (req.portalRoles || []).map((r) => r.key);
+  if (keys.length && keys.every((k) => k === 'student')) return res.redirect('/events?view=calendar&portal=student');
+  next();
+}
+router.get('/submit', requirePortalAuth, refuseStudentOnly, async (req, res) => {
   const settings = await events.getEventSettings();
-  res.render('events-submit', { title: 'Submit an Event', error: req.query.error || null, submissionsOpen: settings.family_submit_events === 'yes' });
+  const portal = submitPortal(req);
+  res.render('events-submit', {
+    title: 'Submit an Event',
+    error: req.query.error || null,
+    submissionsOpen: settings.family_submit_events === 'yes',
+    portal,
+    calendarHref: '/events?view=calendar' + (portal ? `&portal=${portal}` : ''),
+  });
 });
 
-router.post('/submit', requirePortalAuth, async (req, res) => {
+router.post('/submit', requirePortalAuth, refuseStudentOnly, async (req, res) => {
+  const portal = submitPortal(req);
+  const portalQs = portal ? `portal=${portal}&` : '';
   const title = (req.body.title || '').trim();
   const startsAt = req.body.startsAt ? req.body.startsAt.replace('T', ' ') + ':00' : null;
   if (!title || !startsAt) {
-    return res.redirect('/events/submit?error=' + encodeURIComponent('Title and start date/time are required.'));
+    return res.redirect(`/events/submit?${portalQs}error=` + encodeURIComponent('Title and start date/time are required.'));
   }
   const result = await events.submitEvent(
     {
@@ -223,9 +249,9 @@ router.post('/submit', requirePortalAuth, async (req, res) => {
     req.portalAccount.id
   );
   if (result === null) {
-    return res.redirect('/events/submit?error=' + encodeURIComponent('Event submissions are turned off right now.'));
+    return res.redirect(`/events/submit?${portalQs}error=` + encodeURIComponent('Event submissions are turned off right now.'));
   }
-  res.redirect('/events?notice=' + encodeURIComponent('Thanks - your event was submitted for approval.'));
+  res.redirect(`/events?view=calendar&${portalQs}notice=` + encodeURIComponent('Thanks - your event was submitted for approval.'));
 });
 
 router.get('/:id', async (req, res) => {

@@ -254,7 +254,7 @@
                   its own stacked row; now they share one wrapping row so
                   the card reads as name+badges on line one, everything
                   else compact underneath. %>
-              <% if ((m.member_type === 'student' && (m.grade_level || m.age !== null)) || m.familyName || m.rosters.length > 0) { %>
+              <% if ((m.member_type === 'student' && (m.grade_level || m.age !== null)) || m.familyName || m.familySections.length > 0) { %>
                 <div class="member-row-icon-row">
                   <% if (m.member_type === 'student' && (m.grade_level || m.age !== null)) { %>
                     <span class="member-row-subline">
@@ -264,10 +264,13 @@
                   <% } else if (m.familyName) { %>
                     <span class="member-row-subline"><svg class="icon"><use href="#icon-home"/></svg> <%= m.familyName %></span>
                   <% } %>
-                  <% if (m.rosters.length > 0) { %>
-                    <span class="member-row-subline">
-                      <svg class="icon"><use href="#icon-calendar-check"/></svg>
-                      <%= m.rosters.map(function(r) { return r.name; }).join(', ') %>
+                  <%# A real request: "Each member row currently shows what
+                      roster the family is on. It should just show what
+                      sections that family is assigned to." %>
+                  <% if (m.familySections.length > 0) { %>
+                    <span class="member-row-subline" title="Family sections">
+                      <svg class="icon"><use href="#icon-tag"/></svg>
+                      <%= m.familySections.join(', ') %>
                     </span>
                   <% } %>
                 </div>
@@ -420,7 +423,7 @@
           <th>Name</th>
           <th>Type</th>
           <th>Family</th>
-          <th>Roster</th>
+          <th>Sections</th>
           <th>Grade</th>
           <th>Birthday</th>
         </tr>
@@ -431,7 +434,7 @@
             <td><%= m.name %><%= m.is_primary_parent ? ' (Primary)' : '' %><%= m.adminTitle ? ' (' + m.adminTitle + ')' : '' %></td>
             <td><%= m.member_type === 'parent' ? 'Parent' : m.member_type === 'admin' ? 'Admin' : 'Student' %></td>
             <td><%= m.familyName || '—' %></td>
-            <td><%= m.rosters.length ? m.rosters.map(function(r) { return r.name; }).join(', ') : '—' %></td>
+            <td><%= m.familySections.length ? m.familySections.join(', ') : '—' %></td>
             <td><%= m.grade_level || '—' %></td>
             <td><%= m.birthdayLabel || '—' %></td>
           </tr>

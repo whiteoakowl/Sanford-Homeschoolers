@@ -106,7 +106,7 @@ test('Assignment Submission: admin creates it with points, student uploads a fil
   const lessonsTabBefore = await request(app).get(`/student/classes/dashboard/${classId}?tab=lessons`).set('Cookie', student.cookie);
   assert.equal(lessonsTabBefore.status, 200);
   assert.match(lessonsTabBefore.text, /Book Report/);
-  assert.match(lessonsTabBefore.text, /Due Sun 11\/1/);
+  assert.match(lessonsTabBefore.text, /Due Sun 11-1-\d{4}/);
   assert.match(lessonsTabBefore.text, new RegExp(`href="/student/content/${contentItem.id}"`));
   assert.match(lessonsTabBefore.text, /aria-label="Not complete"/);
   // 0/1 completed before any upload.
@@ -115,7 +115,7 @@ test('Assignment Submission: admin creates it with points, student uploads a fil
   const detailBefore = await request(app).get(`/student/content/${contentItem.id}`).set('Cookie', student.cookie);
   assert.equal(detailBefore.status, 200);
   assert.match(detailBefore.text, /10 points/);
-  assert.match(detailBefore.text, /Due Sun 11\/1/);
+  assert.match(detailBefore.text, /Due Sun 11-1-\d{4}/);
   assert.match(detailBefore.text, /name="submissionFile"/);
   assert.match(detailBefore.text, new RegExp(`action="/student/content/${contentItem.id}/submit"`));
 

@@ -11,8 +11,10 @@
   <style>@page { size: letter; margin: 0; }</style>
 </head>
 <body class="admin-page">
+  <% if (typeof portalTitle !== 'undefined' && portalTitle) { %><%- include('partials/portal-nav', { portalTitle: portalTitle }) %><% } %>
   <main id="main-content" tabindex="-1" class="admin-main badge-print-main">
     <div class="print-preview-header no-print">
+      <% if (typeof backHref !== 'undefined' && backHref) { %><p class="subtitle no-print"><a href="<%= backHref %>">&larr; Back to Name Tags</a></p><% } %>
       <h1>Print Name Tags</h1>
       <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
     </div>

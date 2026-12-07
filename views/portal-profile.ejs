@@ -65,6 +65,7 @@
           schedule table (partials/member-schedule-table.ejs) every admin
           schedule uses, with the same Export/PDF/Print row, scoped to
           this family (routes/portal-auth.js's /portal/profile/schedules/*). %>
+      <div class="portal-profile-schedules">
       <%- include('partials/member-schedule-actions', {
         exportHref: '/portal/profile/schedules/export.csv',
         pdfHref: '/portal/profile/schedules/download.pdf',
@@ -73,8 +74,11 @@
       <% if (!schedule.some(function(t) { return t.entryCount > 0; })) { %>
         <p class="hint">No class schedule on file yet.</p>
       <% } else { %>
-        <%- include('partials/member-schedule-table', { tables: schedule }) %>
+        <div class="member-schedule-compact">
+          <%- include('partials/member-schedule-table', { tables: schedule }) %>
+        </div>
       <% } %>
+      </div>
     <% } else { %>
       <%# A real request: "Event signup tab should be organized by month
           and then by event with drop down from the event to show who

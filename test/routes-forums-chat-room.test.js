@@ -320,10 +320,10 @@ test('a chat room message\'s timestamp is formatted as "Month D, YYYY at H:MMam/
     .send({ body: '<p>Timed message</p>', _csrf: member.csrfToken });
 
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', member.cookie);
-  assert.match(view.text, /[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2}(am|pm)/);
+  assert.match(view.text, /\d{1,2}-\d{1,2}-\d{4} at \d{1,2}:\d{2}(am|pm)/);
 
   const feed = await request(app).get(`/forums/threads/${category.room_thread_id}/feed.json`).set('Cookie', member.cookie);
-  assert.match(feed.body.posts[0].createdAtLabel, /[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2}(am|pm)/);
+  assert.match(feed.body.posts[0].createdAtLabel, /\d{1,2}-\d{1,2}-\d{4} at \d{1,2}:\d{2}(am|pm)/);
 });
 
 // A real request: "shrink the text sizes on chat room member posts so we
@@ -414,7 +414,7 @@ test('chat room posts show Edit/Delete as icon buttons, right-aligned', async ()
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
   assert.match(view.text, /class="chat-post-actions"/, 'the action row should be right-aligned');
   assert.match(view.text, /<button type="button" class="icon-btn" onclick="document\.getElementById\('edit-post-\d+'\)\.showModal\(\)" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"\/><\/svg><\/button>/);
-  assert.match(view.text, new RegExp(`<form method="POST" action="/forums/threads/${category.room_thread_id}/posts/${postId}/remove" class="inline-block-form" data-confirm="[^"]*" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">\\s*<button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/><\\/svg></button>`));
+  assert.match(view.text, new RegExp(`<form method="POST" action="/forums/threads/${category.room_thread_id}/posts/${postId}/delete" class="inline-block-form" data-confirm="[^"]*" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">\\s*<button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/><\\/svg></button>`));
   assert.doesNotMatch(view.text, />Edit<\/button>/, 'chat room Edit should never render as a plain text button');
   assert.doesNotMatch(view.text, />Remove<\/button>/, 'chat room Remove should never render as a plain text button');
 });

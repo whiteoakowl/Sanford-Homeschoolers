@@ -44,4 +44,5 @@ test('Teacher homepage shows the new class card', async () => {
   assert.match(res.text, /Co-taught with <strong>Kimberly Reid<\/strong>/);
   assert.doesNotMatch(res.text, /Co-taught with <strong>[^<]*Card Teacher/);
   assert.match(res.text, new RegExp(`class="teacher-class-card-btn" href="/teacher/classes/${classId}"`));
+  assert.match(res.text, /class="teacher-class-card-btn"[^>]*>View Class </, "the card button reads View Class");
 });

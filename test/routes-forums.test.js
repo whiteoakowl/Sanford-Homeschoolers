@@ -236,3 +236,53 @@ test('a locked thread rejects a reply from a non-moderator but allows one from a
     .send({ body: '<p>Moderator reply</p>', _csrf: moderatorParent.csrfToken });
   assert.equal(allowed.status, 302);
 });
+
+// A real request: "On parent portal pages chats. Parents should have a
+// seperated section labeled student chat groups and rooms. Parents should
+// have access to view, but not participate in the student chat rooms and
+// groups that their student is allowed to be in. Parents should not see a
+// student group/room if their child is not the right age or grade."
+test('Parents see their child\'s student chats (View Only) in the normal sections, and nothing their child is too young for', async () => {
+  const forums = require('../utils/forums');
+  const parent = await createParentAccount();
+  const code = await generateMemberCode();
+  await db
+    .prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, grade_level, active) VALUES ('Kid Five', ?, ?, 'student', ?, '5th', 1)")
+    .run(code, code, parent.familyId);
+
+  const fifth = await forums.createCategory({ name: 'Fifth Grade Room', scope: 'general', isChatRoom: true });
+  await db.prepare("UPDATE forum_categories SET lock_by_grade = 1, grade_restriction = '5th' WHERE id = ?").run(fifth);
+  const teens = await forums.createCategory({ name: 'Teen Hangout Room', scope: 'general', isChatRoom: true });
+  await db.prepare("UPDATE forum_categories SET lock_by_grade = 1, grade_restriction = '9th,10th' WHERE id = ?").run(teens);
+  const studentsOnly = await forums.createCategory({ name: 'Student Lounge', scope: 'general' });
+  await db.prepare("INSERT INTO forum_category_roles (category_id, role_key) VALUES (?, 'student')").run(studentsOnly);
+  const everyone = await forums.createCategory({ name: 'Families Board', scope: 'general' });
+
+  // A later real request removed the separate student section: those
+  // chats sit in Group Forums / Live Chat with a View Only badge.
+  const list = await request(app).get('/forums').set('Cookie', parent.cookie);
+  assert.doesNotMatch(list.text, /Student Chat Groups/);
+  const card = (name) => { const i = list.text.indexOf(name); return list.text.slice(i, list.text.indexOf('</div>', i)); };
+  assert.match(card('Fifth Grade Room'), /View Only/);
+  assert.match(card('Student Lounge'), /View Only/);
+  assert.doesNotMatch(card('Families Board'), /View Only/);
+  assert.doesNotMatch(list.text, /Teen Hangout Room/);
+  const live = list.text.slice(list.text.indexOf('>Live Chat<'), list.text.indexOf('>Co-op Class Chat<'));
+  assert.match(live, /Fifth Grade Room/);
+
+  // Reading is allowed; posting is not.
+  const room = await db.prepare('SELECT room_thread_id FROM forum_categories WHERE id = ?').get(fifth);
+  const view = await request(app).get(`/forums/threads/${room.room_thread_id}`).set('Cookie', parent.cookie);
+  assert.equal(view.status, 200);
+  assert.match(view.text, /View Only/);
+  assert.doesNotMatch(view.text, /data-chat-room-form/);
+  const post = await request(app).post(`/forums/threads/${room.room_thread_id}/posts`).set('Cookie', parent.cookie).type('form').send({ body: '<p>hi</p>', _csrf: parent.csrfToken });
+  assert.equal(post.status, 403);
+  const newThread = await request(app).post(`/forums/${studentsOnly}/threads`).set('Cookie', parent.cookie).type('form').send({ title: 'x', body: '<p>x</p>', _csrf: parent.csrfToken });
+  assert.equal(newThread.status, 403);
+  const teen = await request(app).get(`/forums/${teens}`).set('Cookie', parent.cookie);
+  assert.equal(teen.status, 403);
+  // An ordinary chat is unchanged.
+  const board = await request(app).get(`/forums/${everyone}`).set('Cookie', parent.cookie);
+  assert.match(board.text, /\+ New Thread/);
+});

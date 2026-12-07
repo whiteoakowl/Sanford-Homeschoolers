@@ -49,6 +49,7 @@ const {
   allClassesList,
 } = require('../utils/classSchedule');
 const { comboSemesterId, qsSemester, findComboId } = require('../utils/scheduleComboLinks');
+const { colorKeyRows } = require('../utils/classColorKey');
 const { assignMissingSemesterData } = require('../utils/semesterAssignment');
 const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
 const { SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
@@ -267,6 +268,7 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       gradeLevels: GRADE_LEVELS,
       ageOptions: AGE_OPTIONS,
       colorPalette: COLOR_PALETTE,
+      colorKeyRows: await colorKeyRows(COLOR_PALETTE),
       availableStaff: await activeMembersForStaff(),
       sections: await db.prepare('SELECT * FROM sections ORDER BY name').all(),
       selectedDate,
@@ -276,6 +278,9 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       // Settings tab had the semester list before).
       accountingCategories: await listAccountingCategories(),
       semesters: await listSemesters(),
+      // Create Class's own Lock by grade/age boxes show as locked when
+      // Class Settings locks every class that way.
+      classSettings: await classGlobalSettings(),
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -950,11 +955,12 @@ router.post('/schedule/:tab/import', requireFullAdmin, uploadScheduleImport.sing
   );
 });
 
-router.post('/schedule/print-cards', requireFullAdmin, async (req, res) => {
-  const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  if (memberIds.length === 0) {
-    return res.redirect('/admin/design?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
-  }
+// The selected members' schedule cards, for the Print preview and its PDF
+// (a real request: "Printing subpage. Row should be filter button, print
+// button and pdf download button"). null when nobody is selected.
+async function scheduleCardPrintLocals(body) {
+  const memberIds = [].concat(body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
+  if (memberIds.length === 0) return null;
 
   const placeholders = memberIds.map(() => '?').join(',');
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
@@ -978,13 +984,28 @@ router.post('/schedule/print-cards', requireFullAdmin, async (req, res) => {
     bgCss,
   }));
 
-  res.render('admin-schedule-print-cards', {
+  return {
     title: 'Print Schedule Cards',
     cards,
     cardWidth: CARD_WIDTH,
     cardHeight: CARD_HEIGHT,
     SCHEDULE_CARD_SAFE_INSET,
-  });
+  };
+}
+
+router.post('/schedule/print-cards', requireFullAdmin, async (req, res) => {
+  const locals = await scheduleCardPrintLocals(req.body);
+  if (!locals) return res.redirect('/admin/design?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
+  res.render('admin-schedule-print-cards', locals);
+});
+
+router.post('/schedule/print-cards/download.pdf', requireFullAdmin, async (req, res) => {
+  const locals = await scheduleCardPrintLocals(req.body);
+  if (!locals) return res.redirect('/admin/design?tab=print&error=' + encodeURIComponent('Select at least one member to print.'));
+  const pdf = await renderViewToPdf(req, 'admin-schedule-print-cards', { ...locals, isFullAdmin: res.locals.isFullAdmin });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', 'attachment; filename="schedule-cards.pdf"');
+  res.send(pdf);
 });
 
 router.post('/schedule/design/template', requireFullAdmin, async (req, res) => {

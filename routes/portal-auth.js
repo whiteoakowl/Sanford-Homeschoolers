@@ -5,7 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { findAccountByEmail, verifyPassword, hashPassword, memberForAccount, familyForAccount, sortByPortalSwitcherOrder } = require('../utils/portalAuth');
+const { findAccountByEmail, verifyPassword, hashPassword, memberForAccount, familyForAccount, sortByPortalSwitcherOrder, loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const { generateMemberCode, setPrimaryParent } = require('../utils/members');
 const { savePhotoFile: saveMemberPhotoFile, deletePhotoFile: deleteMemberPhotoFile } = require('../utils/memberPhoto');
 const { createPersistentLimiter } = require('../utils/persistentRateLimit');
@@ -568,6 +568,8 @@ router.get('/portal', async (req, res) => {
   // (its locked-redirect lives there), so a locked account needs the
   // same check here directly.
   if (req.portalAccount.status === 'suspended') return res.redirect('/accounting?locked=1');
+  // Same for a parked family (middleware/portalAuth.js's isFamilyParked).
+  if (req.portalParked) return res.redirect('/accounting?parked=1');
   const allRoles = [...req.portalRoles];
   // The master account gets every portal (middleware/requireAdmin.js) -
   // offer Co-op Admin here even though it doesn't hold that role itself.
@@ -924,7 +926,14 @@ router.post('/portal/family/:memberId/edit', async (req, res) => {
   const name = (req.body.name || '').trim();
   if (!name) return res.redirect(back + '?error=' + encodeURIComponent('Name is required.'));
 
-  if (found.member.member_type === 'student' && req.body.loginEmail !== undefined) {
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail), unless a student's Login Email field set it
+  // separately just below.
+  const separateLoginEmail = found.member.member_type === 'student' && req.body.loginEmail !== undefined;
+  if (!separateLoginEmail && (await loginEmailTaken(memberId, req.body.email))) {
+    return res.redirect(back + '?error=' + encodeURIComponent('That email is already in use by another account.'));
+  }
+  if (separateLoginEmail) {
     const account = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(memberId);
     if (account) {
       const loginEmail = req.body.loginEmail.trim();
@@ -948,6 +957,7 @@ router.post('/portal/family/:memberId/edit', async (req, res) => {
       (req.body.medicalNotes || '').trim() || null,
       memberId
     );
+  if (!separateLoginEmail) await syncLoginEmail(memberId, req.body.email);
 
   res.redirect(back + '?notice=' + encodeURIComponent('Profile updated.'));
 });
@@ -1023,6 +1033,11 @@ router.post('/portal/profile/edit', uploadIntakePhotos(() => '/portal/profile/ed
     }
   }
 
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail) - refused if another login already uses it.
+  if (await loginEmailTaken(member.id, req.body.email)) {
+    return res.redirect(back + '?error=' + encodeURIComponent('That email is already in use by another account.'));
+  }
   const photoPath = photoFile ? await saveMemberPhotoFile(photoFile) : member.photo_path;
   if (photoFile && member.photo_path) await deleteMemberPhotoFile(member.photo_path);
 
@@ -1049,6 +1064,7 @@ router.post('/portal/profile/edit', uploadIntakePhotos(() => '/portal/profile/ed
       photoPath,
       member.id
     );
+  await syncLoginEmail(member.id, req.body.email);
   if (member.member_type !== 'student') await setPrimaryParent(member.id, req.body.isPrimaryParent === '1');
 
   if (newPassword) {

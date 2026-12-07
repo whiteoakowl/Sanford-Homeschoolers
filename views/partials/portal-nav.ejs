@@ -58,7 +58,7 @@ const settingsHref = portalTitle === 'Main Admin' ? '/main-admin/settings'
 // first precedence would silently resolve it back to the Parent hub
 // instead, the exact "always guess Parent first" bug class this whole
 // query-tagging mechanism exists to prevent.
-const cornerPortalQuery = portalTitle === 'Parent Portal' ? '?portal=parent' : portalTitle === 'Student Portal' ? '?portal=student' : portalTitle === 'Co-op Teacher Portal' ? '?portal=teacher' : '';
+const cornerPortalQuery = portalTitle === 'Parent Portal' ? '?portal=parent' : portalTitle === 'Student Portal' ? '?portal=student' : portalTitle === 'Co-op Teacher Portal' ? '?portal=teacher' : portalTitle === 'Main Admin' ? '?portal=main_admin' : '';
 // A real request: "Student Portal should not have a settings gear." -
 // settingsHref above (/portal/settings-hub for Student) only ever opens
 // a card linking to the generic account-settings page (views/portal-
@@ -69,7 +69,11 @@ const cornerPortalQuery = portalTitle === 'Parent Portal' ? '?portal=parent' : p
 // Help link: the Help Center keeps showing this portal's menu.
 const helpHref = portalTitle === 'Main Admin' ? '/admin-help'
   : '/help' + ({ 'Parent Portal': '?portal=parent', 'Family School Management': '?portal=family_school', 'Student Portal': '?portal=student', 'Co-op Teacher Portal': '?portal=teacher' }[portalTitle] || '');
-const showSettingsGear = portalTitle !== 'Student Portal';
+// A later real request: "There is a settings tab on the student portal
+// dashboard menu and there shouldn't be. There should only be the gear
+// button at the top of the page for settings." The gear is back for
+// Student Portal (every portal now) and the Settings menu tab is gone.
+const showSettingsGear = true;
 
 // A real request: "On parent, student and teacher portal on mobile add an
 // email icon at the top for contacting group leaders. On desktop it says
@@ -123,7 +127,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/members?tab=approvals', label: 'Approvals', perm: 'view_members_approvals' },
     { href: '/main-admin/members?tab=archive', label: 'Archive', perm: 'view_members_archive' },
     { href: '/main-admin/members?tab=locked', label: 'Locked', perm: 'view_members_locked' },
-    { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests' },
+    { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests', perm: 'view_members_delete_requests' },
     { href: '/main-admin/members?tab=settings', label: 'Settings', perm: 'view_members_settings' },
   ] },
   // A real request: "add subpages under accounting - accounts, accounting
@@ -135,11 +139,12 @@ const MAIN_ADMIN_NAV_LINKS = [
   // few fields swapped the way Members' own subpages are.
   { href: '/main-admin/accounting', icon: 'file-text', label: 'Accounting', perm: 'manage_finances', subpages: [
     { href: '/main-admin/accounting', label: 'Accounts' },
+    { href: '/main-admin/accounting/parked', label: 'Parked' },
     { href: '/main-admin/accounting/categories', label: 'Category/Fiscal Year', perm: 'view_accounting_categories' },
     { href: '/main-admin/accounting/invoices', label: 'Invoices', perm: 'view_accounting_invoices' },
     { href: '/main-admin/accounting/payments', label: 'Payments', perm: 'view_accounting_payments' },
     { href: '/main-admin/accounting/adjustments', label: 'Adjustments', perm: 'view_accounting_adjustments' },
-    { href: '/main-admin/accounting/refunds', label: 'Pending Refunds', perm: 'view_accounting_adjustments' },
+    { href: '/main-admin/accounting/refunds', label: 'Pending Refunds', perm: 'view_accounting_refunds' },
     { href: '/main-admin/accounting/reports', label: 'Reports', perm: 'view_accounting_reports' },
     { href: '/main-admin/accounting/transactions', label: 'Transactions', perm: 'view_accounting_transactions' },
     { href: '/main-admin/accounting/receipts', label: 'Receipts', perm: 'view_accounting_receipts' },
@@ -177,8 +182,10 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/name-tags?tab=print', label: 'Print', perm: 'view_name_tags_print' },
     { href: '/main-admin/name-tags?tab=requests', label: 'Requests', perm: 'view_name_tags_requests' },
   ] },
-  { href: '/main-admin/photos', icon: 'image', label: 'Photos', perm: 'manage_publications', subpages: [
+  { href: '/main-admin/photos', icon: 'image', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'manage_publications', subpages: [
     { href: '/main-admin/photos', label: 'Photos' },
+    { href: '/main-admin/photos?tab=yearbook', label: 'Yearbook', perm: 'view_admin_yearbook' },
+    { href: '/main-admin/photos?tab=submissions', label: 'Photo Submissions' },
     { href: '/main-admin/photos?tab=archive', label: 'Archive', perm: 'view_admin_photos_archive' },
   ] },
   { href: '/main-admin/resource-links', icon: 'book', label: 'Resource Links', mobileLabel: 'Resource<br>Links', perm: 'manage_resources', subpages: [
@@ -223,7 +230,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/support', icon: 'message-square', label: 'Support', perm: 'manage_support', subpages: [
     { href: '/main-admin/support', label: 'Website Feedback' },
     { href: '/main-admin/support/requests', label: 'Support', perm: 'view_support_requests' },
-    { href: '/main-admin/support/contact', label: 'Contact Messages', perm: 'view_support_requests' },
+    { href: '/main-admin/support/contact', label: 'Contact Messages', perm: 'view_support_contact_messages' },
   ] },
   // A real request: "Main admin portal, remove academics tab and
   // features. Only parent portal has those pages and admin doesn't need
@@ -249,7 +256,7 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin/family-school', icon: 'home-heart', label: 'Family School Management', mobileLabel: 'Family School<br>Management', perm: 'view_family_school_main_admin', subpages: [
     { href: '/main-admin/family-school', label: 'Transcripts' },
     { href: '/main-admin/family-school/diplomas', label: 'Diplomas', perm: 'view_family_school_diplomas_main_admin' },
-    { href: '/main-admin/family-school/awards', label: 'Rewards Certificates', perm: 'view_family_school_diplomas_main_admin' },
+    { href: '/main-admin/family-school/awards', label: 'Rewards Certificates', perm: 'view_family_school_certificates_main_admin' },
   ] },
   // Same Training & Learning module as Co-op Admin's own Training tab
   // (routes/main-admin-training.js, shared utils/training.js data) - a
@@ -336,9 +343,17 @@ const PARENT_NAV_LINKS = [
   { href: '/directory', icon: 'map-pin', label: 'Business Directory', mobileLabel: 'Business<br>Directory', perm: 'view_parent_directory' },
   { href: '/classifieds', icon: 'tag', label: 'Classifieds', perm: 'view_parent_classifieds' },
   { href: '/parent/resources', icon: 'book', label: 'Resources', perm: 'view_parent_resources' },
+  // A real request: "Parent portal should have view only annual calendar
+  // from main admin portal ... This tab should come after resource."
+  { href: '/parent/annual-calendar', icon: 'calendar-check', label: 'Annual Calendar', mobileLabel: 'Annual<br>Calendar', perm: 'view_parent_annual_calendar' },
   { href: '/parent/documents', icon: 'file-text', label: 'Documents', perm: 'view_parent_documents' },
   { href: '/store', icon: 'grid', label: 'Store', perm: 'view_parent_store' },
-  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos', perm: 'view_parent_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=parent', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_parent_photos', subpages: [
+    { href: '/photos?portal=parent', label: 'Photos' },
+    { href: '/photos/yearbook?portal=parent', label: 'Yearbook', perm: 'view_parent_yearbook' },
+  ] },
   { href: '/parent/name-tags', icon: 'badge', label: 'Name Tags', mobileLabel: 'Name<br>Tags', perm: 'view_parent_name_tags' },
   { href: '/parent/babysitters', icon: 'user', label: 'Babysitters', perm: 'view_parent_babysitters' },
   // A real request: "remove library log sub page. It is now a button on
@@ -370,7 +385,7 @@ const FAMILY_SCHOOL_NAV_LINKS = [
   { href: '/parent/family-school/weekly-planner', icon: 'calendar-check', label: 'Weekly Planner', mobileLabel: 'Weekly<br>Planner', perm: 'view_fsm_weekly_planner' },
   { href: '/parent/academics', icon: 'graduation-cap', label: 'Transcripts', perm: 'view_fsm_transcripts' },
   { href: '/parent/academics/diplomas', icon: 'graduation-cap', label: 'Diplomas', perm: 'view_fsm_diplomas' },
-  { href: '/parent/academics/awards', icon: 'trophy', label: 'Rewards Certificates', mobileLabel: 'Rewards<br>Certificates', perm: 'view_fsm_diplomas' },
+  { href: '/parent/academics/awards', icon: 'trophy', label: 'Rewards Certificates', mobileLabel: 'Rewards<br>Certificates', perm: 'view_fsm_certificates' },
   { href: '/parent/family-school/portfolio', icon: 'file-text', label: 'Portfolio', perm: 'view_fsm_portfolio' },
   // Settings used to be a tab here too - moved behind the gear icon (see
   // settingsHref above) per a later real request.
@@ -418,7 +433,12 @@ const TEACHER_NAV_LINKS = [
   // class's own page (Lessons/Grades tabs, Add/Edit Lesson Plan) covers
   // them now. Dropped from the nav, not from the route table.
   { href: '/forums?portal=teacher', icon: 'users', label: 'Chat', perm: 'view_teacher_chat' },
-  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos', perm: 'view_teacher_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=teacher', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_teacher_photos', subpages: [
+    { href: '/photos?portal=teacher', label: 'Photos' },
+    { href: '/photos/yearbook?portal=teacher', label: 'Yearbook', perm: 'view_teacher_yearbook' },
+  ] },
   // A real request: "Teachers can edit their instructor profile on the
   // teacher portal if they are given permission to view that portal and
   // if their profile has been enabled" - the link is always offered to
@@ -537,13 +557,13 @@ const STUDENT_NAV_LINKS = [
   ] },
   { href: '/forums?portal=student', icon: 'users', label: 'Chat', perm: 'view_student_chat' },
   { href: '/student/resources', icon: 'book', label: 'Resources', perm: 'view_student_resources' },
-  { href: '/photos?portal=student', icon: 'camera', label: 'Photos', perm: 'view_student_photos' },
+  // A real request: "Photos tab should be Photos/Yearbook. There should be
+  // a subpage for photos and subpage for yearbook."
+  { href: '/photos?portal=student', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook', perm: 'view_student_photos', subpages: [
+    { href: '/photos?portal=student', label: 'Photos' },
+    { href: '/photos/yearbook?portal=student', label: 'Yearbook', perm: 'view_student_yearbook' },
+  ] },
   { href: '/student/babysitter', icon: 'user', label: 'Babysitter Profile', mobileLabel: 'Babysitter<br>Profile', perm: 'view_student_babysitter_profile' },
-  // A real request: "Add settings tab to student portal and a card for
-  // downloading the app." A menu tab rather than the corner gear (an
-  // earlier request removed the gear for Student Portal) - opens the
-  // shared settings hub with its My Privacy and Download App cards.
-  { href: '/portal/settings-hub?portal=student', icon: 'gear', label: 'Settings', match: '/portal/settings-hub' },
 ];
 // Section 2, labeled "Activities" (classLinksTitle below) - Achievements
 // and Leaderboard used to be sections embedded inside the Reading
@@ -556,7 +576,9 @@ const STUDENT_NAV_LINKS = [
 const STUDENT_ACTIVITY_LINKS = [
   { href: '/student/reading', icon: 'book', label: 'Reading Challenge', mobileLabel: 'Reading<br>Challenge', perm: 'view_student_reading' },
   { href: '/student/nature-news', icon: 'sprout', label: 'Nature News', mobileLabel: 'Nature<br>News', perm: 'view_student_nature_news' },
-  { href: '/student/vocabulary', icon: 'type', label: 'Vocabulary', perm: 'view_student_vocabulary' },
+  // A real request: "Remove the vocabulary tab from student portals for
+  // now. Im not done coding that game." Put this line back to show it.
+  // { href: '/student/vocabulary', icon: 'type', label: 'Vocabulary', perm: 'view_student_vocabulary' },
   { href: '/student/games', icon: 'gamepad', label: 'Games', perm: 'view_student_games' },
   { href: '/student/pets', icon: 'paw', label: 'Pet', perm: 'view_student_pets' },
   { href: '/student/achievements', icon: 'star', label: 'Achievements', perm: 'view_student_achievements' },
@@ -674,7 +696,7 @@ const COMMUNITY_LINKS = [
   { href: '/forms', icon: 'clipboard-list', label: 'Forms' },
   { href: '/store', icon: 'grid', label: 'Store' },
   { href: '/newsletter', icon: 'mail', label: 'Newsletter' },
-  { href: '/photos', icon: 'camera', label: 'Photos' },
+  { href: '/photos', icon: 'camera', label: 'Photos/Yearbook', mobileLabel: 'Photos/<br>Yearbook' },
   { href: '/publications', icon: 'file-text', label: 'Publications' },
   { href: '/accounting', icon: 'check-circle', label: 'Accounting' },
   { href: '/notifications', icon: 'bell', label: 'Notifications' },
@@ -874,7 +896,7 @@ const communityLinksTitle = 'Community';
       showSettingsGear is false only for Student Portal; Co-op Teacher
       Portal, which shares the same settingsHref branch, is unaffected. %>
   <% if (showSettingsGear) { %>
-    <a class="admin-corner-link" href="<%= settingsHref %><%= cornerPortalQuery %>">
+    <a class="admin-corner-link" href="<%= settingsHref %><%= portalTitle === 'Main Admin' ? '' : cornerPortalQuery %>">
       <svg class="icon"><use href="#icon-gear"/></svg>
       Settings
     </a>
@@ -917,7 +939,7 @@ const communityLinksTitle = 'Community';
       <% } %>
       <a class="admin-nav-right-link" href="/portal/profile<%= cornerPortalQuery %>" aria-label="My Profile"><svg class="icon"><use href="#icon-user-circle"/></svg></a>
       <% if (showSettingsGear) { %>
-        <a class="admin-nav-right-link" href="<%= settingsHref %><%= cornerPortalQuery %>" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
+        <a class="admin-nav-right-link" href="<%= settingsHref %><%= portalTitle === 'Main Admin' ? '' : cornerPortalQuery %>" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <% } %>
       <a class="admin-nav-right-link" href="<%= helpHref %>" aria-label="<%= portalTitle === 'Main Admin' ? 'Admin Help Center' : 'Help & Support' %>"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
       <form method="POST" action="/logout" class="logout-form">
@@ -988,6 +1010,18 @@ const communityLinksTitle = 'Community';
 <script src="/js/admin-nav.js"></script>
 <script src="/js/skip-link.js"></script>
 <script src="/js/confirm-dialog.js"></script>
+<script src="/js/ajax-row-delete.js" defer></script>
+<%# A real request: "All parent portal subpages should have back buttons."
+    public/js/portal-back-link.js adds a "Back" link at the top of every
+    Parent Portal / Family School page that doesn't already have one
+    (never on the portal's own home page). %>
+<%# A later real request: "They should all have the back text and arrow
+    like all of the other pages" - every portal now, each with its own
+    home page (where no Back link is added). %>
+<% var backLinkHome = { 'Parent Portal': '/parent', 'Family School Management': '/parent/family-school', 'Co-op Teacher Portal': '/teacher', 'Student Portal': '/student', 'Main Admin': '/main-admin' }[portalTitle]; %>
+<% if (backLinkHome) { %>
+  <script src="/js/portal-back-link.js" data-home="<%= backLinkHome %>" defer></script>
+<% } %>
 <%# A real request: "shrink the tabs to be seen fully on mobile view" -
     these two already exist and are loaded for the Co-op Admin Portal's
     own shell (views/partials/admin-nav.ejs), but were never wired in

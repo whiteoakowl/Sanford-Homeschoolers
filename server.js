@@ -276,6 +276,10 @@ const PORT = process.env.PORT || 3000;
 app.set('view engine', 'ejs');
 // Class times saved in 24-hour form print as "11:00 AM" - see utils/dates.js.
 app.locals.formatClockTime = require('./utils/dates').formatClockTime;
+app.locals.formatDateDashed = require('./utils/dates').formatDateDashed;
+app.locals.formatDateMDY = require('./utils/dates').formatDateMDY;
+app.locals.familyClassImageUrl = (c) => (c && c.image_key ? `/family-school/files/${encodeURIComponent(c.image_key)}` : null);
+app.locals.todayISO = require('./utils/dates').todayISO;
 // Security audit: views embed JSON with <%- jsonScriptSafe(x) %>, never
 // a bare JSON.stringify (see utils/json.js).
 app.locals.jsonScriptSafe = require('./utils/json').jsonScriptSafe;
@@ -286,6 +290,7 @@ app.locals.jsonScriptSafe = require('./utils/json').jsonScriptSafe;
 app.locals.diplomaView = require('./utils/diplomaDesign').diplomaView;
 app.locals.diplomaOptions = require('./utils/diplomaDesign');
 app.locals.gradeAwardOptions = require('./utils/gradeAwards');
+app.locals.coopAdminKeysForUrl = require('./utils/portalPageCatalog').coopAdminKeysForUrl;
 app.locals.trainingDate = (iso) => {
   if (!iso) return '';
   const day = String(iso).slice(0, 10);
@@ -530,6 +535,9 @@ app.use((req, res, next) => {
 // pointed at /kiosk specifically, not /, so nothing there breaks.
 // /welcome keeps working too (plenty of existing public pages still
 // link back to it by that name) - both URLs render the same page.
+// Saves sent in the background get their redirect back as JSON - see
+// middleware/backgroundSave.js and public/js/background-save.js.
+app.use(require('./middleware/backgroundSave'));
 app.use('/contact', require('./routes/contact'));
 app.use('/', publicSiteRouter);
 app.use('/welcome', publicSiteRouter);
@@ -588,6 +596,9 @@ app.use('/documents', documentsRouter);
 app.use('/main-admin/sections', mainAdminSectionsRouter);
 app.use('/main-admin/name-tags', mainAdminNameTagsRouter);
 app.use('/main-admin', mainAdminTrainingRouter);
+// Sections the admin added above/below an app page's live content in the
+// site editor (a real request - utils/siteAppPages.js).
+app.use(require('./utils/siteAppPages').appPageEmbedMiddleware);
 app.use('/events', eventsRouter);
 app.use('/directory', directoryRouter);
 app.use('/main-admin/directory', adminDirectoryRouter);
@@ -670,6 +681,7 @@ app.use('/admin', async (req, res, next) => {
   next();
 });
 app.use('/admin', require('./middleware/csrfProtection'));
+app.use('/admin', require('./middleware/coopAdminPermissions'));
 app.use('/admin', adminRouter);
 app.use('/admin', adminRostersRouter);
 app.use('/admin', adminLogsRouter);
@@ -679,6 +691,7 @@ app.use('/admin', require('./routes/admin-teacher-interest'));
 app.use('/admin', require('./routes/admin-coop-withdraw'));
 app.use('/admin', require('./routes/admin-schedule-change'));
 app.use('/admin', adminTeachersRouter);
+app.use('/admin', require('./routes/admin-coop-accounting'));
 app.use('/admin', adminSetupRouter);
 app.use('/admin', adminTrainingRouter);
 app.use('/admin', adminScheduleRouter);

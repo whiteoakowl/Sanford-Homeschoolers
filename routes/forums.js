@@ -79,12 +79,38 @@ async function canModerate(req) {
   return forums.isCategoryModerator(req.category, self ? self.id : null);
 }
 
-// Parents can read a chat locked to grade/age levels but can't post in it
-// (utils/forums.js isReadOnlyForMember); moderators always can.
+// Parents can read a chat locked to grade/age levels (or a student chat)
+// but can't post in it; moderators always can.
 const READ_ONLY_MESSAGE = 'Only the students in this chat\'s grades can post here. Parents can read along.';
 async function readOnly(req) {
-  if (await canModerate(req)) return false;
-  return forums.isReadOnlyForMember(req.category, await memberForAccount(req.portalAccount.id));
+  return !!req.viewOnly;
+}
+
+// 'full' (read and post), 'view' (a parent looking at their child's
+// student chat - read only), or null (no access). A student chat is never
+// 'full' for an account just because it's a Parent - only its Student
+// role (or another role the chat is shown on, or moderating) counts.
+async function chatAccess(req, category, family) {
+  const roles = req.portalRoles.map((r) => r.key);
+  const studentChat = await forums.isStudentChat(category);
+  const self = await memberForAccount(req.portalAccount.id);
+  const privileged = req.portalPermissions.has('manage_forum') || forums.isCategoryModerator(category, self ? self.id : null);
+  const effectiveRoles = studentChat && !privileged ? roles.filter((k) => k !== 'parent') : roles;
+  if (effectiveRoles.length && (await forums.canAccessCategory(category, family, effectiveRoles))) {
+    // A later real request: a chat locked to grades/ages "only shows up
+    // for the students of the grade levels marked... The parents of those
+    // students can see it as well but not comment." Only a student in
+    // those grades/ages posts (utils/forums.js isReadOnlyForMember).
+    return !privileged && forums.isReadOnlyForMember(category, self) ? 'view' : 'full';
+  }
+  if (studentChat && roles.includes('parent') && (await forums.parentCanViewStudentChat(category, family))) return 'view';
+  return null;
+}
+
+function viewOnlyRefusal(req, res, backHref) {
+  const message = READ_ONLY_MESSAGE;
+  if (wantsJson(req)) return res.status(403).json({ ok: false, error: message });
+  return res.status(403).render('403', { title: 'View Only', message, backHref: withPortal(backHref, portalParam(req)), backLabel: 'Back' });
 }
 
 // Loads req.category (verifying it exists and the account's family can
@@ -95,11 +121,13 @@ async function loadCategory(req, res, next) {
   const category = await forums.getCategory(req.params.categoryId);
   if (!category) return res.status(404).render('404', { title: 'Not Found' });
   const family = await familyForAccount(req.portalAccount.id);
-  if (!(await forums.canAccessCategory(category, family, req.portalRoles.map((r) => r.key)))) {
+  const access = await chatAccess(req, category, family);
+  if (!access) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have access to this chat.", backHref: withPortal('/forums', portalParam(req)), backLabel: 'Back to Chat' });
   }
   req.category = category;
   req.family = family;
+  req.viewOnly = access === 'view';
   next();
 }
 
@@ -110,11 +138,13 @@ async function loadThread(req, res, next) {
   if (!thread) return res.status(404).render('404', { title: 'Not Found' });
   const category = await forums.getCategory(thread.category_id);
   const family = await familyForAccount(req.portalAccount.id);
-  if (!(await forums.canAccessCategory(category, family, req.portalRoles.map((r) => r.key)))) {
+  const access = await chatAccess(req, category, family);
+  if (!access) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have access to this chat.", backHref: withPortal('/forums', portalParam(req)), backLabel: 'Back to Chat' });
   }
   req.thread = thread;
   req.category = category;
+  req.viewOnly = access === 'view';
   next();
 }
 
@@ -149,7 +179,13 @@ async function moderateMessage(req, moderator, texts, { threadId = null, onTrigg
 
 router.get('/', async (req, res) => {
   const family = await familyForAccount(req.portalAccount.id);
-  const categories = await forums.accessibleCategories(family, req.portalRoles.map((r) => r.key));
+  // Chats a parent can only read (their child's grade/age-locked or
+  // student chats) are listed in the same three sections, marked View Only.
+  const categories = [];
+  for (const c of await forums.listCategories()) {
+    const access = await chatAccess(req, c, family);
+    if (access) categories.push(access === 'view' ? { ...c, _viewOnly: true } : c);
+  }
   res.render('forums-list', { title: 'Chat', categories, sections: forums.groupCategoriesForChatPage(categories), portalParam: portalParam(req) });
 });
 
@@ -159,11 +195,12 @@ router.get('/:categoryId', loadCategory, async (req, res) => {
   // land straight on it instead of a thread list with one row.
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
   const threads = await forums.listThreads(req.category.id);
-  res.render('forums-category', { title: req.category.name, category: req.category, threads, canModerate: await canModerate(req), readOnly: await readOnly(req), portalParam: portal });
+  res.render('forums-category', { title: req.category.name, category: req.category, threads, canModerate: await canModerate(req), readOnly: await readOnly(req), viewOnly: req.viewOnly, portalParam: portal });
 });
 
 router.get('/:categoryId/new', loadCategory, async (req, res) => {
   const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/${req.category.id}`);
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
   if (await readOnly(req)) {
     return res.status(403).render('403', { title: 'Not Authorized', message: READ_ONLY_MESSAGE, backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
@@ -176,6 +213,7 @@ router.get('/:categoryId/new', loadCategory, async (req, res) => {
 
 router.post('/:categoryId/threads', loadCategory, async (req, res) => {
   const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/${req.category.id}`);
   if (req.category.is_chat_room) return res.redirect(withPortal(`/forums/threads/${req.category.room_thread_id}`, portal));
   if (await readOnly(req)) {
     return res.status(403).render('403', { title: 'Not Authorized', message: READ_ONLY_MESSAGE, backHref: withPortal(`/forums/${req.category.id}`, portal), backLabel: 'Back' });
@@ -227,6 +265,9 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
     readOnly: await readOnly(req),
+    // Admins can delete outright (see requireChatAdmin below).
+    isChatAdmin: req.portalPermissions.has('manage_forum'),
+    viewOnly: req.viewOnly,
     // Earlier versions of edited posts - moderators only.
     revisions: (await canModerate(req)) ? await forums.revisionsForThread(req.thread.id) : {},
     selfMemberId: self ? self.id : null,
@@ -266,6 +307,7 @@ router.get('/threads/:threadId/feed.json', loadThread, async (req, res) => {
 
 router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
   const moderator = await canModerate(req);
   if ((req.thread.status !== 'active' || req.thread.is_locked) && !moderator) {
     const message = 'This thread is locked.';
@@ -324,6 +366,7 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
 
 router.post('/threads/:threadId/posts/:postId/edit', loadThread, async (req, res) => {
   const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
   const post = await forums.getPost(req.params.postId);
   const self = await memberForAccount(req.portalAccount.id);
   const isAuthor = post && self && post.member_id === self.id;
@@ -377,6 +420,32 @@ router.post('/threads/:threadId/posts/:postId/remove', loadThread, async (req, r
   if (wantsJson(req)) return res.json({ ok: true });
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
 });
+
+// A real request: "Admins should be able to delete any posts, comments
+// or chat submissions without moderator approval." Admins (manage_forum)
+// get a real delete right in the chat; a chat's own moderator still only
+// gets Remove/Restore above.
+function requireChatAdmin(req, res, next) {
+  if (!req.portalPermissions.has('manage_forum')) return res.status(403).render('403', { title: 'Not Authorized', message: 'Only admins can delete chat posts.', backHref: withPortal('/forums', portalParam(req)), backLabel: 'Back to Chat' });
+  next();
+}
+
+router.post('/threads/:threadId/posts/:postId/delete', loadThread, requireChatAdmin, async (req, res) => {
+  const post = await forums.getPost(req.params.postId);
+  if (!post || Number(post.thread_id) !== Number(req.thread.id)) return res.status(404).render('404', { title: 'Not Found' });
+  if (await forums.postDeletesThread(post, req.category)) {
+    await forums.deleteThread(req.thread.id, req.portalAccount.id);
+    return res.redirect(withPortal(`/forums/${req.thread.category_id}`, portalParam(req)));
+  }
+  await forums.deletePost(post.id, req.portalAccount.id);
+  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portalParam(req)));
+});
+
+router.post('/threads/:threadId/delete', loadThread, requireChatAdmin, async (req, res) => {
+  await forums.deleteThread(req.thread.id, req.portalAccount.id);
+  res.redirect(withPortal(`/forums/${req.thread.category_id}`, portalParam(req)));
+});
+// (No Restore: a real request said "No ability to restore".)
 
 router.post('/threads/:threadId/pin', loadThread, requireModerator, async (req, res) => {
   await forums.setThreadPinned(req.thread.id, true, req.portalAccount.id);

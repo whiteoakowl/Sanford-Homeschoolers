@@ -24,7 +24,9 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
       <h1><%= category.name %></h1>
-      <% if (!readOnly && ((!category.is_locked && !category.moderation_locked) || canModerate)) { %>
+      <% if (readOnly || (typeof viewOnly !== 'undefined' && viewOnly)) { %>
+        <span class="badge-pill badge-pill-gray">View Only</span>
+      <% } else if ((!category.is_locked && !category.moderation_locked) || canModerate) { %>
         <a class="roster-action-btn" href="/forums/<%= category.id %>/new<%= portalParam ? '?portal=' + portalParam : '' %>">+ New Thread</a>
       <% } %>
     </div>

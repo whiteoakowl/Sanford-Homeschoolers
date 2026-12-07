@@ -55,7 +55,7 @@ test('Name Tag Requests log columns are: archive icon, Name, Description, Date, 
   assert.match(cells[0], /Archive/, 'first column should be the archive action');
   assert.equal(cells[1], 'Column Order Member');
   assert.equal(cells[2], 'Test request');
-  assert.match(cells[3], /\d{1,2}\/\d{1,2}\/\d{4}/, 'Date column should be a date');
+  assert.match(cells[3], /\d{1,2}-\d{1,2}-\d{4}/, 'Date column should be a date');
   assert.match(cells[4], /\d{1,2}:\d{2}/, 'Time column should be a time');
   assert.equal(cells[5], 'Both');
   assert.equal(cells[6], 'New Name Tag');

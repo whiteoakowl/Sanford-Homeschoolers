@@ -6,7 +6,7 @@
 <body>
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <main id="main-content" tabindex="-1" class="admin-main teacher-fit-btns">
     <p class="subtitle"><a href="/teacher">&larr; Co-op Teacher Portal</a></p>
     <%# A real request: "Teacher portal. When clicking on a class they
         view the class like a student portal or parent portal would and
@@ -100,14 +100,14 @@
               <svg class="icon"><use href="#icon-calendar-check"/></svg>
               <div>
                 <span class="class-view-info-label">Start Date</span>
-                <strong class="class-view-info-value"><%= cls.start_date || 'Not set' %></strong>
+                <strong class="class-view-info-value"><%= cls.start_date ? formatDateMDY(cls.start_date) : 'Not set' %></strong>
               </div>
             </div>
             <div class="class-view-info-item">
               <svg class="icon"><use href="#icon-calendar-check"/></svg>
               <div>
                 <span class="class-view-info-label">End Date</span>
-                <strong class="class-view-info-value"><%= cls.end_date || 'Not set' %></strong>
+                <strong class="class-view-info-value"><%= cls.end_date ? formatDateMDY(cls.end_date) : 'Not set' %></strong>
               </div>
             </div>
             <div class="class-view-info-item">
@@ -183,7 +183,7 @@
           </div>
         </div>
       <% } else if (tab === 'attendance') { %>
-        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, summary: attendance.summary, showHeading: false }) %>
+        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, dateLabels: attendance.dateLabels, summary: attendance.summary, showHeading: false }) %>
         <script src="/js/attendance-grid.js"></script>
       <% } else if (tab === 'chat') { %>
         <% if (cls.allow_parent_chat) { %>

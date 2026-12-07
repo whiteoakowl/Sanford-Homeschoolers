@@ -59,20 +59,9 @@ router.get('/', async (req, res) => {
   const [
     pendingCountRow,
     activeCountRow,
-    familyCountRow,
-    parentCountRow,
-    studentCountRow,
-    // A real request: "the teacher count... should show how many members
-    // are signed up for a teacher position on classes. If a member is
-    // teaching more than one class they are only counted once." This used
-    // to count distinct portal accounts holding the 'teacher' role
-    // (member_account_roles) - a member's own class assignment
-    // (class_staff, the same table Class Manage's own Staff & Roster tab
-    // writes to) is the real source of "is this member actually teaching a
-    // class," independent of whether they've ever signed up for a Teacher
-    // Portal account at all.
-    teacherCountRow,
-    adminCountRow,
+    // Families/Parents/Students/Teachers/Admins - shared with the
+    // Members page (utils/memberCounts.js), so both always agree.
+    counts,
     eventRequests,
     babysitterApprovals,
     photoSubmissions,
@@ -81,23 +70,7 @@ router.get('/', async (req, res) => {
   ] = await Promise.all([
     db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'pending'").get(),
     db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'active'").get(),
-    db.prepare('SELECT COUNT(*) AS c FROM families').get(),
-    db.prepare("SELECT COUNT(*) AS c FROM members WHERE active = 1 AND member_type = 'parent'").get(),
-    db.prepare("SELECT COUNT(*) AS c FROM members WHERE active = 1 AND member_type = 'student'").get(),
-    db.prepare("SELECT COUNT(DISTINCT member_id) AS c FROM class_staff WHERE role = 'teacher'").get(),
-    // A real request: "admin count should be based off how many members
-    // are admins under the settings gear" - that's Settings > Admins
-    // (routes/main-admin.js's own /admins route, utils/adminPositions.js),
-    // a member_admin_positions assignment to an Admin Position (President,
-    // Treasurer, ...), not whoever happens to hold the 'coop_admin'/
-    // 'main_admin' PORTAL role (a login capability, not a leadership
-    // position - a member can easily have one without the other).
-    db
-      .prepare(
-        `SELECT COUNT(DISTINCT map.member_id) AS c FROM member_admin_positions map
-         JOIN members m ON m.id = map.member_id WHERE m.active = 1`
-      )
-      .get(),
+    require('../utils/memberCounts').memberCounts(),
     events.listEvents({ approvalStatus: 'pending' }),
     babysitters.listPendingProfiles(),
     photos.listPendingPhotos(),
@@ -107,11 +80,7 @@ router.get('/', async (req, res) => {
 
   const pendingCount = Number(pendingCountRow.c);
   const activeCount = Number(activeCountRow.c);
-  const familyCount = Number(familyCountRow.c);
-  const parentCount = Number(parentCountRow.c);
-  const studentCount = Number(studentCountRow.c);
-  const teacherCount = Number(teacherCountRow.c);
-  const adminCount = Number(adminCountRow.c);
+  const { familyCount, parentCount, studentCount, teacherCount, adminCount } = counts;
 
   const eventRequestsCount = eventRequests.length;
   const babysitterApprovalsCount = babysitterApprovals.length;
@@ -161,11 +130,11 @@ router.get('/settings', (req, res) => {
 
 // A real request: "Settings on main admin settings to change pricing
 // information" - what the public site's Pricing page shows.
-router.get('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+router.get('/settings/pricing', requirePortalPermission('manage_pricing'), async (req, res) => {
   res.render('main-admin-pricing', { title: 'Pricing', pricing: await require('../utils/pricing').getPricing(), notice: req.query.notice || null });
 });
 
-router.post('/settings/pricing', requirePortalPermission('manage_website'), async (req, res) => {
+router.post('/settings/pricing', requirePortalPermission('manage_pricing'), async (req, res) => {
   await require('../utils/pricing').savePricing(req.body);
   res.redirect('/main-admin/settings/pricing?notice=' + encodeURIComponent('Pricing saved - the public Pricing page shows it now.'));
 });
@@ -273,7 +242,7 @@ async function renderAdmins(req, res, error, notice) {
   const positionSections = Object.fromEntries(
     adminPositions.map((p) => {
       const granted = new Set(positionPermissionIds[p.id] || []);
-      return [p.id, buildSections(sections, permissionByKey, (permId) => granted.has(permId))];
+      return [p.id, buildSections(sections, permissionByKey, (permId) => granted.has(permId), { manageWording: true })];
     })
   );
 

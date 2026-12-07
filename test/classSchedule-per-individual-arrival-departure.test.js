@@ -94,8 +94,8 @@ test('a parent auto-floated into a blank hour because their kid is enrolled ther
   // floater, not just "family-adjacent." Their departure legitimately
   // reflects that - this is the two features working together correctly,
   // not the old family-merged Arrival/Departure bug reappearing.
-  assert.deepEqual(parentLabels, { arrival: '9:00 AM', departure: '12:45 PM' }, 'the parent\'s own real Hour 4 floater assignment (auto-added because of their kid) should count toward their own departure');
-  assert.deepEqual(studentLabels, { arrival: '12:00 PM', departure: '12:45 PM' }, 'the kid\'s own window must not be pulled earlier by the parent\'s unrelated Hour 1 class');
+  assert.deepEqual(parentLabels, { arrival: '9:00am', departure: '12:45pm' }, 'the parent\'s own real Hour 4 floater assignment (auto-added because of their kid) should count toward their own departure');
+  assert.deepEqual(studentLabels, { arrival: '12:00pm', departure: '12:45pm' }, 'the kid\'s own window must not be pulled earlier by the parent\'s unrelated Hour 1 class');
 });
 
 test('two unrelated members each get their own independent window - no cross-family bleed', async () => {
@@ -114,6 +114,6 @@ test('two unrelated members each get their own independent window - no cross-fam
   const parentLabels = await arrivalDepartureLabels(parentId, 'wednesday');
   const studentLabels = await arrivalDepartureLabels(studentId, 'wednesday');
 
-  assert.deepEqual(parentLabels, { arrival: '9:00 AM', departure: '9:45 AM' });
-  assert.deepEqual(studentLabels, { arrival: '12:00 PM', departure: '12:45 PM' });
+  assert.deepEqual(parentLabels, { arrival: '9:00am', departure: '9:45am' });
+  assert.deepEqual(studentLabels, { arrival: '12:00pm', departure: '12:45pm' });
 });

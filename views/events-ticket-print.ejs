@@ -18,6 +18,13 @@
         public/js/barcode-print-shrink-name.js's own renderAllBarcodes()
         selects on) and the same member.barcode value class check-in
         already scans - see routes/events.js's own comment on why. %>
+    <div class="print-header">
+      <img src="/img/logo.png" alt="" />
+      <div>
+        <p class="print-header-title">Sanford Homeschoolers</p>
+        <p class="print-header-sub">Event Ticket</p>
+      </div>
+    </div>
     <div class="event-ticket-card">
       <h2><%= ticket.title %></h2>
       <p><%= startsLabel %></p>

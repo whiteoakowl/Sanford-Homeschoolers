@@ -361,15 +361,17 @@ function normSection(s) {
   if (bg.overlay && color(bg.overlay.color)) outBg.overlay = { color: color(bg.overlay.color) };
   const height = { desktop: int(s.height && s.height.desktop, 40, 6000, 400) };
   for (const d of ['tablet', 'mobile']) if (s.height && s.height[d]) height[d] = int(s.height[d], 40, 8000, 400);
+  const app = R.APP_PAGE_BY_KEY[s.app] ? s.app : undefined;
   const out = {
     id: ID_RE.test(s.id || '') ? s.id : newId('s'),
+    app,
     name: str(s.name, 60),
     anchor: /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.anchor || '') ? s.anchor : undefined,
     height,
     bg: outBg,
     textColor: color(s.textColor),
     autoHide: bool(s.autoHide) || undefined,
-    elements: listOf(s.elements, LIMITS.elements, normElement),
+    elements: app ? [] : listOf(s.elements, LIMITS.elements, normElement),
   };
   const hidden = normHidden(s.hidden);
   if (Object.keys(hidden).length) out.hidden = hidden;
@@ -505,9 +507,11 @@ function normalizeDoc(input) {
     if (!p || typeof p !== 'object') continue;
     let id = ID_RE.test(p.id || '') && !seenIds.has(p.id) ? p.id : newId('p');
     seenIds.add(id);
-    const title = str(p.title, 80) || 'Untitled page';
-    let slug = str(p.slug, 60).toLowerCase();
-    if (slugError(slug)) {
+    const appDef = R.APP_PAGE_BY_KEY[p.app];
+    if (appDef && out.pages.some((x) => x.app === appDef.key)) continue;
+    const title = str(p.title, 80) || (appDef ? appDef.title : 'Untitled page');
+    let slug = appDef ? appDef.slug : str(p.slug, 60).toLowerCase();
+    if (!appDef && slugError(slug)) {
       const base = slugify(slug || title) || 'page';
       slug = slugError(base) ? `${base}-page`.slice(0, 60) : base;
       if (slugError(slug)) slug = 'page';
@@ -519,26 +523,47 @@ function normalizeDoc(input) {
     if (slug !== original) fixes.push(`Page "${title}" URL changed to /${slug} (duplicate).`);
     seenSlugs.add(slug);
     const seo = p.seo || {};
-    out.pages.push({
+    const page = {
       id,
       title,
       slug,
-      isHome: bool(p.isHome),
+      isHome: appDef ? false : bool(p.isHome),
       hidden: bool(p.hidden),
-      access: oneOf(p.access, ['public', 'members'], 'public'),
-      type: oneOf(p.type, ['standard', 'landing'], 'standard'),
+      access: appDef ? 'public' : oneOf(p.access, ['public', 'members'], 'public'),
+      type: appDef ? 'standard' : oneOf(p.type, ['standard', 'landing'], 'standard'),
       seo: clean({ title: str(seo.title, 120), description: str(seo.description, 320), ogImageId: mediaId(seo.ogImageId), noindex: bool(seo.noindex) || undefined }),
       sections: listOf(p.sections, LIMITS.sections, normSection),
-    });
+    };
+    if (appDef) {
+      page.app = appDef.key;
+      // Exactly one locked live-content section, the app's own.
+      let seenSlot = false;
+      page.sections = page.sections.filter((s) => {
+        if (!s.app) return true;
+        if (s.app !== appDef.key || seenSlot) return false;
+        seenSlot = true;
+        return true;
+      });
+      if (!seenSlot) page.sections.unshift(appSlotSection(appDef.key));
+    } else {
+      page.sections = page.sections.filter((s) => !s.app);
+    }
+    out.pages.push(page);
   }
-  if (!out.pages.length) {
-    out.pages.push(blankPage('Home', 'home'));
+  // Every app page is always there to edit, even in an older site.
+  for (const a of R.APP_PAGES) {
+    if (out.pages.some((p) => p.app === a.key)) continue;
+    out.pages.push(appPageFor(a));
+  }
+  if (!out.pages.some((p) => !p.app)) {
+    out.pages.unshift(blankPage('Home', 'home'));
     fixes.push('A site needs at least one page - added Home.');
   }
   const homes = out.pages.filter((p) => p.isHome);
   if (homes.length !== 1) {
-    out.pages.forEach((p, i) => (p.isHome = homes.length ? p === homes[0] : i === 0));
-    if (!homes.length) fixes.push(`"${out.pages[0].title}" is now the homepage.`);
+    const firstSitePage = out.pages.find((p) => !p.app);
+    out.pages.forEach((p) => (p.isHome = homes.length ? p === homes[0] : p === firstSitePage));
+    if (!homes.length) fixes.push(`"${(firstSitePage || out.pages[0]).title}" is now the homepage.`);
   }
   // A members-only homepage would lock every visitor out of "/".
   const home = out.pages.find((p) => p.isHome);
@@ -554,6 +579,16 @@ function normalizeDoc(input) {
     });
   out.menu = prune(normMenu(doc.menu, 0, { n: 0 }));
   return { doc: out, fixes };
+}
+
+function appSlotSection(key) {
+  return { id: newId('s'), app: key, name: `${R.APP_PAGE_BY_KEY[key].title} (live)`, height: { desktop: 220, mobile: 220 }, bg: { type: 'color' }, elements: [] };
+}
+
+// An app page as it first appears in the editor: just its live content,
+// not in the site menu until the admin adds it.
+function appPageFor(a) {
+  return { id: newId('p'), app: a.key, title: a.title, slug: a.slug, isHome: false, hidden: false, access: 'public', type: 'standard', seo: {}, sections: [appSlotSection(a.key)] };
 }
 
 function blankPage(title, slug) {

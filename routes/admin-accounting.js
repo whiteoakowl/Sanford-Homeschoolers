@@ -50,6 +50,24 @@ function sendPdf(res, filename, pdfBuffer) {
 }
 
 router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_finances'));
+
+// Every accounting page's PDF icon (views/partials/accounting-print-icons.ejs)
+// links back to the same page with ?pdf=1, which renders that same view
+// to a PDF instead of HTML.
+router.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  const url = req.originalUrl.replace(/([?&])(pdf|print)=1(&|$)/g, '$1').replace(/[?&]$/, '');
+  res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  res.locals.accountingPrintHref = url + (url.includes('?') ? '&' : '?') + 'print=1';
+  res.locals.printPreview = req.query.print === '1';
+  if (req.query.pdf !== '1') return next();
+  res.render = (view, locals = {}) => {
+    renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })
+      .then((pdf) => sendPdf(res, `${String(locals.title || 'accounting').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`, pdf))
+      .catch(next);
+  };
+  next();
+});
 const onlinePayments = require('../utils/onlinePayments');
 const refundRequests = require('../utils/refundRequests');
 const stripeApi = require('../utils/stripe');
@@ -241,13 +259,28 @@ router.get('/categories', requirePortalPermission('view_accounting_categories'),
     startDateLabel: formatDateShort(fy.start_date),
     endDateLabel: formatDateShort(fy.end_date),
   }));
+  const allTransactions = (await transactions.listTransactions()).map((t) => ({ ...t, dateLabel: formatDateShort(t.transaction_date) }));
+  const accountingCategories = (await events.listAccountingCategories()).map((c) => ({
+    ...c,
+    transactionCount: allTransactions.filter((t) => t.accounting_category_id === c.id).length,
+  }));
   res.render('admin-accounting-categories', {
     title: 'Category/Fiscal Year',
-    accountingCategories: await events.listAccountingCategories(),
+    accountingCategories,
+    allTransactions,
+    formatCents: payments.formatCents,
     fiscalYears,
     notice: req.query.notice || null,
     error: req.query.error || null,
   });
+});
+
+router.post('/accounting-categories/:id/transactions', requirePortalPermission('view_accounting_categories'), async (req, res) => {
+  const category = (await events.listAccountingCategories()).find((c) => c.id === Number(req.params.id));
+  if (!category) return res.status(404).render('404', { title: 'Not Found' });
+  const ids = [].concat(req.body.transactionIds || []);
+  await transactions.setCategoryTransactions(category.id, ids);
+  res.redirect('/main-admin/accounting/categories?notice=' + encodeURIComponent(`Transactions saved to ${category.name}.`));
 });
 
 router.post('/accounting-categories', async (req, res) => {
@@ -346,6 +379,7 @@ router.get('/invoices/new', requirePortalPermission('view_accounting_invoices'),
     title: 'New Invoice',
     charge: null,
     member,
+    back: req.query.back === 'member' ? 'member' : null,
     familyLabel: member ? familyLabel(member.name) : null,
     allMembers: await billableMembers(),
     categories: await events.listAccountingCategories(),
@@ -437,7 +471,7 @@ router.post('/invoices', requirePortalPermission('view_accounting_invoices'), as
     return res.redirect('/main-admin/accounting/invoices/new?error=' + encodeURIComponent('Pick a member.'));
   }
   if (!description || amountCents <= 0) {
-    return res.redirect(`/main-admin/accounting/invoices/new?memberId=${memberId}&error=` + encodeURIComponent('Description and a positive amount are required.'));
+    return res.redirect(`/main-admin/accounting/invoices/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Description and a positive amount are required.'));
   }
   const details = {
     categoryId: req.body.categoryId ? Number(req.body.categoryId) : null,
@@ -460,7 +494,8 @@ router.post('/invoices', requirePortalPermission('view_accounting_invoices'), as
   // portal account page" - the Accounts list (not the Invoices subpage,
   // which is where this used to land, and not the member's own Account
   // page either).
-  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(lineItems.length > 1 ? `${lineItems.length} invoices added.` : 'Invoice added.'));
+  const doneUrl = req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting';
+  res.redirect(doneUrl + '?notice=' + encodeURIComponent(lineItems.length > 1 ? `${lineItems.length} invoices added.` : 'Invoice added.'));
 });
 
 router.post('/invoices/:id/update', requirePortalPermission('view_accounting_invoices'), async (req, res) => {
@@ -491,15 +526,22 @@ router.post('/invoices/:id/update', requirePortalPermission('view_accounting_inv
   res.redirect('/main-admin/accounting/invoices?notice=' + encodeURIComponent('Invoice updated.'));
 });
 
+// Deletes sent by public/js/ajax-row-delete.js ask for JSON so the row
+// can disappear in place instead of the page reloading.
+function wantsJson(req) {
+  return !!(req.headers.accept && req.headers.accept.includes('application/json'));
+}
+
 // A real request: "add a trash icon at the end of each row" (Invoices),
 // also reused by Adjustments' own Cancelled Charges rows (`back`
 // decides which subpage to return to).
 router.post('/invoices/:id/delete', requirePortalPermission('view_accounting_invoices'), async (req, res) => {
   const charge = await payments.getCharge(req.params.id);
-  if (!charge) return res.status(404).render('404', { title: 'Not Found' });
+  if (!charge) return wantsJson(req) ? res.status(404).json({ ok: false }) : res.status(404).render('404', { title: 'Not Found' });
   const memberId = charge.member_id;
   await payments.deleteCharge(charge.id);
   await auditLog.record(req.portalAccount.id, 'charge_deleted', 'payment_charge', charge.id, charge.description);
+  if (wantsJson(req)) return res.json({ ok: true });
   const back =
     req.body.back === 'adjustments' ? '/main-admin/accounting/adjustments' : req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting/invoices';
   res.redirect(back + '?notice=' + encodeURIComponent('Invoice deleted.'));
@@ -597,6 +639,7 @@ router.get('/payments/new', requirePortalPermission('view_accounting_payments'),
     title: direction === 'refund' ? 'New Adjustment' : 'New Payment',
     direction,
     member,
+    back: req.query.back === 'member' ? 'member' : null,
     allMembers: await billableMembers(),
     openCharges,
     methods: await paymentMethods(),
@@ -612,12 +655,12 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   const chargeId = Number(req.body.chargeId) || null;
   const charge = chargeId ? await payments.getCharge(chargeId) : null;
   if (!charge || charge.member_id !== memberId) {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&error=` + encodeURIComponent('Pick which open charge to apply this to.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Pick which open charge to apply this to.'));
   }
   const isRefund = req.body.direction === 'refund';
   const amountCents = toCents(req.body.amount) * (isRefund ? -1 : 1);
   if (amountCents === 0) {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&error=` + encodeURIComponent('Enter a nonzero amount.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Enter a nonzero amount.'));
   }
   // Same method-label-folds-into-the-note convention as the per-charge
   // Record Payment dialog's own POST /charges/:id/payments.
@@ -626,7 +669,7 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   // A real request: "Admin must confirm [a refund] before it is
   // officially finalized" - a refund entered here needs its confirm box.
   if (isRefund && req.body.adjustmentType === 'refund' && req.body.confirmRefund !== '1') {
-    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&direction=refund&error=` + encodeURIComponent('Check the box to confirm the refund.'));
+    return res.redirect(`/main-admin/accounting/payments/new?memberId=${memberId}&direction=refund${req.body.back === 'member' ? '&back=member' : ''}&error=` + encodeURIComponent('Check the box to confirm the refund.'));
   }
   await payments.recordPayment(charge.id, amountCents, 'manual', req.portalAccount.id, note, isRefund ? req.body.adjustmentType : null);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_recorded' : 'payment_recorded', 'payment_charge', charge.id, `${payments.formatCents(Math.abs(amountCents))}${note ? ' - ' + note : ''}`);
@@ -636,7 +679,8 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   // redirects back to itself - see POST /charges/:id/payments below,
   // unchanged - since staying on the page you started from still makes
   // sense from that entry point).
-  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(isRefund ? 'Refund recorded.' : 'Payment recorded.'));
+  const doneUrl = req.body.back === 'member' ? `/main-admin/accounting/members/${memberId}` : '/main-admin/accounting';
+  res.redirect(doneUrl + '?notice=' + encodeURIComponent(isRefund ? 'Refund recorded.' : 'Payment recorded.'));
 });
 
 // A real request: "add a trash button" (Payments), also reused by
@@ -644,11 +688,12 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
 // to) - both read/write the same payment_payments table.
 router.post('/payments/:id/delete', requirePortalPermission('view_accounting_payments'), async (req, res) => {
   const payment = await payments.getPayment(req.params.id);
-  if (!payment) return res.status(404).render('404', { title: 'Not Found' });
+  if (!payment) return wantsJson(req) ? res.status(404).json({ ok: false }) : res.status(404).render('404', { title: 'Not Found' });
   const isRefund = payment.amount_cents < 0;
   const charge = await payments.getCharge(payment.charge_id);
   await payments.deletePayment(payment.id);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_deleted' : 'payment_deleted', 'payment_charge', payment.charge_id, payments.formatCents(Math.abs(payment.amount_cents)));
+  if (wantsJson(req)) return res.json({ ok: true });
   const back =
     req.body.back === 'adjustments'
       ? '/main-admin/accounting/adjustments'
@@ -668,7 +713,12 @@ router.post('/payments/:id/delete', requirePortalPermission('view_accounting_pay
 // its own query param names (refundsPage/cancelledPage) so paging
 // through one never resets or collides with the other's own page.
 router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
-  const allRefunds = await payments.allPayments('refund');
+  // A real request: "Main admin portal adjustments page should have a
+  // credit section for giving someone a credit" - credits get their own
+  // section (with a Give a Credit form); Refunds lists everything else.
+  const allAdjustments = await payments.allPayments('refund');
+  const credits = allAdjustments.filter((p) => p.adjustment_type === 'credit');
+  const allRefunds = allAdjustments.filter((p) => p.adjustment_type !== 'credit');
   const allCancelled = await payments.allCharges('cancelled');
 
   const refundsPageSize = parsePageSize(req.query.refundsPageSize, DEFAULT_PAGE_SIZE);
@@ -691,6 +741,8 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
 
   res.render('admin-accounting-adjustments', {
     title: 'Adjustments',
+    credits,
+    allMembers: await billableMembers(),
     refunds: refundsPagination.items,
     refundsPagination,
     refundsViewingAll: refundsPageSize === Infinity,
@@ -705,9 +757,48 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
   });
 });
 
+// Give a Credit (Adjustments page). A credit, like every adjustment,
+// is recorded against one of the member's open invoices and lowers what
+// they owe on it.
+router.post('/credits', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+  const back = '/main-admin/accounting/adjustments';
+  const memberId = Number(req.body.memberId) || null;
+  const charge = req.body.chargeId ? await payments.getCharge(Number(req.body.chargeId)) : null;
+  if (!memberId || !charge || charge.member_id !== memberId || charge.status === 'paid' || charge.status === 'cancelled') {
+    return res.redirect(back + '?error=' + encodeURIComponent('Pick a member and one of their open invoices.'));
+  }
+  const amountCents = toCents(req.body.amount);
+  if (amountCents <= 0) return res.redirect(back + '?error=' + encodeURIComponent('Enter a positive credit amount.'));
+  const note = (req.body.note || '').trim();
+  await payments.recordPayment(charge.id, -amountCents, 'manual', req.portalAccount.id, note, 'credit');
+  await auditLog.record(req.portalAccount.id, 'refund_recorded', 'payment_charge', charge.id, `${payments.formatCents(amountCents)} credit${note ? ' - ' + note : ''}`);
+  res.redirect(back + '?notice=' + encodeURIComponent('Credit given.'));
+});
+
+// Open invoices for one member, for the Give a Credit form's second menu.
+router.get('/members/:memberId/open-charges.json', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+  const open = (await payments.chargesForMember(Number(req.params.memberId))).filter((c) => c.status !== 'paid' && c.status !== 'cancelled');
+  res.json({
+    charges: open.map((c) => ({ id: c.id, label: `#${c.id} - ${c.description} (${payments.formatCents(c.amount_cents - c.amountPaid)} remaining)` })),
+  });
+});
+
 // --- Logs (the same audit_log rows Main Admin's own Audit Log already
 // writes - routes/admin-audit-log.js - pre-filtered to this feature's own
 // target_type). ---
+
+// Accounting > Parked: families parked by an overdue, unpaid invoice that
+// has Auto-Park/Unpark turned on (any invoice, including Co-op Enrollment
+// Fees). Paying it unparks them and they drop off this list.
+router.get('/parked', async (req, res) => {
+  const members = await payments.parkedFamilies();
+  const mdy = (d) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+    return m ? `${+m[2]}-${+m[3]}-${m[1]}` : '';
+  };
+  members.forEach((m) => m.charges.forEach((c) => (c.dueLabel = mdy(c.due_date))));
+  res.render('admin-accounting-parked', { title: 'Parked', members, formatCents: payments.formatCents });
+});
 
 router.get('/logs', requirePortalPermission('view_accounting_logs'), async (req, res) => {
   const entries = await auditLog.list({ targetType: 'payment_charge' });
@@ -725,6 +816,33 @@ router.get('/logs', requirePortalPermission('view_accounting_logs'), async (req,
     viewingAll: pageSize === Infinity,
     baseHref: '/main-admin/accounting/logs?',
   });
+});
+
+// A real request: "Be able to delete rows from accounting log with trash
+// icon. Select all button and check boxes on the left of each line item to
+// delete multiple." Only accounting rows (the ones this page lists) can be
+// deleted from here.
+async function deleteAccountingLogRows(ids) {
+  const clean = ids.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  let removed = 0;
+  for (const id of clean) {
+    const info = await db.prepare("DELETE FROM audit_log WHERE id = ? AND target_type = 'payment_charge'").run(id);
+    removed += info.changes || 0;
+  }
+  return removed;
+}
+
+router.post('/logs/:id/delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+  const removed = await deleteAccountingLogRows([req.params.id]);
+  if (wantsJson(req)) return removed ? res.json({ ok: true }) : res.status(404).json({ ok: false });
+  res.redirect('/main-admin/accounting/logs');
+});
+
+router.post('/logs/bulk-delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+  const ids = [].concat(req.body.ids || []);
+  const removed = await deleteAccountingLogRows(ids);
+  if (wantsJson(req)) return res.json({ ok: true, removed });
+  res.redirect('/main-admin/accounting/logs');
 });
 
 // --- Settings (Payment Methods - the Record Payment dialog's own method
@@ -765,7 +883,7 @@ router.post('/settings/online-payments', requirePortalPermission('view_accountin
 // --- Pending Refunds - a real request: "Admin must approve all refunds,
 // even if the system automated a refund. Admin must confirm it before it
 // is officially finalized." (utils/refundRequests.js) ---
-router.get('/refunds', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.get('/refunds', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   res.render('admin-accounting-refunds', {
     title: 'Pending Refunds',
     requests: await refundRequests.listRequests(),
@@ -775,7 +893,7 @@ router.get('/refunds', requirePortalPermission('view_accounting_adjustments'), a
   });
 });
 
-router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   try {
     const result = await refundRequests.approveRequest(id, { adminAccountId: req.portalAccount.id, decidedBy: await adminDisplayName(req), toCard: req.body.toCard === '1' });
@@ -787,7 +905,7 @@ router.post('/refunds/:id/approve', requirePortalPermission('view_accounting_adj
   }
 });
 
-router.post('/refunds/:id/decline', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+router.post('/refunds/:id/decline', requirePortalPermission('view_accounting_refunds'), async (req, res) => {
   const id = parseInt(req.params.id, 10);
   await refundRequests.declineRequest(id, await adminDisplayName(req));
   await auditLog.record(req.portalAccount.id, 'refund_declined', 'refund_request', id, 'Declined');
@@ -936,7 +1054,19 @@ router.post('/charges/:id/cancel', async (req, res) => {
 // settings dropdown and the Events Finance tab both already read from,
 // rather than a second category list. ---
 
-const receiptUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: imageFileFilter });
+// Receipts: a photo/image or a PDF ("Should be able to take a picture of
+// the receipt or upload the image or pdf file"). Two inputs - Take Picture
+// (camera) and Upload File - so whichever one was used is the receipt.
+function receiptFileFilter(req, file, cb) {
+  const isPdf = file.mimetype === 'application/pdf' && /\.pdf$/i.test(file.originalname || '');
+  if (isPdf) return cb(null, true);
+  imageFileFilter(req, file, cb);
+}
+const receiptUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: receiptFileFilter });
+function pickedReceiptFile(req) {
+  const f = req.files || {};
+  return (f.receiptPhoto && f.receiptPhoto[0]) || (f.receipt && f.receipt[0]) || null;
+}
 
 function transactionsFilterFromQuery(req) {
   return {
@@ -952,6 +1082,7 @@ router.get('/transactions', requirePortalPermission('view_accounting_transaction
   res.render('admin-accounting-transactions', {
     title: 'Transactions',
     rows,
+    unlinkedReceipts: await transactions.listUnlinkedReceipts(),
     filter,
     accountingCategories: await events.listAccountingCategories(),
     formatCents: payments.formatCents,
@@ -985,9 +1116,10 @@ router.post('/transactions/:id/category', requirePortalPermission('view_accounti
 });
 
 function uploadReceipt(req, res, next) {
-  receiptUpload.single('receipt')(req, res, (err) => {
+  receiptUpload.fields([{ name: 'receipt', maxCount: 1 }, { name: 'receiptPhoto', maxCount: 1 }])(req, res, (err) => {
     if (err && err.code === 'LIMIT_FILE_SIZE') {
-      return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('That image is too large - receipts are limited to 10MB.'));
+      const back = req.originalUrl.startsWith('/main-admin/accounting/receipts') ? '/main-admin/accounting/receipts' : '/main-admin/accounting/transactions';
+      return res.redirect(back + '?error=' + encodeURIComponent('That file is too large - receipts are limited to 10MB.'));
     }
     next(err);
   });
@@ -999,8 +1131,14 @@ function uploadReceipt(req, res, next) {
 router.post('/transactions/:id/receipt', requirePortalPermission('view_accounting_transactions'), uploadReceipt, async (req, res) => {
   const txn = await transactions.getTransaction(req.params.id);
   if (!txn) return res.status(404).render('404', { title: 'Not Found' });
-  if (!req.file) return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('Choose an image to upload first.'));
-  await transactions.saveReceipt(txn.id, req.file);
+  const file = pickedReceiptFile(req);
+  // "Transaction page be able to link a receipt that has been uploaded."
+  if (!file && req.body.receiptId) {
+    const linked = await transactions.linkReceipt(Number(req.body.receiptId), txn.id);
+    return res.redirect('/main-admin/accounting/transactions?' + (linked ? 'notice=' + encodeURIComponent('Receipt linked.') : 'error=' + encodeURIComponent('That receipt is no longer available.')));
+  }
+  if (!file) return res.redirect('/main-admin/accounting/transactions?error=' + encodeURIComponent('Take a picture, choose a file, or pick an uploaded receipt first.'));
+  await transactions.saveReceipt(txn.id, file);
   res.redirect('/main-admin/accounting/transactions?notice=' + encodeURIComponent('Receipt saved.'));
 });
 
@@ -1045,8 +1183,48 @@ router.get('/receipts', requirePortalPermission('view_accounting_receipts'), asy
     title: 'Receipts',
     rows,
     filter,
+    unlinkedReceipts: (await transactions.listUnlinkedReceipts()).map((r) => ({ ...r, dateLabel: formatTimestamp(r.created_at) })),
+    allTransactions: (await transactions.listTransactions({})).map((t) => ({ ...t, dateLabel: formatDateShort(t.transaction_date) })),
     formatCents: payments.formatCents,
+    notice: req.query.notice || null,
+    error: req.query.error || null,
   });
+});
+
+// A real request: "Receipts, there should be an add a receipt button on
+// that page and be able to link it to a transaction." Linking is optional
+// here - a receipt can wait under "Not Linked Yet" until its transaction
+// is entered.
+router.post('/receipts', requirePortalPermission('view_accounting_receipts'), uploadReceipt, async (req, res) => {
+  const back = '/main-admin/accounting/receipts';
+  const file = pickedReceiptFile(req);
+  if (!file) return res.redirect(back + '?error=' + encodeURIComponent('Take a picture or choose an image or PDF file first.'));
+  const transactionId = Number(req.body.transactionId) || null;
+  if (transactionId && (await transactions.getTransaction(transactionId))) {
+    await transactions.saveReceipt(transactionId, file);
+    return res.redirect(back + '?notice=' + encodeURIComponent('Receipt added and linked.'));
+  }
+  await transactions.addUnlinkedReceipt(file, (req.body.label || '').trim());
+  res.redirect(back + '?notice=' + encodeURIComponent('Receipt added.'));
+});
+
+router.post('/receipts/:id/link', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const ok = await transactions.linkReceipt(Number(req.params.id), Number(req.body.transactionId));
+  res.redirect('/main-admin/accounting/receipts?' + (ok ? 'notice=' + encodeURIComponent('Receipt linked.') : 'error=' + encodeURIComponent('Pick a transaction to link it to.')));
+});
+
+router.post('/receipts/:id/delete', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const ok = await transactions.deleteUnlinkedReceipt(Number(req.params.id));
+  if (wantsJson(req)) return ok ? res.json({ ok: true }) : res.status(404).json({ ok: false });
+  res.redirect('/main-admin/accounting/receipts?notice=' + encodeURIComponent('Receipt deleted.'));
+});
+
+router.get('/receipts/:id/file', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+  const r = await transactions.getUnlinkedReceipt(Number(req.params.id));
+  const buffer = r ? await transactions.receiptBuffer(r.receipt_key) : null;
+  if (!buffer) return res.status(404).render('404', { title: 'Not Found' });
+  res.set('Content-Type', r.receipt_content_type || 'application/octet-stream');
+  res.send(buffer);
 });
 
 // --- Reports - a real request: "add a subpage called reports. Here

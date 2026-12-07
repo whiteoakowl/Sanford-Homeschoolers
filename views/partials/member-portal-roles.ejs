@@ -37,9 +37,22 @@
 // empty, the Sections control is skipped entirely (nothing to choose
 // from yet) rather than rendering an empty dropdown.
 var studentRole = allRoles.find(function(r) { return r.key === 'student'; });
+// A real request: "When choosing portals in a family profile you can't
+// see all the portal options" - every portal, in the phone portal
+// choosing order, Student included (an adult can take classes too).
+// Family School Management isn't a role of its own: it comes with the
+// Parent portal (routes/portal-auth.js expandPortalRoles), so its
+// checkbox is tied to Parent's (public/js/member-portal-roles.js) and
+// its value isn't a role id - the save routes' parseInt filter drops it.
+var portalOptionOrder = ['parent', 'family_school', 'teacher', 'student', 'main_admin', 'coop_admin'];
+var parentRoleForOptions = allRoles.find(function(r) { return r.key === 'parent'; });
 var nonStudentRoleOptions = allRoles
-  .filter(function(r) { return r.key !== 'student'; })
-  .map(function(r) { return { value: r.id, label: r.label }; });
+  .map(function(r) { return { key: r.key, value: r.id, label: r.label }; })
+  .concat(parentRoleForOptions ? [{ key: 'family_school', value: 'family_school', label: 'Family School Management' }] : [])
+  .sort(function(a, b) {
+    var ai = portalOptionOrder.indexOf(a.key), bi = portalOptionOrder.indexOf(b.key);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
 var sectionOptions = (typeof allSections !== 'undefined' && allSections ? allSections : [])
   .map(function(s) { return { value: s.id, label: s.name }; });
 var selfIsStudent = member.member_type === 'student';
@@ -56,7 +69,7 @@ var portalRows = selfIsStudent
 <% if (!selfIsStudent && portalRows.length > 1) { %>
   <p class="hint">Manage portal access and sections for everyone in this family.</p>
 <% } %>
-<div class="member-family-portal-roles">
+<div class="member-family-portal-roles" data-portal-roles data-parent-role-id="<%= parentRoleForOptions ? parentRoleForOptions.id : '' %>">
   <% portalRows.forEach(function(row) { %>
     <div class="member-family-portal-row">
       <span class="member-family-portal-name"><%= row.member.name %><% if (!selfIsStudent && row.member.id === member.id) { %> <span class="hint">(this profile)</span><% } %></span>
@@ -80,7 +93,7 @@ var portalRows = selfIsStudent
             <%- include('multi-select-checkbox', {
               name: 'roleIds_' + row.member.id,
               options: nonStudentRoleOptions,
-              selected: Array.from(row.roleIds).map(String),
+              selected: Array.from(row.roleIds).map(String).concat(parentRoleForOptions && row.roleIds.has(parentRoleForOptions.id) ? ['family_school'] : []),
               placeholder: 'Select portal role(s)',
             }) %>
           <% } %>
@@ -88,21 +101,30 @@ var portalRows = selfIsStudent
             <span class="hint">No login yet - saving with a portal selected creates one (password changeme123).</span>
           <% } %>
         </div>
-        <% if (sectionOptions.length > 0) { %>
-          <div class="member-family-portal-control">
-            <span class="member-family-portal-control-label">Sections</span>
-            <%- include('multi-select-checkbox', {
-              name: 'sectionIds_' + row.member.id,
-              options: sectionOptions,
-              selected: Array.from(row.sectionIds || []).map(String),
-              placeholder: 'Select section(s)',
-            }) %>
-          </div>
-        <% } %>
       </div>
     </div>
   <% }); %>
 </div>
-<% if (sectionOptions.length === 0) { %>
+<%# A real request: "On member profiles for add members to sections. The
+    sections should be per family not per member." One Sections choice
+    for the whole family - it starts with every section anyone in the
+    family is in, and saving puts everyone in the family in exactly the
+    chosen sections (utils/sections.js setFamilySections). %>
+<% if (sectionOptions.length > 0) {
+  var familySectionIds = new Set();
+  familyPortalRows.forEach(function(row) { Array.from(row.sectionIds || []).forEach(function(id) { familySectionIds.add(String(id)); }); }); %>
+  <div class="member-family-sections">
+    <input type="hidden" name="familySectionsShown" value="1" />
+    <span class="member-family-portal-control-label">Family Sections</span>
+    <%- include('multi-select-checkbox', {
+      name: 'familySectionIds',
+      options: sectionOptions,
+      selected: Array.from(familySectionIds),
+      placeholder: 'Select section(s)',
+    }) %>
+    <span class="hint">Applies to everyone in this family.</span>
+  </div>
+<% } else { %>
   <p class="hint">No sections defined yet.</p>
 <% } %>
+<script src="/js/member-portal-roles.js"></script>

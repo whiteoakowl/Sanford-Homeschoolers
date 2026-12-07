@@ -219,3 +219,38 @@ test('Student Portal My Classes page has no Classroom-Dashboard-style withdraw b
   assert.match(page.text, /Student View Only Class/);
   assert.doesNotMatch(page.text, /data-withdraw-class-btn/);
 });
+
+// A real request: "When registering for a class that page should not
+// refresh at all. It should simply turn the register button into
+// withdraw."
+test('Register from the class popup works without a page load: fetch gets JSON, and the row can swap to Withdraw', async () => {
+  const admin = await loginAsAdmin();
+  const cls = await createClass(admin, { className: 'No Refresh Register Class' });
+  const parent = await createParentWithChild();
+
+  const frag = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+  assert.equal(frag.status, 200);
+  assert.match(frag.text, new RegExp(`data-child-row data-class-id="${cls.id}" data-student-id="${parent.childId}" data-day="monday" data-allow-cancel="1"`));
+  assert.match(frag.text, /data-register-form/);
+
+  const res = await request(app)
+    .post(`/parent/classes/${cls.id}/register`)
+    .set('Cookie', parent.cookie)
+    .set('X-Requested-With', 'fetch')
+    .set('X-CSRF-Token', parent.csrfToken)
+    .type('form')
+    .send({ studentId: String(parent.childId), day: 'monday' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.status, 'confirmed');
+
+  const again = await request(app)
+    .post(`/parent/classes/${cls.id}/register`)
+    .set('Cookie', parent.cookie)
+    .set('X-Requested-With', 'fetch')
+    .set('X-CSRF-Token', parent.csrfToken)
+    .type('form')
+    .send({ studentId: String(parent.childId), day: 'monday' });
+  assert.equal(again.status, 400);
+  assert.match(again.body.error, /Already registered/);
+});

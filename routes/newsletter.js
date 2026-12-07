@@ -37,7 +37,7 @@ router.get('/:id', async (req, res) => {
   await newsletter.advanceIfDue();
   const issue = await db.prepare("SELECT * FROM newsletter_issues WHERE id = ? AND status = 'sent'").get(req.params.id);
   if (!issue) return res.status(404).render('404', { title: 'Not Found' });
-  res.render('newsletter-detail', { title: issue.subject, issue });
+  res.render('newsletter-detail', { title: issue.subject, issue, bannerUrl: await require('../utils/newsletterBanner').bannerUrl() });
 });
 
 module.exports = router;

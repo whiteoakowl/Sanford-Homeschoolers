@@ -345,9 +345,35 @@ router.post('/threads/:threadId/archive', async (req, res) => {
 // it... No ability to restore." From the Main Admin chat page, Trash
 // deletes the message for good (its earlier versions go with it).
 router.post('/threads/:threadId/posts/:postId/remove', async (req, res) => {
-  await forums.deletePost(req.params.postId, req.params.threadId, req.portalAccount.id);
+  const post = await forums.getPost(req.params.postId);
+  if (post && Number(post.thread_id) === Number(req.params.threadId)) await forums.deletePost(post.id, req.portalAccount.id);
   res.redirect(`/main-admin/forums/threads/${req.params.threadId}?notice=` + encodeURIComponent('Message deleted.'));
 });
+
+// A real request: "Admins should be able to delete any posts, comments
+// or chat submissions without moderator approval." A real delete, not
+// the soft Remove/Restore above. A chat group's opening post is the
+// thread itself, so deleting it deletes the whole thread.
+router.post('/threads/:threadId/posts/:postId/delete', async (req, res) => {
+  const thread = await forums.getThread(req.params.threadId);
+  const post = await forums.getPost(req.params.postId);
+  if (!thread || !post || Number(post.thread_id) !== Number(thread.id)) return res.status(404).render('404', { title: 'Not Found' });
+  const category = await forums.getCategory(thread.category_id);
+  if (await forums.postDeletesThread(post, category)) {
+    await forums.deleteThread(thread.id, req.portalAccount.id);
+    return res.redirect(`/main-admin/forums/${thread.category_id}?notice=` + encodeURIComponent('Post deleted.'));
+  }
+  await forums.deletePost(post.id, req.portalAccount.id);
+  res.redirect(`/main-admin/forums/threads/${thread.id}?notice=` + encodeURIComponent(category && category.is_chat_room ? 'Message deleted.' : 'Comment deleted.'));
+});
+
+router.post('/threads/:threadId/delete', async (req, res) => {
+  const thread = await forums.getThread(req.params.threadId);
+  if (!thread) return res.status(404).render('404', { title: 'Not Found' });
+  await forums.deleteThread(thread.id, req.portalAccount.id);
+  res.redirect(`/main-admin/forums/${thread.category_id}?notice=` + encodeURIComponent('Post deleted.'));
+});
+// (No Restore: a real request said "No ability to restore".)
 
 router.post('/threads/:threadId/posts/:postId/edit', async (req, res) => {
   const body = (req.body.body || '').trim();

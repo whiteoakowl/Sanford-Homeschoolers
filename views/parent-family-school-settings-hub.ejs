@@ -4,7 +4,7 @@
   <%- include('partials/head', { title }) %>
 </head>
 <body>
-  <%- include('partials/portal-nav', { portalTitle: 'Family School Management' }) %>
+  <%- include('partials/portal-nav', { portalTitle: navPortalTitle }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Settings</h1>
@@ -46,7 +46,7 @@
         </a>
       </div>
       <div class="team-col">
-        <a class="team-info-card" href="/portal/settings">
+        <a class="team-info-card" href="/portal/settings<%= navPortalTitle === 'Parent Portal' ? '?portal=parent' : '' %>">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-lock"/></svg></span>
           <h3 class="team-info-title">My Privacy</h3>
         </a>
@@ -61,21 +61,28 @@
           <h3 class="team-info-title">Download App</h3>
         </a>
       </div>
-      <%# A real request: "Under parent settings. There should be a tab for
-          delete account, in red. When member clicks this button there is
-          a pop up that says, are you sure..." %>
+      <%# A real request: "Parent portal under settings gear icon. Should
+          be a link for the public website." %>
       <div class="team-col">
-        <form method="POST" action="/portal/delete-account" class="settings-delete-account-form"
-              data-confirm="Are you sure you want to delete your account? This cannot be reversed. If you want to return to Sanford Homeschoolers you will have to create a new account. We hope you have a wonderful school year and we wish you luck on your homeschool journey."
-              data-confirm-icon="icon-trash" data-confirm-yes-label="Yes, Delete My Account">
-          <input type="hidden" name="confirm" value="1" />
-          <button type="submit" class="team-info-card settings-delete-account-card">
-            <span class="team-info-icon"><svg class="icon"><use href="#icon-trash"/></svg></span>
-            <h3 class="team-info-title">Delete Account</h3>
-          </button>
-        </form>
+        <a class="team-info-card" href="/">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-home"/></svg></span>
+          <h3 class="team-info-title">Public Website</h3>
+        </a>
       </div>
     </div>
+
+    <%# A real request: "Under parent settings. There should be a tab for
+        delete account, in red. When member clicks this button there is
+        a pop up that says, are you sure..." A later one: "delete account
+        button should be a small button at the bottom not a card." %>
+    <form method="POST" action="/portal/delete-account" class="settings-delete-account-form"
+          data-confirm="Are you sure you want to delete your account? This cannot be reversed. If you want to return to Sanford Homeschoolers you will have to create a new account. We hope you have a wonderful school year and we wish you luck on your homeschool journey."
+          data-confirm-icon="icon-trash" data-confirm-yes-label="Yes, Delete My Account">
+      <input type="hidden" name="confirm" value="1" />
+      <button type="submit" class="roster-action-btn roster-action-btn-danger settings-delete-account-btn">
+        <svg class="icon"><use href="#icon-trash"/></svg> Delete Account
+      </button>
+    </form>
   </main>
 </body>
 </html>

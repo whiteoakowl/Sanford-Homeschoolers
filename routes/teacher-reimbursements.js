@@ -12,7 +12,8 @@ const multer = require('multer');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { hasCoopAdminAccess } = require('../middleware/requireAdmin');
 const { memberForAccount } = require('../utils/portalAuth');
-const { formatTimestamp, formatDateShort } = require('../utils/dates');
+const { formatTimestamp, formatDateShort, formatDateMDY } = require('../utils/dates');
+const { renderViewToPdf } = require('../utils/pdfRender');
 const reimb = require('../utils/reimbursements');
 
 const teacherGate = [requirePortalAuth, requirePortal('teacher'), requirePortalPermission('view_teacher_reimbursements')];
@@ -146,6 +147,39 @@ router.get('/teacher/reimbursements/classes/:classId', teacherGate, async (req, 
     requests: await reimb.requestsForClass(classId),
     formatTimestamp,
   });
+});
+
+// A real request: print/PDF a copy of this class's reimbursement records.
+async function teacherClassRecord(req) {
+  const classId = parseInt(req.params.classId, 10);
+  const member = await memberForAccount(req.portalAccount.id);
+  if (!classId || !member || !(await reimb.isStaffOnClass(member.id, classId))) return null;
+  return reimb.classRecord(classId);
+}
+function classRecordLocals(record, base, shell) {
+  return {
+    title: `Reimbursement Record - ${record.cls.className}`,
+    record,
+    pendingLabel: record.pendingLabel,
+    shell,
+    backHref: base.back,
+    pdfHref: `${base.path}${record.cls.id}/download.pdf`,
+    printedOn: formatDateMDY(new Date()),
+  };
+}
+const TEACHER_RECORD = { path: '/teacher/reimbursements/classes/', back: '/teacher/reimbursements' };
+router.get('/teacher/reimbursements/classes/:classId/print', teacherGate, async (req, res) => {
+  const record = await teacherClassRecord(req);
+  if (!record) return res.status(404).send('Not found');
+  res.render('reimbursement-class-record-print', classRecordLocals(record, TEACHER_RECORD, 'Co-op Teacher Portal'));
+});
+router.get('/teacher/reimbursements/classes/:classId/download.pdf', teacherGate, async (req, res) => {
+  const record = await teacherClassRecord(req);
+  if (!record) return res.status(404).send('Not found');
+  const pdf = await renderViewToPdf(req, 'reimbursement-class-record-print', classRecordLocals(record, TEACHER_RECORD, 'Co-op Teacher Portal'));
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="reimbursements-${String(record.cls.className).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf"`);
+  res.send(pdf);
 });
 
 router.get('/teacher/reimbursements/new', teacherGate, async (req, res) => {

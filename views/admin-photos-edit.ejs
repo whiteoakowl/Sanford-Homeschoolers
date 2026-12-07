@@ -14,7 +14,7 @@
       <div><h1><%= album.title %></h1></div>
       <% if (photos.length > 0) { %>
         <div class="roster-btn-row">
-          <a class="roster-action-btn" href="/photos/<%= album.id %>/download">Download Album</a>
+          <a class="roster-action-btn" href="/photos/<%= album.id %>/export?from=admin">Download Album</a>
         </div>
       <% } %>
     </div>

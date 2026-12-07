@@ -76,7 +76,7 @@ test('Chat page has Group Forums, Live Chat and Co-op Class Chat sections', asyn
   for (const portal of ['parent', 'teacher']) {
     const page = await request(app).get(`/forums?portal=${portal}`).set('Cookie', parent.cookie);
     assert.equal(page.status, 200);
-    const order = ['Group Forums', 'Live Chat', 'Co-op Class Chat'].map((h) => page.text.indexOf(`<h2>${h}</h2>`));
+    const order = ['Group Forums', 'Live Chat', 'Co-op Class Chat'].map((h) => page.text.indexOf(`>${h}</h2>`));
     assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'three sections in order');
     const forumsSection = page.text.slice(order[0], order[1]);
     const liveSection = page.text.slice(order[1], order[2]);

@@ -64,6 +64,16 @@ async function loadPortalSession(req, res, next) {
   // from BOTH portals' own nav (Chat, Photos - see portal-nav.ejs) needed
   // to start tagging their own href with it, the exact same way Events'
   // nav links already do.
+  // A real bug report: "While in main admin portal, I click the settings
+  // button and it goes to family school management portal and settings.
+  // It should stay in main admin portal and settings." A shared page
+  // (My Profile, Settings, Chat...) reached from a portal's own nav
+  // carries ?portal=; it's remembered for the session so the page's own
+  // tabs/links/redirects (which drop the query) keep that same portal's
+  // menu - and its gear - instead of guessing Parent for a dual-role
+  // account. main_admin is now one of those portals too.
+  const SHARED_PORTALS = ['parent', 'student', 'teacher', 'main_admin'];
+  if (req.method === 'GET' && SHARED_PORTALS.includes(req.query.portal) && req.session) req.session.sharedPortal = req.query.portal;
   res.locals.sharedPortalTitle = function (fallback) {
     const roles = res.locals.portalRoles || [];
     const hasParent = roles.some((r) => r.key === 'parent');
@@ -77,7 +87,9 @@ async function loadPortalSession(req, res, next) {
     // their own sidebar - the exact same "wrong portal" bug this function
     // was built to prevent for parent/student.
     const hasTeacher = roles.some((r) => r.key === 'teacher');
-    const requestedPortal = req.query.portal;
+    const requestedPortal = SHARED_PORTALS.includes(req.query.portal) ? req.query.portal : req.session && req.session.sharedPortal;
+    const hasMainAdmin = res.locals.isMasterAccount || roles.some((r) => r.key === 'main_admin');
+    if (requestedPortal === 'main_admin' && hasMainAdmin) return 'Main Admin';
     if (requestedPortal === 'parent' && hasParent) return 'Parent Portal';
     if (requestedPortal === 'student' && hasStudent) return 'Student Portal';
     if (requestedPortal === 'teacher' && hasTeacher) return 'Co-op Teacher Portal';
@@ -107,7 +119,40 @@ async function loadPortalSession(req, res, next) {
   res.locals.portalAccount = account;
   res.locals.portalRoles = req.portalRoles;
   res.locals.portalPermissions = req.portalPermissions;
+  req.portalParked = await isFamilyParked(req);
+  res.locals.portalParked = req.portalParked;
   next();
+}
+
+// A real request: parked families "should only be able to view their
+// account page to pay the past due balance to be unlocked." Parked =
+// the family's billing parent has a past-due, unpaid invoice with
+// Auto-Park/Unpark turned on (utils/payments.js's own
+// recalculateParkedStatus) - checked live on every request, so paying
+// it unlocks the family on their very next click. Admin accounts are
+// never confined this way, so an admin can't lock themselves out.
+// Accounting > Parked (Main Admin) lists who is parked.
+async function isFamilyParked(req) {
+  if (req.isMasterAccount || !req.portalAccount.member_id) return false;
+  if (req.portalRoles.some((r) => r.key === 'main_admin' || r.key === 'coop_admin')) return false;
+  // Only the parents, who can open the Accounting page and pay - a
+  // student login has no Accounting page to be sent to.
+  if (!req.portalRoles.some((r) => r.key === 'parent')) return false;
+  const db = require('../db');
+  const payerId = await require('../utils/members').primaryParentForBilling(req.portalAccount.member_id);
+  const today = new Date().toISOString().slice(0, 10);
+  return !!(await db
+    .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? LIMIT 1")
+    .get(payerId, today));
+}
+
+// Locked (suspended) and parked accounts can only use their Accounting
+// page and the online-payment return pages (/pay).
+function confinedRedirect(req) {
+  if (req.portalAccount.status !== 'suspended' && !req.portalParked) return null;
+  const path = req.originalUrl.split('?')[0];
+  if (path.startsWith('/accounting') || path.startsWith('/pay')) return null;
+  return req.portalParked && req.portalAccount.status !== 'suspended' ? '/accounting?parked=1' : '/accounting?locked=1';
 }
 
 // A real bug report: "after adding 4 categories it asks me to log in and
@@ -136,9 +181,8 @@ function requirePortalAuth(req, res, next) {
   // router.use(requirePortalAuth)) always carries the real, full request
   // path, so this check is correct regardless of which router this runs
   // inside of.
-  if (req.portalAccount.status === 'suspended' && !req.originalUrl.split('?')[0].startsWith('/accounting')) {
-    return res.redirect('/accounting?locked=1');
-  }
+  const confined = confinedRedirect(req);
+  if (confined) return res.redirect(confined);
   next();
 }
 
@@ -151,9 +195,8 @@ function requirePortalAuth(req, res, next) {
 function requirePortal(roleKey) {
   return function (req, res, next) {
     if (!req.portalAccount) return res.redirect(loginRedirectUrl(req));
-    if (req.portalAccount.status === 'suspended' && !req.originalUrl.split('?')[0].startsWith('/accounting')) {
-      return res.redirect('/accounting?locked=1');
-    }
+    const confined = confinedRedirect(req);
+    if (confined) return res.redirect(confined);
     if (!req.portalRoles.some((r) => r.key === roleKey)) {
       return res
         .status(403)
@@ -170,9 +213,8 @@ function requirePortal(roleKey) {
 function requirePortalPermission(permissionKey) {
   return function (req, res, next) {
     if (!req.portalAccount) return res.redirect(loginRedirectUrl(req));
-    if (req.portalAccount.status === 'suspended' && !req.originalUrl.split('?')[0].startsWith('/accounting')) {
-      return res.redirect('/accounting?locked=1');
-    }
+    const confined = confinedRedirect(req);
+    if (confined) return res.redirect(confined);
     if (!req.portalPermissions.has(permissionKey)) {
       return res
         .status(403)

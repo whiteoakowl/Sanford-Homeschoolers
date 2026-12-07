@@ -50,6 +50,7 @@ function sendPdf(res, filename, pdfBuffer) {
   res.send(pdfBuffer);
 }
 const memberImport = require('../utils/memberImport');
+const familyImport = require('../utils/familyImport');
 const {
   familyOf,
   allFamilies,
@@ -61,9 +62,10 @@ const {
 } = require('../utils/members');
 const { scheduleMembers, memberScheduleTables } = require('../utils/schedule');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
-const { portalStatusForMembers, sectionIdsForMembers, setMemberSections, setMemberRoles, addMemberSections, addMemberRoles } = require('../utils/portalPermissions');
+const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles, addMemberRoles } = require('../utils/portalPermissions');
+const { setFamilySections, addFamilySections } = require('../utils/sections');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
-const { hashPassword, findAccountByEmail, ensurePortalAccountForMember } = require('../utils/portalAuth');
+const { hashPassword, findAccountByEmail, ensurePortalAccountForMember, loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
 const {
   resolveFamilyId: resolveIntakeFamilyId,
@@ -203,14 +205,14 @@ const MEMBERS_TAB_PERMISSION = {
 // Accounts a member deleted themselves from Parent Portal Settings - the
 // account is already closed; Delete Records removes the member and their
 // login for good, Dismiss keeps the records (the account stays closed).
-router.get('/delete-requests', async (req, res) => {
+router.get('/delete-requests', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const memberDeleteRequests = require('../utils/memberDeleteRequests');
   const { formatFriendlyTimestamp } = require('../utils/dates');
   const requests = (await memberDeleteRequests.listRequests()).map((r) => ({ ...r, createdLabel: formatFriendlyTimestamp(r.created_at), decidedLabel: r.decided_at ? formatFriendlyTimestamp(r.decided_at) : null }));
   res.render('main-admin-member-delete-requests', { title: 'Member Delete Requests', requests, formatCents: require('../utils/payments').formatCents, notice: req.query.notice || null });
 });
 
-router.post('/delete-requests/:id/complete', async (req, res) => {
+router.post('/delete-requests/:id/complete', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'deleted', req.portalAccount.id);
   let notice = 'Already handled.';
   if (decided) {
@@ -224,7 +226,7 @@ router.post('/delete-requests/:id/complete', async (req, res) => {
   res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(notice));
 });
 
-router.post('/delete-requests/:id/dismiss', async (req, res) => {
+router.post('/delete-requests/:id/dismiss', requirePortalPermission('view_members_delete_requests'), async (req, res) => {
   const decided = await require('../utils/memberDeleteRequests').decide(parseInt(req.params.id, 10), 'dismissed', req.portalAccount.id);
   res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(decided ? 'Dismissed - their records were kept and the account stays closed.' : 'Already handled.'));
 });
@@ -374,9 +376,15 @@ router.get('/', async (req, res) => {
   // possible (same reasoning the Family dropdown above already follows).
   const allMemberNames = await db.prepare('SELECT id, name FROM members WHERE active = ? ORDER BY LOWER(name)').all(showArchived ? 0 : 1);
 
+  // A real request: "Member count should be on member page as well" -
+  // the same counts card the Homepage shows (utils/memberCounts.js), on
+  // the live Members list only (not Archive).
+  const memberCounts = showArchived ? null : await require('../utils/memberCounts').memberCounts();
+
   res.render('main-admin-members', {
     title: 'Members',
     activeTab,
+    memberCounts,
     members: pagination.items,
     pagination,
     viewingAll: pageSize === Infinity,
@@ -536,14 +544,15 @@ router.get('/locked/download.pdf', requirePortalPermission('view_members_locked'
   sendPdf(res, 'locked.pdf', pdf);
 });
 
+// Family-per-row template (utils/familyImport.js): one row per family,
+// Mom first (she's the primary parent), then up to six children - each
+// child's Birthdate and Grade columns follow that child's name columns.
 router.get('/import-template.xlsx', (req, res) => {
-  const buffer = buildTemplateWorkbook(
-    ['First Name', 'Last Name', 'Type', 'Address', 'City', 'State', 'Zip', 'Phone', 'Email', 'Birthday', 'Grade Level', 'Medical/Allergy Notes', 'Parent First Name', 'Parent Last Name'],
-    [
-      ['Jane', 'Smith', 'Parent', '123 Main St', 'Anytown', 'NC', '27330', '555-987-6543', 'jane@example.com', '', '', '', '', ''],
-      ['Alice', 'Smith', 'Student', '123 Main St', 'Anytown', 'NC', '27330', '555-123-4567', '', '2015-04-12', '5th Grade', 'Peanut allergy', 'Jane', 'Smith'],
-    ]
-  );
+  const headers = ['Mom Last Name', 'Mom First Name', 'Dad Last Name', 'Dad First Name', 'Address', 'City', 'State', 'Zip', 'Mom Phone', 'Mom Email', 'Dad Email'];
+  for (let n = 1; n <= familyImport.MAX_CHILDREN; n++) headers.push(`Child ${n} Last Name`, `Child ${n} First Name`, 'Birthdate', 'Grade');
+  const example = ['Smith', 'Jane', 'Smith', 'John', '123 Main St', 'Sanford', 'NC', '27330', '555-987-6543', 'jane@example.com', 'john@example.com', 'Smith', 'Alice', '2015-04-12', '5th Grade', 'Smith', 'Ben', '2018-09-03', '2nd Grade'];
+  while (example.length < headers.length) example.push('');
+  const buffer = buildTemplateWorkbook(headers, [example]);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename="members-import-template.xlsx"');
   res.send(buffer);
@@ -554,14 +563,20 @@ router.post('/import', importUpload.single('file'), async (req, res) => {
     return res.redirect('/main-admin/members?error=' + encodeURIComponent('Please choose a file to import.'));
   }
 
-  let rows;
+  let rawRows;
   try {
-    rows = (await readRowsFromFile(req.file.buffer)).map(memberImport.normalizeImportRow).filter((r) => r.name);
+    rawRows = await readRowsFromFile(req.file.buffer);
   } catch (err) {
     return res.redirect('/main-admin/members?error=' + encodeURIComponent('Could not read that file. Please use the example spreadsheet format.'));
   }
 
-  const { mergeCandidates, summary } = await memberImport.importMembersFromRows(rows, true, req.portalAccount.id);
+  // Family-per-row sheets (Mom/Dad/Child 1-6 columns - the current
+  // template) go through utils/familyImport.js; the older one-person-per-
+  // row layout still works. Either way, anyone already in the system is
+  // matched and skipped rather than added a second time.
+  const { mergeCandidates, summary } = familyImport.isFamilySheet(rawRows)
+    ? await familyImport.importFamiliesFromRows(rawRows, req.portalAccount.id)
+    : await memberImport.importMembersFromRows(rawRows.map(memberImport.normalizeImportRow).filter((r) => r.name), true, req.portalAccount.id);
 
   if (mergeCandidates.length === 0) {
     return res.redirect('/main-admin/members?notice=' + encodeURIComponent(summary));
@@ -846,7 +861,8 @@ router.post('/bulk-archive', async (req, res) => {
 router.post('/bulk-add-sections', async (req, res) => {
   const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
   const sectionIds = [].concat(req.body.sectionIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  for (const memberId of memberIds) await addMemberSections(memberId, sectionIds);
+  // Sections are per family - adding one member adds their whole family.
+  for (const memberId of memberIds) await addFamilySections(memberId, sectionIds);
   res.redirect(membersRedirectUrl(req, { notice: `Added ${memberIds.length} member(s) to ${sectionIds.length} section(s).` }));
 });
 
@@ -1438,10 +1454,17 @@ router.get('/:id/edit', async (req, res) => {
 
 router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.params.id}/edit`), async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const existing = await db.prepare('SELECT photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
+  const existing = await db.prepare('SELECT name, photo_path, member_type, birthday FROM members WHERE id = ?').get(id);
   const f = memberFormFields(req, existing ? existing.birthday : null);
   if (!f.name) return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent('Name is required.'));
-  const clash = await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id);
+  // A real request: "I changed a family a student member is under and
+  // when I click save member it says this member is already in the list.
+  // That is fine but I need to save the changes." The duplicate-name
+  // block only applies when the name itself is being changed to one
+  // another member already has - saving any other edit (family, grade,
+  // address...) on a member who shares a name with someone works.
+  const nameChanged = !existing || String(existing.name || '').trim().toLowerCase() !== f.name.trim().toLowerCase();
+  const clash = nameChanged && (await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id));
   if (clash) return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent(`"${f.name}" is already in the member list.`));
   // multer.any() (uploadIntakePhotos) replaces the old single-file
   // uploadMemberPhoto middleware now that this same submission can also
@@ -1495,12 +1518,18 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
     }
   }
 
+  // The login email follows the profile email (utils/portalAuth.js
+  // syncLoginEmail) - refused here if another login already uses it.
+  if (portalStatus.account && (await loginEmailTaken(id, f.email))) {
+    return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent('That email is already in use by another portal account.'));
+  }
   await db
     .prepare(
       `UPDATE members SET name = ?, member_type = ?, address = ?, address2 = ?, city = ?, state = ?, zip = ?, phone = ?, email = ?,
          photo_path = ?, birthday = ?, grade_level = ?, medical_notes = ? WHERE id = ?`
     )
     .run(f.name, f.memberType, f.address, f.address2, f.city, f.state, f.zip, f.phone, f.email, photoPath, f.birthday, f.gradeLevel, f.medicalNotes, id);
+  await syncLoginEmail(id, f.email);
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   const finalFamilyId = await resolveFamilyId(f);
@@ -1544,10 +1573,12 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   // just for the one member being edited - and unlike Portal Roles,
   // never gated to "self only" for a student (see views/partials/
   // member-portal-roles.ejs's own comment).
-  const sectionsFamilyIds = [id, ...(await familyOf(id)).map((fm) => fm.id)];
-  for (const fmId of sectionsFamilyIds) {
-    const fmSectionIds = [].concat(req.body['sectionIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberSections(fmId, fmSectionIds);
+  // A real request: "On member profiles for add members to sections. The
+  // sections should be per family not per member." One Sections choice
+  // for the whole family (views/partials/member-portal-roles.ejs), saved
+  // onto every member of it (utils/sections.js setFamilySections).
+  if (req.body.familySectionsShown) {
+    await setFamilySections(id, [].concat(req.body.familySectionIds || []).map((v) => parseInt(v, 10)).filter(Boolean));
   }
 
   // A real request: "Don't forget the check box questions. This should

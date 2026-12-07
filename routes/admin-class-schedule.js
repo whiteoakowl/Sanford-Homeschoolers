@@ -37,6 +37,7 @@ const fs = require('fs');
 const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
+const { colorKeyEntries, saveColorKey } = require('../utils/classColorKey');
 const { memberForAccount } = require('../utils/portalAuth');
 const { ageFromBirthday, formatFriendlyTimestamp, formatDateNumeric, formatDateLabel, isValidISODate, formatClockTime } = require('../utils/dates');
 const { qsSemester, comboSemesterId } = require('../utils/scheduleComboLinks');
@@ -71,7 +72,7 @@ const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../ut
 // category" - reuses Events' own admin-managed accounting category list
 // (utils/events.js) rather than standing up a second, parallel list.
 const { listAccountingCategories } = require('../utils/events');
-const { adminRemoveStudentFromClass } = require('../utils/classRegistration');
+const { adminRemoveStudentFromClass, waitlistForClass, adminPromoteWaitlisted } = require('../utils/classRegistration');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const { toCsvRow, sendCsv, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { spreadsheetFileFilter, imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
@@ -300,6 +301,15 @@ router.get('/class-schedule/quiz-review', requireFullAdmin, async (req, res) => 
 // reason as quiz-review above. Each class opens its own class page
 // (view-only while archived) - its Details, Staff & Roster, Lessons,
 // Attendance, Grades and Chat are all kept there as the archive.
+// A real request: "Be able to create a color key on the class schedule
+// page" - one label per class color (utils/classColorKey.js). Returns
+// to the grid it was saved from.
+router.post('/class-schedule/color-key', requireFullAdmin, async (req, res) => {
+  await saveColorKey(COLOR_PALETTE, req.body);
+  const back = typeof req.body.back === 'string' && req.body.back.startsWith('/admin/schedule') ? req.body.back : '/admin/schedule';
+  res.redirect(back + (back.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent('Color key saved.'));
+});
+
 router.get('/class-schedule/archived', requireFullAdmin, async (req, res) => {
   const all = await listArchivedClasses();
   const semesters = [...new Map(all.filter((c) => c.semester_id != null).map((c) => [c.semester_id, c.semesterTitle])).entries()]
@@ -523,6 +533,14 @@ router.post('/class-schedule/classes/new', requireFullAdmin, async (req, res) =>
     registrationOpen: req.body.registrationOpen === undefined ? true : req.body.registrationOpen === '1',
     description: sanitizePostBody(req.body.description || ''),
     ...registrationFieldsFromBody(req.body),
+    // A real request: "When creating a class it should ask for sections.
+    // It should include semester and lock by age or grade selections."
+    // Semester: the dialog's own picker ('none' = no semester); a form
+    // without it keeps the old newest-semester default. A checked lock
+    // box posts '1' after its hidden '0' (last value wins).
+    ...(req.body.semesterId !== undefined ? { semesterId: req.body.semesterId === 'none' ? null : parseInt(req.body.semesterId, 10) || null } : {}),
+    ...(req.body.lockByGrade !== undefined ? { lockByGrade: [].concat(req.body.lockByGrade).pop() === '1' } : {}),
+    ...(req.body.lockByAge !== undefined ? { lockByAge: [].concat(req.body.lockByAge).pop() === '1' } : {}),
   });
 
   const teacherId = parseInt(req.body.teacherId, 10);
@@ -536,7 +554,9 @@ router.post('/class-schedule/classes/new', requireFullAdmin, async (req, res) =>
   // Land back on the day's schedule grid (where the dialog was opened
   // from) instead of jumping to the class's own Manage page - the dialog
   // just closes and the newly created class shows up on the grid.
-  res.redirect(`/admin/class-schedule/${day}?semesterId=${gridSemesterId}&notice=` + encodeURIComponent(`"${className}" created.`));
+  // Land on the semester the class was created in (its own picker).
+  const landSemester = req.body.semesterId !== undefined ? (req.body.semesterId === 'none' ? 'none' : String(parseInt(req.body.semesterId, 10) || 'none')) : gridSemesterId;
+  res.redirect(`/admin/class-schedule/${day}?semesterId=${landSemester}&notice=` + encodeURIComponent(`"${className}" created.`));
 });
 
 // Powers the "View" button's dialog on the day grid - fetched as an HTML
@@ -694,6 +714,8 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     selectedAges: ageGroupList(cls.numeric_ages),
     availableStudents: (await activeStudents()).filter((s) => !enrolledIds.includes(s.id)),
     enrolledStudents: await enrichRosterStudents(cls.students),
+    // The class's Wait List, first in line first (Staff & Roster tab).
+    waitlist: (await waitlistForClass(cls.id)).map((w) => ({ ...w, addedLabel: w.createdAt ? formatFriendlyTimestamp(w.createdAt) : '' })),
     availableStaff: (await activeMembersForStaff()).filter((p) => !staffIds.includes(p.id)),
     semesters: await listSemesters({ includeArchived: true }),
     accountingCategories: await listAccountingCategories(),
@@ -1137,7 +1159,7 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
   const className = (req.body.className || '').trim();
   const hourPosition = parseInt(req.body.hourPosition, 10);
   if (!className || !HOUR_POSITIONS.includes(hourPosition)) {
-    return res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(cls.semester_id)}&error=` + encodeURIComponent('Class name and hour are required.'));
+    return res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&error=` + encodeURIComponent('Class name and hour are required.'));
   }
 
   try {
@@ -1212,9 +1234,11 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
     // underlying setRosterMembership bug, now fixed at its source).
     // Surfacing the real reason here too if anything else ever goes
     // wrong in this same save path.
-    return res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(cls.semester_id)}&error=` + encodeURIComponent(`Could not save class: ${err.message}`));
+    return res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&error=` + encodeURIComponent(`Could not save class: ${err.message}`));
   }
-  res.redirect(`/admin/class-schedule/${cls.day}?semesterId=${qsSemester(newSemesterId)}&notice=` + encodeURIComponent(`"${className}" updated.`));
+  // A real request: "When editing a class and click save. It should stay
+  // on the class, not refresh back to the whole schedule."
+  res.redirect(`/admin/class-schedule/classes/${id}/manage?tab=details&notice=` + encodeURIComponent(`"${className}" updated.`));
 });
 
 // A real request: "Add bulk edit button on classes, class schedules...
@@ -1357,10 +1381,13 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
   const copyFinance = req.body.copyFinance === '1';
 
   const existingSectionIds = await classSectionIds(id);
+  // A real request: "When a class is duplicated, the title should say
+  // copy, admin will then edit it."
+  const copyName = `${cls.class_name} (Copy)`;
   const newId = await createClass({
     day: target.day,
     hourPosition: cls.hour_position,
-    className: cls.class_name,
+    className: copyName,
     room: cls.room,
     ageGroup: cls.age_group,
     numericAges: cls.numeric_ages,
@@ -1406,7 +1433,7 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
   }
 
   const verb = (await isClassArchived(id)) ? 'Copied' : 'Duplicated';
-  res.redirect(`/admin/class-schedule/classes/${newId}/manage?notice=` + encodeURIComponent(`${verb} as "${cls.class_name}" on ${target.label}.`));
+  res.redirect(`/admin/class-schedule/classes/${newId}/manage?notice=` + encodeURIComponent(`${verb} as "${copyName}" on ${target.label}. Edit the title and details below.`));
 });
 
 
@@ -1471,6 +1498,32 @@ router.post('/class-schedule/classes/:id/enrollment/add', requireFullAdmin, asyn
 // to whichever log it came from. Only an active (confirmed/waitlisted)
 // registration can be cancelled.
 const CLASS_REG_LOG_RETURN = /^\/admin\/(logs\?tab=classregistration|schedule\?tab=classregistrationlog)(&[\w=%.+-]*)*$/;
+// A class's own Wait List (Staff & Roster tab) - a real request: "Add a
+// Wait List section to each class's Staff & Roster tab showing everyone
+// in order, with buttons to move someone into the class or remove them."
+router.post('/class-schedule/classes/:id/waitlist/:registrationId/promote', requireFullAdmin, async (req, res) => {
+  const classId = parseInt(req.params.id, 10);
+  const back = (key, msg) => res.redirect(`/admin/class-schedule/classes/${classId}/manage?tab=staffRoster&${key}=` + encodeURIComponent(msg));
+  const reg = await db.prepare('SELECT class_id FROM class_registrations WHERE id = ?').get(parseInt(req.params.registrationId, 10));
+  if (!reg || reg.class_id !== classId) return back('error', 'That student is no longer on the wait list.');
+  const result = await adminPromoteWaitlisted(parseInt(req.params.registrationId, 10), req.portalAccount ? req.portalAccount.id : null);
+  if (!result.ok) return back('error', result.error);
+  const cls = await getClass(classId);
+  await setEnrollment(classId, [...new Set([...cls.students.map((s) => s.id), result.studentId])]);
+  back('notice', `Moved ${result.studentName} from the wait list into the class.`);
+});
+
+router.post('/class-schedule/classes/:id/waitlist/:registrationId/remove', requireFullAdmin, async (req, res) => {
+  const classId = parseInt(req.params.id, 10);
+  const back = (key, msg) => res.redirect(`/admin/class-schedule/classes/${classId}/manage?tab=staffRoster&${key}=` + encodeURIComponent(msg));
+  const reg = await db
+    .prepare("SELECT cr.*, m.name AS student_name FROM class_registrations cr JOIN members m ON m.id = cr.student_id WHERE cr.id = ? AND cr.status = 'waitlisted'")
+    .get(parseInt(req.params.registrationId, 10));
+  if (!reg || reg.class_id !== classId) return back('error', 'That student is no longer on the wait list.');
+  await adminRemoveStudentFromClass(classId, reg.student_id, req.portalAccount ? req.portalAccount.id : null);
+  back('notice', `Removed ${reg.student_name} from the wait list.`);
+});
+
 router.post('/class-registrations/:id/cancel', requireFullAdmin, async (req, res) => {
   const returnTo = CLASS_REG_LOG_RETURN.test(String(req.body.returnTo || '')) ? req.body.returnTo : '/admin/schedule?tab=classregistrationlog';
   const back = (key, msg) => res.redirect(`${returnTo}${returnTo.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}`);
@@ -1967,6 +2020,7 @@ router.get('/class-schedule/:day/print', requireAdmin, requireClassDay, async (r
     // hour-only gridForDay - so the printout keeps room number as its own
     // grid column instead of just a line of text inside each card.
     roomGrid: await roomGridForDay(day, sem.semesterId),
+    colorKey: await colorKeyEntries(COLOR_PALETTE),
   });
 });
 
@@ -1981,6 +2035,7 @@ router.get('/class-schedule/:day/download.pdf', requireAdmin, requireClassDay, a
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     semesterTitle: sem.title,
     roomGrid: await roomGridForDay(day, sem.semesterId),
+    colorKey: await colorKeyEntries(COLOR_PALETTE),
     // See the roster/download.pdf route's own comment above on why this
     // has to be passed through by hand for req.app.render().
     isFullAdmin: res.locals.isFullAdmin,

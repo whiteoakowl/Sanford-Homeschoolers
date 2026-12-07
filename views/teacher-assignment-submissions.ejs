@@ -6,7 +6,7 @@
 <body>
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <main id="main-content" tabindex="-1" class="admin-main teacher-fit-btns">
     <p class="hint"><a href="/teacher/assignments/<%= assignment.id %>">&larr; <%= assignment.title %></a></p>
     <h1><%= contentItem.title || 'Assignment Submission' %></h1>
     <% if (contentItem.body) { %><div class="hint forum-editable-display"><%- contentItem.body %></div><% } %>

@@ -21,12 +21,16 @@
       const semesterQuery = selectedSemesterId ? `&semesterId=${selectedSemesterId}` : '';
     %>
     <div class="filter-row no-print">
+      <%# A real request: "Teacher portal class schedule still has the
+          Monday Wednesday pill toggle. It should have the same
+          semester/day drop down menu as the other class schedule pages on
+          all portals." One entry per semester + day. %>
       <div class="category-filter">
         <label for="teacher-schedule-semester-select">Semester</label>
         <select id="teacher-schedule-semester-select" onchange="window.fullscreenNavigate(this.value)">
-          <option value="/teacher/classes?view=<%= view %>&day=<%= day %>" <%= selectedSemesterId === null ? 'selected' : '' %>>All Semesters</option>
-          <% semesters.forEach(function(s) { %>
-            <option value="/teacher/classes?view=<%= view %>&day=<%= day %>&semesterId=<%= s.id %>" <%= selectedSemesterId === s.id ? 'selected' : '' %>><%= s.title %></option>
+          <% if (!combos.length) { %><option value="">No class schedules yet</option><% } %>
+          <% combos.forEach(function(c) { %>
+            <option value="/teacher/classes?day=<%= c.day %>&view=<%= view %><%= c.semesterId ? '&semesterId=' + c.semesterId : '' %>" <%= selectedComboId === c.id ? 'selected' : '' %>><%= c.label %></option>
           <% }); %>
         </select>
       </div>
@@ -45,17 +49,12 @@
         <a class="icon-btn<%= view === 'grid' ? ' icon-btn-active' : '' %>" href="/teacher/classes?day=<%= day %>&view=grid<%= semesterQuery %>" aria-pressed="<%= view === 'grid' %>" aria-label="Grid view" title="Grid view"><svg class="icon"><use href="#icon-grid"/></svg></a>
         <a class="icon-btn<%= view === 'list' ? ' icon-btn-active' : '' %>" href="/teacher/classes?day=<%= day %>&view=list<%= semesterQuery %>" aria-pressed="<%= view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
       </div>
-      <% if (view === 'grid') { %>
-        <div class="day-toggle schedule-day-toggle">
-          <% activeDays.forEach(function (d) { %>
-            <a class="day-toggle-option<%= day === d ? ' active' : '' %>" href="/teacher/classes?day=<%= d %>&view=grid<%= semesterQuery %>"><%= dayLabels[d] %></a>
-          <% }); %>
-        </div>
-      <% } %>
       <a class="icon-btn" href="/teacher/classes/print?day=<%= day %>&view=<%= view %><%= semesterQuery %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
       <a class="icon-btn" href="/teacher/classes/download.pdf?day=<%= day %>&view=<%= view %><%= semesterQuery %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
     </div>
 
+    <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
     <% if (view === 'grid') { %>
       <% if (roomGrid.rows.length === 0) { %>
         <p class="roster-empty">No classes have been scheduled yet.</p>

@@ -91,8 +91,8 @@ test('the Details tab shows the same class-info fields the student/parent view a
   const page = await request(app).get(`/teacher/classes/${classId}?tab=details`).set('Cookie', cookie);
   assert.equal(page.status, 200);
   assert.match(page.text, /Studio B/);
-  assert.match(page.text, /2026-09-01/);
-  assert.match(page.text, /2026-12-01/);
+  assert.match(page.text, /9-1-2026/);
+  assert.match(page.text, /12-1-2026/);
   assert.match(page.text, /Hands-on pottery\./);
 });
 

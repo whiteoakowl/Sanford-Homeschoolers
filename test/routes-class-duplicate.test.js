@@ -127,9 +127,11 @@ test('duplicating a class onto a different day always copies every Details/Slots
     .type('form')
     .send({ targetComboId: String(wednesdayScheduleId), _csrf: admin.csrfToken });
   assert.equal(res.status, 302);
-  assert.match(decodeURIComponent(res.headers.location), /Duplicated as "Chemistry Lab"/);
+  // A later request: "When a class is duplicated, the title should say
+  // copy, admin will then edit it."
+  assert.match(decodeURIComponent(res.headers.location), /Duplicated as "Chemistry Lab \(Copy\)"/);
 
-  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Chemistry Lab' AND day = 'wednesday'").get();
+  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Chemistry Lab (Copy)' AND day = 'wednesday'").get();
   assert.ok(dup, 'the duplicate should exist on Wednesday');
   assert.equal(dup.room, 'Room B');
   assert.equal(dup.age_group, 'Grade 9');
@@ -178,7 +180,7 @@ test('Keep the same teachers and Keep the same assistants are independent - chec
     .send({ targetComboId: String(mondayScheduleId), copyTeachers: '1', _csrf: admin.csrfToken });
   assert.equal(res.status, 302);
 
-  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Independent Staff Class' AND id != ?").get(classId);
+  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Independent Staff Class (Copy)' AND id != ?").get(classId);
   const dupStaff = await getClass(dup.id);
   assert.equal(dupStaff.staff.length, 1, 'only the teacher should have been copied');
   assert.equal(dupStaff.staff[0].name, 'Indep Teacher');
@@ -206,7 +208,7 @@ test('Keep the same description and Keep the same finance settings each independ
     .send({ targetComboId: String(mondayScheduleId), copyDescription: '1', copyFinance: '1', _csrf: admin.csrfToken });
   assert.equal(res.status, 302);
 
-  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Finance Copy Class' AND id != ?").get(classId);
+  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Finance Copy Class (Copy)' AND id != ?").get(classId);
   assert.equal(dup.description, 'A description worth keeping.');
   assert.equal(dup.price_cents, 4000);
   assert.equal(dup.price_per, 'students_and_staff');
@@ -226,7 +228,7 @@ test('duplicating without checking any staff box leaves the new class with no st
     .type('form')
     .send({ targetComboId: String(mondayScheduleId), _csrf: admin.csrfToken });
 
-  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Art Studio' AND id != ?").get(classId);
+  const dup = await db.prepare("SELECT * FROM classes WHERE class_name = 'Art Studio (Copy)' AND id != ?").get(classId);
   assert.ok(dup, 'duplicating onto the SAME day/semester combo should still work (a second class row)');
   const dupWithStaff = await getClass(dup.id);
   assert.equal(dupWithStaff.staff.length, 0, 'staff should not be copied when neither checkbox was checked');

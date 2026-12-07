@@ -15,6 +15,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');
+const { scheduleColorKey } = require('../utils/classColorKey');
 const gameLobby = require('../utils/gameLobby');
 const { isClassArchived, classGlobalSettings } = require('../utils/classSchedule');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
@@ -84,6 +85,7 @@ const {
   getTranscriptEntry,
   updateTranscriptEntry,
   deleteTranscriptEntry,
+  exampleTranscript,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const {
@@ -196,7 +198,7 @@ router.get('/', async (req, res) => {
   // of one at a time. Only visibilityFlags (needs `upcoming` + `family`)
   // and trainingAssignments (needs `member`) have a real dependency, so
   // those stay in a second batch below.
-  const [siteRows, personalRows, family, upcoming, businessDirectoryListingsRaw, classifiedsListingsRaw, readingLeaders, member] =
+  const [siteRows, personalRows, family, upcoming, businessDirectoryListingsRaw, classifiedsListingsRaw, readingLeaders, member, studentReadingLeaders] =
     await Promise.all([
       // Two real sources merged into one feed, newest first - a real
       // request: "notifications should be announcements and show up on
@@ -229,6 +231,10 @@ router.get('/', async (req, res) => {
       // renders, scoped to memberType 'parent' (utils/reading.js).
       reading.leaderboard(5, 'parent'),
       memberForAccount(req.portalAccount.id),
+      // A real request: "Reading challenge should be the next row and be
+      // more of a fun whimsical chart of top adult readers and top student
+      // readers."
+      reading.leaderboard(5, 'student'),
     ]);
 
   const announcements = [
@@ -311,6 +317,7 @@ router.get('/', async (req, res) => {
     businessDirectoryListings,
     classifiedsListings,
     readingLeaders,
+    studentReadingLeaders,
     trainingAssignments,
     notice: req.query.notice || null,
   });
@@ -358,7 +365,28 @@ async function classViewBackUrl(day, classId) {
 // js/parent-class-filters.js, matching on each card's own data-class-
 // grade-list attribute) still works unchanged since it's the identical
 // .class-card markup either way.
-router.get('/classes', requirePortalPermission('view_parent_classes'), async (req, res) => {
+// A real request: "Parent portal, class registration add pdf and print
+// icons side by side on the same row." ?pdf=1 renders this same page
+// (current semester/day and grid or list view) as a PDF download.
+function classesPdf(req, res, next) {
+  const url = req.originalUrl.replace(/([?&])(pdf|print)=1(&|$)/g, '$1').replace(/[?&]$/, '');
+  res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  res.locals.accountingPrintHref = url + (url.includes('?') ? '&' : '?') + 'print=1';
+  res.locals.printPreview = req.query.print === '1';
+  if (req.query.pdf !== '1') return next();
+  res.render = (view, locals = {}) => {
+    renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })
+      .then((pdf) => {
+        res.set('Content-Type', 'application/pdf');
+        res.set('Content-Disposition', 'attachment; filename="class-registration.pdf"');
+        res.send(pdf);
+      })
+      .catch(next);
+  };
+  next();
+}
+
+router.get('/classes', requirePortalPermission('view_parent_classes'), classesPdf, async (req, res) => {
   const view = req.query.view === 'list' ? 'list' : 'grid';
   // A real request: "Parent portal should have a semester dropdown picker
   // too" - same All Semesters/one-semester select as Co-op Teacher Portal's own
@@ -414,6 +442,7 @@ router.get('/classes', requirePortalPermission('view_parent_classes'), async (re
 
   res.render('parent-classes', {
     title: 'Class Registration',
+    classColorKey: await scheduleColorKey(),
     day,
     view,
     combos,
@@ -653,7 +682,9 @@ router.post('/classes/:id/register', requirePortalPermission('view_parent_classe
 
   const children = await childrenForAccount(req.portalAccount);
   if (!children.some((c) => c.id === studentId)) {
-    return res.redirect(back + 'error=' + encodeURIComponent('You can only register your own children.'));
+    const message = 'You can only register your own children.';
+    if (isFetch(req)) return res.status(403).json({ error: message });
+    return res.redirect(back + 'error=' + encodeURIComponent(message));
   }
 
   const result = await registerForClass({
@@ -663,6 +694,14 @@ router.post('/classes/:id/register', requirePortalPermission('view_parent_classe
     portalRoles: req.portalRoles,
     registrantType: 'parent',
   });
+  // A real request: "When registering for a class that page should not
+  // refresh at all. It should simply turn the register button into
+  // withdraw." public/js/parent-class-register-withdraw.js sends this
+  // with fetch() and swaps the button in place.
+  if (isFetch(req)) {
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    return res.json({ ok: true, notice: result.notice, status: result.status, waitlistPosition: result.waitlistPosition });
+  }
   if (!result.ok) return res.redirect(back + 'error=' + encodeURIComponent(result.error));
   res.redirect(back + 'notice=' + encodeURIComponent(result.notice));
 });
@@ -772,23 +811,21 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // `studentId` alone still works unqualified - the one other page that
   // links here (views/parent-class-dashboard-detail.ejs's own back link)
   // still uses it, and that page only ever shows a child's own view.
+  // A real request: "For viewing classes drop down, be able to select
+  // all" - viewer=all shows every child's and parent's classes, one
+  // section per person.
+  const viewAll = req.query.viewer === 'all';
   const viewerMatch = /^(student|parent)-(\d+)$/.exec(req.query.viewer || '');
   let viewerKind = viewerMatch ? viewerMatch[1] : 'student';
   const viewerId = viewerMatch ? parseInt(viewerMatch[2], 10) : parseInt(req.query.studentId, 10);
 
-  let selectedChild = viewerKind === 'student' ? children.find((c) => c.id === viewerId) || null : null;
-  let selectedParent = viewerKind === 'parent' ? parents.find((p) => p.id === viewerId) || null : null;
-  if (!selectedChild && !selectedParent) {
+  let selectedChild = !viewAll && viewerKind === 'student' ? children.find((c) => c.id === viewerId) || null : null;
+  let selectedParent = !viewAll && viewerKind === 'parent' ? parents.find((p) => p.id === viewerId) || null : null;
+  if (!viewAll && !selectedChild && !selectedParent) {
     selectedChild = children[0] || null;
     selectedParent = selectedChild ? null : parents[0] || null;
     viewerKind = selectedChild ? 'student' : 'parent';
   }
-
-  const classes = selectedChild
-    ? await classesForChild(selectedChild.id)
-    : selectedParent
-      ? await classesStaffedByMember(selectedParent.id)
-      : [];
 
   // A real request: "classes should be categorized as Monday or
   // Wednesday and in time order" - allClassesList's own default order is
@@ -802,21 +839,43 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
   // semester" - one heading per day + semester ("Monday · Spring 2026").
   const semesterTitles = new Map((await listSemesters({ includeArchived: true })).map((sem) => [sem.id, sem.title]));
   const byHourPosition = (a, b) => a.hour_position - b.hour_position;
-  const byDay = {};
-  const groupLabels = {};
-  const groupOrder = {};
-  classes.forEach((c) => {
-    const key = `${c.day}|${c.semester_id || ''}`;
-    if (!byDay[key]) {
-      byDay[key] = [];
-      const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
-      groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
-      groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
-    }
-    byDay[key].push(c);
-  });
-  const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
-  days.forEach((d) => byDay[d].sort(byHourPosition));
+  function groupByDay(classes) {
+    const byDay = {};
+    const groupLabels = {};
+    const groupOrder = {};
+    classes.forEach((c) => {
+      const key = `${c.day}|${c.semester_id || ''}`;
+      if (!byDay[key]) {
+        byDay[key] = [];
+        const semTitle = c.semester_id ? semesterTitles.get(c.semester_id) : null;
+        groupLabels[key] = (CLASS_DAY_LABELS_FULL[c.day] || c.day) + (semTitle ? ` · ${semTitle}` : '');
+        groupOrder[key] = [CLASS_DAY_ORDER[c.day] ?? 99, c.semester_id || 0];
+      }
+      byDay[key].push(c);
+    });
+    const days = Object.keys(byDay).sort((a, b) => groupOrder[a][0] - groupOrder[b][0] || groupOrder[a][1] - groupOrder[b][1]);
+    days.forEach((d) => byDay[d].sort(byHourPosition));
+    return { days, byDay, groupLabels };
+  }
+
+  // One section per person shown: just the picked person, or everyone
+  // (children first, then parents) for All.
+  const people = viewAll
+    ? [...children.map((c) => ({ kind: 'student', person: c })), ...parents.map((p) => ({ kind: 'parent', person: p }))]
+    : selectedChild
+      ? [{ kind: 'student', person: selectedChild }]
+      : selectedParent
+        ? [{ kind: 'parent', person: selectedParent }]
+        : [];
+  const sections = [];
+  for (const entry of people) {
+    const classes = entry.kind === 'student' ? await classesForChild(entry.person.id) : await classesStaffedByMember(entry.person.id);
+    sections.push({ ...entry, ...groupByDay(classes) });
+  }
+  // Print/PDF: the same member schedule print the admin side uses
+  // (routes/portal-auth.js's /portal/profile/schedules/print|download.pdf,
+  // scoped to this family) - one person, or the whole family for All.
+  const scheduleQuery = viewAll || !people.length ? '' : `?memberId=${people[0].person.id}`;
 
   const withdrawMember = await memberForAccount(req.portalAccount.id);
   // A real request: "schedule change request form shouldn't be a subpage
@@ -853,10 +912,10 @@ router.get('/classes/dashboard', requirePortalPermission('view_parent_classroom_
     selectedChild,
     selectedParent,
     viewerKind,
-    days,
+    viewAll,
+    sections,
+    scheduleQuery,
     dayLabels: CLASS_DAY_LABELS_FULL,
-    groupLabels,
-    byDay,
   });
 });
 
@@ -1526,6 +1585,21 @@ async function familySettingsForAccount(account) {
   return getFamilySchoolSettings(member ? member.family_id : null);
 }
 
+// A real request: "Add a button to all transcript pages that says example
+// transcript" - mock four-year transcript on the real template with this
+// family's own saved header, as a print preview with print/PDF icons.
+async function exampleTranscriptLocals(familySettings, extra) {
+  const ex = exampleTranscript(familySettings);
+  return { title: 'Example Transcript', ...ex, courseLevels: TRANSCRIPT_COURSE_LEVELS, familySettings, exampleMode: true, ...extra };
+}
+router.get('/academics/transcripts/example/print', requirePortalPermission('view_fsm_transcripts'), async (req, res) => {
+  res.render('parent-academics-transcript-print', await exampleTranscriptLocals(await familySettingsForAccount(req.portalAccount), { backHref: '/parent/academics', pdfHref: '/parent/academics/transcripts/example/download.pdf' }));
+});
+router.get('/academics/transcripts/example/download.pdf', requirePortalPermission('view_fsm_transcripts'), async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'parent-academics-transcript-print', await exampleTranscriptLocals(await familySettingsForPdf(await familySettingsForAccount(req.portalAccount)), {}));
+  sendPdf(res, 'example-transcript.pdf', pdf);
+});
+
 // "Print full page view of transcript" - a dedicated full-page print
 // route, same no-nav/no-chrome/window.print() shape the Diploma print
 // page below already uses.
@@ -1629,7 +1703,7 @@ router.get('/academics/diplomas/:studentId/download.pdf', requirePortalPermissio
 // Grade Level Awards - a real request: "Under diplomas/transcripts tab
 // on all portals. Add a subpage called grade level awards." Nothing is
 // saved (utils/gradeAwards.js) - the form's own fields are the award.
-router.get('/academics/awards', requirePortalPermission('view_fsm_diplomas'), async (req, res) => {
+router.get('/academics/awards', requirePortalPermission('view_fsm_certificates'), async (req, res) => {
   const children = await childrenForAccount(req.portalAccount);
   res.render('grade-awards', {
     title: 'Rewards Certificates',
@@ -1640,7 +1714,7 @@ router.get('/academics/awards', requirePortalPermission('view_fsm_diplomas'), as
   });
 });
 
-router.get('/academics/awards/print', requirePortalPermission('view_fsm_diplomas'), (req, res) => {
+router.get('/academics/awards/print', requirePortalPermission('view_fsm_certificates'), (req, res) => {
   const award = awardFromQuery(req.query);
   res.render('grade-award-print', { title: 'Rewards Certificate', award, backHref: '/parent/academics/awards?' + awardQuery(award) });
 });
@@ -1686,6 +1760,8 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
       SCHEDULE_CARD_SAFE_INSET,
+      portalTitle: 'Parent Portal',
+      backHref: '/parent/name-tags',
     });
   }
 
@@ -1709,6 +1785,8 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
     badges,
     badgeWidth: BADGE_WIDTH,
     badgeHeight: BADGE_HEIGHT,
+    portalTitle: 'Parent Portal',
+    backHref: '/parent/name-tags',
   });
 });
 
@@ -1846,24 +1924,57 @@ router.post('/reading/goal', requirePortalPermission('view_parent_reading'), asy
 // a read-only view of whichever fiscal-year calendar Main Admin built
 // (routes/main-admin-annual-calendar.js). No click-to-color here, just
 // the same 12-month grid + key legend a parent can look at.
-router.get('/annual-calendar', async (req, res) => {
-  const fiscalYears = (await annualCalendar.listFiscalYears()).map((fy) => ({ ...fy, label: annualCalendar.fiscalYearLabel(fy) }));
-  const selectedFiscalYearId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId, 10) : fiscalYears[0] ? fiscalYears[0].id : null;
+// A later real request: "Parent portal should have view only annual
+// calendar from main admin portal dropdown to choose the fiscal year
+// calendar" - its own tab now, and the dropdown lists only the years
+// Main Admin has a calendar for, labelled the same way (2026-2027),
+// opening on the current school year when there is one.
+async function loadParentAnnualCalendar(req) {
+  // Only years with at least one marked date - Main Admin's page quietly
+  // creates an empty calendar for any year it merely opens.
+  const calendarYearIds = new Set(
+    (await db.prepare('SELECT DISTINCT c.fiscal_year_id FROM annual_calendars c JOIN annual_calendar_days d ON d.calendar_id = c.id').all()).map((r) => r.fiscal_year_id)
+  );
+  const fiscalYears = (await annualCalendar.listFiscalYears())
+    .filter((fy) => calendarYearIds.has(fy.id))
+    .map((fy) => ({ ...fy, label: annualCalendar.fiscalYearSchoolYearLabel(fy) }));
+  const currentStart = `${annualCalendar.currentSchoolYearStartYear()}-08-01`;
+  const currentFy = fiscalYears.find((fy) => fy.start_date === currentStart);
+  const requestedId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId, 10) : null;
+  const selectedFiscalYearId = fiscalYears.some((fy) => fy.id === requestedId) ? requestedId : currentFy ? currentFy.id : fiscalYears[0] ? fiscalYears[0].id : null;
   const selectedFiscalYear = fiscalYears.find((fy) => fy.id === selectedFiscalYearId) || null;
   const calendar = selectedFiscalYear ? await annualCalendar.calendarForFiscalYear(selectedFiscalYear.id) : null;
   const keys = calendar ? await annualCalendar.keysForCalendar(calendar.id) : [];
   const keyByDate = calendar ? await annualCalendar.keyByDateForCalendar(calendar.id) : {};
   const months = selectedFiscalYear ? annualCalendar.monthsForFiscalYear(selectedFiscalYear, keyByDate) : [];
-  res.render('parent-annual-calendar', {
-    title: 'Annual Calendar',
+  return {
     MONTH_NAMES: annualCalendar.MONTH_NAMES,
     fiscalYears,
     selectedFiscalYearId,
     selectedFiscalYear,
+    schoolYearLabel: selectedFiscalYear ? selectedFiscalYear.label : '',
     calendar,
     keys,
     months,
-  });
+  };
+}
+
+router.get('/annual-calendar', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  res.render('parent-annual-calendar', { title: 'Annual Calendar', ...(await loadParentAnnualCalendar(req)) });
+});
+
+// A real request: "Parent portal annual calendar add a pdf and print
+// icon." The same one-page print layout Main Admin's own Print/PDF use.
+router.get('/annual-calendar/print', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  res.render('main-admin-annual-calendar-print', { title: 'Annual Calendar', navPortalTitle: 'Parent Portal', ...(await loadParentAnnualCalendar(req)) });
+});
+
+router.get('/annual-calendar/download.pdf', requirePortalPermission('view_parent_annual_calendar'), async (req, res) => {
+  const data = await loadParentAnnualCalendar(req);
+  const pdf = await renderViewToPdf(req, 'main-admin-annual-calendar-print', { title: 'Annual Calendar', navPortalTitle: 'Parent Portal', ...data });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="annual-calendar${data.schoolYearLabel ? '-' + data.schoolYearLabel : ''}.pdf"`);
+  res.send(pdf);
 });
 
 // Game invites per child. A real request had Student Portal games show

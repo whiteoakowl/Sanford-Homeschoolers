@@ -8,6 +8,12 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Transcripts</h1>
+    <%# A real request: "Add a button to all transcript pages that says
+        example transcript" - a full four-year sample on the transcript
+        template, with the family's own header, marked EXAMPLE. %>
+    <div class="roster-btn-row roster-btn-row-fit-text no-print">
+      <a class="roster-action-btn" href="/main-admin/family-school/transcripts/example/print<%= typeof selectedStudent !== 'undefined' && selectedStudent ? '?studentId=' + selectedStudent.id : '' %>" target="_blank">Example Transcript</a>
+    </div>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>

@@ -287,6 +287,35 @@ function groupCategoriesForChatPage(categories) {
   return out;
 }
 
+// A real request: "Parents should have a seperated section labeled student
+// chat groups and rooms. Parents should have access to view, but not
+// participate in the student chat rooms and groups that their student is
+// allowed to be in. Parents should not see a student group/room if their
+// child is not the right age or grade." A student chat is one shown on the
+// Student portal but not the Parent portal (its "Show on" list), or one
+// locked by age/grade that doesn't list Parent - never a class chat.
+async function isStudentChat(category) {
+  if (!category || category.scope === 'class') return false;
+  const roles = await categoryRoleKeys(category.id);
+  if (roles.includes('parent')) return false;
+  if (roles.includes('student')) return true;
+  return !!(category.lock_by_grade || category.lock_by_age);
+}
+
+// A parent can look at a student chat when one of their own children
+// (a student in their family) is allowed in it.
+async function parentCanViewStudentChat(category, family) {
+  const children = (family || []).filter((m) => m.member_type === 'student');
+  if (children.length === 0) return false;
+  if (!(await isStudentChat(category))) return false;
+  // Each child on their own: a chat locked to 5th grade opens for the
+  // parent of a 5th grader, not because some other child is in it.
+  for (const child of children) {
+    if (await canAccessCategory(category, [child], ['student'])) return true;
+  }
+  return false;
+}
+
 // True if `memberId` is the one member specifically assigned to moderate
 // THIS category (Moderate tab's own "dropdown menu to select member to
 // moderate") - independent of whether they hold the sitewide manage_forum
@@ -438,13 +467,28 @@ async function removePost(id, actorAccountId, reason = 'moderator') {
   await logModeration(actorAccountId, 'remove', 'post', id, reason === 'moderator' ? null : reason);
 }
 
-// Main Admin's Trash: the message is gone for good (no restore).
-async function deletePost(id, threadId, actorAccountId) {
-  const post = await db.prepare('SELECT id FROM forum_posts WHERE id = ? AND thread_id = ?').get(id, threadId);
-  if (!post) return false;
+// A real request: "Admins should be able to delete any posts, comments
+// or chat submissions without moderator approval." A real delete (gone
+// for everyone, no "Removed" placeholder, no Restore) - the soft
+// removePost above is still what a non-admin chat moderator gets.
+async function deletePost(id, actorAccountId) {
   await db.prepare('DELETE FROM forum_posts WHERE id = ?').run(id);
-  await logModeration(actorAccountId, 'remove', 'post', id, 'deleted permanently');
-  return true;
+  await logModeration(actorAccountId, 'delete', 'post', id, null);
+}
+
+// Deletes a whole thread (its opening post and every comment).
+async function deleteThread(id, actorAccountId) {
+  await db.prepare('DELETE FROM forum_threads WHERE id = ?').run(id);
+  await logModeration(actorAccountId, 'delete', 'thread', id, null);
+}
+
+// Whether deleting this post means deleting its whole thread: a chat
+// group's opening post IS the thread, but a chat room keeps every message
+// in one long-lived thread, so a room message is only ever itself.
+async function postDeletesThread(post, category) {
+  if (!post || (category && category.is_chat_room)) return false;
+  const first = await db.prepare('SELECT id FROM forum_posts WHERE thread_id = ? ORDER BY created_at, id LIMIT 1').get(post.thread_id);
+  return !!first && Number(first.id) === Number(post.id);
 }
 
 async function restorePost(id, actorAccountId) {
@@ -511,6 +555,9 @@ async function moderationLog(limit = 100) {
 module.exports = {
   isReadOnlyForMember,
   groupCategoriesForChatPage,
+  deletePost,
+  deleteThread,
+  postDeletesThread,
   listCategories,
   getCategory,
   createCategory,
@@ -527,6 +574,8 @@ module.exports = {
   subscriberMemberIds,
   setSubscribers,
   canAccessCategory,
+  isStudentChat,
+  parentCanViewStudentChat,
   isCategoryModerator,
   accessibleCategories,
   listThreads,
@@ -540,7 +589,6 @@ module.exports = {
   revisionsForThread,
   addHiddenPost,
   removePost,
-  deletePost,
   restorePost,
   setThreadPinned,
   setThreadLocked,

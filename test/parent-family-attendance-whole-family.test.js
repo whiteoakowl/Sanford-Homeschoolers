@@ -140,6 +140,29 @@ test('Whole Family toggle cycles present -> absent -> unmarked for every student
   assert.equal(rows.length, 0);
 });
 
+test('picking Absent on the key marks clicked days red, and clicking again clears them', async () => {
+  const { parent, studentA, studentB } = await setupFamilyOfTwo('Absent Key Family');
+  const csrf = await csrfFrom(parent.cookie, '/parent/family-school/attendance');
+  const page = await request(app).get('/parent/family-school/attendance').set('Cookie', parent.cookie);
+  assert.match(page.text, /data-fs-attendance-mode="absent"/);
+
+  const mark = await request(app).post('/parent/family-school/attendance/family/toggle').set('Cookie', parent.cookie).type('form').send({ date: '2026-06-02', status: 'absent', _csrf: csrf });
+  assert.deepEqual(mark.body, { ok: true, status: 'absent' });
+  let rows = await db.prepare('SELECT status FROM family_school_attendance WHERE attendance_date = ?').all('2026-06-02');
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.status === 'absent'));
+
+  // A day already green turns straight to red with Absent picked.
+  await request(app).post(`/parent/family-school/attendance/${studentA.memberId}/toggle`).set('Cookie', parent.cookie).type('form').send({ date: '2026-06-03', status: 'present', _csrf: csrf });
+  const red = await request(app).post(`/parent/family-school/attendance/${studentA.memberId}/toggle`).set('Cookie', parent.cookie).type('form').send({ date: '2026-06-03', status: 'absent', _csrf: csrf });
+  assert.deepEqual(red.body, { ok: true, status: 'absent' });
+
+  const clear = await request(app).post('/parent/family-school/attendance/family/toggle').set('Cookie', parent.cookie).type('form').send({ date: '2026-06-02', status: 'absent', _csrf: csrf });
+  assert.deepEqual(clear.body, { ok: true, status: null });
+  rows = await db.prepare('SELECT status FROM family_school_attendance WHERE attendance_date = ? AND student_id IN (?, ?)').all('2026-06-02', studentA.memberId, studentB.memberId);
+  assert.equal(rows.length, 0);
+});
+
 test('the Whole Family calendar only shows a date as marked when every family student shares that exact status', async () => {
   const { parent, studentA, studentB } = await setupFamilyOfTwo('Mixed Status Family');
   await db.prepare("INSERT INTO family_school_attendance (student_id, attendance_date, status) VALUES (?, ?, 'present')").run(studentA.memberId, '2026-05-05');
@@ -175,4 +198,19 @@ test('Export CSV with studentId=family falls back to every family student\'s row
   assert.equal(res.status, 200);
   assert.match(res.text, /"Export Fallback Family Student A","2026-07-01","present"/);
   assert.match(res.text, /"Export Fallback Family Student B","2026-07-02","absent"/);
+});
+
+// A real request: "Family attendance be able to mark attendance for all
+// family members at once or individually."
+test('Mark attendance for: an All Family pill and one pill per child, right on the page', async () => {
+  const { parent, studentA, studentB } = await setupFamilyOfTwo('Who Pills Family');
+  const one = await request(app).get(`/parent/family-school/attendance?studentId=${studentA.memberId}`).set('Cookie', parent.cookie);
+  assert.match(one.text, /Mark attendance for:/);
+  assert.match(one.text, /<a class="fs-attendance-who-pill" href="\/parent\/family-school\/attendance\?studentId=family&schoolYear=\d{4}-\d{4}">All Family<\/a>/);
+  assert.match(one.text, new RegExp(`<a class="fs-attendance-who-pill is-selected" href="/parent/family-school/attendance\\?studentId=${studentA.memberId}&schoolYear=\\d{4}-\\d{4}" aria-current="true">Who Pills Family Student A</a>`));
+  assert.match(one.text, new RegExp(`studentId=${studentB.memberId}&schoolYear=\\d{4}-\\d{4}">Who Pills Family Student B</a>`));
+
+  const all = await request(app).get('/parent/family-school/attendance?studentId=family').set('Cookie', parent.cookie);
+  assert.match(all.text, /<a class="fs-attendance-who-pill is-selected" href="\/parent\/family-school\/attendance\?studentId=family&schoolYear=\d{4}-\d{4}" aria-current="true">All Family<\/a>/);
+  assert.match(all.text, /Each day you mark is saved for every child\./);
 });

@@ -10,7 +10,7 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="grid-box-header">
-      <h1><%= activeTab === 'archive' ? 'Archive' : 'Photos' %></h1>
+      <h1><%= activeTab === 'archive' ? 'Archive' : activeTab === 'yearbook' ? 'Yearbook' : activeTab === 'submissions' ? 'Photo Submissions' : 'Photos' %></h1>
       <% if (activeTab === 'photos') { %>
         <button type="button" class="roster-action-btn" onclick="document.getElementById('new-album-dialog').showModal()">+ New Album</button>
       <% } %>
@@ -23,12 +23,37 @@
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
 
+    <%# A real request: "Yearbook has a description and link to order
+        yearbook. Photo albums link for family photos for yearbook." What
+        members see on Photos/Yearbook > Yearbook. %>
+    <% if (activeTab === 'yearbook') { %>
+      <form method="POST" action="/main-admin/photos/yearbook" class="member-form-grid manage-section">
+        <label class="member-form-full">Description
+          <textarea name="description" rows="4" placeholder="About this year's yearbook..."><%= yearbook.description %></textarea>
+        </label>
+        <label class="member-form-full">Link to order the yearbook
+          <input type="url" name="orderUrl" value="<%= yearbook.orderUrl %>" placeholder="https://..." />
+        </label>
+        <label class="member-form-full">Album for family yearbook photos
+          <select name="albumId">
+            <option value="">None</option>
+            <% albums.forEach(function(a) { %><option value="<%= a.id %>" <%= yearbook.albumId === a.id ? 'selected' : '' %>><%= a.title %></option><% }); %>
+          </select>
+          <span class="hint">Families can upload to it when the album allows member uploads (album settings).</span>
+        </label>
+        <div class="member-form-full"><button type="submit" class="primary-btn">Save Yearbook</button></div>
+      </form>
+    <% } else { %>
+
     <%# Item 6 - Main Admin homepage links straight to #pending-photos so
         approving a submission is one click from the pending-requests
         counter, not a hunt through every album's own edit page. %>
-    <% if (pendingPhotos.length > 0) { %>
+    <% if (activeTab === 'submissions') { %>
+      <% if (pendingPhotos.length === 0) { %>
+        <p class="roster-empty">No photos waiting for approval.</p>
+      <% } else { %>
+      <p class="hint">Photos members added to albums. Approve to show them in the album, or reject.</p>
       <section id="pending-photos" class="manage-section">
-        <div class="grid-box-header"><h2>Pending Photos</h2></div>
         <div class="team-card-grid">
           <% pendingPhotos.forEach(function(p) { %>
             <div class="team-col">
@@ -39,10 +64,12 @@
                 <div class="roster-btn-row">
                   <form method="POST" action="/main-admin/photos/<%= p.album_id %>/photos/<%= p.id %>/decide" class="inline-block-form">
                     <input type="hidden" name="decision" value="approve" />
+                    <input type="hidden" name="back" value="submissions" />
                     <button type="submit" class="roster-action-btn">Approve</button>
                   </form>
                   <form method="POST" action="/main-admin/photos/<%= p.album_id %>/photos/<%= p.id %>/decide" class="inline-block-form">
                     <input type="hidden" name="decision" value="reject" />
+                    <input type="hidden" name="back" value="submissions" />
                     <button type="submit" class="roster-action-btn roster-action-btn-danger">Reject</button>
                   </form>
                 </div>
@@ -51,7 +78,8 @@
           <% }); %>
         </div>
       </section>
-    <% } %>
+      <% } %>
+    <% } else { %>
 
     <% if (albums.length === 0) { %>
       <p class="roster-empty"><%= activeTab === 'archive' ? 'Nothing archived.' : 'No albums yet — create one above.' %></p>
@@ -104,7 +132,7 @@
               mobile `display: grid` (styles.css) at one implicit column. %>
           <div class="roster-btn-row photo-album-card-icons" data-fixed-columns="3">
             <a class="icon-btn" href="/main-admin/photos/<%= a.id %>/edit" aria-label="Edit <%= a.title %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></a>
-            <a class="icon-btn" href="/photos/<%= a.id %>/download" aria-label="Export <%= a.title %>" title="Export"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <a class="icon-btn" href="/photos/<%= a.id %>/export?from=admin" aria-label="Export <%= a.title %>" title="Export"><svg class="icon"><use href="#icon-download"/></svg></a>
             <form method="POST" action="/main-admin/photos/<%= a.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= a.title %>&quot; and all its photos? This cannot be undone.">
               <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= a.title %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
             </form>
@@ -112,6 +140,7 @@
         </div>
       <% }); %>
     </div>
+    <% } %>
 
     <dialog id="new-album-dialog" class="member-picker-dialog dialog-label-stack">
       <form method="POST" action="/main-admin/photos">
@@ -142,6 +171,7 @@
         </div>
       </form>
     </dialog>
+    <% } %>
   </main>
 </body>
 </html>

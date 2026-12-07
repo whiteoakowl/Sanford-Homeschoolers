@@ -51,8 +51,11 @@ const {
   getStudentVisibleContentItem,
   markLessonItemComplete,
   generateTranscriptsForEndedClasses,
+  exampleTranscript,
+  TRANSCRIPT_COURSE_LEVELS,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
+const { scheduleColorKey } = require('../utils/classColorKey');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const forums = require('../utils/forums');
 const events = require('../utils/events');
@@ -165,7 +168,7 @@ const STUDENT_DASHBOARD_CATEGORIES = {
     links: [
       { href: '/events?view=calendar&portal=student', icon: 'icon-calendar-check', label: 'Events Calendar' },
       { href: '/forums?portal=student', icon: 'icon-users', label: 'Chat' },
-      { href: '/photos?portal=student', icon: 'icon-camera', label: 'Photos' },
+      { href: '/photos?portal=student', icon: 'icon-camera', label: 'Photos/Yearbook' },
       { href: '/student/resources', icon: 'icon-book', label: 'Resources' },
       { href: '/student/babysitter', icon: 'icon-user', label: 'Babysitter Profile' },
     ],
@@ -194,7 +197,8 @@ const STUDENT_DASHBOARD_CATEGORIES = {
       { href: '/student/achievements', icon: 'icon-star', label: 'Achievements' },
       { href: '/student/leaderboard', icon: 'icon-trophy', label: 'Leaderboard' },
       { href: '/student/nature-news', icon: 'icon-sprout', label: 'Nature News' },
-      { href: '/student/vocabulary', icon: 'icon-type', label: 'Vocabulary' },
+      // Vocabulary is hidden until the game is finished (a real request).
+      // { href: '/student/vocabulary', icon: 'icon-type', label: 'Vocabulary' },
     ],
   },
 };
@@ -296,6 +300,7 @@ router.get('/classes', requirePortalPermission('view_student_classes'), async (r
 
   res.render('student-classes', {
     title: 'Co-op Schedule',
+    classColorKey: await scheduleColorKey(),
     day,
     view,
     combos,
@@ -350,6 +355,7 @@ router.get('/classes/print', requirePortalPermission('view_student_classes'), as
   const { day, classList } = await studentDayClassList(req);
   res.render('student-classes-print', {
     title: 'Co-op Schedule Print Preview',
+    classColorKey: await scheduleColorKey(),
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     classList,
   });
@@ -362,6 +368,7 @@ router.get('/classes/download.pdf', requirePortalPermission('view_student_classe
   const { day, classList } = await studentDayClassList(req);
   const pdf = await renderViewToPdf(req, 'student-classes-print', {
     title: 'Co-op Schedule Print Preview',
+    classColorKey: await scheduleColorKey(),
     dayLabel: CLASS_DAY_LABELS_FULL[day],
     classList,
   });
@@ -655,6 +662,32 @@ router.get('/transcript', requirePortalPermission('view_student_transcript'), as
   res.render('student-transcript', { title: 'Transcript', member, current, history, dayLabels: CLASS_DAY_LABELS_FULL });
 });
 
+// A real request: "Add a button to all transcript pages that says example
+// transcript" - mock four-year transcript on the family transcript
+// template with this student's family header, marked EXAMPLE.
+async function studentExampleLocals(req, forPdf) {
+  const member = await memberForAccount(req.portalAccount.id);
+  let familySettings = member ? await getFamilySchoolSettings(member.family_id) : null;
+  if (forPdf) familySettings = await familySettingsForPdf(familySettings);
+  return {
+    title: 'Example Transcript',
+    ...exampleTranscript(familySettings),
+    courseLevels: TRANSCRIPT_COURSE_LEVELS,
+    familySettings,
+    exampleMode: true,
+    portalTitle: 'Student Portal',
+    backHref: '/student/transcript',
+    pdfHref: '/student/transcript/example/download.pdf',
+  };
+}
+router.get('/transcript/example/print', requirePortalPermission('view_student_transcript'), async (req, res) => {
+  res.render('parent-academics-transcript-print', await studentExampleLocals(req, false));
+});
+router.get('/transcript/example/download.pdf', requirePortalPermission('view_student_transcript'), async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'parent-academics-transcript-print', await studentExampleLocals(req, true));
+  sendPdf(res, 'example-transcript.pdf', pdf);
+});
+
 // A real request: "the download should be a pdf of exactly how it
 // would also look when printing" - sends a headless-Chromium-rendered
 // PDF of viewName (this router's own *-print.ejs view), same helper
@@ -710,27 +743,9 @@ router.get('/resources', requirePortalPermission('view_student_resources'), asyn
   });
 });
 
-// A real request: "members can submit resource links for approval."
-// Always lands as status 'pending' (resourceLinks.submitResourceLink) -
-// it shows up nowhere on any member's own list until a Main Admin
-// approves it from the Resource Links > Approvals tab.
-router.post('/resources/submit', requirePortalPermission('view_student_resources'), async (req, res) => {
-  const title = (req.body.title || '').trim();
-  const url = (req.body.url || '').trim();
-  if (!title || !url) return res.redirect('/student/resources?error=' + encodeURIComponent('Title and website are required.'));
-
-  const member = await memberForAccount(req.portalAccount.id);
-  await resourceLinks.submitResourceLink({
-    title,
-    url,
-    description: (req.body.description || '').trim(),
-    city: (req.body.city || '').trim(),
-    state: (req.body.state || '').trim(),
-    categoryId: parseInt(req.body.categoryId, 10) || null,
-    submittedByMemberId: member ? member.id : null,
-  });
-  res.redirect('/student/resources?notice=' + encodeURIComponent('Thanks! Your resource was submitted for admin approval.'));
-});
+// A real request: "Students should not be able to add a resource." The
+// student Submit a Resource button and its route are gone (Parent Portal
+// keeps its own).
 
 // Name Tag - a real request: Student Portal should have a "name Tag"
 // tab. Scoped to the signed-in student's own member record only (not

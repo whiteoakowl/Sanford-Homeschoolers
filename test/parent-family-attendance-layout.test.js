@@ -118,7 +118,9 @@ test('the Filter/icons/legend row and 12-month grid render in order, with no des
 
   // The Present/Absent legend lives at the far right of the merged row
   // (margin-left: auto on its own wrapper).
-  assert.match(res.text, /<span class="fs-attendance-legend-row">\s*<span class="badge-pill fs-attendance-legend-present">Present<\/span>\s*<span class="badge-pill fs-attendance-legend-absent">Absent<\/span>\s*<\/span>/);
+  // The key is also the Present/Absent picker now (a later real request:
+  // clicking the red Absent key lets you mark absent days).
+  assert.match(res.text, /<span class="fs-attendance-legend-row"[^>]*>\s*<button type="button" class="badge-pill fs-attendance-legend-present[^"]*"[^>]*>Present<\/button>\s*<button type="button" class="badge-pill fs-attendance-legend-absent[^"]*"[^>]*>Absent<\/button>\s*<\/span>/);
 
   // A real request, later corrected to a PDF icon: "all down[load]
   // icons across the app should be a puff [cloud] icon... it looks the

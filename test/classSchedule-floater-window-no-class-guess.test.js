@@ -100,12 +100,12 @@ test('a parent floated onto an hour with no hour-level time does not inherit one
 
   assert.deepEqual(
     labels[teacherId],
-    { arrival: '10:00 AM', departure: '11:30 AM' },
+    { arrival: '10:00am', departure: '11:30am' },
     'the teacher actually assigned to the long class should still correctly show its real time'
   );
   assert.deepEqual(
     labels[studentId],
-    { arrival: '10:00 AM', departure: '11:30 AM' },
+    { arrival: '10:00am', departure: '11:30am' },
     'the student actually enrolled in the long class should still correctly show its real time'
   );
   assert.deepEqual(

@@ -34,7 +34,7 @@
             use, in its ?tab= query-param flavor (see partials/schedule-
             combo-picker.ejs's own dayQueryUrl local). %>
         <%- include('partials/schedule-combo-picker', { combos, selectedComboId, dayQueryUrl: '/admin/schedule?tab=' }) %>
-        <%- include('partials/class-schedule-grid', { day, dayLabel, activeDays, classDayLabels, error, notice, selectedDate, hours, roomGrid, rooms, gradeLevels, ageOptions, colorPalette, availableStaff, sections, absentIds, selectedSemesterId, basePath: `/admin/schedule?tab=${tab}&semesterId=${selectedSemesterId}`, readOnly: !isFullAdmin }) %>
+        <%- include('partials/class-schedule-grid', { day, dayLabel, activeDays, classDayLabels, error, notice, selectedDate, hours, roomGrid, rooms, gradeLevels, ageOptions, colorPalette, colorKeyRows: typeof colorKeyRows !== 'undefined' ? colorKeyRows : [], availableStaff, sections, absentIds, selectedSemesterId, basePath: `/admin/schedule?tab=${tab}&semesterId=${selectedSemesterId}`, readOnly: !isFullAdmin }) %>
       <% } else if (tab === 'settings') { %>
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

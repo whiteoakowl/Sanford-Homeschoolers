@@ -1,0 +1,14 @@
+<%# "Should be able to take a picture of the receipt or upload the image or
+    pdf file." Take Picture opens the camera on a phone; Upload File picks
+    an image or PDF. Whichever was used is saved. %>
+<div class="receipt-input-row">
+  <label class="roster-action-btn receipt-input-btn">
+    <svg class="icon" aria-hidden="true"><use href="#icon-image"/></svg> Take Picture
+    <input type="file" name="receiptPhoto" accept="image/*" capture="environment" class="visually-hidden-input" data-receipt-input />
+  </label>
+  <label class="roster-action-btn receipt-input-btn">
+    <svg class="icon" aria-hidden="true"><use href="#icon-file-text"/></svg> Upload File
+    <input type="file" name="receipt" accept="image/*,application/pdf,.pdf" class="visually-hidden-input" data-receipt-input />
+  </label>
+</div>
+<p class="hint receipt-input-chosen" data-receipt-chosen>No file chosen yet.</p>

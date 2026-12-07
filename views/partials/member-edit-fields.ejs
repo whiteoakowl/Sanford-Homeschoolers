@@ -115,6 +115,8 @@ const ownFields = isStudentType ? (typeof childFields !== 'undefined' ? childFie
   <% }); %>
   <% if (member.member_type === 'admin') { %><input type="hidden" name="memberType" value="admin" /><% } %>
   <% if (typeof showPassword !== 'undefined' && showPassword) { %>
+  <div class="admin-only-box">
+    <p class="admin-only-box-title">Portal Login <span class="admin-only-badge"><svg class="icon"><use href="#icon-lock"/></svg> Admins Only</span></p>
     <div class="member-form-grid">
       <label><%= portalAccount ? 'New Password (leave blank to keep the current one)' : 'Password' %>
         <input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="<%= portalAccount ? 'Leave blank to keep unchanged' : 'At least 8 characters' %>" />
@@ -130,6 +132,7 @@ const ownFields = isStudentType ? (typeof childFields !== 'undefined' ? childFie
     <% } else { %>
       <p class="hint">No portal account yet. Set a password above to create one, using this member's Email address above as their login.</p>
     <% } %>
+  </div>
   <% } %>
 </div>
 

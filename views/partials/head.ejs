@@ -1,4 +1,7 @@
 <meta charset="UTF-8" />
+<% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+<% if (typeof pdfMode !== 'undefined' && pdfMode) { %><style>@page { margin: 0.5in; }</style><% } %>
+<% if (typeof printPreview !== 'undefined' && printPreview && !(typeof pdfMode !== 'undefined' && pdfMode)) { %><style>@page { margin: 0.5in; }</style><script src="/js/print-preview-mode.js" defer></script><script src="/js/print-auto.js" defer></script><% } %>
 <%# viewport-fit=cover is what makes env(safe-area-inset-*) resolve to a
     real value instead of 0 on notched/home-indicator phones (iPhone X+) -
     without it the fixed bottom nav bar (.admin-mobile-tabs) sits flush
@@ -35,6 +38,11 @@
     happened to be. %>
 <meta name="apple-mobile-web-app-title" content="Sanford Homeschoolers" />
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+<%# A real request: "All features across the entire site. All portals,
+    should save things in the background instead of refreshing the page."
+    Loaded first so it can watch what later scripts add to the page. %>
+<script src="/js/vendor/idiomorph.min.js" defer></script>
+<script src="/js/background-save.js" defer></script>
 <script src="/js/pwa.js" defer></script>
 <script src="/js/csrf.js" defer></script>
 <script src="/js/image-upload-downscale.js" defer></script>

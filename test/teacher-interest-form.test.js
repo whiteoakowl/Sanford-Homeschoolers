@@ -67,7 +67,7 @@ test('admin edits the form one option at a time, a parent submits it, and the lo
 
   const log = await admin.get('/admin/teachers/interest-form');
   assert.match(log.text, /Interested Parent/);
-  assert.match(log.text, /<span class="ti-submission-when">[\s\S]*?[A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M<\/span>/);
+  assert.match(log.text, /<span class="ti-submission-when">[\s\S]*?\d{1,2}-\d{1,2}-\d{4} · \d{1,2}:\d{2}[ap]m<\/span>/);
   assert.match(log.text, /<span class="ti-chip">Robotics<\/span>/);
   assert.doesNotMatch(log.text, /Not An Option/);
   assert.match(log.text, /Lego robotics for 4th-6th/);

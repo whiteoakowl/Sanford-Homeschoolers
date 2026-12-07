@@ -64,10 +64,10 @@ test('Registered/Checked In/Checked Out render as "Month Day, Year, H:MMam/pm" (
 
   const page = await request(app).get(`/main-admin/events/${eventId}/registrations`).set('Cookie', admin.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /August 2, 2026, 9:54pm/);
+  assert.match(page.text, /8-2-2026 9:54pm/);
   assert.doesNotMatch(page.text, /2026-08-03 01:54:00/);
-  assert.match(page.text, /August 2, 2026, 10:00pm/);
-  assert.match(page.text, /August 2, 2026, 11:00pm/);
+  assert.match(page.text, /8-2-2026 10:00pm/);
+  assert.match(page.text, /8-2-2026 11:00pm/);
   assert.ok(regInfo.lastInsertRowid);
 });
 

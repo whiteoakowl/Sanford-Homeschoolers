@@ -85,14 +85,14 @@
               <svg class="icon"><use href="#icon-calendar-check"/></svg>
               <div>
                 <span class="class-view-info-label">Start Date</span>
-                <strong class="class-view-info-value"><%= cls.start_date || 'Not set' %></strong>
+                <strong class="class-view-info-value"><%= cls.start_date ? formatDateMDY(cls.start_date) : 'Not set' %></strong>
               </div>
             </div>
             <div class="class-view-info-item">
               <svg class="icon"><use href="#icon-calendar-check"/></svg>
               <div>
                 <span class="class-view-info-label">End Date</span>
-                <strong class="class-view-info-value"><%= cls.end_date || 'Not set' %></strong>
+                <strong class="class-view-info-value"><%= cls.end_date ? formatDateMDY(cls.end_date) : 'Not set' %></strong>
               </div>
             </div>
             <div class="class-view-info-item">

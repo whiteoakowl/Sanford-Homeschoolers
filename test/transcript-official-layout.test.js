@@ -51,7 +51,7 @@ test('Transcript Details save and the print shows every section of the sample tr
   const t = print.text;
   for (const re of [
     /Official High School Transcript/,
-    /Student Information/, /<strong>Student Name:<\/strong> Janet Wilson/, /<strong>Address:<\/strong> 1234 Main St/, /<strong>DOB:<\/strong> 01\/01\/2007/, /<strong>Graduation Date:<\/strong> 06\/01\/2024/,
+    /Student Information/, /<strong>Student Name:<\/strong> Janet Wilson/, /<strong>Address:<\/strong> 1234 Main St/, /<strong>Date of Birth:<\/strong> 1-1-2007/, /<strong>Graduation Date:<\/strong> 6-1-2024/,
     /School Information/, /<strong>School Name:<\/strong> Wilson Homeschool Academy/, /<strong>Email:<\/strong> school@example\.edu/,
     /Academic Record/, /School Year: 2023-2024/, /Grade Level: 12th/, /Biology AP\*</, /American History\*\*</,
     /Cumulative GPA: 3\.50/, /Credits: 2\.5/,

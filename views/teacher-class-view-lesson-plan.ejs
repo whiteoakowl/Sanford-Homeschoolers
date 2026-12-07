@@ -7,10 +7,10 @@
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
   <%# Attendance > class > View Lesson Plan - read-only, every status with
       its approval badge (this is the teacher's own class). %>
-  <main id="main-content" tabindex="-1" class="admin-main">
+  <main id="main-content" tabindex="-1" class="admin-main teacher-fit-btns">
     <p><a href="/teacher/classes/<%= cls.id %>/attendance">&larr; Back to <%= cls.class_name %> Attendance</a></p>
     <h1><%= cls.class_name %> Lesson Plan</h1>
-    <%- include('partials/lesson-plan-readonly', { lessons, showStatus: true }) %>
+    <%- include('partials/lesson-plan-readonly', { lessons, showStatus: true, itemHref: function (item) { return item.type === 'quiz' ? '/teacher/content/' + item.id + '/questions' : '/teacher/content/' + item.id + '?from=plan'; } }) %>
   </main>
 </body>
 </html>

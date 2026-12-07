@@ -34,7 +34,7 @@ test('a semester fees due date is set on its class charges, moves with edits, an
   const sem = await db.prepare("SELECT * FROM semesters WHERE title = 'Due Fall 2026'").get();
   assert.equal(sem.fees_due_date, '2026-09-15');
   page = await admin.get('/admin/settings?tab=semesters');
-  assert.match(page.text, /09\/15\/2026/);
+  assert.match(page.text, /9-15-2026/);
 
   const classId = await createClass({ day: 'monday', hourPosition: 1, className: 'Due Pottery', semesterId: sem.id, priceCents: 4000 });
   const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Due') RETURNING id").get()).id;
@@ -54,5 +54,5 @@ test('a semester fees due date is set on its class charges, moves with edits, an
   await family.post('/login').type('form').send({ email: 'due@example.com', password: 'testpassword123', next: '/accounting' });
   const acctPage = await family.get('/accounting');
   assert.match(acctPage.text, /<th>Due<\/th>/);
-  assert.match(acctPage.text, /10\/01\/2026/);
+  assert.match(acctPage.text, /10-1-2026/);
 });

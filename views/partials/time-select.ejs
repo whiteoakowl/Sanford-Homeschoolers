@@ -33,10 +33,10 @@ function timeLabel(value) {
   var parts = value.split(':');
   var hour = parseInt(parts[0], 10);
   var minute = parts[1];
-  var suffix = hour >= 12 ? 'PM' : 'AM';
+  var suffix = hour >= 12 ? 'pm' : 'am';
   var hour12 = hour % 12;
   if (hour12 === 0) hour12 = 12;
-  return hour12 + ':' + minute + ' ' + suffix;
+  return hour12 + ':' + minute + suffix;
 }
 %>
 <select data-date-time-time data-date-time-group="<%= dataGroup %>" <%= required ? 'required' : '' %>>

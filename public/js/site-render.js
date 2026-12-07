@@ -27,6 +27,21 @@
   const FLOW_TYPES = new Set(['text', 'accordion', 'tabs', 'classes', 'announcements', 'faq', 'events', 'form', 'contactform', 'pricing', 'menu']);
 
   const WIDGET_TYPES = new Set(['classes', 'announcements', 'faq', 'events']);
+  // A real request: "In the public homepage editing. Should be able to
+  // edit all pages that have been created in the app, rearrange features,
+  // add text." The app's own public pages, each editable in the site
+  // editor as a page whose live content (the calendar, albums, listings)
+  // sits in one locked "app" section - everything above and below it is
+  // ordinary, fully editable sections, shown around the live content on
+  // the real page (utils/siteAppPages.js).
+  const APP_PAGES = [
+    { key: 'events', title: 'Events', slug: 'events', label: 'Event calendar and events list' },
+    { key: 'photos', title: 'Photos', slug: 'photos', label: 'Photo albums' },
+    { key: 'directory', title: 'Business Directory', slug: 'directory', label: 'Business directory listings' },
+    { key: 'classifieds', title: 'Classifieds', slug: 'classifieds', label: 'Classifieds listings' },
+    { key: 'publications', title: 'Publications', slug: 'publications', label: 'Publications list' },
+  ];
+  const APP_PAGE_BY_KEY = Object.fromEntries(APP_PAGES.map((a) => [a.key, a]));
 
   const FONTS = [
     { key: 'system', label: 'System Default', stack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" },
@@ -83,6 +98,7 @@
     award: '<circle cx="12" cy="8" r="7"/><polyline points="8.2 13.9 7 23 12 20 17 23 15.8 13.9"/>',
     leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',
     'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+    tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
     info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
     facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
     instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4A4 4 0 1 1 12.6 8 4 4 0 0 1 16 11.4z"/><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"/>',
@@ -372,6 +388,22 @@
     if (cssColor(section.textColor)) parts.push(`color:${cssColor(section.textColor)}`);
     return parts;
   }
+  // A real request: "On all the public pages some of the text is falling
+  // out of the boxes." Between the phone and desktop layouts (768-979px
+  // wide - tablets, narrow laptop windows) every box narrows with the
+  // screen but text, heights and spacing stayed full size, so text wrapped
+  // onto extra lines and spilled out of its box or into the next one.
+  // Zooming each section by (screen width / 980) scales those along with
+  // the widths - the desktop layout, just smaller. Steps of 16px, each
+  // using its narrowest width, so text is never larger than its box.
+  function tabletZoomCss() {
+    const out = [];
+    for (let w = MOBILE_MAX + 1; w < DEVICE_WIDTH.desktop; w += 16) {
+      const hi = Math.min(w + 15, DEVICE_WIDTH.desktop - 1);
+      out.push(`@media (min-width:${w}px) and (max-width:${hi}px){#wx-site .wx-section{zoom:${(w / DEVICE_WIDTH.desktop).toFixed(3)}}}`);
+    }
+    return out.join('\n');
+  }
   function pageCss(page, doc) {
     const desktop = [];
     for (const section of stripsFor(page, doc)) {
@@ -389,6 +421,7 @@
       desktop.join('\n'),
       deviceRules(page, doc, 'desktop'),
       `@media (max-width:${TABLET_MAX}px){\n${deviceRules(page, doc, 'tablet')}\n}`,
+      tabletZoomCss(),
       `@media (max-width:${MOBILE_MAX}px){\n${deviceRules(page, doc, 'mobile')}\n.wx-sec-flowm>.wx-sec-inner{display:flex;flex-direction:column;gap:16px;padding:24px 0}\n#wx-site [id^="s-"]{background-attachment:scroll !important}\n}`,
     ].join('\n');
   }
@@ -618,7 +651,10 @@
       // member button" - signed out it's Become a Member (Join on phones)
       // with a small Log in link under it for existing members.
       case 'login':
-        if (ctx.portalAccount) return `<a class="wx-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a>`;
+        // A real request: "My portals button on homepage should be fit to
+        // text to match the menu row better" - sized to its label, not the
+        // whole header slot (site.css .wx-portals-btn).
+        if (ctx.portalAccount) return `<div class="wx-portals-wrap"><a class="wx-btn wx-portals-btn" href="/portal">${esc(p.portalLabel || 'My Portals')}</a></div>`;
         return `<div class="wx-login-stack"><a class="wx-btn wx-join-btn" href="/register"><span class="wx-join-long">${esc(p.memberLabel || 'Become a Member')}</span><span class="wx-join-short">Join</span></a><a class="wx-login-link" href="/login">${esc(p.loginLabel || 'Log in')}</a></div>`;
       case 'menu': {
         // burgerAt: below which device the menu collapses into a ☰ button
@@ -676,6 +712,12 @@
     return `<div class="${elementClasses(el)}" id="e-${esc(el.id)}"${scroll}><div class="wx-box">${inner}</div></div>`;
   }
   function renderSection(section, ctx) {
+    // The locked live-content slot on an app page - only ever drawn in the
+    // editor/preview; the real page puts the app's own content here.
+    if (section.app) {
+      const app = APP_PAGE_BY_KEY[section.app];
+      return `<section class="wx-section wx-app-slot" id="s-${esc(section.id)}" aria-label="${esc(app ? app.title : 'App')} content"><div class="wx-sec-inner"><div class="wx-app-slot-box"><strong>${esc(app ? app.label : 'App content')}</strong><span>Shown live from the app here. Add your own sections above or below.</span></div></div></section>`;
+    }
     const els = sortedElements(section);
     const html = els.map((el) => renderElement(el, ctx)).filter(Boolean);
     if (!html.length && els.length) return ''; // only empty live-data widgets
@@ -798,6 +840,8 @@
 
   return {
     HEADER_ID,
+    APP_PAGES,
+    APP_PAGE_BY_KEY,
     headerStrip,
     stripsFor,
     rotatedBounds,

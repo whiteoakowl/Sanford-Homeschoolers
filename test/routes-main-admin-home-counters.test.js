@@ -89,7 +89,7 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
   assert.match(res.text, /class="pr-card-item" href="\/main-admin\/members\?tab=approvals"[^]*?Membership Requests/);
   assert.match(res.text, /href="\/main-admin\/events\?tab=requests"[^]*?Event Requests/);
   assert.match(res.text, /href="\/main-admin\/babysitters\?tab=approvals"[^]*?Babysitter Approvals/);
-  assert.match(res.text, /href="\/main-admin\/photos#pending-photos"[^]*?Photo Submissions/);
+  assert.match(res.text, /href="\/main-admin\/photos\?tab=submissions"[^]*?Photo Submissions/);
   assert.match(res.text, /href="\/main-admin\/directory\?tab=requests"[^]*?Business Directory Requests/);
   assert.match(res.text, /href="\/main-admin\/classifieds\?tab=requests"[^]*?Classifieds Requests/);
 
@@ -228,4 +228,48 @@ test('The top-right My Profile/Settings/Switch Portal buttons use the app\'s own
   const match = /\.admin-page-corner-actions \.admin-corner-link \{([^}]*)\}/.exec(css);
   assert.ok(match, 'expected the .admin-page-corner-actions blue-buttons rule');
   assert.match(match[1], /background:\s*var\(--bg\)/, 'should reuse var(--bg), not var(--brand)');
+});
+
+// A real request: "Member count should be on member page as well. Make
+// sure it's truly updated - it's showing 137 families and there are 134
+// families." Empty families (no active member left) aren't counted, and
+// the Members page shows the same numbers as the Homepage.
+test('Families counts only families with an active member, and the Members page shows the same counts card', async () => {
+  const { memberCounts } = require('../utils/memberCounts');
+  const before = await memberCounts();
+  await db.prepare("INSERT INTO families (name) VALUES ('Empty Count Family')").run();
+  const archivedFam = (await db.prepare("INSERT INTO families (name) VALUES ('Archived Count Family') RETURNING id").get()).id;
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, active) VALUES ('Gone Parent', 'gone-count-1', 'parent', ?, 0)").run(archivedFam);
+  const liveFam = (await db.prepare("INSERT INTO families (name) VALUES ('Live Count Family') RETURNING id").get()).id;
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Live Parent', 'live-count-1', 'parent', ?)").run(liveFam);
+  await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Live Kid', 'live-count-2', 'student', ?)").run(liveFam);
+
+  const after = await memberCounts();
+  assert.equal(after.familyCount, before.familyCount + 1, 'only the family with active members counts');
+  assert.equal(after.parentCount, before.parentCount + 1);
+  assert.equal(after.studentCount, before.studentCount + 1);
+
+  const cookie = await loginAsMainAdmin();
+  const card = (html) => html.slice(html.indexOf('member-counts-card'), html.indexOf('</section>', html.indexOf('member-counts-card')));
+  const home = await request(app).get('/main-admin').set('Cookie', cookie);
+  const members = await request(app).get('/main-admin/members').set('Cookie', cookie);
+  assert.equal(members.status, 200);
+  const familiesRe = new RegExp(`<span class="mah-member-value">${after.familyCount}</span>\\s*<span class="mah-member-label">Families</span>`);
+  assert.match(card(home.text), familiesRe);
+  assert.match(card(members.text), familiesRe);
+  const values = (html) => [...card(html).matchAll(/mah-member-value">(\d+)</g)].map((m) => m[1]);
+  assert.deepEqual(values(members.text), values(home.text), 'both pages show the same five numbers');
+});
+
+// A real request: "Pending requests on main admin homepage some of the
+// grid lines are missing." The last row of the 3-across grid is filled
+// out with blank cells so every grid line is drawn.
+test('Pending Requests grid: the last row is always filled out to 3 cells', async () => {
+  const cookie = await loginAsMainAdmin();
+  const res = await request(app).get('/main-admin').set('Cookie', cookie);
+  const grid = res.text.slice(res.text.indexOf('class="pr-card-grid"'), res.text.indexOf('</section>', res.text.indexOf('class="pr-card-grid"')));
+  const cells = (grid.match(/class="pr-card-item[ "]/g) || []).length;
+  assert.ok(cells > 0);
+  assert.equal(cells % 3, 0, 'every row of the grid has 3 cells');
+  assert.match(grid, /pr-card-filler/);
 });

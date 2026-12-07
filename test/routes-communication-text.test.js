@@ -265,7 +265,7 @@ test('Past & Scheduled Texts: one row per campaign, status shown next to the mes
   // Not the raw "YYYY-MM-DD HH:MM:SS" string - the shared friendly
   // formatter's own "Month D, YYYY H:MMam/pm" shape.
   assert.doesNotMatch(page.text, /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
-  assert.match(page.text, /March 15, 2027/, 'the scheduled date should read through the shared friendly formatter');
+  assert.match(page.text, /3-15-2027/, 'the scheduled date should read through the shared friendly formatter');
   assert.match(page.text, /Scheduled for /, 'a still-scheduled row shows "Scheduled for ..." in its Date & Time column');
 });
 

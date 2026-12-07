@@ -276,3 +276,37 @@ test('Print and Download PDF show the family\'s own school name/branding as the 
   assert.equal(pdfRes.status, 200);
   assert.equal(pdfRes.body.slice(0, 5).toString(), '%PDF-');
 });
+
+test('Example Transcript: button on every transcript page; four mock school years with GPAs, the family header and EXAMPLE', async () => {
+  const familyId = await createFamily('Example Fam');
+  await db.prepare("INSERT INTO family_school_settings (family_id, school_name) VALUES (?, 'Maple Ridge Academy')").run(familyId);
+  const parent = await createPortalMember({ name: 'Ex Parent', familyId, memberType: 'parent', roleKey: 'parent' });
+  const student = await createPortalMember({ name: 'Ex Student', familyId, memberType: 'student', roleKey: 'student' });
+
+  const page = await request(app).get('/parent/academics').set('Cookie', parent.cookie);
+  assert.match(page.text, /href="\/parent\/academics\/transcripts\/example\/print"[^>]*>Example Transcript</);
+  const ex = await request(app).get('/parent/academics/transcripts/example/print').set('Cookie', parent.cookie);
+  assert.equal(ex.status, 200);
+  assert.match(ex.text, /Maple Ridge Academy/);
+  assert.match(ex.text, />EXAMPLE</);
+  assert.match(ex.text, /Jordan A\. Example/);
+  assert.equal((ex.text.match(/class="transcript-box transcript-year"/g) || []).length, 4);
+  assert.match(ex.text, /Grade Level: 12th/);
+  assert.match(ex.text, /href="\/parent\/academics\/transcripts\/example\/download\.pdf"/);
+  const pdf = await getBuffer('/parent/academics/transcripts/example/download.pdf', parent.cookie);
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.body.slice(0, 4).toString(), '%PDF');
+
+  const sPage = await request(app).get('/student/transcript').set('Cookie', student.cookie);
+  assert.match(sPage.text, /href="\/student\/transcript\/example\/print"/);
+  const sEx = await request(app).get('/student/transcript/example/print').set('Cookie', student.cookie);
+  assert.equal(sEx.status, 200);
+  assert.match(sEx.text, /Maple Ridge Academy/);
+
+  const admin = (await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' })).headers['set-cookie'];
+  const aPage = await request(app).get(`/main-admin/family-school?studentId=${student.memberId}`).set('Cookie', admin);
+  assert.match(aPage.text, new RegExp(`href="/main-admin/family-school/transcripts/example/print\\?studentId=${student.memberId}"`));
+  const aEx = await request(app).get(`/main-admin/family-school/transcripts/example/print?studentId=${student.memberId}`).set('Cookie', admin);
+  assert.equal(aEx.status, 200);
+  assert.match(aEx.text, /Maple Ridge Academy/);
+});

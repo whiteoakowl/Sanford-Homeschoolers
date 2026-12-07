@@ -14,6 +14,14 @@
   }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
+    <%# A real request: "Main admin portal chat room and chat group pages
+        the back buttons don't work well. On mobile there should be a menu
+        bubble drop down for this page." Back sits at the top and goes to
+        the right list; the hidden marker lets public/js/page-tabs.js put
+        Chat's Menu next to the title (these pages live under /main-admin/
+        forums/...). %>
+    <p class="subtitle no-print"><a href="/main-admin/forums<%= category.status === 'archived' ? '?tab=archive' : '' %>">&larr; Back</a></p>
+    <span hidden data-subpages-prefix-match></span>
     <div class="grid-box-header">
       <h1><%= category.name %></h1>
       <div class="roster-btn-row">
@@ -29,7 +37,6 @@
         <button type="button" class="roster-action-btn" onclick="document.getElementById('add-thread-dialog').showModal()">Add Thread</button>
       </div>
     </div>
-    <p><a href="/main-admin/forums">&larr; Chat</a></p>
     <% if (category.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
     <% if (category.status === 'archived') { %><span class="badge-pill badge-pill-gray">Archived</span><% } %>
     <% if (category.description) { %><p class="hint"><%= category.description %></p><% } %>
@@ -69,6 +76,9 @@
                       <button type="submit" class="roster-action-btn roster-action-btn-danger">Archive</button>
                     </form>
                   <% } %>
+                  <form method="POST" action="/main-admin/forums/threads/<%= t.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= t.title %>&quot; and all of its comments? This cannot be undone.">
+                    <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete</button>
+                  </form>
                 </td>
               </tr>
             <% }); %>

@@ -37,7 +37,7 @@
           teacher portal homepage" - the class photo on the left (or a blue
           panel when none is uploaded), then the class name in a pill, the
           big enrolled count, the day and time, grades, who it's co-taught
-          with, and a View Roster button. %>
+          with, and a View Class button. %>
       <div class="teacher-class-card-grid">
         <% classes.forEach(function(c) { %>
           <article class="teacher-class-card">
@@ -57,7 +57,7 @@
               <% if (c.coTeacherNames.length) { %>
                 <p class="teacher-class-card-meta"><svg class="icon"><use href="#icon-users"/></svg><span>Co-taught with <strong><%= c.coTeacherNames.join(', ') %></strong></span></p>
               <% } %>
-              <a class="teacher-class-card-btn" href="/teacher/classes/<%= c.id %>">View Roster <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
+              <a class="teacher-class-card-btn" href="/teacher/classes/<%= c.id %>">View Class <svg class="icon"><use href="#icon-arrow-right"/></svg></a>
             </div>
           </article>
         <% }); %>

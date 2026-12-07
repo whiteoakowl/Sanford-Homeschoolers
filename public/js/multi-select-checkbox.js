@@ -88,6 +88,8 @@
       var cb = panel.querySelectorAll('input[type="checkbox"]')[idx];
       if (cb && !cb.disabled) {
         cb.checked = false;
+        // Let other scripts hear it too (e.g. member-portal-roles.js).
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
         rebuildChips(root);
       }
       return;

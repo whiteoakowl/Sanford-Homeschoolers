@@ -124,8 +124,6 @@
       { href: '/admin/teachers', icon: 'user-check', match: '/admin/lesson-plans', label: 'Teachers/Assistants', mobileLabel: 'Teachers<br>Assistants', subpages: [
         { href: '/admin/teachers', label: 'Teachers & Assistants' },
         { href: '/admin/teachers/instructor-profiles', label: 'Instructor Profiles' },
-        { href: '/admin/teachers/reimbursements', label: 'Teacher Reimbursements' },
-        { href: '/admin/teachers/class-fees', label: 'Class Fees' },
         { href: '/admin/teachers/interest-form', label: 'Teacher Interest Form' },
         // A real request: "Lesson plans tab should be deleted. Lesson plans
         // sub page and Lesson plan approvals subpage should be under
@@ -138,6 +136,14 @@
       ] },
       // The old Lesson Plans tab (its Lesson Plans and Lesson Plan
       // Approval subpages) now lives under Teachers/Assistants above.
+      // A real request: "add a tab called co-op accounting. Move class
+      // fees subpage under this tab, move teacher reimbursement subpage
+      // under this tab. Add a subpage for co-op enrollment fees."
+      { href: '/admin/coop-accounting/enrollment-fees', icon: 'file-text', match: '/admin/coop-accounting', label: 'Co-op Accounting', mobileLabel: 'Co-op<br>Accounting', subpages: [
+        { href: '/admin/coop-accounting/enrollment-fees', label: 'Co-op Enrollment Fees' },
+        { href: '/admin/teachers/class-fees', label: 'Class Fees' },
+        { href: '/admin/teachers/reimbursements', label: 'Teacher Reimbursements' },
+      ] },
       { href: '/admin/logs', icon: 'clipboard-list', label: 'Logs', subpages: [
         // Same bug/fix as Classes' own identical comment above - GET
         // /admin/logs with no ?tab= renders the Absence/Late tab
@@ -203,9 +209,26 @@
         { href: '/admin/orientation/orientation-checkin', label: 'Open House Check-In' },
       ] },
     ];
+    // Hide pages this admin's roles/admin positions don't grant (see
+    // middleware/coopAdminPermissions.js, which enforces the same keys).
+    const coopNavPermissions = typeof portalPermissions !== 'undefined' ? portalPermissions : null;
+    const coopNavKeysFor = typeof coopAdminKeysForUrl !== 'undefined' ? coopAdminKeysForUrl : function () { return []; };
+    function coopNavAllowed(href) {
+      if (!coopNavPermissions || (typeof isMasterAccount !== 'undefined' && isMasterAccount)) return true;
+      return coopNavKeysFor(href).every(function (k) { return coopNavPermissions.has(k); });
+    }
+    const visibleAdminNavLinks = adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : [])
+      .map(function (link) {
+        if (link.subpages && link.subpages.length) {
+          const subpages = link.subpages.filter(function (sp) { return coopNavAllowed(sp.href); });
+          return subpages.length ? Object.assign({}, link, { subpages: subpages }) : null;
+        }
+        return coopNavAllowed(link.href) ? link : null;
+      })
+      .filter(Boolean);
   %>
   <nav id="admin-nav-links">
-    <% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+    <% visibleAdminNavLinks.forEach(function(link) { %>
       <% if (link.subpages && link.subpages.length) { %>
         <details class="admin-nav-group">
           <summary><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %> <svg class="icon admin-nav-group-chevron"><use href="#icon-chevron-down"/></svg></summary>
@@ -244,13 +267,9 @@
     /admin/settings; signed out of a member account, that route sends
     them to /login first. %>
 <header class="admin-page-corner-actions no-print">
-  <% if (isFullAdmin) { %>
-    <form method="GET" action="/admin/search" class="admin-corner-search">
-      <label for="admin-corner-search-input" class="sr-only">Search members and library items</label>
-      <svg class="icon"><use href="#icon-search"/></svg>
-      <input id="admin-corner-search-input" type="search" name="q" placeholder="Search&hellip;" />
-    </form>
-  <% } %>
+  <%# A real request: "Remove the search on co-op admin portal" - no
+      search box here or in the mobile topbar below, same as every other
+      portal. %>
   <%# Same button order in every portal (a real request: "the buttons at
       the top of every portal... stay in the same order for each portal.
       My portals should be the last button"): My Profile, Settings,
@@ -275,14 +294,14 @@
 
 <div class="admin-mobile-topbar">
   <div class="admin-mobile-topbar-row">
+    <%# "Co-op Admin", like every other portal's own mobile topbar shows
+        its portal name - "Sanford Homeschoolers" was too wide to leave
+        room for the My Portals icon on a phone. %>
     <a class="brand" href="/admin">
       <img src="/img/logo-owl.png" alt="" />
-      Sanford Homeschoolers
+      Co-op Admin
     </a>
     <div class="admin-nav-right admin-nav-right-mobile">
-      <% if (isFullAdmin) { %>
-        <a class="admin-nav-right-link" href="/admin/search" aria-label="Search"><svg class="icon"><use href="#icon-search"/></svg></a>
-      <% } %>
       <a class="admin-nav-right-link" href="/portal/profile" aria-label="My Profile"><svg class="icon"><use href="#icon-user-circle"/></svg></a>
       <a class="admin-nav-right-link" href="/admin/settings" aria-label="Settings"><svg class="icon"><use href="#icon-gear"/></svg></a>
       <a class="admin-nav-right-link" href="/admin-help?portal=coop_admin" aria-label="Admin Help Center"><svg class="icon"><use href="#icon-help-circle"/></svg></a>
@@ -295,7 +314,7 @@
 </div>
 
 <nav class="admin-mobile-tabs" id="admin-mobile-tabs">
-  <% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+  <% visibleAdminNavLinks.forEach(function(link) { %>
     <% if (link.subpages && link.subpages.length) { %>
       <%- include('mobile-subpages-tab', { link: link }) %>
     <% } else { %>
@@ -307,7 +326,7 @@
 <%# Rendered as siblings of #admin-mobile-tabs, not nested inside it - see
     mobile-subpages-dialog.ejs for why (that <nav> is position: fixed with
     its own z-index, which caps any dialog nested inside it). %>
-<% adminNavLinks.concat(isFullAdmin ? adminFullAdminNavLinks : []).forEach(function(link) { %>
+<% visibleAdminNavLinks.forEach(function(link) { %>
   <% if (link.subpages && link.subpages.length) { %>
     <%- include('mobile-subpages-dialog', { link: link }) %>
   <% } %>
@@ -332,6 +351,8 @@
 <script src="/js/roster-student-profile.js"></script>
 <script src="/js/class-roster-ajax.js"></script>
 <script src="/js/skip-link.js"></script>
+<%# Same "← Back" link every other portal gets (public/js/portal-back-link.js). %>
+<script src="/js/portal-back-link.js" data-home="/admin" defer></script>
 <%# A real request: "the new tab system for mobile is only applied to
     main admin portal. It need to be applied to all portals" - every
     other portal shares portal-nav.ejs, which already loads this same

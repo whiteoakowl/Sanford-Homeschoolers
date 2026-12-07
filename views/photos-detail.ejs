@@ -43,7 +43,7 @@
           <div><h1><%= album.title %></h1></div>
           <% if (photos.length > 0) { %>
             <div class="roster-btn-row">
-              <a class="roster-action-btn" href="/photos/<%= album.id %>/download">Download Album</a>
+              <a class="roster-action-btn" href="/photos/<%= album.id %>/export">Download Album</a>
             </div>
           <% } %>
         </div>
@@ -61,7 +61,7 @@
             view only on parent and student portals." %>
         <% if (typeof portalAccount !== 'undefined' && portalAccount && album.allow_member_uploads) { %>
           <form method="POST" action="/photos/<%= album.id %>/upload" enctype="multipart/form-data" class="member-form-grid">
-            <label class="member-form-full">Add Photos
+            <label class="member-form-full">Add Photos <span class="hint">(select as many as you like, up to 20 at a time)</span>
               <input type="file" name="images" accept="image/*" multiple required />
             </label>
             <label class="member-form-full">Caption <span class="hint">(optional, applies to all photos in this upload)</span>
@@ -81,7 +81,11 @@
               <div class="team-col">
                 <div class="team-info-card">
                   <img src="/photos/<%= album.id %>/image/<%= p.id %>" alt="<%= p.caption || '' %>" style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius);" />
-                  <% if (p.caption) { %><p class="hint"><%= p.caption %></p><% } %>
+                  <div class="photo-card-foot">
+                    <% if (p.caption) { %><p class="hint"><%= p.caption %></p><% } else { %><span></span><% } %>
+                    <%# "Be able to download... individual photos" (a real request). %>
+                    <a class="icon-btn" href="/photos/<%= album.id %>/image/<%= p.id %>?download=1" download aria-label="Download this photo" title="Download photo"><svg class="icon"><use href="#icon-download"/></svg></a>
+                  </div>
                 </div>
               </div>
             <% }); %>

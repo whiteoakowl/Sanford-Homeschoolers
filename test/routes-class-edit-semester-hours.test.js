@@ -50,7 +50,7 @@ test('Edit Class and class lists use the class semester\'s Edit Schedule Grids h
   const list = (await allClassesList('thursday', spring.id)).filter((c) => c.id === classId);
   assert.equal(list.length, 1, 'the class is listed once, not once per hours copy');
   assert.equal(list[0].hourLabel, 'Morning Block');
-  assert.equal(list[0].timeLabel, '9:00 AM - 9:50 AM');
+  assert.equal(list[0].timeLabel, '9:00am - 9:50am');
 });
 
 // A real request: "Bulk edit should include choose class hour. Class edit

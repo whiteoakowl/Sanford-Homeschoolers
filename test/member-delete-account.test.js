@@ -33,8 +33,12 @@ test('a parent deletes their account from Settings; Main Admin is notified and f
 
   const member = request.agent(app);
   await member.post('/login').type('form').send({ email: 'leaving@example.com', password: 'testpassword123' });
-  const hub = await member.get('/parent/family-school/settings-hub');
-  assert.match(hub.text, /settings-delete-account-card/);
+  const hub = await member.get('/parent/family-school/settings-hub?portal=parent');
+  // A small button at the bottom (not a card), and the Parent Portal
+  // gear's own ?portal=parent keeps the Parent Portal menu.
+  assert.match(hub.text, /class="roster-action-btn roster-action-btn-danger settings-delete-account-btn"/);
+  assert.doesNotMatch(hub.text, /settings-delete-account-card/);
+  assert.match(hub.text, /Parent Portal/);
   assert.match(hub.text, /Delete Account/);
   assert.match(hub.text, /This cannot be reversed\. If you want to return to Sanford Homeschoolers you will have to create a new account\. We hope you have a wonderful school year and we wish you luck on your homeschool journey\./);
 

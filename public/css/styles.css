@@ -578,6 +578,15 @@ textarea:focus-visible,
   box-shadow: var(--shadow-lg);
 }
 .pdf-pages-loading { padding: 1rem 0; }
+/* A real request: "Viewing documents, co-op class procedures and group
+   policy handbook on desktop should be a smaller view where you can see
+   more of the page in one view." On a wider screen each page is shown at
+   about the height of the window, centered, rather than the full width
+   of the content area. Phones keep the full width. Print is unaffected. */
+@media screen and (min-width: 641px) {
+  .pdf-pages-list { align-items: center; }
+  .pdf-page-image { width: auto; max-width: min(100%, 720px); max-height: calc(100vh - 7rem); object-fit: contain; }
+}
 .document-print-pdf-pages { max-width: 900px; margin: 0 auto; padding: 0 1rem 2rem; }
 @media print {
   .pdf-pages-list { display: block; }
@@ -611,6 +620,7 @@ textarea:focus-visible,
 .document-card-action-btn { background: var(--surface); }
 .documents-grid .document-card-wrap-actions .landing-card { padding-right: 5.6rem; }
 .documents-grid .document-card-wrap-actions-3 .landing-card { padding-right: 8rem; }
+.documents-grid .document-card-wrap-actions-1 .landing-card { padding-right: 3.2rem; }
 
 /* A .docx shown as its converted HTML (utils/documentRender.js) instead
    of the <iframe> a PDF uses - browsers can't display a .docx at all. */
@@ -2192,7 +2202,12 @@ body.public-page .roster-empty {
     -webkit-backface-visibility: hidden;
   }
   .admin-mobile-topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .admin-nav-right-mobile { background: rgba(28, 37, 48, 0.08); border-radius: 10px; padding: 0.25rem; }
+  /* A real request: "You can't see the portal switching icon on mobile
+     when on co-op admin portal." The icon row never shrinks (My Portals /
+     Switch Portal is always its last icon, so it was the one pushed off
+     screen); the brand name gives up the room instead and wraps. */
+  .admin-mobile-topbar .brand { min-width: 0; flex: 1 1 auto; line-height: 1.15; }
+  .admin-nav-right-mobile { background: rgba(28, 37, 48, 0.08); border-radius: 10px; padding: 0.25rem; flex-shrink: 0; }
   .admin-nav-right-mobile .admin-nav-right-link { padding: 0.4rem; }
   .admin-nav-right-mobile .admin-nav-right-link:hover { background: rgba(255,255,255,0.6); color: var(--brand-darker); }
 
@@ -3815,7 +3830,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    notes, not a checklist that should vanish on check. */
 .fs-weekly-plan-assignment-done .fs-weekly-plan-assignment-text { text-decoration: line-through; color: var(--muted); }
 .fs-weekly-plan-add-btn-row { margin-top: 0.5rem; }
-.fs-weekly-plan-day-label-mobile { display: none; }
+.fs-weekly-plan-grid .fs-weekly-plan-day-label-mobile { display: none; }
 
 /* A real request: "Day completed check box should be on the title bar
    next to each date." Each day's title bar (the real <th> on desktop,
@@ -3889,7 +3904,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
     white-space: normal;
   }
   .fs-weekly-plan-grid td:last-child { margin-bottom: 0; }
-  .fs-weekly-plan-day-label-mobile {
+  .fs-weekly-plan-grid .fs-weekly-plan-day-label-mobile {
     display: flex;
     font-weight: 700;
     margin-bottom: 0.5rem;
@@ -4052,6 +4067,19 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
   .fs-annual-planner-curriculum-table.table-stack-mobile td.table-stack-heading { order: 1; flex: 1 1 auto; border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
   .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons { order: 2; flex: 0 0 auto; width: auto; }
   .fs-annual-planner-curriculum-table.table-stack-mobile td:not(.table-stack-heading):not(.accounting-row-icons) { order: 3; flex: 0 1 auto; width: auto; justify-content: flex-start; gap: 0.3rem; margin-right: 0.7rem; }
+  /* "Edit and trash icon should stay top right of the box. Curriculum
+     listed in row under title, then level next to curriculum. Price
+     under that row." The title shrinks (never the icons), so the icons
+     never wrap below it; Curriculum, Level and Brand share the second
+     row; Price always starts its own row. */
+  .fs-annual-planner-curriculum-table.table-stack-mobile tr { align-items: flex-start; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.table-stack-heading { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons { flex-wrap: nowrap; margin-left: 0.4rem; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.accounting-row-icons::before { content: none; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.fs-curriculum-name::before { content: none; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile tr::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td.fs-curriculum-price:not(.table-stack-heading):not(.accounting-row-icons) { order: 5; flex: 0 0 100%; margin-right: 0; }
+  .fs-annual-planner-curriculum-table.table-stack-mobile td:empty { display: none; }
 }
 
 /* The "Add/Edit Semester" list's own rename row (partials/semester-
@@ -6265,7 +6293,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    the title/button row on the one page that has one. */
 .print-preview-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 1.5rem; text-align: left; }
 .print-preview-header h1 { order: 1; flex: 1 1 auto; min-width: 0; margin: 0; }
-.print-preview-header .print-action-btn { order: 2; flex-shrink: 0; }
+.print-preview-header .print-action-btn { order: 2; flex: 0 0 auto; width: auto; min-width: 0; padding: 0.45rem 0.9rem; }
 .print-preview-header .hint { order: 3; flex-basis: 100%; margin: 0; }
 
 /* Each .badge-sheet-page is sized and inset exactly like the physical US
@@ -6865,7 +6893,13 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .name-tag-prop-row select { padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: var(--control-radius); font-family: inherit; }
 .name-tag-prop-row input[type="range"] { width: 130px; }
 .name-tag-text-area { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--control-radius); font-family: inherit; resize: vertical; margin-bottom: 0.6rem; }
-.name-tag-delete-btn { width: 100%; margin-top: 0.5rem; border-color: var(--red); color: var(--red); }
+/* A real request: "Delete element button on design name tags should just
+   be red with white letters" - solid red, white text (name tag and
+   schedule card editors share this class). */
+.name-tag-delete-btn,
+.btn-secondary.name-tag-delete-btn { width: 100%; margin-top: 0.5rem; background: var(--red); border-color: var(--red); color: #fff; }
+.btn-secondary.name-tag-delete-btn:hover,
+.btn-secondary.name-tag-delete-btn:focus-visible { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .name-tag-prop-divider { border-top: 1px solid var(--border); margin: 0.75rem 0; }
 .name-tag-mini-label { font-size: 0.8rem; font-weight: 600; color: var(--ink); margin: 0 0 0.35rem; }
 .name-tag-mini-btn-row { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
@@ -8567,6 +8601,34 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
   padding: 0.9rem 2rem 1.75rem;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  /* Cancel / Save Changes / Archive Classes: three equal buttons, one row
+     (a real request), on a phone too. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.bulk-edit-dialog-actions .bulk-edit-action-btn {
+  width: 100%;
+  min-width: 0;
+  height: 2.6rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.crl-stats-top { margin: 0 0 1rem; }
+.crl-footer { justify-content: flex-end; }
+@media (max-width: 640px) {
+  /* Narrower side padding on a phone so the three buttons get room; a
+     label that still doesn't fit wraps inside its (same-size) button. */
+  .bulk-edit-dialog.class-form-dialog { padding: 1.25rem 1rem; }
+  .bulk-edit-dialog .bulk-edit-dialog-actions { bottom: -1.25rem; margin: 1.25rem -1rem -1.25rem; padding: 0.75rem 1rem 1.25rem; gap: 0.4rem; }
+  .bulk-edit-dialog-actions .bulk-edit-action-btn { height: 2.9rem; font-size: 0.85rem; padding: 0 0.35rem; white-space: normal; text-align: center; }
 }
 /* A real bug report: "Record in person sale. X to close windows overlaps
    title and it shouldn't." .class-form-dialog-close (below) is
@@ -8629,6 +8691,9 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .class-form-field input[type="text"]::placeholder { color: var(--muted); }
 
 .class-form-section-label { margin: 0.2rem 0 0.9rem; font-weight: 700; font-size: 0.88rem; }
+/* Create Class: Lock class by grade / age side by side (a real request). */
+.class-form-lock-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.9rem 0 0.25rem; }
+.class-form-lock-hint { margin: 0 0 1rem; }
 .class-form-section-label.required::after { content: " *"; color: var(--red); font-weight: 700; }
 .class-form-section-hint { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.82rem; }
 
@@ -9087,6 +9152,23 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 }
 .needing-staff-row:hover, .needing-staff-row:focus-visible { box-shadow: 0 0 0 2px var(--brand) inset; }
 .needing-staff-row-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* A real request: "On desktop, classes needing an assistant or teacher
+   page the name of the class and the red bubbles should be closer
+   together." Badges sit right after the name instead of at the far end. */
+@media (min-width: 641px) {
+  .needing-staff-row { justify-content: flex-start; column-gap: 1rem; }
+}
+/* Class Registration: the Classes Needing a Teacher or Assistant button
+   on the semester/filter row, pushed all the way right (a real request). */
+/* Later moved to its own row under the description, above the PDF/print
+   icons, centered on mobile (a real request). */
+.needing-staff-btn-row { display: flex; margin: 0.75rem 0 0.5rem; }
+.needing-staff-btn-row .needing-staff-btn { width: auto; flex: 0 0 auto; }
+.class-registration-icon-row { margin-bottom: 0.75rem; }
+@media (max-width: 640px) {
+  .needing-staff-btn-row { justify-content: center; }
+  .needing-staff-btn-row .needing-staff-btn { white-space: normal; text-align: center; }
+}
 .class-card-row { display: flex; flex-wrap: wrap; gap: 1rem; }
 .class-card {
   flex: 1 1 220px;
@@ -15767,7 +15849,7 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(4, 1fr);
-    height: 9.1in;
+    height: 8.65in; /* leaves room for the group header */
     /* A real request: "there should also be more spacing between each
        of the calendars" - bumped up from the original 0.3rem rather
        than adding a second, conflicting gap rule. */
@@ -16717,6 +16799,15 @@ dialog form:has(.permission-section) > h3,
 }
 .permission-section:first-child .permission-section-title { margin-top: 0.75rem; }
 .permission-checkbox-grid .permission-group-label { font-size: 1rem; font-weight: 700; color: var(--ink); margin-top: 0.6rem; }
+/* Admins > Edit Admin Position: each portal page gets its own titled
+   subsection (Members, Accounting...) above its own checkboxes. */
+.permission-checkbox-grid .permission-page-title {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--btn-blue, var(--brand));
+}
 /* Admin Training lists: Edit (orange) plus Assign / Report (app blue). */
 .training-card-title a { color: inherit; text-decoration: none; }
 .training-card-title a:hover { text-decoration: underline; }
@@ -16977,6 +17068,9 @@ dialog form:has(.permission-section) > h3,
 .pr-card-viewall:hover { text-decoration: underline; }
 .pr-card-viewall .icon { width: 18px; height: 18px; }
 .pr-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* A real request: "Put a line at the top of the pending requests card
+   just below the title." */
+.pr-card-grid { border-top: 1px solid #e7e9f0; margin-top: 0.6rem; }
 .pr-card-item { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 1.1rem 0.6rem 1.2rem; text-align: center; color: #1c2233; text-decoration: none; }
 .pr-card-item:not(:nth-child(3n + 1)) { border-left: 1px solid #e7e9f0; }
 .pr-card-item:nth-child(n + 4) { border-top: 1px solid #e7e9f0; }
@@ -17355,8 +17449,13 @@ dialog form:has(.permission-section) > h3,
 /* Teacher Interest Form (views/parent-teacher-interest.ejs, views/admin-
    teacher-interest*.ejs). */
 .teacher-interest-wrap { max-width: 44rem; }
-.teacher-interest-group { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0; }
-.teacher-interest-group legend { font-weight: 700; padding: 0 0.3rem; }
+.teacher-interest-group { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1.1rem 1rem; margin: 0; }
+.teacher-interest-group legend { font-weight: 700; padding: 0 0.4rem; }
+/* A real request: "Teacher interest form. Make sure there is adequate
+   spacing between sections." */
+.teacher-interest-wrap .stack-form { display: flex; flex-direction: column; gap: 1.5rem; }
+.teacher-interest-wrap .stack-form > * { margin-top: 0; margin-bottom: 0; }
+.teacher-interest-wrap .stack-form > .primary-btn { margin-top: 0.5rem; }
 .teacher-interest-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
 .ti-submissions { display: flex; flex-direction: column; gap: 0.6rem; }
 .ti-submission { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
@@ -17501,9 +17600,11 @@ dialog form:has(.permission-section) > h3,
 .help-breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.75rem; padding: 0; font-size: 0.9rem; color: var(--muted-dark); }
 .help-breadcrumbs li + li::before { content: "\203A"; margin-right: 0.35rem; color: var(--muted); }
 .help-breadcrumbs a { color: var(--brand-dark); }
-.help-search-form { display: flex; gap: 0.5rem; margin: 0 0 1.25rem; }
-.help-search-form input[type="search"] { flex: 1 1 auto; min-width: 0; padding: var(--control-padding); font-size: 1rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
-.help-search-form button { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; min-height: 44px; }
+.help-search-form { display: flex; align-items: stretch; gap: 0.4rem; max-width: 520px; margin: 0 0 1.25rem; }
+.help-search-form input[type="search"] { margin: 0; flex: 1 1 auto; min-width: 0; height: 38px; padding: 0.35rem 0.7rem; font-size: 0.95rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
+/* A real request: "Help center search bar should be smaller and fit the
+   row and search button right next to it fit to size of the row." */
+.help-search-form button { margin: 0; flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; height: 38px; min-height: 0; padding: 0 0.85rem; font-size: 0.9rem; }
 .help-hero { margin-bottom: 1.25rem; }
 .help-hero h1, .help-article h1 { margin-bottom: 0.35rem; }
 .help-section-title { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
@@ -17545,8 +17646,8 @@ dialog form:has(.permission-section) > h3,
 .help-context-link:hover, .help-context-link:focus-visible { background: var(--brand); color: var(--ink); }
 .help-context-link .icon { width: 1rem; height: 1rem; }
 @media (max-width: 640px) {
-  .help-search-form { flex-direction: column; }
-  .help-search-form button { justify-content: center; }
+  .help-search-form { max-width: none; }
+  .help-search-form input[type="search"] { font-size: 16px; }
   .help-article { padding: var(--card-padding-compact); }
   /* Tables become stacked cards so nothing needs sideways scrolling. */
   .help-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -17590,11 +17691,9 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 .store-cart-checkout .hint { margin-top: 0.4rem; }
 
 /* Parent Settings > Delete Account (red card). */
-.settings-delete-account-form { margin: 0; height: 100%; }
-.settings-delete-account-card { width: 100%; height: 100%; font: inherit; cursor: pointer; border: 2px solid var(--red); background: var(--red-bg); color: var(--red); }
-.settings-delete-account-card .team-info-icon, .settings-delete-account-card .team-info-title { color: var(--red); }
-.settings-delete-account-card:hover, .settings-delete-account-card:focus-visible { background: var(--red); color: #fff; }
-.settings-delete-account-card:hover .team-info-icon, .settings-delete-account-card:hover .team-info-title, .settings-delete-account-card:focus-visible .team-info-icon, .settings-delete-account-card:focus-visible .team-info-title { color: #fff; }
+.settings-delete-account-form { margin: 2.5rem 0 0; }
+.settings-delete-account-btn { flex: 0 0 auto; width: auto; min-width: 0; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+.settings-delete-account-btn .icon { width: 0.95rem; height: 0.95rem; }
 
 /* Pay Online: pay part of a charge now (accounting-home.ejs). */
 .pay-now-partial { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: -0.2rem 0 0.5rem 1.9rem; font-size: 0.9rem; }
@@ -17662,6 +17761,307 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 /* Parent Portal > Co-op Class Procedures: the uploaded file shown below
    the written procedures. */
 .procedures-file-view { margin-top: 1.5rem; }
+
+/* Design/Print > Printing: a real request - "Row should be filter button,
+   print button and pdf download button. Fit to text side by side." The
+   same compact row on every print panel (views/admin-design.ejs, views/
+   partials/misc-badge-print-panel.ejs), each button only as wide as its
+   own text, never stretched or stacked - on a phone too. Search, the
+   "Filtered: ..." line and Select All sit on .print-options-row below. */
+.print-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.print-action-row > .roster-action-btn,
+.print-action-row > .primary-btn,
+.print-action-row > .btn-secondary,
+.print-action-row > .icon-btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  height: 2.4rem;
+  min-height: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Filter and Print the same size, each just wide enough for its text. */
+.print-action-row > .roster-action-btn,
+.print-action-row > .primary-btn,
+.print-action-row > .btn-secondary {
+  padding: 0 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.print-action-row > .icon-btn { width: 2.4rem; padding: 0; }
+.print-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.print-options-row .print-filter-summary:empty { display: none; }
+.print-options-row .schedule-search { flex: 1 1 14rem; max-width: 22rem; }
+.print-options-row .schedule-search input { width: 100%; }
+
+/* A class's Wait List (Staff & Roster tab): Move into Class + trash side
+   by side, sized to their text. */
+.class-waitlist-table .actions-cell { white-space: nowrap; }
+.class-waitlist-table .actions-cell .inline-block-form { display: inline-flex; vertical-align: middle; margin-right: 0.35rem; }
+/* On a phone, Family/Added drop off so the buttons stay on screen. */
+@media (max-width: 640px) {
+  .class-waitlist-table .waitlist-col-wide { display: none; }
+}
+
+/* Parent Portal home, desktop - a real request: "the row should be
+   upcoming events, classifieds and business directory. Reading challenge
+   should be the next row" - three across, then the Reading Challenge
+   card the full width below them. */
+@media (min-width: 1100px) {
+  .parent-home-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.parent-home-reading-wide { grid-column: 1 / -1; }
+
+/* "...be more of a fun whimsical chart of top adult readers and top
+   student readers" - two little bar charts side by side, each bar a
+   candy-striped ribbon (with a book riding its end) sized to that
+   reader's hours; gold/silver/bronze medals for the top three. */
+.reading-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+.reading-chart {
+  position: relative;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 18px;
+  border: 2px dashed rgba(0, 0, 0, 0.08);
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, 0.9) 0 6px, transparent 7px),
+    radial-gradient(circle at 84% 22%, rgba(255, 255, 255, 0.7) 0 3px, transparent 4px),
+    var(--reading-bg);
+}
+.reading-chart-adult { --reading-bg: #fff4e3; --reading-a: #f5a24b; --reading-b: #f8c27e; --reading-ink: #8a4b10; }
+.reading-chart-student { --reading-bg: #eaf3ff; --reading-a: #6a9ff0; --reading-b: #a9c8f7; --reading-ink: #24508f; }
+.reading-chart-title { margin: 0 0 0.8rem; font-size: 1.1rem; color: var(--reading-ink); transform: rotate(-1deg); }
+.reading-chart-empty { margin: 0; color: var(--reading-ink); font-style: italic; }
+.reading-chart-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.reading-chart-row { display: grid; grid-template-columns: 2rem minmax(5rem, 9rem) 1fr auto; align-items: center; gap: 0.6rem; }
+.reading-chart-rank { font-size: 1.25rem; text-align: center; font-weight: 800; color: var(--reading-ink); }
+.reading-chart-name { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reading-chart-track { position: relative; height: 1.15rem; border-radius: 999px; background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08); }
+.reading-chart-bar {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, var(--reading-a) 0 10px, var(--reading-b) 10px 20px);
+  animation: reading-grow 0.9s ease-out both;
+}
+.reading-chart-book { position: absolute; right: -0.55rem; top: 50%; transform: translateY(-50%) rotate(-8deg); font-size: 1.15rem; line-height: 1; }
+.reading-chart-hours { font-weight: 800; color: var(--reading-ink); white-space: nowrap; padding-left: 0.5rem; }
+@keyframes reading-grow { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .reading-chart-bar { animation: none; }
+}
+@media (max-width: 640px) {
+  .reading-chart-row { grid-template-columns: 1.6rem minmax(4rem, 7rem) 1fr auto; gap: 0.45rem; }
+}
+
+/* Event calendar: the month as a bold title right above the grid (a real
+   request) - "December 2026". */
+.event-calendar-month-title { margin: 1rem 0 0.6rem; font-size: 1.5rem; font-weight: 800; text-align: center; color: var(--ink); }
+@media print {
+  .event-calendar-month-title { margin-top: 0; }
+}
+
+/* Chat page: Forums and Live Chat Rooms as their own titled sections with
+   a clear line between them (a real request). */
+.chat-list-section { margin: 1rem 0 1.5rem; }
+.chat-list-section-title { margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 800; }
+.chat-list-section > .hint { margin: 0 0 0.9rem; }
+.chat-list-divider { border: 0; border-top: 3px solid var(--border); margin: 1.5rem 0; }
+/* A live chat room on desktop is about half the usual content width (a
+   real request) - phones keep the full width. */
+@media (min-width: 1100px) {
+  .admin-main.chat-room-main { max-width: 700px; }
+}
+
+/* Schedule Changes: bold section titles, a clear line between the current
+   schedule and the replacement options, and a different (green) color on
+   the replacement list's day/hour headers (a real request). */
+.schedule-changes-dialog .sc-sub-title { font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.schedule-changes-dialog .sc-sub-title .hint { font-weight: 400; }
+.schedule-changes-dialog .sc-divider { border: 0; border-top: 2px solid var(--border); margin: 1rem 0 0.6rem; }
+.schedule-changes-dialog .sc-list-replacement li.sc-day { background: var(--green-bg); color: var(--green); }
+@media (max-width: 640px) {
+  .schedule-changes-dialog .sc-sub-title { font-size: 0.92rem; }
+}
+
+/* Photos/Yearbook (a real request). */
+.yearbook-description { white-space: pre-line; max-width: 46rem; }
+.yearbook-actions { margin: 1rem 0 1.5rem; }
+.yearbook-album-title { margin: 1.5rem 0 0.75rem; }
+.photo-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
+.photo-card-foot .hint { margin: 0; }
+
+/* A real request: "Contact admins tab. Desktop shrink the width of the
+   form by half." */
+@media screen and (min-width: 861px) {
+  .contact-admins-section { max-width: max(50%, 520px); }
+}
+
+/* Member schedule table's Time / Class Details / Location / Teacher
+   columns (views/partials/member-schedule-table.ejs) - each teacher's
+   name sits above their own email/phone, with a clear gap and a light
+   rule between two teachers. */
+.member-schedule-time { white-space: nowrap; }
+.member-schedule-none { color: var(--muted); }
+.member-schedule-teacher { font-weight: 600; }
+.member-schedule-teacher-block + .member-schedule-teacher-block {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--table-border);
+}
+@media (max-width: 640px) {
+  .member-schedule-table td.member-schedule-time::before,
+  .member-schedule-table td.member-schedule-room-cell::before { content: none; }
+  .member-schedule-table td.member-schedule-time { font-weight: 600; }
+  .member-schedule-table td.member-schedule-room-cell,
+  .member-schedule-table td.member-schedule-location { border-top: 1px solid var(--table-border); font-size: 0.8rem; }
+  .member-schedule-table td.member-schedule-room-cell { border-left: none; }
+}
+
+/* A real request: "My profile, schedules... Desktop shrink the schedule
+   view by a lot for easier viewing in one window" plus "adequate spacing
+   between the tabs and icons". */
+.portal-profile-schedules .member-schedule-actions { margin-top: 1rem; margin-bottom: 1.25rem; }
+@media screen and (min-width: 861px) {
+  .member-schedule-compact .member-schedule { margin-bottom: 1.25rem; }
+  .member-schedule-compact .member-schedule-name { font-size: 1.25rem; margin-bottom: 0.2rem; }
+  .member-schedule-compact .member-schedule-subheading { font-size: 0.95rem; margin: 0.5rem 0 0.3rem; }
+  .member-schedule-compact .member-schedule-semester-title { font-size: 0.85rem; margin: 0.5rem 0 0.15rem; }
+  .member-schedule-compact .member-schedule-day-title { font-size: 0.8rem; margin: 0.45rem 0 0.3rem; padding: 0.2rem 0.6rem; }
+  .member-schedule-compact .member-schedule-table { font-size: 0.8rem; }
+  .member-schedule-compact .member-schedule-table th,
+  .member-schedule-compact .member-schedule-table td { padding: 0.3rem 0.55rem; }
+  .member-schedule-compact .member-schedule-details { min-width: 9rem; }
+  .member-schedule-compact .member-schedule-teacher-block + .member-schedule-teacher-block { margin-top: 0.35rem; padding-top: 0.35rem; }
+}
+
+/* A print preview that shows its branded header on screen too, so the
+   preview looks like the actual printed sheet. */
+.print-header.print-header-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #000;
+}
+.print-header.print-header-preview img { height: 48px; width: 48px; border-radius: 50%; }
+.print-header-preview .print-header-title { font-size: 1.25rem; font-weight: 800; margin: 0; color: #000; }
+.print-header-preview .print-header-sub { font-size: 0.95rem; margin: 0.1rem 0 0; color: #333; }
+.member-schedule-print-page .print-page { gap: 0.75rem; }
+.member-schedule-print-page .member-schedule-table { font-size: 0.82rem; }
+.member-schedule-print-page .member-schedule-table th,
+.member-schedule-print-page .member-schedule-table td { padding: 0.3rem 0.55rem; }
+.member-schedule-print-page .member-schedule-name { font-size: 1.3rem; }
+@media print {
+  .member-schedule-print-page .print-page { padding: 0.5in; }
+}
+
+/* A real request: "Teacher portal, viewing class, edit lesson plan, add
+   lesson plans, sub plans all of these pages. Shrink buttons to fit to
+   text" and "Take attendance button fit to text". Every button on these
+   Teacher Portal pages sizes to its own label instead of stretching to
+   fill its row (or an equal-width mobile grid column). */
+.teacher-fit-btns .roster-btn-row { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.teacher-fit-btns .roster-btn-row > form { flex: 0 0 auto; min-width: 0; }
+.teacher-fit-btns .roster-action-btn,
+.teacher-fit-btns .primary-btn,
+.teacher-fit-btns .btn-secondary,
+.teacher-fit-btns .danger-btn {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  align-self: flex-start;
+}
+.teacher-fit-btns .training-lesson-row-main .roster-action-btn { margin-left: auto; align-self: center; white-space: nowrap; }
+.kiosk-plan-item-link { color: var(--brand-dark); font-weight: 600; }
+
+/* Class schedule color key (views/partials/class-color-key.ejs) and its
+   editor dialog. */
+.class-color-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0.75rem 0 1rem; font-size: 0.85rem; }
+.class-color-key-title { font-weight: 700; }
+.class-color-key-list { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0; padding: 0; list-style: none; }
+.class-color-key-list li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.class-color-key-swatch { display: inline-block; flex: 0 0 auto; width: 1rem; height: 1rem; border-radius: 4px; border: 1px solid rgba(28, 37, 48, 0.25); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.color-key-edit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; margin: 0.75rem 0 1rem; }
+.color-key-edit-row { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.color-key-edit-row .class-color-key-swatch { width: 1.6rem; height: 1.6rem; border-radius: 6px; }
+.color-key-edit-row input { flex: 1 1 auto; min-width: 0; }
+/* Drag to reorder the key (public/js/color-key-reorder.js) - same grab
+   handle as the schedule grid's room rows. */
+.color-key-drag-handle { display: inline-flex; flex: 0 0 auto; cursor: grab; touch-action: none; color: var(--muted); padding: 0.2rem 0; }
+.color-key-drag-handle .icon { width: 1rem; height: 1rem; }
+.color-key-drag-handle:active { cursor: grabbing; }
+.color-key-edit-row.color-key-row-dragging { opacity: 0.55; background: var(--brand-soft); border-radius: 6px; }
+@media (max-width: 640px) { .color-key-edit-list { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .color-key-edit-list { grid-template-columns: 1fr; }
+}
+.class-schedule-print-page .class-color-key { margin: 0; font-size: 9pt; }
+
+/* A button that always sizes to its own label - a real request: "Volunteer
+   hours, add hours button, shrink to text". */
+.roster-action-btn.btn-fit-text { flex: 0 0 auto; width: auto; min-width: 0; white-space: nowrap; }
+
+/* Main Admin homepage - a real request: "Desktop, shrink everything for
+   better viewing. The cards are huge on desktop." */
+@media screen and (min-width: 1100px) {
+  .mah-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 1100px; }
+  .mah-grid > .mah-card,
+  .mah-grid > .pr-card { max-width: none; margin-top: 1.25rem; }
+  .mah-grid .mah-card { padding: 0.9rem 1rem 1rem; border-radius: var(--radius); }
+  .mah-grid .mah-card-header-orange,
+  .mah-grid .mah-card-header-blue { margin: -0.9rem -1rem 0.85rem; padding: 0.6rem 1rem; }
+  .mah-grid .mah-card-header h2 { font-size: 1.05rem; }
+  .mah-grid .mah-card-header > .icon { width: 20px; height: 20px; }
+  .mah-grid .mah-viewall { font-size: 0.85rem; }
+  .mah-grid .mah-member-icon { width: 38px; height: 38px; margin-bottom: 0.25rem; }
+  .mah-grid .mah-member-icon .icon { width: 18px; height: 18px; }
+  .mah-grid .mah-member-value { font-size: 1.05rem; }
+  .mah-grid .mah-member-label { font-size: 0.75rem; }
+}
+
+/* Co-op Admin homepage rows - a real request: "First row, announcements,
+   then co-op member counts. 2nd row. Today's attendance and then pending
+   requests. 3rd row is the alert log." */
+.coop-dash-announcements {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.25rem;
+  margin-top: 1.5rem;
+}
+.coop-dash-announcements .family-student-counts-header .pr-card-viewall { margin-left: auto; font-size: 0.85rem; }
+.coop-dash-announcement-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.coop-dash-announcement-list li { padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.coop-dash-announcement-list li:last-child { border-bottom: none; padding-bottom: 0; }
+.coop-dash-announcement-date { display: block; font-size: 0.75rem; color: var(--muted); }
+.coop-dash-announcement-body { font-size: 0.85rem; max-height: 4.5em; overflow: hidden; }
+.coop-dash-col > .pr-card { margin-top: 1.5rem; }
+@media screen and (min-width: 1100px) {
+  .coop-dash-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; max-width: 1100px; }
+  .coop-dash-row .family-student-counts-card,
+  .coop-dash-row .dashboard-analytics-card,
+  .coop-dash-row .pr-card { max-width: none; }
+}
 /* Solitaire drag and drop (public/js/games/solitaire.js). touch-action:
    none stops the page scrolling while a card is dragged on a phone. */
 .sol-draggable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -17702,7 +18102,7 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
 @media (prefers-reduced-motion: reduce) { .game-invite-box { animation: none; } }
 
 .game-toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 10001; display: flex; flex-direction: column; gap: .4rem; width: min(92vw, 420px); pointer-events: none; }
-@media (min-width: 900px) { .game-toasts { bottom: 1.25rem; } }
+@media (min-width: 861px) { .game-toasts { bottom: 1.25rem; } }
 .game-toast { background: #1f2937; color: #fff; padding: .65rem .9rem; border-radius: 10px; font-size: .95rem; box-shadow: 0 8px 20px rgba(0,0,0,.2); transition: opacity .4s; }
 .game-toast-good { background: var(--green); }
 .game-toast-warn { background: #b45309; }
@@ -17758,4 +18158,522 @@ h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
   .forum-post .forum-post-header-inline .forum-post-author { font-size: 0.8rem; }
   .forum-post .forum-post-header .forum-post-date { font-size: 0.66rem; }
 }
-.chat-list-section { margin-bottom: 1.5rem; }
+/* Members counts on Main Admin > Members (partials/member-counts-
+   card.ejs) - a real request: "Shrink the member bar. It doesn't need to
+   be that big." One slim row here (no header, small icons, number beside
+   its label); the Homepage keeps the full card. Wraps on a phone. */
+.member-counts-wrap { margin: 0 0 0.85rem; }
+.member-counts-wrap .mah-card { padding: 0.35rem 0.5rem; display: inline-block; max-width: 100%; }
+.member-counts-wrap .mah-card-header { display: none; }
+.member-counts-wrap .mah-members { display: flex; flex-wrap: wrap; gap: 0.15rem 0; }
+.member-counts-wrap .mah-member { flex-direction: row; gap: 0.35rem; padding: 0.2rem 0.7rem; align-items: center; }
+.member-counts-wrap .mah-member-icon { width: 24px; height: 24px; margin: 0; }
+.member-counts-wrap .mah-member-icon .icon { width: 13px; height: 13px; }
+.member-counts-wrap .mah-member-value { font-size: 0.95rem; }
+.member-counts-wrap .mah-member-label { font-size: 0.8rem; }
+@media (max-width: 640px) {
+  .member-counts-wrap .mah-member { padding: 0.15rem 0.45rem; gap: 0.25rem; }
+  .member-counts-wrap .mah-member:nth-child(4) { border-left: 0; }
+}
+
+/* A real request: "Main admin portal, accounting. Click on member invoice
+   icon. Print button should be an icon next to the pdf button. Add
+   invoice, add payment and add credit/adjustment should be buttons side
+   by side at the top of the page. There should be a drop down menu next
+   to pdf and print icons for choosing a fiscal year, including all. Make
+   sure there is adequate space between all rows" */
+.acct-member-header { flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
+.acct-member-tools { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.acct-member-tools .acct-year-form { margin: 0; }
+.acct-member-tools select { width: auto; max-width: 12rem; padding: 0.35rem 0.5rem; margin: 0; }
+.acct-member-add-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.25rem 0 1.25rem; }
+.acct-member-add-row .roster-action-btn { flex: 0 0 auto; }
+.acct-member-table td, .acct-member-table th { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+.acct-member-table tbody tr + tr td { border-top: 1px solid #eef0f4; }
+tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
+@media (max-width: 640px) {
+  .acct-member-tools { margin-left: 0; width: 100%; }
+  .acct-member-add-row .roster-action-btn { flex: 1 1 0; text-align: center; padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; }
+  .acct-member-table td, .acct-member-table th { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+/* "Make sure ... the logged information fits on mobile width view." */
+@media (max-width: 640px) {
+  .acct-member-table.table-stack-mobile td { padding: 0.3rem 0; }
+  .acct-member-table.table-stack-mobile td.member-invoice-actions { flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem; }
+  .acct-member-table.table-stack-mobile tbody tr + tr td { border-top: none; }
+  .acct-member-table.table-stack-mobile { font-size: 0.85rem; }
+  .acct-member-tools select { flex: 1 1 auto; max-width: none; }
+}
+@media (max-width: 640px) {
+  .acct-member-table.table-stack-mobile td.member-invoice-actions > *,
+  .acct-member-table.table-stack-mobile td.member-invoice-actions .roster-action-btn { width: auto; flex: 0 0 auto; margin: 0; }
+}
+.acct-member-table .acct-actions-inner, .acct-member-table .accounting-row-icons { display: flex; flex-wrap: nowrap; gap: 0.35rem; align-items: center; justify-content: flex-end; }
+.acct-member-table .acct-actions-inner .roster-action-btn { white-space: nowrap; }
+@media (max-width: 640px) {
+  .acct-member-table .acct-actions-inner { flex-wrap: wrap; justify-content: flex-start; }
+  .acct-member-table.table-stack-mobile td.member-invoice-actions, .acct-member-table.table-stack-mobile td.accounting-row-icons-cell { display: block; }
+  .acct-member-table.table-stack-mobile td.accounting-row-icons-cell .accounting-row-icons { justify-content: flex-end; }
+}
+@media (min-width: 641px) {
+  .acct-member-table td { white-space: normal; }
+  .acct-member-table td.member-invoice-actions, .acct-member-table td.accounting-row-icons-cell { white-space: nowrap; width: 1%; }
+  .acct-member-table th { white-space: nowrap; }
+}
+@media (min-width: 641px) {
+  .acct-member-table th, .acct-member-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .acct-member-table .badge-pill { white-space: nowrap; }
+  .acct-member-table .acct-actions-inner .roster-action-btn { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+  .acct-member-table td.table-stack-heading { min-width: 9rem; }
+}
+.acct-member-table td.member-invoice-actions { white-space: nowrap; }
+.acct-member-table td.member-invoice-actions > div { display: inline-flex; vertical-align: middle; }
+.acct-member-table td.member-invoice-actions .accounting-row-icons { margin-left: 0.35rem; }
+@media (max-width: 640px) {
+  .acct-member-table td.member-invoice-actions { display: flex !important; justify-content: space-between; align-items: center; }
+}
+.acct-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.acct-title-row h1 { margin-bottom: 0.5rem; }
+.acct-page-icons { display: flex; gap: 0.4rem; flex-wrap: nowrap; }
+/* A real request: "Profit and loss report, especially on mobile from and
+   to date drop down menus should be the same size and on the same row
+   side by side with apply button that should also match height size...
+   Make sure there is adequate space between rows and tables." */
+.acct-date-filter { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 11rem) auto; gap: 0.6rem; align-items: end; margin: 0 0 1.25rem; }
+.acct-date-filter-single { grid-template-columns: minmax(0, 11rem) auto; }
+.acct-date-filter label { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; font-weight: 600; font-size: 0.85rem; min-width: 0; }
+.acct-date-filter input[type="date"] { width: 100%; min-width: 0; height: 2.5rem; margin: 0; padding: 0 0.5rem; box-sizing: border-box; }
+.acct-date-filter .primary-btn { height: 2.5rem; margin: 0; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; }
+.acct-report-table { margin-bottom: 1.5rem; }
+.acct-report-table td, .acct-report-table th { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+@media (max-width: 640px) {
+  .acct-date-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.4rem; }
+  .acct-date-filter-single { grid-template-columns: minmax(0, 1fr) auto; }
+  .acct-date-filter input[type="date"] { font-size: 0.85rem; padding: 0 0.3rem; }
+  .acct-date-filter .primary-btn { padding: 0 0.75rem; }
+}
+.acct-date-filter { width: 100%; max-width: 32rem; }
+.acct-date-filter-single { max-width: 20rem; }
+.acct-report-table table { table-layout: fixed; width: 100%; }
+.acct-report-table th:last-child, .acct-report-table td:last-child { width: 9rem; text-align: right; }
+@media (max-width: 640px) {
+  .acct-date-filter input[type="date"] { font-size: 0.8rem; padding: 0 0.25rem; }
+  .acct-date-filter .primary-btn { font-size: 0.9rem; padding: 0 0.65rem; }
+  .acct-report-table th:last-child, .acct-report-table td:last-child { width: 6.5rem; }
+}
+.acct-report-table td[colspan] { text-align: left; }
+/* Receipts: Take Picture / Upload File buttons */
+.receipt-input-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.receipt-input-btn { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; margin: 0; }
+.receipt-input-btn .icon { width: 16px; height: 16px; }
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.receipt-input-chosen { margin: 0.25rem 0 0.5rem; }
+.accounting-receipt-pdf { width: 100%; height: 60vh; border: 1px solid var(--border); border-radius: var(--radius); }
+.acct-logs-bulk { align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.acct-logs-select-all { margin: 0; }
+.acct-log-check { width: 2rem; text-align: center; }
+/* A real request: "Accounting settings some information drifts off the
+   cards" - long words (the Stripe webhook address, environment variable
+   names) now wrap inside their card instead of running past its edge. */
+.manage-section code, .manage-section .hint, .manage-section p { overflow-wrap: anywhere; }
+.manage-section code { word-break: break-all; }
+.acct-settings-online-form { flex-wrap: wrap; align-items: center; }
+.acct-settings-online-form > * { flex: 0 0 auto !important; width: auto !important; }
+/* Newsletter / email banner image */
+.newsletter-banner { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: var(--radius); margin: 0 0 1rem; }
+.newsletter-banner-preview { max-width: 640px; }
+
+/* Co-op Accounting > Co-op Enrollment Fees */
+.enrollment-fee-settings { max-width: 640px; }
+.enrollment-fee-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.enrollment-fee-grid input { width: 100%; max-width: none; box-sizing: border-box; }
+.enrollment-fee-actions { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.enrollment-fee-actions button { margin: 0; min-height: 44px; padding: 10px 20px; font-size: 1rem; line-height: 1.2; flex: 0 0 auto; width: auto; }
+.enrollment-fee-paid { color: var(--green, #2e7d32); font-weight: 600; }
+.enrollment-fee-unpaid { color: var(--red); font-weight: 600; }
+
+/* Category/Fiscal Year > add transactions to a category */
+.category-transactions-dialog { width: min(560px, calc(100vw - 32px)); }
+.category-transactions-search { width: 100%; box-sizing: border-box; margin: 4px 0 10px; }
+.category-transactions-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.category-transaction-option { align-items: flex-start; overflow-wrap: anywhere; }
+
+/* Family School Attendance: the key's Present/Absent pills pick what a
+   click on a day marks. The picked one is outlined; the other is faded. */
+.fs-attendance-mode { border: 2px solid transparent; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 600; opacity: 0.45; }
+.fs-attendance-mode.is-selected { opacity: 1; border-color: var(--text, #1f2937); box-shadow: 0 0 0 2px #fff inset; }
+.fs-attendance-mode:focus-visible { outline: 2px solid var(--blue, #2b6cb0); outline-offset: 2px; }
+
+/* Class Registration print/PDF: which semester/day is shown. */
+.class-registration-print-label { display: none; }
+@media print { .class-registration-print-label { display: block; margin: 0 0 0.5rem; } }
+
+/* A real request: "On mobile, order of portals choosing. Parent portal,
+   family school management portal, co-op teacher portal, student
+   portal, main admin portal and co-op admin portal." Phones only - the
+   desktop grid keeps PORTAL_SWITCHER_CARD_ORDER (utils/portalAuth.js). */
+@media (max-width: 640px) {
+  .portal-picker-parent { order: 1; }
+  .portal-picker-family_school { order: 2; }
+  .portal-picker-teacher { order: 3; }
+  .portal-picker-student { order: 4; }
+  .portal-picker-main_admin { order: 5; }
+  .portal-picker-coop_admin { order: 6; }
+}
+
+/* Classroom Dashboard > Viewing classes for: All - one section per
+   family member, each with its own day headings. */
+.class-dash-person-heading { margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+
+/* Photo album Export page (views/photos-export.ejs) - a real request:
+   "open a page that allows you to download the entire album or check
+   mark individual photos to download." */
+.photo-export-actions { margin: 0.75rem 0; }
+.photo-export-select-all { margin: 0.25rem 0 0.75rem; }
+.photo-export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+.photo-export-item { position: relative; display: flex; flex-direction: column; gap: 0.3rem; cursor: pointer; margin: 0; }
+.photo-export-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); border: 3px solid transparent; }
+.photo-export-item input[type="checkbox"] { position: absolute; top: 0.5rem; left: 0.5rem; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--btn-blue); }
+.photo-export-item input[type="checkbox"]:checked ~ img { border-color: var(--btn-blue); }
+@media (max-width: 640px) { .photo-export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Family School Management > class page > Class Photo. */
+.fs-class-photo-preview {
+  display: block;
+  max-width: min(320px, 100%);
+  border-radius: var(--radius);
+  margin-bottom: 0.75rem;
+}
+
+/* Family Attendance - a real request: "be able to mark attendance for
+   all family members at once or individually." One row of pills: All
+   Family, then each child; the picked one is filled. */
+.fs-attendance-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.75rem 0 0.25rem; }
+.fs-attendance-who-label { font-weight: 700; font-size: 0.9rem; margin-right: 0.2rem; }
+.fs-attendance-who-pill {
+  display: inline-block;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fs-attendance-who-pill:hover { border-color: var(--brand-dark); }
+.fs-attendance-who-pill.is-selected { background: var(--brand); border-color: var(--brand); color: var(--ink); }
+
+/* Weekly Planner - the Week dropdown sits on the page, not inside the
+   Filter popover (a real request). */
+.fs-weekly-week-picker { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; max-width: 100%; }
+.fs-weekly-week-picker label { font-weight: 700; margin: 0; }
+.fs-weekly-week-picker select { flex: 0 1 auto; min-width: 0; max-width: min(22rem, 100%); width: auto; }
+
+/* Main Admin > Chat: trash icon in the top right of each chat group/room card. */
+.forum-card-delete-form { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+/* Volunteer Hours - one table per child (a real request: "Separate charts"). */
+.fs-volunteer-student-header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+/* Weekly Planner: one section per student, and the Add Week checklist. */
+.fs-weekly-student-section { margin-top: 1.5rem; }
+.fs-weekly-student-section + .fs-weekly-student-section { border-top: 2px solid var(--line, #ddd); padding-top: 1.25rem; }
+.fs-weekly-student-header { margin: 0 0 0.6rem; }
+.fs-weekly-owner-checklist { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.stack-form .fs-weekly-owner-checklist .checkbox-option { margin-top: 0; justify-content: flex-start; text-align: left; }
+.fs-weekly-owner-checklist input[type="checkbox"] { width: auto; margin: 0; }
+.fs-weekly-owner-checklist legend { font-weight: 600; padding: 0 0.25rem; }
+/* A real request: "Transcripts. Print and PDF icon buttons and Add Class
+   and Transcript Details buttons should all be on the same row side by
+   side." Beats the phone rule that turns every .roster-btn-row into a
+   stacked grid. */
+.grid-box-header .roster-btn-row.transcript-action-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
+.grid-box-header .transcript-action-row > .roster-action-btn { width: auto; flex: 0 1 auto; white-space: nowrap; }
+.grid-box-header .transcript-action-row > .icon-btn { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .grid-box-header .transcript-action-row > .roster-action-btn { font-size: 0.74rem; padding: 0.4rem 0.5rem; }
+}
+/* public/js/background-save.js: the small "Saving… / Saved" note. */
+.background-save-toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10000; background: #1f2d3d; color: #fff; padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.2); pointer-events: none; max-width: calc(100vw - 2rem); }
+.background-save-toast[hidden] { display: none; }
+.background-save-toast[data-kind="ok"] { background: #2e7d32; }
+.background-save-toast[data-kind="error"] { background: #c62828; }
+@media (max-width: 640px) { .background-save-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }
+/* Reimbursement form: receipt photos show as soon as they're chosen. */
+
+.reimbursement-receipt-preview { grid-column: 1 / -1; margin-top: 0.1rem; }
+.reimbursement-receipt-preview img, .reimbursement-receipt-thumb { display: block; max-width: 220px; max-height: 220px; border-radius: 8px; border: 1px solid var(--border, #ddd); object-fit: contain; background: #fff; }
+.reimbursement-receipt-thumb { max-width: 120px; max-height: 120px; margin-bottom: 0.25rem; }
+.reimbursement-receipt-preview-name { font-size: 0.9rem; color: var(--muted, #555); }
+/* Teacher Portal reimbursements list: the whole row opens the submission. */
+.teacher-reimbursement-list tr[data-href] { cursor: pointer; }
+.teacher-reimbursement-list tr[data-href]:hover td { background: var(--hover, rgba(0,0,0,0.03)); }
+/* A real request: "On member profiles. While editing make the admin only
+   editing features a different colored box to help distinguish for
+   admins." Slate-blue dashed box with an "Admins Only" tag, used for
+   Admin Settings and every Portal Login section on the edit page. */
+.admin-only-section, .admin-only-box { border: 2px dashed #5b6b8c !important; background: #eef1f8 !important; }
+.admin-only-section h2 { color: #3a4766; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.admin-only-box { border-radius: 10px; padding: 0.75rem 0.9rem; margin-top: 0.9rem; }
+.admin-only-box-title { margin: 0 0 0.5rem; font-weight: 700; color: #3a4766; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.admin-only-badge { display: inline-flex; align-items: center; gap: 0.25rem; background: #3a4766; color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; }
+.admin-only-badge .icon { width: 0.85em; height: 0.85em; }
+
+/* Print / PDF icons for one class's reimbursement record. */
+.class-fees-record-icons { display: inline-flex; gap: 0.3rem; align-items: center; vertical-align: middle; margin-left: 0.3rem; }
+td.class-fees-record-icons { display: table-cell; white-space: nowrap; margin-left: 0; }
+td.class-fees-record-icons .icon-btn + .icon-btn { margin-left: 0.3rem; }
+.class-fees-record-icons .icon-btn { width: 1.7rem; height: 1.7rem; }
+
+/* Print preview of a regular page (?print=1 - public/js/print-preview-mode.js):
+   the page's content on a letter-size sheet, without the menus. */
+body.print-preview-mode .admin-sidebar,
+body.print-preview-mode .admin-mobile-topbar,
+body.print-preview-mode .admin-mobile-tabs,
+body.print-preview-mode .admin-page-corner-actions,
+body.print-preview-mode .print-preview-mode-sheet .no-print { display: none !important; }
+body.print-preview-mode { background: #e9ecef; }
+body.print-preview-mode .admin-main { margin-left: 0; max-width: none; padding-bottom: 2rem; }
+.print-preview-mode-bar { max-width: 8.5in; margin: 0 auto 1rem; }
+.print-preview-mode-sheet { display: block; }
+.print-preview-mode-sheet > * + * { margin-top: 1rem; }
+@media print {
+  body.print-preview-mode { background: #fff; }
+  .print-preview-mode-sheet { padding: 0; }
+}
+
+/* A real request: "Students online box should be a different color to
+   help show it more clearly." Soft green, matching the online dot, with
+   white player cards inside it. */
+.game-lobby { background: #ecfdf3; border: 2px solid #34a853; box-shadow: 0 2px 8px rgba(52, 168, 83, 0.15); }
+.game-lobby-head h2 { color: #166534; }
+.game-lobby .game-lobby-player { background: #fff; border-color: #a7dbb8; }
+
+/* A real request: "Make sure all the pages [have] the group header." The
+   branded header (logo + Sanford Homeschoolers + page name) already
+   prints on every printout; every print preview now shows it on screen
+   too, so the preview looks like the printed page. */
+@media screen {
+main:not([data-design-print]):has(.print-preview-header) .print-header,
+body.print-preview-mode .print-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #000;
+}
+main:not([data-design-print]):has(.print-preview-header) .print-header img,
+body.print-preview-mode .print-header img { height: 48px; width: 48px; border-radius: 50%; }
+main:not([data-design-print]):has(.print-preview-header) .print-header-title,
+body.print-preview-mode .print-header-title { font-size: 1.25rem; font-weight: 800; margin: 0; color: #000; }
+main:not([data-design-print]):has(.print-preview-header) .print-header-sub,
+body.print-preview-mode .print-header-sub { font-size: 0.95rem; margin: 0.1rem 0 0; color: #333; }
+}
+
+/* The Annual Calendar must stay on one page: a compact group header. */
+main.admin-main .print-header.annual-calendar-print-header { margin-bottom: 0.2rem; padding-bottom: 0.2rem; gap: 0.5rem; border-bottom-width: 1px; }
+main.admin-main .print-header.annual-calendar-print-header img { height: 26px; width: 26px; }
+main.admin-main .print-header.annual-calendar-print-header .print-header-title { font-size: 0.85rem; }
+main.admin-main .print-header.annual-calendar-print-header .print-header-sub { display: none; }
+@media print {
+  main.admin-main .print-header.annual-calendar-print-header { margin-bottom: 0.2rem; padding-bottom: 0.2rem; gap: 0.5rem; border-bottom-width: 1px; }
+  main.admin-main .print-header.annual-calendar-print-header img { height: 26px; width: 26px; }
+  main.admin-main .print-header.annual-calendar-print-header .print-header-title { font-size: 0.85rem; }
+}
+
+/* Example Transcript: a large faint EXAMPLE stamp across the sheet (prints too). */
+.transcript-sheet-example { position: relative; overflow: hidden; }
+.transcript-example-stamp {
+  position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 1;
+}
+.transcript-example-stamp span {
+  font-size: 7rem; font-weight: 900; letter-spacing: 0.4rem; color: rgba(200, 30, 30, 0.12);
+  transform: rotate(-30deg);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.transcript-example-icons { order: 2; display: flex; gap: 0.4rem; }
+
+/* A real request: "There should be more space between all the boxes and
+   tables on the transcript." (Still one page: shrink-to-fit handles a
+   long transcript.) */
+.transcript-sheet .transcript-title { margin-bottom: 1rem; }
+.transcript-info-row,
+.transcript-years { gap: 1rem; }
+.transcript-years { row-gap: 1rem; }
+.transcript-sheet .transcript-band { margin: 1rem 0 0.8rem; }
+.transcript-bottom-row { gap: 1rem; margin-top: 1rem; }
+.transcript-certify { margin-top: 1.2rem; }
+
+/* A real request: "Shrink the width of the entire form ... Increase the
+   font size slightly. This transcript should fill the page [height
+   wise]." Narrower, centered sheet; slightly larger text and taller rows
+   so a full four-year transcript reaches the bottom of the letter page.
+   A longer transcript still shrinks to fit one page (print-shrink-to-fit). */
+.transcript-sheet { font-size: 0.8rem; line-height: 1.22; }
+.transcript-sheet .transcript-box-title,
+.transcript-sheet .transcript-band { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+.transcript-sheet .transcript-box-body { padding: 0.3rem 0.5rem; }
+.transcript-sheet .transcript-box-body p { margin: 0 0 0.1rem; }
+.transcript-sheet .transcript-year-head,
+.transcript-sheet .transcript-year-foot { font-size: 0.74rem; padding: 0.15rem 0.4rem; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.06rem 0.4rem; }
+.transcript-sheet .transcript-summary td { font-size: 0.72rem; padding: 0.1rem 0.5rem; }
+.transcript-sheet .transcript-scale,
+.transcript-sheet .transcript-sub { font-size: 0.74rem; }
+.transcript-sheet .transcript-scale { padding: 0.25rem 0.5rem; }
+.transcript-sheet .transcript-list { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.transcript-sheet .transcript-certify { font-size: 0.76rem; margin: 0.8rem 0 1.6rem; }
+.transcript-sheet .transcript-sign-row { font-size: 0.74rem; }
+.transcript-sheet .transcript-title { font-size: 1.2rem; margin-bottom: 0.7rem; }
+.transcript-sheet .transcript-band { margin: 0.8rem 0 0.6rem; }
+.transcript-sheet .transcript-info-row,
+.transcript-sheet .transcript-years { gap: 0.8rem; }
+.transcript-sheet .transcript-bottom-row { gap: 0.8rem; margin-top: 0.8rem; }
+
+/* A real request: "Its should have normal border on all side like a word
+   document." 1in margins all round (the view's @page margin), shown the
+   same on the on-screen sheet. */
+.transcript-print-page .print-page { width: 8.5in; height: 11in; padding: 0.4in 1in 1in; gap: 0; }
+.transcript-print-page .transcript-header-slot { flex: none; height: 0.6in; box-sizing: border-box; }
+.transcript-header-slot .print-header.family-school-print-header { margin: 0; padding-bottom: 0.06in; gap: 0.6rem; }
+.transcript-header-slot .print-header.family-school-print-header img { height: 0.4in; width: 0.4in; }
+.transcript-header-slot .print-header-title { font-size: 1rem; line-height: 1.1; }
+.transcript-header-slot .print-header-sub { font-size: 0.75rem; line-height: 1.1; margin: 0; }
+@media print {
+  .transcript-print-page .print-page { width: 6.5in; height: 9.6in; min-height: 0; padding: 0; gap: 0; }
+  .transcript-header-slot .print-header.family-school-print-header { margin: 0; padding-bottom: 0.06in; gap: 0.6rem; }
+  .transcript-header-slot .print-header.family-school-print-header img { height: 0.4in; width: 0.4in; }
+  .transcript-header-slot .print-header-title { font-size: 1rem; line-height: 1.1; }
+  .transcript-header-slot .print-header-sub { font-size: 0.75rem; line-height: 1.1; margin: 0; }
+}
+@media (max-width: 640px) {
+  .transcript-print-page .print-page { width: 8.5in; height: 11in; }
+}
+/* Fits a full four-year transcript inside 1in margins at full size. */
+.transcript-sheet { line-height: 1.15; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.03rem 0.4rem; }
+.transcript-sheet .transcript-box-body p { margin: 0 0 0.05rem; }
+.transcript-sheet .transcript-info-row,
+.transcript-sheet .transcript-years { gap: 0.6rem; }
+.transcript-sheet .transcript-bottom-row { gap: 0.6rem; margin-top: 0.6rem; }
+.transcript-sheet .transcript-band { margin: 0.6rem 0 0.5rem; }
+.transcript-sheet .transcript-certify { margin: 0.6rem 0 1.3rem; }
+.transcript-sheet .family-school-print-header { margin-bottom: 0.5rem; padding-bottom: 0.4rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.5rem; }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: 1fr 0.95fr 1.35fr; }
+.transcript-sheet .transcript-list li { margin: 0; }
+.transcript-sheet .transcript-year-head,
+.transcript-sheet .transcript-year-foot { padding: 0.08rem 0.4rem; }
+.transcript-sheet .transcript-band { margin: 0.5rem 0 0.45rem; }
+.transcript-sheet .transcript-certify { margin: 0.6rem 0 1rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.4rem; }
+.transcript-sheet .family-school-print-header img { height: 40px; width: 40px; }
+.transcript-sheet .transcript-box-body { padding: 0.25rem 0.5rem; }
+.transcript-sheet { font-size: 0.79rem; }
+.transcript-sheet .transcript-certify { margin-bottom: 0.8rem; }
+.transcript-sheet .transcript-years { gap: 0.45rem 0.6rem; }
+.transcript-sheet { font-size: 0.82rem; line-height: 1.2; }
+/* A real request: "That academic summary box each item should be one row." */
+.transcript-sheet .transcript-bottom-row { grid-template-columns: 1.45fr 0.95fr 1.25fr; }
+.transcript-sheet .transcript-summary td,
+.transcript-sheet .transcript-bottom-row .transcript-box-title { white-space: nowrap; }
+.transcript-sheet .transcript-summary td { padding-left: 0.4rem; padding-right: 0.4rem; }
+/* A real request: "There should still be more space between boxes" and
+   "more space between signature line and description like 5 times that
+   space". Rows kept compact so it all still fits one page at full size. */
+.transcript-sheet { font-size: 0.78rem; line-height: 1.12; }
+.transcript-sheet .transcript-info-row { gap: 1rem; }
+.transcript-sheet .transcript-years { gap: 0.9rem 1rem; }
+.transcript-sheet .transcript-band { margin: 0.9rem 0 0.8rem; }
+.transcript-sheet .transcript-bottom-row { gap: 1rem; margin-top: 0.9rem; grid-template-columns: 1.3fr 0.9fr 1.4fr; }
+.transcript-sheet .transcript-summary td { font-size: 0.68rem; }
+.transcript-sheet .transcript-certify { margin: 0.9rem 0 4rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.8rem; }
+.transcript-sheet { line-height: 1.1; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.02rem 0.4rem; }
+.transcript-sheet .transcript-years { gap: 0.8rem 1rem; }
+.transcript-sheet .transcript-certify { margin-bottom: 3.8rem; }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: max-content max-content minmax(0, 1fr); }
+.transcript-sheet .transcript-scale { flex-direction: column; gap: 0; }
+.transcript-sheet { font-size: 0.82rem; line-height: 1.15; }
+
+/* A real request: "Co-op admin portal teacher reimbursement log. On
+   mobile you [should] see the entire table width. No scroll side to
+   side. Shrink table to fit inside window." */
+@media (max-width: 700px) {
+  .reimbursement-log-table { width: 100%; min-width: 0; table-layout: auto; font-size: 0.66rem; }
+  .reimbursement-log-table th,
+  .reimbursement-log-table td { padding: 0.3rem 0.2rem; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+  .reimbursement-log-table th { font-size: 0.62rem; }
+  .reimbursement-log-table .badge-pill { font-size: 0.6rem; padding: 0.1rem 0.35rem; }
+  .reimbursement-log-table .class-fees-record-icons { display: flex; margin: 0.2rem 0 0; gap: 0.2rem; }
+  .reimbursement-log-table .class-fees-record-icons .icon-btn { width: 1.35rem; height: 1.35rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table { font-size: 0.68rem; }
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td { font-size: 0.68rem; padding: 0.3rem 0.18rem; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.62rem; }
+  table.roster-table.reimbursement-log-table .reimbursement-amount-col { white-space: nowrap; }
+}
+
+.reimbursement-log-table .reimb-mobile-meta { display: none; }
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .reimb-col-semester,
+  table.roster-table.reimbursement-log-table .reimb-col-day { display: none; }
+  .reimbursement-log-table .reimb-mobile-meta { display: block; color: var(--muted, #667085); font-size: 0.62rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .badge-pill { white-space: normal; display: inline-block; text-align: center; line-height: 1.15; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.58rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .reimb-col-items { display: none; }
+  table.roster-table.reimbursement-log-table .badge-pill { white-space: nowrap; padding: 0.1rem 0.3rem; }
+}
+
+/* A real request: "Shrink the font more on the teacher reimbursement log.
+   Clean up the rows." Co-op Admin log on phones: one small font for every
+   cell (links and spans included), the date over the time, the class name
+   in bold over a single muted detail line, and small icons. */
+.reimbursement-log-table .reimb-time { white-space: nowrap; }
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table,
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td,
+  table.roster-table.reimbursement-log-table td * { font-size: 0.6rem; line-height: 1.25; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.55rem; text-transform: none; letter-spacing: 0; }
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td { padding: 0.35rem 0.2rem; vertical-align: top; }
+  table.roster-table.reimbursement-log-table tbody tr + tr td { border-top: 1px solid var(--border, #e4e7ec); }
+  .reimbursement-log-table .reimb-date,
+  .reimbursement-log-table .reimb-time { display: block; white-space: nowrap; }
+  .reimbursement-log-table .reimb-time { color: var(--muted, #667085); }
+  .reimbursement-log-table .reimb-class-name { display: block; font-weight: 600; }
+  table.roster-table.reimbursement-log-table .reimb-mobile-meta { font-size: 0.55rem; margin-top: 0.1rem; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons { margin-top: 0.2rem; gap: 0.25rem; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons .icon-btn { width: 1.15rem; height: 1.15rem; min-width: 0; min-height: 0; padding: 0; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons .icon { width: 0.7rem; height: 0.7rem; }
+  table.roster-table.reimbursement-log-table .badge-pill { font-size: 0.55rem; padding: 0.1rem 0.3rem; }
+  table.roster-table.reimbursement-log-table tfoot th { font-size: 0.6rem; }
+}
+
+/* A real request: "Give more space for the title on the transcript from the
+   header and tables its all squished." */
+.transcript-sheet .transcript-title { margin: 0.6rem 0 1.2rem; }
+.transcript-sheet .transcript-band { margin: 0.7rem 0 0.65rem; }
+.transcript-sheet .transcript-years { row-gap: 0.6rem; }
+
+/* Reimbursement log: the whole row opens that reimbursement. */
+.reimbursement-log-table tr[data-href] { cursor: pointer; }
+.reimbursement-log-table tr[data-href]:hover td { background: var(--hover-bg, #f5f7fa); }
+.reimbursement-detail-title-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.reimbursement-detail-title-row h1 { margin-right: auto; }
+.reimbursement-log-table .reimb-col-class { font-weight: 600; }

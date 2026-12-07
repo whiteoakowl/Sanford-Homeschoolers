@@ -91,6 +91,11 @@
   #   hand in the Supabase SQL Editor.
   included_files = ["views/**", "utils/spreadsheetWorker.js", "supabase/migrations/**"]
 
+# Once a day: sends Co-op Enrollment Fee invoices to families who signed
+# up for their first class of a semester (utils/coopEnrollmentFees.js).
+[functions."coop-enrollment-fees"]
+  schedule = "@daily"
+
 # Every path not matched by an actual file in `public/` falls through to
 # the one function - this has to be the last/only redirect rule (a 200
 # status here means "rewrite", not "redirect": the browser's URL bar

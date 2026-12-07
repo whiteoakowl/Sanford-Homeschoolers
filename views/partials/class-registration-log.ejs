@@ -23,6 +23,29 @@
   <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error"><%= error %></div><% } %>
   <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
 
+  <%# A real request: "Class registration log count should be at the top
+      of the page." %>
+  <div class="crl-stats crl-stats-top">
+    <div class="crl-stat crl-stat-total">
+      <svg class="icon"><use href="#icon-users"/></svg>
+      <div><span class="crl-stat-label">Total Registrations</span><strong><%= counts.total %></strong></div>
+    </div>
+    <div class="crl-stat crl-stat-confirmed">
+      <svg class="icon"><use href="#icon-check-circle"/></svg>
+      <div><span class="crl-stat-label">Confirmed</span><strong><%= counts.confirmed %></strong></div>
+    </div>
+    <div class="crl-stat crl-stat-waitlisted">
+      <svg class="icon"><use href="#icon-clock"/></svg>
+      <div><span class="crl-stat-label">Waitlisted</span><strong><%= counts.waitlisted %></strong></div>
+    </div>
+    <% if (counts.cancelled) { %>
+      <div class="crl-stat crl-stat-cancelled">
+        <svg class="icon"><use href="#icon-x-circle"/></svg>
+        <div><span class="crl-stat-label">Cancelled</span><strong><%= counts.cancelled %></strong></div>
+      </div>
+    <% } %>
+  </div>
+
   <div class="crl-toolbar no-print">
     <form method="GET" action="<%= formAction %>" class="crl-search" role="search">
       <input type="hidden" name="tab" value="<%= tabParam %>" />
@@ -115,26 +138,6 @@
   <%- include('pagination-controls', { pagination: pagination, baseHref: baseHref }) %>
 
   <div class="crl-footer">
-    <div class="crl-stats">
-      <div class="crl-stat crl-stat-total">
-        <svg class="icon"><use href="#icon-users"/></svg>
-        <div><span class="crl-stat-label">Total Registrations</span><strong><%= counts.total %></strong></div>
-      </div>
-      <div class="crl-stat crl-stat-confirmed">
-        <svg class="icon"><use href="#icon-check-circle"/></svg>
-        <div><span class="crl-stat-label">Confirmed</span><strong><%= counts.confirmed %></strong></div>
-      </div>
-      <div class="crl-stat crl-stat-waitlisted">
-        <svg class="icon"><use href="#icon-clock"/></svg>
-        <div><span class="crl-stat-label">Waitlisted</span><strong><%= counts.waitlisted %></strong></div>
-      </div>
-      <% if (counts.cancelled) { %>
-        <div class="crl-stat crl-stat-cancelled">
-          <svg class="icon"><use href="#icon-x-circle"/></svg>
-          <div><span class="crl-stat-label">Cancelled</span><strong><%= counts.cancelled %></strong></div>
-        </div>
-      <% } %>
-    </div>
     <img class="crl-motto" src="/img/class-registration-log/learn-grow-belong.jpg" width="618" height="116" alt="Learn. Grow. Belong." />
   </div>
 </div>

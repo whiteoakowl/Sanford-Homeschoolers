@@ -50,7 +50,7 @@
           <th>Name</th>
           <th>Type</th>
           <th>Family</th>
-          <th>Roster</th>
+          <th>Sections</th>
           <th>Grade</th>
           <th>Birthday</th>
         </tr>
@@ -61,7 +61,7 @@
             <td><%= m.name %><%= m.is_primary_parent ? ' (Primary)' : '' %><%= m.adminTitle ? ' (' + m.adminTitle + ')' : '' %></td>
             <td><%= m.member_type === 'parent' ? 'Parent' : m.member_type === 'admin' ? 'Admin' : 'Student' %></td>
             <td><%= m.familyName || '—' %></td>
-            <td><%= m.rosters.length ? m.rosters.map(function(r) { return r.name; }).join(', ') : '—' %></td>
+            <td><%= m.familySections && m.familySections.length ? m.familySections.join(', ') : '—' %></td>
             <td><%= m.grade_level || '—' %></td>
             <td><%= m.birthdayLabel || '—' %></td>
           </tr>
