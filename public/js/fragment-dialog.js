@@ -17,6 +17,8 @@
       .then((res) => (res.ok ? res.text() : Promise.reject(res.status)))
       .then((html) => {
         dialog.innerHTML = html;
+        // Lets public/js/background-save.js reload this popup after a save.
+        dialog.dataset.fragmentUrl = url;
         if (!dialog.open) dialog.showModal();
         // A real bug report: a fragment's own .roster-btn-row toolbar
         // (e.g. the Class Schedule view popup's Add Member/Import/Export/

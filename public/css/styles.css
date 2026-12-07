@@ -18369,3 +18369,9 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 @media (max-width: 640px) {
   .grid-box-header .transcript-action-row > .roster-action-btn { font-size: 0.74rem; padding: 0.4rem 0.5rem; }
 }
+/* public/js/background-save.js: the small "Saving… / Saved" note. */
+.background-save-toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10000; background: #1f2d3d; color: #fff; padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.2); pointer-events: none; max-width: calc(100vw - 2rem); }
+.background-save-toast[hidden] { display: none; }
+.background-save-toast[data-kind="ok"] { background: #2e7d32; }
+.background-save-toast[data-kind="error"] { background: #c62828; }
+@media (max-width: 640px) { .background-save-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }

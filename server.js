@@ -534,6 +534,9 @@ app.use((req, res, next) => {
 // pointed at /kiosk specifically, not /, so nothing there breaks.
 // /welcome keeps working too (plenty of existing public pages still
 // link back to it by that name) - both URLs render the same page.
+// Saves sent in the background get their redirect back as JSON - see
+// middleware/backgroundSave.js and public/js/background-save.js.
+app.use(require('./middleware/backgroundSave'));
 app.use('/contact', require('./routes/contact'));
 app.use('/', publicSiteRouter);
 app.use('/welcome', publicSiteRouter);
