@@ -333,6 +333,14 @@ test('Attendance tab: student names open their info; Email and Text columns mess
   assert.match(tab.text, /data-contact-all="email"/);
   assert.match(tab.text, new RegExp(`data-contact-pick="email" value="${kid}"`));
   assert.match(tab.text, new RegExp(`data-contact-pick="text" value="${kid}"`));
+  // The teacher on the roster gets no info link or checkboxes - only enrolled students.
+  assert.equal([...tab.text.matchAll(/data-contact-pick="email"/g)].length, 1);
+  // The teacher menu's Attendance page has the same columns.
+  const page2 = await request(app).get(`/teacher/classes/${classId}/attendance`).set('Cookie', cookie);
+  assert.equal(page2.status, 200);
+  assert.match(page2.text, /data-contact-send="email">Send Email</);
+  assert.match(page2.text, new RegExp(`data-contact-pick="text" value="${kid}"`));
+  assert.match(page2.text, /id="class-message-dialog"/);
 
   const info = await request(app).get(`/teacher/classes/${classId}/students/${kid}/info`).set('Cookie', cookie);
   assert.equal(info.status, 200);

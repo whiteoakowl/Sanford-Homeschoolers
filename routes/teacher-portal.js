@@ -295,14 +295,17 @@ function teacherClassTabs(req) {
 // back to today only when that day has no dates set up yet.
 async function todayAttendanceForClass(cls) {
   const today = todayISO();
-  const empty = { dateLabel: formatDateLong(today), rows: [], dateLabels: [], summary: [] };
+  const empty = { dateLabel: formatDateLong(today), rows: [], dateLabels: [], summary: [], contactStudentIds: [] };
   if (!cls.roster_id) return empty;
   const roster = await db.prepare('SELECT * FROM rosters WHERE id = ?').get(cls.roster_id);
   if (!roster) return empty;
   let dates = await rosterDates(await ensureDayRoster(cls.day, 'student', cls.semester_id === undefined ? undefined : cls.semester_id));
   if (!dates.length) dates = [today];
   const grid = await buildRosterGridData(roster, dates);
-  return { dateLabel: formatDateLong(today), rows: grid.rows, dateLabels: grid.dateLabels, summary: grid.summary };
+  // Enrolled students: only they get the student-info link and the
+  // Email/Text checkboxes (a teacher or assistant on the roster doesn't).
+  const contactStudentIds = (await db.prepare('SELECT student_id FROM class_enrollments WHERE class_id = ?').all(cls.id)).map((r) => r.student_id);
+  return { dateLabel: formatDateLong(today), rows: grid.rows, dateLabels: grid.dateLabels, summary: grid.summary, contactStudentIds };
 }
 
 async function gradesForClass(classId) {
@@ -426,6 +429,13 @@ router.get('/classes/:id/medical', requirePortalPermission('view_teacher_classes
 // parent email address, medical and allergy notes and picture of the
 // student from the profile." Only for a student enrolled in a class this
 // teacher teaches.
+// The class page (Classes permission) and the Attendance page (Attendance
+// permission) both show the roster these routes serve - either one opens them.
+function requireClassesOrAttendance(req, res, next) {
+  if (req.portalPermissions.has('view_teacher_classes') || req.portalPermissions.has('view_teacher_attendance')) return next();
+  return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/portal', backLabel: 'Back to My Portals' });
+}
+
 async function enrolledStudent(classId, studentId) {
   return db
     .prepare(
@@ -447,7 +457,7 @@ async function parentsOfStudent(student) {
     .all(student.family_id);
 }
 
-router.get('/classes/:id/students/:studentId/info', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+router.get('/classes/:id/students/:studentId/info', requireClassesOrAttendance, async (req, res) => {
   const cls = await teacherClassOr403(req, res);
   if (!cls) return;
   const student = await enrolledStudent(cls.id, parseInt(req.params.studentId, 10));
@@ -467,7 +477,7 @@ router.get('/classes/:id/students/:studentId/info', requirePortalPermission('vie
 // same way an admin's Communication email/text does (utils/emailComposer
 // / textComposer: an in-app notification plus email/text per each
 // parent's own notification settings), logged as sent by 'teacher'.
-router.post('/classes/:id/message', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+router.post('/classes/:id/message', requireClassesOrAttendance, async (req, res) => {
   const cls = await teacherClassOr403(req, res);
   if (!cls) return;
   const fail = (error) => res.status(422).json({ ok: false, error });

@@ -41,4 +41,4 @@
   <%# Every co-op date for this class's own day (see routes/teacher-
       portal.js's todayAttendanceForClass), one column each - the same
       grid Co-op Admin's class Attendance tab uses. %>
-  <%- include('class-attendance-grid', { rows, dateLabels, summary, endpoint: '/teacher/classes/' + cls.id + '/attendance', contactClassId: typeof contactClassId !== 'undefined' ? contactClassId : null }) %>
+  <%- include('class-attendance-grid', { rows, dateLabels, summary, endpoint: '/teacher/classes/' + cls.id + '/attendance', contactClassId: typeof contactClassId !== 'undefined' ? contactClassId : null, contactStudentIds: typeof contactStudentIds !== 'undefined' ? contactStudentIds : [] }) %>

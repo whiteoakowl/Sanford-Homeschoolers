@@ -190,7 +190,7 @@
           </div>
         </div>
       <% } else if (tab === 'attendance') { %>
-        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, dateLabels: attendance.dateLabels, summary: attendance.summary, showHeading: false, contactClassId: cls.id }) %>
+        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, dateLabels: attendance.dateLabels, summary: attendance.summary, showHeading: false, contactClassId: cls.id, contactStudentIds: attendance.contactStudentIds }) %>
         <%- include('partials/teacher-class-contact-dialogs', { cls }) %>
         <script src="/js/attendance-grid.js"></script>
         <script src="/js/teacher-class-contact.js"></script>

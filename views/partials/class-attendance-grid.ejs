@@ -9,6 +9,7 @@
     checkbox columns send an email or text to the selected students'
     parents (public/js/teacher-class-contact.js). %>
 <% var contact = typeof contactClassId !== 'undefined' && contactClassId; %>
+<% var contactIds = (typeof contactStudentIds !== 'undefined' && contactStudentIds) || []; %>
 <% if (rows.length === 0) { %>
   <p class="roster-empty">No students are enrolled in this class.</p>
 <% } else { %>
@@ -45,7 +46,11 @@
       <tbody>
         <% rows.forEach(function(row) { %>
           <tr>
-            <% if (contact) { %>
+            <% if (contact && contactIds.indexOf(row.member.id) === -1) { %>
+              <%# A teacher/assistant on the class roster: no info link or checkboxes. %>
+              <td class="roster-name-col"><%= row.member.name %></td>
+              <td class="contact-col"></td><td class="contact-col"></td>
+            <% } else if (contact) { %>
               <td class="roster-name-col"><button type="button" class="link-btn" data-student-info="<%= row.member.id %>"><%= row.member.name %></button></td>
               <% ['email', 'text'].forEach(function(ch) { %>
                 <td class="contact-col"><input type="checkbox" data-contact-pick="<%= ch %>" value="<%= row.member.id %>" aria-label="<%= ch === 'email' ? 'Email' : 'Text' %> <%= row.member.name %>'s parents" /></td>
