@@ -58,7 +58,9 @@
         </ol>
       </div>
 
-      <div class="reading-panel reading-leaderboard-panel">
+      <%# Hidden while the Vocabulary game is unfinished (a real request:
+          "Remove the vocabulary tab from student portals for now"). %>
+      <div class="reading-panel reading-leaderboard-panel" hidden>
         <h3>Top 5 Vocabulary</h3>
         <% if (!spellingLeaders.length) { %>
           <p class="hint">No one has played Vocabulary yet - be the first!</p>

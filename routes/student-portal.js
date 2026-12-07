@@ -195,7 +195,8 @@ const STUDENT_DASHBOARD_CATEGORIES = {
       { href: '/student/achievements', icon: 'icon-star', label: 'Achievements' },
       { href: '/student/leaderboard', icon: 'icon-trophy', label: 'Leaderboard' },
       { href: '/student/nature-news', icon: 'icon-sprout', label: 'Nature News' },
-      { href: '/student/vocabulary', icon: 'icon-type', label: 'Vocabulary' },
+      // Vocabulary is hidden until the game is finished (a real request).
+      // { href: '/student/vocabulary', icon: 'icon-type', label: 'Vocabulary' },
     ],
   },
 };
