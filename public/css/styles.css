@@ -18742,3 +18742,12 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .teacher-fit-btns .teacher-class-btn-grid > .roster-action-btn { font-size: 0.47rem; padding: 0.3rem 0.35rem; line-height: 1.2; }
 }
 @media (min-width: 641px) { .teacher-class-btn-grid { max-width: 920px; } }
+
+/* A real request: "Make sure there is adequate space between the titles
+   and description boxes" - the teacher's Send Email / Send Text box. */
+#class-message-dialog form > label { display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 1rem; font-weight: 700; }
+#class-message-dialog form > label[hidden] { display: none; }
+#class-message-dialog form > label input,
+#class-message-dialog form > label textarea { margin: 0; font-weight: 400; }
+#class-message-dialog [data-message-to] { margin: 0.25rem 0 1rem; }
+#class-message-dialog [data-message-count] { margin: -0.6rem 0 0.75rem; }
