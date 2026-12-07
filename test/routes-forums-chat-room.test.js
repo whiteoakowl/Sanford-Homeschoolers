@@ -320,10 +320,10 @@ test('a chat room message\'s timestamp is formatted as "Month D, YYYY at H:MMam/
     .send({ body: '<p>Timed message</p>', _csrf: member.csrfToken });
 
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', member.cookie);
-  assert.match(view.text, /[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2}(am|pm)/);
+  assert.match(view.text, /\d{1,2}-\d{1,2}-\d{4} at \d{1,2}:\d{2}(am|pm)/);
 
   const feed = await request(app).get(`/forums/threads/${category.room_thread_id}/feed.json`).set('Cookie', member.cookie);
-  assert.match(feed.body.posts[0].createdAtLabel, /[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2}(am|pm)/);
+  assert.match(feed.body.posts[0].createdAtLabel, /\d{1,2}-\d{1,2}-\d{4} at \d{1,2}:\d{2}(am|pm)/);
 });
 
 // A real request: "shrink the text sizes on chat room member posts so we

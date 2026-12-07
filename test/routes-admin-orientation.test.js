@@ -391,7 +391,7 @@ test('Date Completed shows the latest completion date once every circle is check
   // converted to Eastern time and the app's usual "M/D/YYYY, h:mm AM/PM"
   // display (utils/dates.js's own formatTimestamp), same as every other
   // admin-facing timestamp.
-  assert.match(page.text, />100%<\/td>\s*<td>\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} (AM|PM)<\/td>/);
+  assert.match(page.text, />100%<\/td>\s*<td>\d{1,2}-\d{1,2}-\d{4} \d{1,2}:\d{2}(am|pm)<\/td>/);
 });
 
 // A real request: "Delete orientation Meet-up column", with "Orientation

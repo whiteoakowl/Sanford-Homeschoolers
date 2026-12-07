@@ -74,6 +74,6 @@ test('every accounting page loads with every kind of invoice and payment on file
   }
   const home = await fam1.get('/accounting');
   assert.match(home.text, /Pay Online/);
-  assert.match(home.text, /Due 09\/01\/2027/);
+  assert.match(home.text, /Due 9-1-2027/);
   assert.match(home.text, /partially paid/);
 });

@@ -83,15 +83,15 @@ test('the bare /admin/class-schedule/:day route redirects to the real tabbed pag
   });
 });
 
-test('the real Class Schedules tab shows all 12 class colors in the Create Class dialog', async (t) => {
+test('the real Class Schedules tab shows every class color in the Create Class dialog', async (t) => {
   const { cookie } = await loginAsAdmin();
 
-  await t.test('/admin/schedule?tab=monday has 12 color swatches and the tabs/toggle', async () => {
+  await t.test('/admin/schedule?tab=monday has every palette color swatch and the tabs/toggle', async () => {
     const res = await request(app).get('/admin/schedule?tab=monday').set('Cookie', cookie);
     assert.equal(res.status, 200);
     assertHasTabsAndToggle(res.text);
     const swatchMatches = res.text.match(/class="class-color-swatch"/g) || [];
-    assert.equal(swatchMatches.length, 12, 'the Create Class dialog should offer all 12 palette colors on first render');
+    assert.equal(swatchMatches.length, require('../utils/classSchedule').COLOR_PALETTE.length, 'the Create Class dialog should offer every palette color on first render');
   });
 });
 

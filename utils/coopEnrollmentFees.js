@@ -122,10 +122,10 @@ async function runAll(opts = {}) {
   return { semesters: rows.length, billed };
 }
 
-// MM/DD/YYYY ("12/12/2026 date formatting").
+// 12-15-2026 (the site-wide date format).
 function mdy(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
-  return m ? `${m[2]}/${m[3]}/${m[1]}` : '';
+  return m ? `${+m[2]}-${+m[3]}-${m[1]}` : '';
 }
 
 // Everyone billed for a semester (or every semester when semesterId is

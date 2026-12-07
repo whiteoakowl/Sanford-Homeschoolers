@@ -429,7 +429,7 @@ test('Public event detail page: same-day event shows one date, stacked time (wit
   assert.match(page.text, /event-hero-meta-stack/);
   // One date line for the date, not a range, since both ends land on the
   // same Eastern-zoned calendar day.
-  assert.match(page.text, /<use href="#icon-calendar-check"\/><\/svg> September 1, 2027<\/p>/);
+  assert.match(page.text, /<use href="#icon-calendar-check"\/><\/svg> 9-1-2027<\/p>/);
   assert.match(page.text, /<use href="#icon-clock"\/><\/svg> 2:00pm – 4:00pm<\/p>/);
   assert.match(page.text, /<use href="#icon-map-pin"\/><\/svg> Main Hall<\/p>/);
 });
@@ -440,7 +440,7 @@ test('Public event detail page: a multi-day event shows a date range', async () 
   await publishEvent(admin, eventId);
 
   const page = await request(app).get(`/events/${eventId}`);
-  assert.match(page.text, /September 1, 2027 – September 2, 2027/);
+  assert.match(page.text, /9-1-2027 – 9-2-2027/);
 });
 
 // A real request: "Name of each member should not be on each button. It

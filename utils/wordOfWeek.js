@@ -100,7 +100,7 @@ const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 // the widget's title (matches the reference screenshot's own date line).
 function currentWeekDateLabel() {
   const d = startOfWeek(new Date());
-  return `${MONTHS_LONG[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+  return `${d.getUTCMonth() + 1}-${d.getUTCDate()}-${d.getUTCFullYear()}`;
 }
 
 module.exports = { wordsOfTheWeek, currentWeekDateLabel };

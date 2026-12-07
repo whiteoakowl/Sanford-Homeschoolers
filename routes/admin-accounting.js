@@ -794,7 +794,7 @@ router.get('/parked', async (req, res) => {
   const members = await payments.parkedFamilies();
   const mdy = (d) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
-    return m ? `${m[2]}/${m[3]}/${m[1]}` : '';
+    return m ? `${+m[2]}-${+m[3]}-${m[1]}` : '';
   };
   members.forEach((m) => m.charges.forEach((c) => (c.dueLabel = mdy(c.due_date))));
   res.render('admin-accounting-parked', { title: 'Parked', members, formatCents: payments.formatCents });

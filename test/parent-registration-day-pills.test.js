@@ -68,8 +68,8 @@ test('Class Registration shows a student-registration notice and a separate teac
   const agent = request.agent(app);
   await agent.post('/login').type('form').send({ email: 'notice@example.com', password: 'testpassword123' });
   const page = (await agent.get('/parent/classes')).text;
-  assert.match(page, /<strong>Student registration<\/strong> isn't open yet - students can be registered starting <strong>12\/15\/2099/);
-  assert.match(page, /<strong>Sign-up for teachers and assistants is open now<\/strong> until 1\/31\/2099|<strong>Sign-up for teachers and assistants is open now<\/strong> until 01\/31\/2099/);
+  assert.match(page, /<strong>Student registration<\/strong> isn't open yet - students can be registered starting <strong>12-15-2099/);
+  assert.match(page, /<strong>Sign-up for teachers and assistants is open now<\/strong> until 1-31-2099|<strong>Sign-up for teachers and assistants is open now<\/strong> until 1-31-2099/);
 });
 
 // A real request: "When you register for a class it should still stay on

@@ -90,11 +90,11 @@ test('a class with no time of its own inherits its hour\'s Start/End Time for Ar
   await syncDayMemberRosters('monday');
 
   const { arrival, departure } = await arrivalDepartureLabels(studentId, 'monday');
-  assert.equal(arrival, '9:00 AM');
-  assert.equal(departure, '9:45 AM');
+  assert.equal(arrival, '9:00am');
+  assert.equal(departure, '9:45am');
 
   const scheduleRow = await db.prepare("SELECT time FROM member_schedules WHERE member_id = ? AND day = 'monday'").get(studentId);
-  assert.equal(scheduleRow.time, '9:00 AM - 9:45 AM', "the member's own Schedule Card time should reflect the hour's default too");
+  assert.equal(scheduleRow.time, '9:00am - 9:45am', "the member's own Schedule Card time should reflect the hour's default too");
 });
 
 test('a class with its own start_time but no end_time only borrows the hour\'s End Time, keeping its own start', async () => {
@@ -113,8 +113,8 @@ test('a class with its own start_time but no end_time only borrows the hour\'s E
   await syncDayMemberRosters('monday');
 
   const { arrival, departure } = await arrivalDepartureLabels(studentId, 'monday');
-  assert.equal(arrival, '9:15 AM', "the class's own start time should win over the hour default");
-  assert.equal(departure, '9:45 AM', "the hour's default end time should still fill in since the class has none of its own");
+  assert.equal(arrival, '9:15am', "the class's own start time should win over the hour default");
+  assert.equal(departure, '9:45am', "the hour's default end time should still fill in since the class has none of its own");
 });
 
 test('a class with both its own start_time and end_time fully overrides the hour default', async () => {
@@ -133,6 +133,6 @@ test('a class with both its own start_time and end_time fully overrides the hour
   await syncDayMemberRosters('monday');
 
   const { arrival, departure } = await arrivalDepartureLabels(studentId, 'monday');
-  assert.equal(arrival, '9:05 AM');
-  assert.equal(departure, '9:50 AM');
+  assert.equal(arrival, '9:05am');
+  assert.equal(departure, '9:50am');
 });

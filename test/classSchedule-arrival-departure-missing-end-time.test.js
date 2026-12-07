@@ -55,7 +55,7 @@ test('a class with only a Start Time (no End Time) leaves Departure blank instea
   await syncDayMemberRosters('monday');
 
   const { arrival, departure } = await arrivalDepartureLabels(studentId, 'monday');
-  assert.equal(arrival, '10:00 AM', 'arrival should still resolve from the real start time');
+  assert.equal(arrival, '10:00am', 'arrival should still resolve from the real start time');
   assert.equal(departure, null, 'departure must stay blank rather than defaulting to the start time');
 });
 
@@ -72,7 +72,7 @@ test('two families in different hours with real start/end times get their own, d
   const earlyLabels = await arrivalDepartureLabels(earlyKidId, 'monday');
   const lateLabels = await arrivalDepartureLabels(lateKidId, 'monday');
 
-  assert.deepEqual(earlyLabels, { arrival: '9:00 AM', departure: '9:45 AM' });
-  assert.deepEqual(lateLabels, { arrival: '11:00 AM', departure: '11:45 AM' });
+  assert.deepEqual(earlyLabels, { arrival: '9:00am', departure: '9:45am' });
+  assert.deepEqual(lateLabels, { arrival: '11:00am', departure: '11:45am' });
   assert.notDeepEqual(earlyLabels, lateLabels, 'two families in different hours must not show the identical arrival/departure');
 });

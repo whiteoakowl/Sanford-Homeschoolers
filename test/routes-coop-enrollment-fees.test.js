@@ -110,8 +110,8 @@ test('billed list shows paid status and payment date as MM/DD/YYYY', async () =>
   const p = rows.find((r) => r.member_id === paid.parentId);
   const u = rows.find((r) => r.member_id === unpaid.parentId);
   assert.equal(p.statusLabel, 'Paid');
-  assert.equal(p.paidLabel, '12/12/2026');
-  assert.equal(p.dueLabel, '01/15/2027');
+  assert.equal(p.paidLabel, '12-12-2026');
+  assert.equal(p.dueLabel, '1-15-2027');
   assert.equal(u.statusLabel, 'Unpaid');
   assert.equal(u.paidLabel, '');
 
@@ -119,7 +119,7 @@ test('billed list shows paid status and payment date as MM/DD/YYYY', async () =>
   const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
   assert.match(page.text, /Co-op Enrollment Fees/);
-  assert.match(page.text, /12\/12\/2026/);
+  assert.match(page.text, /12-12-2026/);
   assert.match(page.text, /enrollment-fees\/print\?semesterId=/);
   assert.match(page.text, /enrollment-fees\/download\.pdf\?semesterId=/);
   assert.match(page.text, /name="semesterId"/);
@@ -171,7 +171,7 @@ test('an unpaid past-due fee with Auto-Park on parks the family and lists them o
   assert.equal(parked.status, 200);
   assert.match(parked.text, new RegExp(`Parent Fee${counter}`));
   assert.match(parked.text, /Drama Semester Fee/);
-  assert.match(parked.text, /01\/01\/2020/);
+  assert.match(parked.text, /1-1-2020/);
 
   const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
   await payments.recordPayment(charge.id, 1000, 'manual', null, '');

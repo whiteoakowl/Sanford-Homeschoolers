@@ -660,7 +660,7 @@ test('Weekly Planner: Print preview and Download PDF title the page with the own
   assert.match(previewRes.text, /print-preview-header/);
   assert.match(previewRes.text, /onclick="window\.print\(\)"/);
   assert.match(previewRes.text, /Weekly Planner Print Student/, 'title should be the student\'s own name');
-  assert.match(previewRes.text, /Dec(ember)? 1.*Dec(ember)? 4/, 'title should carry the date range for the week');
+  assert.match(previewRes.text, /12-1-\d{4}.*12-4-\d{4}/, 'title should carry the date range for the week');
   assert.match(previewRes.text, /Read chapter 4/);
 
   const pdfRes = await request(app)

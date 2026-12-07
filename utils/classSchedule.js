@@ -516,10 +516,10 @@ function parseClockMinutesLocal(raw) {
 function minutesToClockLabelLocal(minutes) {
   let hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
-  const period = hour >= 12 ? 'PM' : 'AM';
+  const period = hour >= 12 ? 'pm' : 'am';
   hour %= 12;
   if (hour === 0) hour = 12;
-  return `${hour}:${String(minute).padStart(2, '0')} ${period}`;
+  return `${hour}:${String(minute).padStart(2, '0')}${period}`;
 }
 
 // A { startMin, endMin } range (see effectiveClassRange/hourOnlyRange

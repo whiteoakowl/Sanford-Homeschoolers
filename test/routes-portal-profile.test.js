@@ -171,10 +171,10 @@ test('Schedules tab is grouped by family member, each member\'s classes sorted b
   // Each day is its own table (Time column first, then the class).
   const kidIndex = page.text.indexOf('<h2 class="member-schedule-name">Profile Test Kid');
   const mondayIndex = page.text.indexOf('data-schedule-day="monday"', kidIndex);
-  const mondayTimeIndex = page.text.indexOf('9:00 AM – 10:00 AM', mondayIndex);
+  const mondayTimeIndex = page.text.indexOf('9:00am – 10:00am', mondayIndex);
   const mondayArtIndex = page.text.indexOf('Monday Art', mondayIndex);
   const wednesdayIndex = page.text.indexOf('data-schedule-day="wednesday"', kidIndex);
-  const wednesdayTimeIndex = page.text.indexOf('11:00 AM – 12:00 PM', wednesdayIndex);
+  const wednesdayTimeIndex = page.text.indexOf('11:00am – 12:00pm', wednesdayIndex);
   const wednesdayScienceIndex = page.text.indexOf('Wednesday Science', wednesdayIndex);
   assert.ok(kidIndex !== -1 && mondayIndex !== -1 && mondayTimeIndex !== -1 && mondayArtIndex !== -1 && wednesdayIndex !== -1 && wednesdayTimeIndex !== -1 && wednesdayScienceIndex !== -1, 'the member heading and both classes with their day/time must be present');
   assert.ok(kidIndex < mondayIndex && mondayTimeIndex < mondayArtIndex && mondayArtIndex < wednesdayIndex && wednesdayTimeIndex < wednesdayScienceIndex, 'the member section must come first, then the Monday class, then the Wednesday class');

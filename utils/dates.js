@@ -2,6 +2,29 @@
 // for a calendar day at the co-op's own physical location (Eastern time),
 // not wherever the server process happens to be running.
 
+// A real request: "Check all dates and time across the entire website,
+// every portal, every feature and make sure they are formatted correctly"
+// - dates are 12-15-2026 (7-4-2026, no leading zeros) and times are 3:42pm,
+// everywhere. Every formatter below produces those two shapes.
+function easternParts(d) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d)) parts[p.type] = p.value;
+  return parts;
+}
+function partsDate(parts) {
+  return `${parts.month}-${parts.day}-${parts.year}`;
+}
+function partsTime(parts) {
+  return `${parts.hour}:${parts.minute}${String(parts.dayPeriod).toLowerCase()}`;
+}
+function sqlToDate(sqlTimestamp) {
+  const str = String(sqlTimestamp).trim().replace(' ', 'T');
+  return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(str) ? str : str + 'Z');
+}
+function mdy(d) {
+  return `${d.getMonth() + 1}-${d.getDate()}-${d.getFullYear()}`;
+}
+
 function pad(n) {
   return String(n).padStart(2, '0');
 }
@@ -165,12 +188,12 @@ const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function formatDateLabel(iso) {
   const d = parseISO(iso);
-  return `${WEEKDAY_SHORT[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`;
+  return `${WEEKDAY_SHORT[d.getDay()]} ${mdy(d)}`;
 }
 
 function formatDateLong(iso) {
   const d = parseISO(iso);
-  return `${WEEKDAY_SHORT[d.getDay()]}, ${MONTHS_LONG[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return `${WEEKDAY_SHORT[d.getDay()]} ${mdy(d)}`;
 }
 
 // "August 23, 2026" - a real request for Family School Management's own
@@ -180,7 +203,7 @@ function formatDateLong(iso) {
 // a calendar).
 function formatDateLongNoWeekday(iso) {
   const d = parseISO(iso);
-  return `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return mdy(d);
 }
 
 // "Apr 29, 2025" - the Co-op Admin dashboard's own date-picker label (a
@@ -190,7 +213,7 @@ function formatDateLongNoWeekday(iso) {
 // from either existing formatter, not a small variation of one.
 function formatShortDateLabel(iso) {
   const d = parseISO(iso);
-  return `${MONTHS_LONG[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`;
+  return mdy(d);
 }
 
 // A real request: a student's imported birthday showed on the Members
@@ -200,7 +223,7 @@ function formatShortDateLabel(iso) {
 // membership form's own <input type="date"> renders this way natively).
 function formatDateNumeric(iso) {
   const d = parseISO(iso);
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`;
+  return mdy(d);
 }
 
 // A real request: "Fiscal year dates should be 9/20/2026 format" - same
@@ -211,7 +234,7 @@ function formatDateNumeric(iso) {
 // matching look (see its own comment).
 function formatDateShort(iso) {
   const d = parseISO(iso);
-  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+  return mdy(d);
 }
 
 // A real request: "Date for volunteer hours log should be 12-6-2026" -
@@ -268,7 +291,7 @@ function formatDateMDY(value) {
 function formatTime(epochMs) {
   const ms = Number(epochMs);
   if (!ms) return null;
-  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+  return partsTime(easternParts(new Date(ms)));
 }
 
 // Formats a plain "HH:MM" (24-hour, from an <input type="time">) as a
@@ -277,7 +300,7 @@ function formatTimeOfDay(hhmm) {
   if (!hhmm) return null;
   const [h, m] = hhmm.split(':').map(Number);
   if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)}${h >= 12 ? 'pm' : 'am'}`;
 }
 
 // Formats a `now_text()` timestamp string (UTC, "YYYY-MM-DD HH:MM:SS") as a
@@ -286,8 +309,8 @@ function formatTimeOfDay(hhmm) {
 // missing.
 function formatTimestamp(sqlTimestamp) {
   if (!sqlTimestamp) return null;
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  return d.toLocaleString([], { month: 'numeric', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return `${partsDate(parts)} ${partsTime(parts)}`;
 }
 
 // A real request: "where it says last published the date should be
@@ -295,13 +318,10 @@ function formatTimestamp(sqlTimestamp) {
 // from a now_text() UTC timestamp.
 function formatPublishedStamp(sqlTimestamp) {
   if (!sqlTimestamp) return null;
-  const d = new Date(String(sqlTimestamp).replace(' ', 'T') + (String(sqlTimestamp).endsWith('Z') ? '' : 'Z'));
+  const d = sqlToDate(sqlTimestamp);
   if (Number.isNaN(d.getTime())) return null;
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  return `${parts.month}-${parts.day}-${parts.year} ${parts.hour}:${parts.minute}${String(parts.dayPeriod).toLowerCase()}`;
+  const parts = easternParts(d);
+  return `${partsDate(parts)} ${partsTime(parts)}`;
 }
 
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -329,12 +349,7 @@ function eventDateBadge(sqlTimestamp) {
 // date here would be redundant.
 function formatTimeOnly(sqlTimestamp) {
   if (!sqlTimestamp) return null;
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  return `${parts.hour}:${parts.minute}${parts.dayPeriod.toLowerCase()}`;
+  return partsTime(easternParts(sqlToDate(sqlTimestamp)));
 }
 
 // Formats a `now_text()` timestamp string (UTC, "YYYY-MM-DD HH:MM:SS") as
@@ -344,22 +359,8 @@ function formatTimeOnly(sqlTimestamp) {
 // getDate/etc.) for the same reason formatTimestamp above needs to.
 function formatFriendlyTimestamp(sqlTimestamp) {
   if (!sqlTimestamp) return null;
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  const monthName = MONTHS_LONG[Number(parts.month) - 1];
-  const ampm = parts.dayPeriod.toLowerCase();
-  return `${monthName} ${parts.day}, ${parts.year} ${parts.hour}:${parts.minute}${ampm}`;
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return `${partsDate(parts)} ${partsTime(parts)}`;
 }
 
 // Same Eastern-zoned pieces as formatFriendlyTimestamp above, just joined
@@ -370,22 +371,8 @@ function formatFriendlyTimestamp(sqlTimestamp) {
 // announcements, ...) keeps its existing space-joined format.
 function formatChatTimestamp(sqlTimestamp) {
   if (!sqlTimestamp) return null;
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  const monthName = MONTHS_LONG[Number(parts.month) - 1];
-  const ampm = parts.dayPeriod.toLowerCase();
-  return `${monthName} ${parts.day}, ${parts.year} at ${parts.hour}:${parts.minute}${ampm}`;
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return `${partsDate(parts)} at ${partsTime(parts)}`;
 }
 
 // Same Eastern-zoned "December 1, 2025" + "9:52am" pieces as
@@ -397,25 +384,8 @@ function formatChatTimestamp(sqlTimestamp) {
 // need to see one date").
 function formatFriendlyDateAndTime(sqlTimestamp) {
   if (!sqlTimestamp) return { dateLabel: null, timeLabel: null };
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  const monthName = MONTHS_LONG[Number(parts.month) - 1];
-  const ampm = parts.dayPeriod.toLowerCase();
-  return {
-    dateLabel: `${monthName} ${parts.day}, ${parts.year}`,
-    timeLabel: `${parts.hour}:${parts.minute}${ampm}`,
-  };
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return { dateLabel: partsDate(parts), timeLabel: partsTime(parts) };
 }
 
 // Splits a `now_text()` timestamp string (UTC, "YYYY-MM-DD HH:MM:SS") into
@@ -426,11 +396,8 @@ function formatFriendlyDateAndTime(sqlTimestamp) {
 // above, just returning the two halves separately instead of one string.
 function formatDateAndTime(sqlTimestamp) {
   if (!sqlTimestamp) return { dateLabel: null, timeLabel: null };
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  return {
-    dateLabel: d.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }),
-    timeLabel: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }),
-  };
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return { dateLabel: partsDate(parts), timeLabel: partsTime(parts) };
 }
 
 // Same numeric "12/12/2026" date shape as formatDateAndTime above, but
@@ -445,24 +412,8 @@ function formatDateAndTime(sqlTimestamp) {
 // no supported way to force lowercase or drop its own leading space.
 function formatNumericDateAndTime(sqlTimestamp) {
   if (!sqlTimestamp) return { dateLabel: null, timeLabel: null };
-  const d = new Date(sqlTimestamp.replace(' ', 'T') + 'Z');
-  const parts = {};
-  for (const p of new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(d)) {
-    parts[p.type] = p.value;
-  }
-  const ampm = parts.dayPeriod.toLowerCase();
-  return {
-    dateLabel: `${parts.month}/${parts.day}/${parts.year}`,
-    timeLabel: `${parts.hour}:${parts.minute}${ampm}`,
-  };
+  const parts = easternParts(sqlToDate(sqlTimestamp));
+  return { dateLabel: partsDate(parts), timeLabel: partsTime(parts) };
 }
 
 // Whole-years-old as of a given reference date (ISO), or null if either
@@ -526,10 +477,10 @@ function formatClockTime(value) {
   if (!m) return text;
   let hour = parseInt(m[1], 10);
   if (hour > 23) return text;
-  const period = hour >= 12 ? 'PM' : 'AM';
+  const period = hour >= 12 ? 'pm' : 'am';
   hour %= 12;
   if (hour === 0) hour = 12;
-  return `${hour}:${m[2]} ${period}`;
+  return `${hour}:${m[2]}${period}`;
 }
 
 module.exports = {

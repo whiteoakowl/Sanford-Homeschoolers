@@ -163,23 +163,23 @@ test('nowEasternMinutes reads the current Eastern time of day, not the server pr
 });
 
 test('formatDateLabel / formatDateLong', async (t) => {
-  await t.test('formatDateLabel is "Weekday M/D"', () => {
-    assert.equal(formatDateLabel('2024-06-15'), 'Sat 6/15');
-    assert.equal(formatDateLabel('2024-01-05'), 'Fri 1/5');
+  await t.test('formatDateLabel is "Weekday M-D-YYYY"', () => {
+    assert.equal(formatDateLabel('2024-06-15'), 'Sat 6-15-2024');
+    assert.equal(formatDateLabel('2024-01-05'), 'Fri 1-5-2024');
   });
 
-  await t.test('formatDateLong is the full "Weekday, Month D, YYYY" form', () => {
-    assert.equal(formatDateLong('2024-06-15'), 'Sat, June 15, 2024');
+  await t.test('formatDateLong is "Weekday M-D-YYYY"', () => {
+    assert.equal(formatDateLong('2024-06-15'), 'Sat 6-15-2024');
   });
 });
 
 // Real request: a student's imported birthday showed on the Members list
 // as its raw stored ISO value ("2026-02-03") - MM/DD/YYYY, zero-padded,
 // reads as a birthday instead.
-test('formatDateNumeric is zero-padded MM/DD/YYYY', () => {
-  assert.equal(formatDateNumeric('2026-02-03'), '02/03/2026');
-  assert.equal(formatDateNumeric('2024-11-25'), '11/25/2024');
-  assert.equal(formatDateNumeric('2024-01-01'), '01/01/2024');
+test('formatDateNumeric is M-D-YYYY (12-15-2026)', () => {
+  assert.equal(formatDateNumeric('2026-02-03'), '2-3-2026');
+  assert.equal(formatDateNumeric('2024-11-25'), '11-25-2024');
+  assert.equal(formatDateNumeric('2024-01-01'), '1-1-2024');
 });
 
 test('formatTime', async (t) => {
@@ -197,7 +197,7 @@ test('formatTime', async (t) => {
   // on a UTC host.
   await t.test('formats a real epoch timestamp as h:mm AM/PM, in Eastern Time regardless of server timezone', () => {
     const epoch = new Date('2024-06-15T14:30:00Z').getTime();
-    assert.equal(formatTime(epoch), '10:30 AM');
+    assert.equal(formatTime(epoch), '10:30am');
   });
 
   // Same conversion, but in January (EST, UTC-5, no daylight saving) -
@@ -205,7 +205,7 @@ test('formatTime', async (t) => {
   // knows the EST/EDT boundary) rather than a fixed UTC-4/-5 offset.
   await t.test('accounts for standard time (EST, UTC-5) in winter, not just daylight time', () => {
     const epoch = new Date('2024-01-15T14:30:00Z').getTime();
-    assert.equal(formatTime(epoch), '9:30 AM');
+    assert.equal(formatTime(epoch), '9:30am');
   });
 
   // Coverage for a live bug report: attendance.check_in_time/checkouts.
@@ -221,7 +221,7 @@ test('formatTime', async (t) => {
   // Logs > Check In/Out tab, member profile history, CSV exports).
   await t.test('formats correctly even when epochMs arrives as a numeric STRING (Postgres bigint-as-string)', () => {
     const epoch = new Date('2024-06-15T14:30:00Z').getTime();
-    assert.equal(formatTime(String(epoch)), '10:30 AM');
+    assert.equal(formatTime(String(epoch)), '10:30am');
   });
 
   await t.test('returns null (not "Invalid Date") for a falsy/zero value that arrives as a string too', () => {
@@ -238,13 +238,13 @@ test('formatTimeOfDay', async (t) => {
   });
 
   await t.test('formats 24-hour HH:MM as a 12-hour label', () => {
-    assert.equal(formatTimeOfDay('14:30'), '2:30 PM');
-    assert.equal(formatTimeOfDay('08:05'), '8:05 AM');
+    assert.equal(formatTimeOfDay('14:30'), '2:30pm');
+    assert.equal(formatTimeOfDay('08:05'), '8:05am');
   });
 
   await t.test('handles the midnight/noon boundary correctly (not "0:00")', () => {
-    assert.equal(formatTimeOfDay('00:00'), '12:00 AM');
-    assert.equal(formatTimeOfDay('12:00'), '12:00 PM');
+    assert.equal(formatTimeOfDay('00:00'), '12:00am');
+    assert.equal(formatTimeOfDay('12:00'), '12:00pm');
   });
 });
 
@@ -261,12 +261,12 @@ test('formatTimestamp / formatFriendlyTimestamp', async (t) => {
   // (EDT, UTC-4) is 12:30 PM Eastern, not the server-local "4:30 PM" a
   // bare toLocaleString would give on a UTC host.
   await t.test('convert a UTC datetime string to an Eastern-time label, regardless of server timezone', () => {
-    assert.equal(formatTimestamp('2024-06-15 16:30:00'), '6/15/2024, 12:30 PM');
-    assert.equal(formatFriendlyTimestamp('2024-06-15 16:30:00'), 'June 15, 2024 12:30pm');
+    assert.equal(formatTimestamp('2024-06-15 16:30:00'), '6-15-2024 12:30pm');
+    assert.equal(formatFriendlyTimestamp('2024-06-15 16:30:00'), '6-15-2024 12:30pm');
   });
 
   await t.test('formatFriendlyTimestamp pads single-digit minutes', () => {
-    assert.equal(formatFriendlyTimestamp('2024-06-15 09:05:00'), 'June 15, 2024 5:05am');
+    assert.equal(formatFriendlyTimestamp('2024-06-15 09:05:00'), '6-15-2024 5:05am');
   });
 });
 
@@ -279,11 +279,11 @@ test('formatChatTimestamp', async (t) => {
   });
 
   await t.test('joins the date and time with " at "', () => {
-    assert.equal(formatChatTimestamp('2024-06-15 16:30:00'), 'June 15, 2024 at 12:30pm');
+    assert.equal(formatChatTimestamp('2024-06-15 16:30:00'), '6-15-2024 at 12:30pm');
   });
 
   await t.test('pads single-digit minutes', () => {
-    assert.equal(formatChatTimestamp('2024-06-15 09:05:00'), 'June 15, 2024 at 5:05am');
+    assert.equal(formatChatTimestamp('2024-06-15 09:05:00'), '6-15-2024 at 5:05am');
   });
 });
 

@@ -53,13 +53,13 @@ test('Admin uploads a card photo in the builder; the member card shows it; remov
   assert.match(cards.text, new RegExp(`class="training-card-photo" src="[^"]*${key}"`));
   assert.doesNotMatch(cards.text, /class="training-card-scene"/);
   // A real request: training dates read "August 1, 2025" (and times "4:45pm").
-  assert.match(cards.text, /Due August 28, 2026/);
+  assert.match(cards.text, /Due 8-28-2026/);
   const assignmentId = (await db.prepare('SELECT id FROM training_assignments WHERE training_id = ?').get(trainingId)).id;
   await db.prepare("UPDATE training_assignments SET assigned_at = '2025-08-01 20:45:00' WHERE id = ?").run(assignmentId);
   const detail = await admin.get(`/admin/training/${trainingId}/assignments/${assignmentId}`);
   assert.equal(detail.status, 200);
-  assert.match(detail.text, /Assigned August 1, 2025 4:45pm/);
-  assert.match(detail.text, /Due August 28, 2026/);
+  assert.match(detail.text, /Assigned 8-1-2025 4:45pm/);
+  assert.match(detail.text, /Due 8-28-2026/);
 
   const del = await admin.post(`/admin/training/${trainingId}/image/delete`).type('form').send({ _csrf: csrf });
   assert.equal(del.status, 302);

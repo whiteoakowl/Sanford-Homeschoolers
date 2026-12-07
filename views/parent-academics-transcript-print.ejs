@@ -31,7 +31,7 @@
   var fmtDate = function (iso) {
     if (!iso) return '';
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    return m ? m[2] + '/' + m[3] + '/' + m[1] : iso;
+    return m ? (+m[2]) + '-' + (+m[3]) + '-' + m[1] : iso;
   };
   var gpa = function (v) { return v != null ? v.toFixed(2) : '—'; };
   var credits = function (v) { return Number(v || 0).toString(); };

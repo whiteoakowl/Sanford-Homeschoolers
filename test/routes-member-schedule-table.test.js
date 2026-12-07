@@ -151,8 +151,8 @@ function assertStudentTable(html, f) {
   // Teacher as their own separate columns.
   assert.match(html, /<th scope="col">Time<\/th>\s*<th scope="col">Class Details<\/th>\s*<th scope="col">Location<\/th>\s*<th scope="col">Teacher<\/th>/);
   assert.match(html, new RegExp(`class="member-schedule-class-title"[^>]*>PE &amp; Health ${f.n}<`));
-  assert.match(html, /Aug\. 24, 2026 – Nov\. 16, 2026/, 'date range from the class\'s semester+day grid');
-  assert.match(html, /data-schedule-day="monday"[\s\S]*?member-schedule-daytime">10:00 AM – 10:45 AM</);
+  assert.match(html, /8-24-2026 – 11-16-2026/, 'date range from the class\'s semester+day grid');
+  assert.match(html, /data-schedule-day="monday"[\s\S]*?member-schedule-daytime">10:00am – 10:45am</);
   // Room and teacher on their own lines (a real request: one single row
   // for each item, so a phone's narrow column doesn't cut them off).
   assert.match(html, /<span class="member-schedule-line member-schedule-room"[^>]*>Room 3<\/span>/);
@@ -163,8 +163,8 @@ function assertStudentTable(html, f) {
   assert.doesNotMatch(html, /member-schedule-price|>Price</);
   assert.doesNotMatch(html, /\$15\.00/);
   // The class's own Start/End Date wins over its grid's.
-  assert.match(html, /Aug\. 26, 2026 – Nov\. 18, 2026/);
-  assert.match(html, /data-schedule-day="wednesday"[\s\S]*?member-schedule-daytime">9:00 AM – 9:45 AM</);
+  assert.match(html, /8-26-2026 – 11-18-2026/);
+  assert.match(html, /data-schedule-day="wednesday"[\s\S]*?member-schedule-daytime">9:00am – 9:45am</);
   const studentIdx = html.search(new RegExp(`class="member-schedule-name">(<a [^>]*>)?Eden Vanderbilt ${f.n}<`));
   const peIdx = html.indexOf(`PE &amp; Health ${f.n}`, studentIdx);
   const artIdx = html.indexOf(`Art Studio ${f.n}`, studentIdx);
@@ -189,7 +189,7 @@ test('Co-op Admin member profile Class Schedule tab: shared table + Export/PDF/P
   assert.equal(lines.length, 3, 'one line per class');
   assert.equal(
     lines[1],
-    `"Eden Vanderbilt ${f.n}","Signed Up","PE & Health ${f.n}","Fall 2026 #${f.n}","2026-08-24","2026-11-16","Mon","10:00 AM – 10:45 AM","Room 3","Lara Snyder ${f.n}","lara${f.n}@example.com","919-555-0142"`
+    `"Eden Vanderbilt ${f.n}","Signed Up","PE & Health ${f.n}","Fall 2026 #${f.n}","2026-08-24","2026-11-16","Mon","10:00am – 10:45am","Room 3","Lara Snyder ${f.n}","lara${f.n}@example.com","919-555-0142"`
   );
 
   assertRealPdf(await getBuffer(`/admin/schedule/download.pdf?memberId=${f.studentId}`, cookie));

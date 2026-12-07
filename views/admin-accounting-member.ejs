@@ -85,7 +85,7 @@
                   <td data-label="Amount"><%= formatCents(c.amount_cents) %></td>
                   <td data-label="Paid"><%= formatCents(c.amountPaid) %></td>
                   <td data-label="Status"><span class="badge-pill badge-pill-<%= c.status === 'paid' ? 'green' : c.status === 'cancelled' || c.status === 'refunded' ? 'gray' : 'orange' %>"><%= c.status === 'pending' && c.amountPaid > 0 ? 'partially paid' : c.status.replace('_', ' ') %></span></td>
-                  <td data-label="Due"><% var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.due_date || ''); %><%= dm ? dm[2] + '/' + dm[3] + '/' + dm[1] : '—' %></td>
+                  <td data-label="Due"><% var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.due_date || ''); %><%= dm ? (+dm[2]) + '-' + (+dm[3]) + '-' + dm[1] : '—' %></td>
                   <td data-label="Date"><%= String(c.dateLabel).split(',')[0] %></td>
                   <td class="member-invoice-actions"><div class="roster-btn-row acct-actions-inner">
                     <%# A real request: "remove record payment and red

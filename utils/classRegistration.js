@@ -626,7 +626,8 @@ function easternStamp(sqlTimestamp) {
   const d = new Date(String(sqlTimestamp).replace(' ', 'T') + 'Z');
   const parts = {};
   for (const p of EASTERN_PARTS.formatToParts(d)) parts[p.type] = p.value;
-  return { date: EASTERN_ISO.format(d), dateLabel: `${parts.month} ${parts.day}, ${parts.year}`, timeLabel: `${parts.hour}:${parts.minute} ${parts.dayPeriod}` };
+  const { dateLabel, timeLabel } = require('./dates').formatDateAndTime(sqlTimestamp);
+  return { date: EASTERN_ISO.format(d), dateLabel, timeLabel };
 }
 
 // opts.semesterId: just that semester's registrations, archived or not

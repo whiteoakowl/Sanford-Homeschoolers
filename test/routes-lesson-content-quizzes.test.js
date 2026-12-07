@@ -155,7 +155,7 @@ test('Co-op Admin: add a lesson with an open date, add content items (each with 
   // tab shows "Due {label}" next to each item; this management row now
   // does too (it never did, even once due dates moved to content items).
   const lessonPageWithItems = await request(app).get(`/admin/class-schedule/assignments/${assignmentId}`).set('Cookie', admin.cookie);
-  assert.match(lessonPageWithItems.text, /Due Thu 10\/1/);
+  assert.match(lessonPageWithItems.text, /Due Thu 10-1-\d{4}/);
 
   const reorderContent = await request(app)
     .post(`/admin/class-schedule/assignments/${assignmentId}/content/reorder`)

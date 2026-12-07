@@ -87,6 +87,6 @@ test('a longer class sharing an hour with normal classes does not contaminate ot
   const normalLabels = await arrivalDepartureLabels(normalKidId, 'monday');
   const longLabels = await arrivalDepartureLabels(longKidId, 'monday');
 
-  assert.deepEqual(normalLabels, { arrival: '10:00 AM', departure: '10:45 AM' }, 'the normal-length class\'s own family must not inherit the long class\'s later end time');
-  assert.deepEqual(longLabels, { arrival: '10:00 AM', departure: '11:30 AM' }, 'the long class\'s own family should still correctly see its real, longer departure');
+  assert.deepEqual(normalLabels, { arrival: '10:00am', departure: '10:45am' }, 'the normal-length class\'s own family must not inherit the long class\'s later end time');
+  assert.deepEqual(longLabels, { arrival: '10:00am', departure: '11:30am' }, 'the long class\'s own family should still correctly see its real, longer departure');
 });

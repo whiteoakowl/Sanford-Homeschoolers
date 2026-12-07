@@ -44,7 +44,7 @@ async function loginAsAdmin() {
 test('formatNumericDateAndTime: "12/12/2026" + "12:45pm" shape - numeric date, lowercase no-space am/pm', () => {
   // 2026-12-12 17:45:00 UTC = 12:45pm Eastern (EST, UTC-5, December).
   const { dateLabel, timeLabel } = formatNumericDateAndTime('2026-12-12 17:45:00');
-  assert.equal(dateLabel, '12/12/2026');
+  assert.equal(dateLabel, '12-12-2026');
   assert.equal(timeLabel, '12:45pm');
 });
 

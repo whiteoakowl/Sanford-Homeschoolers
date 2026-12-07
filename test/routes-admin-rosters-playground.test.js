@@ -126,8 +126,8 @@ test('Playground Roster: Semester/Day/Date filter, then each hour with its times
   const res = await request(app).get(`/admin/rosters?tab=playground&semesterId=${fall}&day=wednesday&date=2025-10-01`).set('Cookie', cookie);
   assert.equal(res.status, 200);
   // The date heading and each hour with its time.
-  assert.match(res.text, /Wed, October 1, 2025|Wednesday, October 1, 2025/);
-  assert.match(res.text, /9:00 AM - 9:55 AM/);
+  assert.match(res.text, /Wed 10-1-2025|Wednesday 10-1-2025/);
+  assert.match(res.text, /9:00am - 9:55am/);
   const hourSections = res.text.split('<section class="pg-roster-hour">').slice(1);
   assert.ok(hourSections.length >= 4, 'every hour is listed');
   assert.match(hourSections[0], /Hour One Kid/);

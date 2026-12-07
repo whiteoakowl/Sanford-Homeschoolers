@@ -92,7 +92,7 @@ test('a stale floater membership left over on a position a real class partially 
   const labels = await arrivalDepartureLabelsForMembers([studentId], 'monday');
   assert.deepEqual(
     labels[studentId],
-    { arrival: '10:00 AM', departure: '11:00 AM' },
+    { arrival: '10:00am', departure: '11:00am' },
     'Departure must reflect the real class\'s own 11:00 AM end, not the stale floater section\'s later 11:30 AM'
   );
 });

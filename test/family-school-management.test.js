@@ -428,7 +428,7 @@ test('Daily Learning Log (Teacher Journal): add an entry by date and student, it
   const logPage = await request(app).get(`/parent/family-school/journal?studentId=${student.memberId}`).set('Cookie', parent.cookie);
   // A real request: "Daily learning log, date format should be August
   // 12, 2026." - the raw YYYY-MM-DD database value is no longer shown.
-  assert.match(logPage.text, /April 2, 2026/);
+  assert.match(logPage.text, /4-2-2026/);
   assert.match(logPage.text, /Worked hard on fractions today\./);
 
   const entry = await db.prepare('SELECT id FROM family_school_journal_entries WHERE student_id = ?').get(student.memberId);
@@ -645,7 +645,7 @@ test('Overview: Export/Download CSV buttons cover the whole family, the old quic
   // The new school-info header (school name/ID/homeschooled-since).
   assert.match(overview.text, /class="fs-school-header-name"[^>]*>The CSV Family Academy</);
   assert.match(overview.text, /NC Homeschool ID: 555555/);
-  assert.match(overview.text, /Homeschooling since August 23, 2026/);
+  assert.match(overview.text, /Homeschooling since 8-23-2026/);
 });
 
 // A real request: "Family school management. Filter buttons should

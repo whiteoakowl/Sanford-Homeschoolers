@@ -87,7 +87,7 @@ test('Lessons tab shows a clickable sub-bar (title + due date + check mark) that
   const lessonsTab = await request(app).get(`/student/classes/dashboard/${cls.id}?tab=lessons`).set('Cookie', cookie);
   assert.equal(lessonsTab.status, 200);
   assert.match(lessonsTab.text, /Reading Notes/);
-  assert.match(lessonsTab.text, /Due Fri 12\/25/);
+  assert.match(lessonsTab.text, /Due Fri 12-25-\d{4}/);
   assert.match(lessonsTab.text, new RegExp(`href="/student/content/${contentItem.id}"`));
   assert.match(lessonsTab.text, /aria-label="Not complete"/);
   // The body itself is NOT inlined on the Lessons tab any more.
@@ -96,7 +96,7 @@ test('Lessons tab shows a clickable sub-bar (title + due date + check mark) that
   const detail = await request(app).get(`/student/content/${contentItem.id}`).set('Cookie', cookie);
   assert.equal(detail.status, 200);
   assert.match(detail.text, /Here is the full text body/);
-  assert.match(detail.text, /Due Fri 12\/25/);
+  assert.match(detail.text, /Due Fri 12-25-\d{4}/);
   assert.match(detail.text, new RegExp(`href="/student/classes/dashboard/${cls.id}\\?tab=lessons"`), 'expected a back link to the Lessons tab');
   assert.match(detail.text, /Part of: A Lesson/);
 });

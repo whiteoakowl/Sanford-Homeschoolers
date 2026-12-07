@@ -107,7 +107,11 @@ test('Fun Dashboard category page lists its pages in a 2-column green card grid'
   assert.match(page.text, /<h1>Fun Dashboard<\/h1>/);
   assert.match(page.text, /class="landing-grid landing-grid-two landing-card-rect landing-grid-sub-dashboard"/);
   assert.match(page.text, /landing-card landing-card-green" href="\/student\/games"/);
-  assert.match(page.text, />Vocabulary</);
+  // The Vocabulary game is hidden until it's finished; the weekly
+  // vocabulary words stay on the Student Portal homepage.
+  assert.doesNotMatch(page.text, />Vocabulary</);
+  const home = await request(app).get('/student').set('Cookie', student.cookie);
+  assert.match(home.text, /word-of-week-widget/);
 });
 
 test('An unknown dashboard category 404s', async () => {

@@ -60,11 +60,11 @@ test('Details tab: Starts/Ends render as a calendar date input plus a time-of-da
 
   assert.match(page.text, /<input type="date" data-date-time-date data-date-time-group="starts" value="2027-09-01" required \/>/);
   assert.match(page.text, /<select data-date-time-time data-date-time-group="starts" required>/);
-  assert.match(page.text, /<option value="18:15" selected>6:15 PM<\/option>/);
+  assert.match(page.text, /<option value="18:15" selected>6:15pm<\/option>/);
   assert.match(page.text, /<input type="hidden" name="startsAt" data-date-time-hidden="starts" value="2027-09-01T18:15" \/>/);
 
   assert.match(page.text, /<input type="date" data-date-time-date data-date-time-group="ends" value="2027-09-01"[^>]* \/>/);
-  assert.match(page.text, /<option value="20:30" selected>8:30 PM<\/option>/);
+  assert.match(page.text, /<option value="20:30" selected>8:30pm<\/option>/);
   assert.match(page.text, /<input type="hidden" name="endsAt" data-date-time-hidden="ends" value="2027-09-01T20:30" \/>/);
 
   assert.match(page.text, /<script src="\/js\/event-date-time-picker\.js"><\/script>/);
@@ -74,7 +74,7 @@ test('a legacy event with an off-grid minute (not on a 15-minute boundary) still
   const admin = await loginAsMainAdmin();
   const eventId = await createEvent(admin, '2027-09-01T09:07');
   const page = await request(app).get(`/main-admin/events/${eventId}/builder?tab=details`).set('Cookie', admin.cookie);
-  assert.match(page.text, /<option value="09:07" selected>9:07 AM<\/option>/);
+  assert.match(page.text, /<option value="09:07" selected>9:07am<\/option>/);
 });
 
 test('an event with no end time renders the Ends date/time controls empty, not pre-filled', async () => {
