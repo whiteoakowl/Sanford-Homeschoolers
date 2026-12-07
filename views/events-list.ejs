@@ -90,7 +90,9 @@
               <% } else if (effectivePortal === 'student') { %>
                 <a class="roster-action-btn" href="/student/events">My Event Registrations</a>
               <% } %>
-              <% if (typeof portalAccount !== 'undefined' && portalAccount) { %>
+              <%# A real request: "Students should not have an add event
+                  button on the event calendar page." %>
+              <% if (typeof portalAccount !== 'undefined' && portalAccount && effectivePortal !== 'student') { %>
                 <a class="roster-action-btn" href="/events/submit<%= effectivePortal ? '?portal=' + effectivePortal : '' %>">+ Submit an Event</a>
               <% } %>
             </div>

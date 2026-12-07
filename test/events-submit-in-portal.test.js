@@ -49,3 +49,22 @@ test('Parent Portal pages load the Back link script (it adds "Back" on every sub
   const fs2 = await agent.get('/parent/family-school');
   assert.match(fs2.text, /portal-back-link\.js" data-home="\/parent\/family-school"/);
 });
+
+// A real request: "Students should not have an add event button on the
+// event calendar page."
+test('Student Portal Event Calendar has no Submit an Event button, and a student-only account cannot open the submit page', async () => {
+  const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type, is_primary_parent, active) VALUES ('Sub Student', 'sub-s', 'student', 0, 1) RETURNING id").get()).id;
+  const acct = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'sub-student@example.com', ?, 'active', now_text()) RETURNING id").get(memberId, hashPassword('testpassword123'))).id;
+  await db.prepare("INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, (SELECT id FROM roles WHERE key = 'student'))").run(acct);
+  const agent = request.agent(app);
+  await agent.post('/login').type('form').send({ email: 'sub-student@example.com', password: 'testpassword123' });
+
+  const cal = await agent.get('/events?view=calendar&portal=student');
+  assert.equal(cal.status, 200);
+  assert.doesNotMatch(cal.text, /Submit an Event/);
+  assert.match(cal.text, /My Event Registrations/);
+
+  const page = await agent.get('/events/submit?portal=student');
+  assert.equal(page.status, 302);
+  assert.equal(page.headers.location, '/events?view=calendar&portal=student');
+});

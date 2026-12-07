@@ -209,7 +209,15 @@ function submitPortal(req) {
   const p = req.query.portal || req.body.portal;
   return ['parent', 'student', 'teacher'].includes(p) ? p : null;
 }
-router.get('/submit', requirePortalAuth, async (req, res) => {
+// A real request: "Students should not have an add event button on the
+// event calendar page." An account that is only a student can't submit
+// (an account that is also a parent, teacher or admin still can).
+function refuseStudentOnly(req, res, next) {
+  const keys = (req.portalRoles || []).map((r) => r.key);
+  if (keys.length && keys.every((k) => k === 'student')) return res.redirect('/events?view=calendar&portal=student');
+  next();
+}
+router.get('/submit', requirePortalAuth, refuseStudentOnly, async (req, res) => {
   const settings = await events.getEventSettings();
   const portal = submitPortal(req);
   res.render('events-submit', {
@@ -221,7 +229,7 @@ router.get('/submit', requirePortalAuth, async (req, res) => {
   });
 });
 
-router.post('/submit', requirePortalAuth, async (req, res) => {
+router.post('/submit', requirePortalAuth, refuseStudentOnly, async (req, res) => {
   const portal = submitPortal(req);
   const portalQs = portal ? `portal=${portal}&` : '';
   const title = (req.body.title || '').trim();
