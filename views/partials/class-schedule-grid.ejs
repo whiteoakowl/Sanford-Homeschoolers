@@ -608,6 +608,8 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
 </dialog>
 <% } %>
 
+<%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
+<%- include('class-color-key', { entries: keyRows.filter(function (r) { return r.label; }) }) %>
 <div class="roster-scroll" data-class-schedule-view="grid" data-class-schedule-day="<%= day %>">
   <table class="roster-table class-schedule-room-grid"<% if (!gridReadOnly) { %> data-room-reorder-day="<%= day %>" data-room-reorder-semester="<%= typeof selectedSemesterId !== 'undefined' && selectedSemesterId ? selectedSemesterId : '' %>"<% } %>>
     <thead>
@@ -714,7 +716,6 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
     </tbody>
   </table>
 </div>
-<%- include('class-color-key', { entries: keyRows.filter(function (r) { return r.label; }) }) %>
 
 <%
   // List view - a real request: "grid view and list view... when you

@@ -53,6 +53,8 @@
       <a class="icon-btn" href="/teacher/classes/download.pdf?day=<%= day %>&view=<%= view %><%= semesterQuery %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
     </div>
 
+    <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
     <% if (view === 'grid') { %>
       <% if (roomGrid.rows.length === 0) { %>
         <p class="roster-empty">No classes have been scheduled yet.</p>
@@ -111,7 +113,6 @@
         </table>
       <% }); %>
     <% } %>
-    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
   <dialog id="teacher-class-dialog" class="parent-class-dialog"></dialog>
   <script src="/js/fragment-dialog.js"></script>

@@ -59,6 +59,8 @@
       </div>
     </div>
 
+    <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
     <%- include('partials/member-class-schedule-grid', {
       roomGrid,
       classList,
@@ -68,7 +70,6 @@
       clickable: true,
       registeredTitle: 'You are enrolled in this class',
     }) %>
-    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
 
   <%# Shrinks a long class title to fit its own grid cell/card, same as

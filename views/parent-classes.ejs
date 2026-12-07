@@ -113,8 +113,9 @@
       <% } %>
     </div>
 
-    <%- include('partials/member-class-schedule-grid', { roomGrid, classList, day, view, enrolledClassIds }) %>
+    <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
     <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
+    <%- include('partials/member-class-schedule-grid', { roomGrid, classList, day, view, enrolledClassIds }) %>
   </main>
 
   <dialog id="parent-class-dialog" class="parent-class-dialog"></dialog>

@@ -32,6 +32,8 @@
       </div>
     </div>
 
+    <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
+    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
     <% if (view === 'grid') { %>
       <% if (roomGrid.rows.length === 0) { %>
         <p class="roster-empty">No classes have been scheduled yet.</p>
@@ -88,7 +90,6 @@
         </table>
       <% }); %>
     <% } %>
-    <%- include('partials/class-color-key', { entries: typeof classColorKey !== 'undefined' ? classColorKey : [] }) %>
   </main>
   <script src="/js/print-auto.js"></script>
 </body>
