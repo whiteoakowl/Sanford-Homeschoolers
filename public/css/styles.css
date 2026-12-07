@@ -18359,3 +18359,13 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .stack-form .fs-weekly-owner-checklist .checkbox-option { margin-top: 0; justify-content: flex-start; text-align: left; }
 .fs-weekly-owner-checklist input[type="checkbox"] { width: auto; margin: 0; }
 .fs-weekly-owner-checklist legend { font-weight: 600; padding: 0 0.25rem; }
+/* A real request: "Transcripts. Print and PDF icon buttons and Add Class
+   and Transcript Details buttons should all be on the same row side by
+   side." Beats the phone rule that turns every .roster-btn-row into a
+   stacked grid. */
+.grid-box-header .roster-btn-row.transcript-action-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
+.grid-box-header .transcript-action-row > .roster-action-btn { width: auto; flex: 0 1 auto; white-space: nowrap; }
+.grid-box-header .transcript-action-row > .icon-btn { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .grid-box-header .transcript-action-row > .roster-action-btn { font-size: 0.74rem; padding: 0.4rem 0.5rem; }
+}
