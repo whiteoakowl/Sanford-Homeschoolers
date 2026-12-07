@@ -50,6 +50,7 @@ const {
   nextContentItemAfter,
   submitAssignmentForApproval,
   approvalEventsForAssignment,
+  deleteAssignment,
 } = require('../utils/academics');
 const { formatDateLabel, formatFriendlyTimestamp, todayISO, formatDateLong } = require('../utils/dates');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
@@ -486,6 +487,7 @@ router.get('/classes/:id/lesson-plan{/:lessonId}', requirePortalPermission('view
       openDateLabel: lesson.open_date ? formatDateLabel(lesson.open_date) : null,
       closeDateLabel: lesson.close_date ? formatDateLabel(lesson.close_date) : null,
       lessonPlanBlock: await teacherLessonPlanBlock(lesson),
+      canDelete: teacherCanDeleteLesson(req, lesson),
     });
   }
   res.render('teacher-lesson-plan', {
@@ -632,6 +634,26 @@ router.post('/assignments/:id/submit-approval', requirePortalPermission('view_te
   const submitted = await submitAssignmentForApproval(assignmentId, req.portalAccount.id);
   if (!submitted) return res.redirect(back + '?error=' + encodeURIComponent('Only a draft or rejected lesson can be submitted for approval.'));
   res.redirect(back + '?notice=' + encodeURIComponent('Submitted for approval. A Co-op Admin will review it before students can see it.'));
+});
+
+// A real request: "Teachers should be able to delete lessons or
+// assignments they have created in draft." A lesson this teacher created
+// on their own class, still a draft (or sent back as rejected) - never
+// one waiting on an admin or already approved. Its assignments go with it.
+function teacherCanDeleteLesson(req, assignment) {
+  return !!assignment && assignment.created_by_account_id === req.portalAccount.id && (assignment.approval_status === 'draft' || assignment.approval_status === 'rejected');
+}
+
+router.post('/assignments/:id/delete', requirePortalPermission('view_teacher_assignments'), async (req, res) => {
+  const assignmentId = parseInt(req.params.id, 10);
+  const found = await assignmentForTeacher(req, assignmentId);
+  if (!found) return res.status(403).render('403', { title: 'Not Authorized', message: "You don't teach that class.", backHref: '/teacher', backLabel: 'Back to Co-op Teacher Portal' });
+  const planPage = `/teacher/classes/${found.cls.id}/lesson-plan`;
+  if (!teacherCanDeleteLesson(req, found.assignment)) {
+    return res.redirect(planPage + '?error=' + encodeURIComponent('Only a draft lesson you created can be deleted.'));
+  }
+  await deleteAssignment(assignmentId);
+  res.redirect(planPage + '?notice=' + encodeURIComponent(`Deleted the lesson "${found.assignment.title}".`));
 });
 
 // --- Lesson content items + quiz questions (same "video/text/file/quiz,
@@ -1291,6 +1313,9 @@ mountSubstitutePlanRoutes(router, {
   onForbidden: notYourClass,
   view: 'teacher-substitute-plan',
   newPlanStatus: 'draft',
+  // A real request: "Teachers should be able to delete their sub plan as
+  // well" - same rule as lessons: a draft (or rejected) plan they created.
+  canDelete: (req, plan) => teacherCanDeleteLesson(req, plan),
 });
 
 module.exports = router;

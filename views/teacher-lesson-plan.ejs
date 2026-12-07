@@ -62,6 +62,12 @@
               <div class="roster-btn-row no-print">
                 <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-lesson-dialog-<%= lesson.id %>').showModal()">Edit Lesson</button>
                 <a class="roster-action-btn" href="/teacher/assignments/<%= lesson.id %>">Grades &amp; Submissions</a>
+                <% if (lesson.canDelete) { %>
+                  <%# Draft lessons this teacher created can be deleted, with their assignments. %>
+                  <form method="POST" action="/teacher/assignments/<%= lesson.id %>/delete" class="inline-block-form" data-confirm="Delete the lesson &quot;<%= lesson.title %>&quot; and its assignments? This can't be undone.">
+                    <button type="submit" class="roster-action-btn">Delete Lesson</button>
+                  </form>
+                <% } %>
               </div>
               <%- include('partials/lesson-content-manage', { basePath: '/teacher', assignment: lesson, contentItems: lesson.contentItems, showDetails: false, idSuffix: lesson.id, returnTo, includeScripts: false }) %>
               <dialog id="edit-lesson-dialog-<%= lesson.id %>" class="member-picker-dialog dialog-label-stack">

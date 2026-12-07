@@ -379,3 +379,37 @@ test('migration: lessons that exist before it are backfilled as approved; new ro
   await assert.rejects(pg.exec("INSERT INTO class_assignments (class_name, title, approval_status) VALUES ('X', 'Y', 'bogus')"));
   await pg.close();
 });
+
+// A real request: "Teachers should be able to delete lessons or
+// assignments they have created in draft."
+test('a teacher deletes their own draft lesson (and its assignments), but not a submitted one or one an admin made', async () => {
+  const classId = await createClass({ day: 'wednesday', hourPosition: 3, className: 'Approval Delete Class' });
+  const teacher = await makeTeacher(classId);
+  const { lesson: draft, itemId } = await teacherCreatesLesson(teacher, classId, 'Delete Me Draft');
+  const { lesson: sent } = await teacherCreatesLesson(teacher, classId, 'Already Submitted');
+  assert.equal((await submit(teacher, sent.id)).status, 302);
+  const adminLessonId = await createAssignment({ classId, className: 'Approval Delete Class', title: 'Admin Made Lesson' });
+
+  const page = await request(app).get(`/teacher/classes/${classId}/lesson-plan`).set('Cookie', teacher.cookie);
+  assert.match(page.text, new RegExp(`action="/teacher/assignments/${draft.id}/delete"`));
+  assert.doesNotMatch(page.text, new RegExp(`action="/teacher/assignments/${sent.id}/delete"`));
+  assert.doesNotMatch(page.text, new RegExp(`action="/teacher/assignments/${adminLessonId}/delete"`));
+
+  const del = (id) => request(app).post(`/teacher/assignments/${id}/delete`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken });
+  const ok = await del(draft.id);
+  assert.equal(ok.status, 302);
+  assert.match(ok.headers.location, new RegExp(`/teacher/classes/${classId}/lesson-plan\\?notice=`));
+  assert.equal(await db.prepare('SELECT id FROM class_assignments WHERE id = ?').get(draft.id), undefined);
+  assert.equal(await db.prepare('SELECT id FROM lesson_content_items WHERE id = ?').get(itemId), undefined, 'its assignments go with it');
+
+  for (const id of [sent.id, adminLessonId]) {
+    const refused = await del(id);
+    assert.match(refused.headers.location, /error=/);
+    assert.ok(await db.prepare('SELECT id FROM class_assignments WHERE id = ?').get(id), 'not deleted');
+  }
+
+  const otherTeacher = await makeTeacher(await createClass({ day: 'wednesday', hourPosition: 4, className: 'Someone Else Class' }));
+  const { lesson: mine } = await teacherCreatesLesson(teacher, classId, 'Not Yours');
+  const notTheirs = await request(app).post(`/teacher/assignments/${mine.id}/delete`).set('Cookie', otherTeacher.cookie).type('form').send({ _csrf: otherTeacher.csrfToken });
+  assert.equal(notTheirs.status, 403);
+});

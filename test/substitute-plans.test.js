@@ -283,3 +283,29 @@ test('Attendance > class: Check In/Out plus View Lesson Plan and View Substitute
   const other = await createClass({ day: 'monday', hourPosition: 9, className: 'Not Mine', room: 'Room 13' });
   assert.equal((await request(app).get(`/teacher/classes/${other}/view-lesson-plan`).set('Cookie', teacher)).status, 403);
 });
+
+// A real request: "Teachers should be able to delete their sub plan as
+// well" - like lessons, only a draft (or rejected) plan they created.
+test('teacher deletes only their own draft substitute plans; Co-op Admin can delete any', async () => {
+  const classId = await createClass({ day: 'wednesday', hourPosition: 2, className: 'Sub Delete Class', room: 'Room 9' });
+  const cookie = await loginTeacher([classId]);
+  const base = `/teacher/classes/${classId}/substitute-plan`;
+  const csrf = extractCsrf((await request(app).get(base).set('Cookie', cookie)).text);
+  for (const title of ['Draft Sub Plan', 'Approved Sub Plan']) {
+    await request(app).post(`${base}?_csrf=${csrf}`).set('Cookie', cookie).field('title', title);
+  }
+  const draft = await db.prepare("SELECT * FROM class_substitute_plans WHERE title = 'Draft Sub Plan'").get();
+  const approved = await db.prepare("SELECT * FROM class_substitute_plans WHERE title = 'Approved Sub Plan'").get();
+  await db.prepare("UPDATE class_substitute_plans SET approval_status = 'approved' WHERE id = ?").run(approved.id);
+
+  const page = await request(app).get(base).set('Cookie', cookie);
+  assert.match(page.text, new RegExp(`action="${base}/${draft.id}/delete"`));
+  assert.doesNotMatch(page.text, new RegExp(`action="${base}/${approved.id}/delete"`));
+
+  const refused = await request(app).post(`${base}/${approved.id}/delete`).set('Cookie', cookie).type('form').send({ _csrf: csrf });
+  assert.match(refused.headers.location, /error=/);
+  assert.ok(await db.prepare('SELECT id FROM class_substitute_plans WHERE id = ?').get(approved.id));
+
+  await request(app).post(`${base}/${draft.id}/delete`).set('Cookie', cookie).type('form').send({ _csrf: csrf });
+  assert.equal(await db.prepare('SELECT id FROM class_substitute_plans WHERE id = ?').get(draft.id), undefined);
+});

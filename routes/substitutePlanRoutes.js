@@ -23,7 +23,9 @@ const worksheetUpload = multer({ storage: multer.memoryStorage(), limits: { file
 // can't manage it; onForbidden(res) renders the refusal.
 // newPlanStatus: 'draft' for teachers (sent for approval with the lesson
 // plan), 'approved' for Co-op Admin.
-function mountSubstitutePlanRoutes(router, { pathPrefix, middleware, pathFor, loadClass, onForbidden, view, viewLocals, newPlanStatus = 'approved' }) {
+// canDelete(req, plan): who may delete a plan here (default: anyone who
+// can manage the class - Co-op Admin).
+function mountSubstitutePlanRoutes(router, { pathPrefix, middleware, pathFor, loadClass, onForbidden, view, viewLocals, newPlanStatus = 'approved', canDelete = () => true }) {
   const back = (classId, params) => pathFor(classId) + (params ? '?' + new URLSearchParams(params).toString() : '');
 
   function uploadWorksheet(req, res, next) {
@@ -46,7 +48,7 @@ function mountSubstitutePlanRoutes(router, { pathPrefix, middleware, pathFor, lo
     res.render(view, {
       title: `${cls.class_name} Substitute Plans`,
       cls,
-      plans: await substitutePlansForClass(cls.id),
+      plans: (await substitutePlansForClass(cls.id)).map((p) => ({ ...p, canDelete: canDelete(req, p) })),
       basePath: pathFor(cls.id),
       openPlanId: req.query.open ? parseInt(req.query.open, 10) : null,
       notice: req.query.notice || null,
@@ -79,6 +81,7 @@ function mountSubstitutePlanRoutes(router, { pathPrefix, middleware, pathFor, lo
     const cls = await loadClass(req);
     if (!cls) return onForbidden(res);
     const plan = await planForClass(req, cls);
+    if (plan && !canDelete(req, plan)) return res.redirect(back(cls.id, { open: plan.id, error: 'Only a draft substitute plan you created can be deleted.' }));
     if (plan) await deleteSubstitutePlan(plan);
     res.redirect(back(cls.id, plan ? { notice: `"${plan.title}" deleted.` } : null));
   });

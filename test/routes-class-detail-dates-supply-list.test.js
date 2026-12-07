@@ -136,8 +136,8 @@ test('Parent Portal class detail Details tab shows Start Date, End Date, and Sup
   const parent = await createParentWithChildInClass(admin, cls);
   const page = await request(app).get(`/parent/classes/dashboard/${cls.id}?studentId=${parent.childId}&tab=details`).set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<span class="class-view-info-label">Start Date<\/span>\s*<strong class="class-view-info-value">2026-09-01/);
-  assert.match(page.text, /<span class="class-view-info-label">End Date<\/span>\s*<strong class="class-view-info-value">2026-12-15/);
+  assert.match(page.text, /<span class="class-view-info-label">Start Date<\/span>\s*<strong class="class-view-info-value">9-1-2026/);
+  assert.match(page.text, /<span class="class-view-info-label">End Date<\/span>\s*<strong class="class-view-info-value">12-15-2026/);
   assert.match(page.text, /Notebook and pencils/);
 });
 
@@ -166,8 +166,8 @@ test('Student Portal class detail defaults to a Details tab showing the same fie
   const page = await request(app).get(`/student/classes/dashboard/${cls.id}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
   assert.match(page.text, /class="roster-action-btn roster-action-btn-green active" href="\?tab=details">Details/);
-  assert.match(page.text, /<span class="class-view-info-label">Start Date<\/span>\s*<strong class="class-view-info-value">2026-09-01/);
-  assert.match(page.text, /<span class="class-view-info-label">End Date<\/span>\s*<strong class="class-view-info-value">2026-12-15/);
+  assert.match(page.text, /<span class="class-view-info-label">Start Date<\/span>\s*<strong class="class-view-info-value">9-1-2026/);
+  assert.match(page.text, /<span class="class-view-info-label">End Date<\/span>\s*<strong class="class-view-info-value">12-15-2026/);
   assert.match(page.text, /A backpack/);
 
   const assignmentsTab = await request(app).get(`/student/classes/dashboard/${cls.id}?tab=assignments`).set('Cookie', cookie);

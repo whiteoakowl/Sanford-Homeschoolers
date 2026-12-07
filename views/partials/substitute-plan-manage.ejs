@@ -45,9 +45,11 @@
           <%- include('substitute-plan-details', { plan: p }) %>
           <div class="roster-btn-row no-print">
             <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-substitute-plan-dialog-<%= p.id %>').showModal()">Edit Substitute Plan</button>
+            <% if (p.canDelete !== false) { %>
             <form method="POST" action="<%= basePath %>/<%= p.id %>/delete" data-confirm="Delete the substitute plan &quot;<%= p.title %>&quot;? This cannot be undone.">
               <button type="submit" class="roster-action-btn">Delete Substitute Plan</button>
             </form>
+            <% } %>
           </div>
         </div>
       </details>
