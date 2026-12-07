@@ -376,7 +376,7 @@ async function itemsForRequests(ids) {
 // Admin Only section. Approved/Paid once check number, check date and
 // approver are all filled in; clearing any of them returns it to
 // Submitted. Returns an error string for an invalid approver/date.
-async function saveAdminSection(id, { checkNumber, checkDate, approvedByMemberId }) {
+async function saveAdminSection(id, { checkNumber, checkDate, approvedByMemberId, adminNote }) {
   const existing = await db.prepare('SELECT status FROM reimbursement_requests WHERE id = ?').get(id);
   if (!existing) return 'Not found.';
   if (existing.status === 'rejected') return 'This form was rejected - it can be approved once the teacher resubmits it.';
@@ -393,10 +393,10 @@ async function saveAdminSection(id, { checkNumber, checkDate, approvedByMemberId
   const status = number && date && approver ? 'approved' : 'submitted';
   await db
     .prepare(
-      `UPDATE reimbursement_requests SET check_number = ?, check_date = ?, approved_by_member_id = ?, approved_by_name = ?, status = ?, admin_updated_at = now_text()
+      `UPDATE reimbursement_requests SET check_number = ?, check_date = ?, approved_by_member_id = ?, approved_by_name = ?, status = ?, admin_note = ?, admin_updated_at = now_text()
        WHERE id = ?`
     )
-    .run(number || null, date, approver ? approver.id : null, approver ? approver.name : null, status, id);
+    .run(number || null, date, approver ? approver.id : null, approver ? approver.name : null, status, String(adminNote || '').trim().slice(0, 4000) || null, id);
   if (status === 'approved' && existing.status !== 'approved') {
     const req = await getRequest(id);
     await notifyStatus(req, {
@@ -630,6 +630,31 @@ async function requestsForClass(classId) {
   return rows.map(decorate);
 }
 
+// A real request: "add a button next to each class that has a print and
+// pdf icon ... a copy of their records for that class. Should show all of
+// the information for the class, amounts etc. Then a log of reimbursement
+// and their status with a column that shows who approved the
+// reimbursement." Everything the per-class record page needs.
+async function classRecord(classId) {
+  const [cls] = await classFeeRows([classId]);
+  if (!cls) return null;
+  const staff = await db
+    .prepare(
+      `SELECT m.name, cs.role FROM class_staff cs JOIN members m ON m.id = cs.member_id
+       WHERE cs.class_id = ? ORDER BY CASE WHEN cs.role = 'teacher' THEN 0 ELSE 1 END, m.name`
+    )
+    .all(classId);
+  const requests = await requestsForClass(classId);
+  const pendingCents = requests.filter((r) => r.status === 'submitted').reduce((sum, r) => sum + Number(r.total_cents || 0), 0);
+  return {
+    cls,
+    pendingLabel: formatCents(pendingCents),
+    teachers: staff.filter((r) => r.role === 'teacher').map((r) => r.name),
+    assistants: staff.filter((r) => r.role !== 'teacher').map((r) => r.name),
+    requests,
+  };
+}
+
 async function deleteRequest(id) {
   await removeReceiptFiles(id);
   await db.prepare('DELETE FROM reimbursement_requests WHERE id = ?').run(id);
@@ -734,6 +759,7 @@ async function importRows(rawRows, accountId) {
 
 module.exports = {
   STATUS_LABELS,
+  classRecord,
   FORM_SETTING_DEFAULTS,
   IMPORT_HEADERS,
   MAX_RECEIPT_BYTES,

@@ -277,6 +277,7 @@ app.set('view engine', 'ejs');
 // Class times saved in 24-hour form print as "11:00 AM" - see utils/dates.js.
 app.locals.formatClockTime = require('./utils/dates').formatClockTime;
 app.locals.formatDateDashed = require('./utils/dates').formatDateDashed;
+app.locals.formatDateMDY = require('./utils/dates').formatDateMDY;
 app.locals.familyClassImageUrl = (c) => (c && c.image_key ? `/family-school/files/${encodeURIComponent(c.image_key)}` : null);
 app.locals.todayISO = require('./utils/dates').todayISO;
 // Security audit: views embed JSON with <%- jsonScriptSafe(x) %>, never

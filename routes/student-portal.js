@@ -51,6 +51,8 @@ const {
   getStudentVisibleContentItem,
   markLessonItemComplete,
   generateTranscriptsForEndedClasses,
+  exampleTranscript,
+  TRANSCRIPT_COURSE_LEVELS,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const { scheduleColorKey } = require('../utils/classColorKey');
@@ -658,6 +660,32 @@ router.get('/transcript', requirePortalPermission('view_student_transcript'), as
   const member = await memberForAccount(req.portalAccount.id);
   const { current, history } = member ? await transcriptForStudent(member.id) : { current: [], history: [] };
   res.render('student-transcript', { title: 'Transcript', member, current, history, dayLabels: CLASS_DAY_LABELS_FULL });
+});
+
+// A real request: "Add a button to all transcript pages that says example
+// transcript" - mock four-year transcript on the family transcript
+// template with this student's family header, marked EXAMPLE.
+async function studentExampleLocals(req, forPdf) {
+  const member = await memberForAccount(req.portalAccount.id);
+  let familySettings = member ? await getFamilySchoolSettings(member.family_id) : null;
+  if (forPdf) familySettings = await familySettingsForPdf(familySettings);
+  return {
+    title: 'Example Transcript',
+    ...exampleTranscript(familySettings),
+    courseLevels: TRANSCRIPT_COURSE_LEVELS,
+    familySettings,
+    exampleMode: true,
+    portalTitle: 'Student Portal',
+    backHref: '/student/transcript',
+    pdfHref: '/student/transcript/example/download.pdf',
+  };
+}
+router.get('/transcript/example/print', requirePortalPermission('view_student_transcript'), async (req, res) => {
+  res.render('parent-academics-transcript-print', await studentExampleLocals(req, false));
+});
+router.get('/transcript/example/download.pdf', requirePortalPermission('view_student_transcript'), async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'parent-academics-transcript-print', await studentExampleLocals(req, true));
+  sendPdf(res, 'example-transcript.pdf', pdf);
 });
 
 // A real request: "the download should be a pdf of exactly how it

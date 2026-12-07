@@ -15849,7 +15849,7 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(4, 1fr);
-    height: 9.1in;
+    height: 8.65in; /* leaves room for the group header */
     /* A real request: "there should also be more spacing between each
        of the calendars" - bumped up from the original 0.3rem rather
        than adding a second, conflicting gap rule. */
@@ -18375,6 +18375,15 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .background-save-toast[data-kind="ok"] { background: #2e7d32; }
 .background-save-toast[data-kind="error"] { background: #c62828; }
 @media (max-width: 640px) { .background-save-toast { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); } }
+/* Reimbursement form: receipt photos show as soon as they're chosen. */
+
+.reimbursement-receipt-preview { grid-column: 1 / -1; margin-top: 0.1rem; }
+.reimbursement-receipt-preview img, .reimbursement-receipt-thumb { display: block; max-width: 220px; max-height: 220px; border-radius: 8px; border: 1px solid var(--border, #ddd); object-fit: contain; background: #fff; }
+.reimbursement-receipt-thumb { max-width: 120px; max-height: 120px; margin-bottom: 0.25rem; }
+.reimbursement-receipt-preview-name { font-size: 0.9rem; color: var(--muted, #555); }
+/* Teacher Portal reimbursements list: the whole row opens the submission. */
+.teacher-reimbursement-list tr[data-href] { cursor: pointer; }
+.teacher-reimbursement-list tr[data-href]:hover td { background: var(--hover, rgba(0,0,0,0.03)); }
 /* A real request: "On member profiles. While editing make the admin only
    editing features a different colored box to help distinguish for
    admins." Slate-blue dashed box with an "Admins Only" tag, used for
@@ -18385,3 +18394,261 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 .admin-only-box-title { margin: 0 0 0.5rem; font-weight: 700; color: #3a4766; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .admin-only-badge { display: inline-flex; align-items: center; gap: 0.25rem; background: #3a4766; color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; }
 .admin-only-badge .icon { width: 0.85em; height: 0.85em; }
+
+/* Print / PDF icons for one class's reimbursement record. */
+.class-fees-record-icons { display: inline-flex; gap: 0.3rem; align-items: center; vertical-align: middle; margin-left: 0.3rem; }
+td.class-fees-record-icons { display: table-cell; white-space: nowrap; margin-left: 0; }
+td.class-fees-record-icons .icon-btn + .icon-btn { margin-left: 0.3rem; }
+.class-fees-record-icons .icon-btn { width: 1.7rem; height: 1.7rem; }
+
+/* Print preview of a regular page (?print=1 - public/js/print-preview-mode.js):
+   the page's content on a letter-size sheet, without the menus. */
+body.print-preview-mode .admin-sidebar,
+body.print-preview-mode .admin-mobile-topbar,
+body.print-preview-mode .admin-mobile-tabs,
+body.print-preview-mode .admin-page-corner-actions,
+body.print-preview-mode .print-preview-mode-sheet .no-print { display: none !important; }
+body.print-preview-mode { background: #e9ecef; }
+body.print-preview-mode .admin-main { margin-left: 0; max-width: none; padding-bottom: 2rem; }
+.print-preview-mode-bar { max-width: 8.5in; margin: 0 auto 1rem; }
+.print-preview-mode-sheet { display: block; }
+.print-preview-mode-sheet > * + * { margin-top: 1rem; }
+@media print {
+  body.print-preview-mode { background: #fff; }
+  .print-preview-mode-sheet { padding: 0; }
+}
+
+/* A real request: "Students online box should be a different color to
+   help show it more clearly." Soft green, matching the online dot, with
+   white player cards inside it. */
+.game-lobby { background: #ecfdf3; border: 2px solid #34a853; box-shadow: 0 2px 8px rgba(52, 168, 83, 0.15); }
+.game-lobby-head h2 { color: #166534; }
+.game-lobby .game-lobby-player { background: #fff; border-color: #a7dbb8; }
+
+/* A real request: "Make sure all the pages [have] the group header." The
+   branded header (logo + Sanford Homeschoolers + page name) already
+   prints on every printout; every print preview now shows it on screen
+   too, so the preview looks like the printed page. */
+@media screen {
+main:not([data-design-print]):has(.print-preview-header) .print-header,
+body.print-preview-mode .print-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid #000;
+}
+main:not([data-design-print]):has(.print-preview-header) .print-header img,
+body.print-preview-mode .print-header img { height: 48px; width: 48px; border-radius: 50%; }
+main:not([data-design-print]):has(.print-preview-header) .print-header-title,
+body.print-preview-mode .print-header-title { font-size: 1.25rem; font-weight: 800; margin: 0; color: #000; }
+main:not([data-design-print]):has(.print-preview-header) .print-header-sub,
+body.print-preview-mode .print-header-sub { font-size: 0.95rem; margin: 0.1rem 0 0; color: #333; }
+}
+
+/* The Annual Calendar must stay on one page: a compact group header. */
+main.admin-main .print-header.annual-calendar-print-header { margin-bottom: 0.2rem; padding-bottom: 0.2rem; gap: 0.5rem; border-bottom-width: 1px; }
+main.admin-main .print-header.annual-calendar-print-header img { height: 26px; width: 26px; }
+main.admin-main .print-header.annual-calendar-print-header .print-header-title { font-size: 0.85rem; }
+main.admin-main .print-header.annual-calendar-print-header .print-header-sub { display: none; }
+@media print {
+  main.admin-main .print-header.annual-calendar-print-header { margin-bottom: 0.2rem; padding-bottom: 0.2rem; gap: 0.5rem; border-bottom-width: 1px; }
+  main.admin-main .print-header.annual-calendar-print-header img { height: 26px; width: 26px; }
+  main.admin-main .print-header.annual-calendar-print-header .print-header-title { font-size: 0.85rem; }
+}
+
+/* Example Transcript: a large faint EXAMPLE stamp across the sheet (prints too). */
+.transcript-sheet-example { position: relative; overflow: hidden; }
+.transcript-example-stamp {
+  position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 1;
+}
+.transcript-example-stamp span {
+  font-size: 7rem; font-weight: 900; letter-spacing: 0.4rem; color: rgba(200, 30, 30, 0.12);
+  transform: rotate(-30deg);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.transcript-example-icons { order: 2; display: flex; gap: 0.4rem; }
+
+/* A real request: "There should be more space between all the boxes and
+   tables on the transcript." (Still one page: shrink-to-fit handles a
+   long transcript.) */
+.transcript-sheet .transcript-title { margin-bottom: 1rem; }
+.transcript-info-row,
+.transcript-years { gap: 1rem; }
+.transcript-years { row-gap: 1rem; }
+.transcript-sheet .transcript-band { margin: 1rem 0 0.8rem; }
+.transcript-bottom-row { gap: 1rem; margin-top: 1rem; }
+.transcript-certify { margin-top: 1.2rem; }
+
+/* A real request: "Shrink the width of the entire form ... Increase the
+   font size slightly. This transcript should fill the page [height
+   wise]." Narrower, centered sheet; slightly larger text and taller rows
+   so a full four-year transcript reaches the bottom of the letter page.
+   A longer transcript still shrinks to fit one page (print-shrink-to-fit). */
+.transcript-sheet { font-size: 0.8rem; line-height: 1.22; }
+.transcript-sheet .transcript-box-title,
+.transcript-sheet .transcript-band { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+.transcript-sheet .transcript-box-body { padding: 0.3rem 0.5rem; }
+.transcript-sheet .transcript-box-body p { margin: 0 0 0.1rem; }
+.transcript-sheet .transcript-year-head,
+.transcript-sheet .transcript-year-foot { font-size: 0.74rem; padding: 0.15rem 0.4rem; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.06rem 0.4rem; }
+.transcript-sheet .transcript-summary td { font-size: 0.72rem; padding: 0.1rem 0.5rem; }
+.transcript-sheet .transcript-scale,
+.transcript-sheet .transcript-sub { font-size: 0.74rem; }
+.transcript-sheet .transcript-scale { padding: 0.25rem 0.5rem; }
+.transcript-sheet .transcript-list { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.transcript-sheet .transcript-certify { font-size: 0.76rem; margin: 0.8rem 0 1.6rem; }
+.transcript-sheet .transcript-sign-row { font-size: 0.74rem; }
+.transcript-sheet .transcript-title { font-size: 1.2rem; margin-bottom: 0.7rem; }
+.transcript-sheet .transcript-band { margin: 0.8rem 0 0.6rem; }
+.transcript-sheet .transcript-info-row,
+.transcript-sheet .transcript-years { gap: 0.8rem; }
+.transcript-sheet .transcript-bottom-row { gap: 0.8rem; margin-top: 0.8rem; }
+
+/* A real request: "Its should have normal border on all side like a word
+   document." 1in margins all round (the view's @page margin), shown the
+   same on the on-screen sheet. */
+.transcript-print-page .print-page { width: 8.5in; height: 11in; padding: 0.4in 1in 1in; gap: 0; }
+.transcript-print-page .transcript-header-slot { flex: none; height: 0.6in; box-sizing: border-box; }
+.transcript-header-slot .print-header.family-school-print-header { margin: 0; padding-bottom: 0.06in; gap: 0.6rem; }
+.transcript-header-slot .print-header.family-school-print-header img { height: 0.4in; width: 0.4in; }
+.transcript-header-slot .print-header-title { font-size: 1rem; line-height: 1.1; }
+.transcript-header-slot .print-header-sub { font-size: 0.75rem; line-height: 1.1; margin: 0; }
+@media print {
+  .transcript-print-page .print-page { width: 6.5in; height: 9.6in; min-height: 0; padding: 0; gap: 0; }
+  .transcript-header-slot .print-header.family-school-print-header { margin: 0; padding-bottom: 0.06in; gap: 0.6rem; }
+  .transcript-header-slot .print-header.family-school-print-header img { height: 0.4in; width: 0.4in; }
+  .transcript-header-slot .print-header-title { font-size: 1rem; line-height: 1.1; }
+  .transcript-header-slot .print-header-sub { font-size: 0.75rem; line-height: 1.1; margin: 0; }
+}
+@media (max-width: 640px) {
+  .transcript-print-page .print-page { width: 8.5in; height: 11in; }
+}
+/* Fits a full four-year transcript inside 1in margins at full size. */
+.transcript-sheet { line-height: 1.15; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.03rem 0.4rem; }
+.transcript-sheet .transcript-box-body p { margin: 0 0 0.05rem; }
+.transcript-sheet .transcript-info-row,
+.transcript-sheet .transcript-years { gap: 0.6rem; }
+.transcript-sheet .transcript-bottom-row { gap: 0.6rem; margin-top: 0.6rem; }
+.transcript-sheet .transcript-band { margin: 0.6rem 0 0.5rem; }
+.transcript-sheet .transcript-certify { margin: 0.6rem 0 1.3rem; }
+.transcript-sheet .family-school-print-header { margin-bottom: 0.5rem; padding-bottom: 0.4rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.5rem; }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: 1fr 0.95fr 1.35fr; }
+.transcript-sheet .transcript-list li { margin: 0; }
+.transcript-sheet .transcript-year-head,
+.transcript-sheet .transcript-year-foot { padding: 0.08rem 0.4rem; }
+.transcript-sheet .transcript-band { margin: 0.5rem 0 0.45rem; }
+.transcript-sheet .transcript-certify { margin: 0.6rem 0 1rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.4rem; }
+.transcript-sheet .family-school-print-header img { height: 40px; width: 40px; }
+.transcript-sheet .transcript-box-body { padding: 0.25rem 0.5rem; }
+.transcript-sheet { font-size: 0.79rem; }
+.transcript-sheet .transcript-certify { margin-bottom: 0.8rem; }
+.transcript-sheet .transcript-years { gap: 0.45rem 0.6rem; }
+.transcript-sheet { font-size: 0.82rem; line-height: 1.2; }
+/* A real request: "That academic summary box each item should be one row." */
+.transcript-sheet .transcript-bottom-row { grid-template-columns: 1.45fr 0.95fr 1.25fr; }
+.transcript-sheet .transcript-summary td,
+.transcript-sheet .transcript-bottom-row .transcript-box-title { white-space: nowrap; }
+.transcript-sheet .transcript-summary td { padding-left: 0.4rem; padding-right: 0.4rem; }
+/* A real request: "There should still be more space between boxes" and
+   "more space between signature line and description like 5 times that
+   space". Rows kept compact so it all still fits one page at full size. */
+.transcript-sheet { font-size: 0.78rem; line-height: 1.12; }
+.transcript-sheet .transcript-info-row { gap: 1rem; }
+.transcript-sheet .transcript-years { gap: 0.9rem 1rem; }
+.transcript-sheet .transcript-band { margin: 0.9rem 0 0.8rem; }
+.transcript-sheet .transcript-bottom-row { gap: 1rem; margin-top: 0.9rem; grid-template-columns: 1.3fr 0.9fr 1.4fr; }
+.transcript-sheet .transcript-summary td { font-size: 0.68rem; }
+.transcript-sheet .transcript-certify { margin: 0.9rem 0 4rem; }
+.transcript-sheet .transcript-title { margin-bottom: 0.8rem; }
+.transcript-sheet { line-height: 1.1; }
+.transcript-sheet .transcript-table th,
+.transcript-sheet .transcript-table td { padding: 0.02rem 0.4rem; }
+.transcript-sheet .transcript-years { gap: 0.8rem 1rem; }
+.transcript-sheet .transcript-certify { margin-bottom: 3.8rem; }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.15fr); }
+.transcript-sheet .transcript-bottom-row { grid-template-columns: max-content max-content minmax(0, 1fr); }
+.transcript-sheet .transcript-scale { flex-direction: column; gap: 0; }
+.transcript-sheet { font-size: 0.82rem; line-height: 1.15; }
+
+/* A real request: "Co-op admin portal teacher reimbursement log. On
+   mobile you [should] see the entire table width. No scroll side to
+   side. Shrink table to fit inside window." */
+@media (max-width: 700px) {
+  .reimbursement-log-table { width: 100%; min-width: 0; table-layout: auto; font-size: 0.66rem; }
+  .reimbursement-log-table th,
+  .reimbursement-log-table td { padding: 0.3rem 0.2rem; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+  .reimbursement-log-table th { font-size: 0.62rem; }
+  .reimbursement-log-table .badge-pill { font-size: 0.6rem; padding: 0.1rem 0.35rem; }
+  .reimbursement-log-table .class-fees-record-icons { display: flex; margin: 0.2rem 0 0; gap: 0.2rem; }
+  .reimbursement-log-table .class-fees-record-icons .icon-btn { width: 1.35rem; height: 1.35rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table { font-size: 0.68rem; }
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td { font-size: 0.68rem; padding: 0.3rem 0.18rem; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.62rem; }
+  table.roster-table.reimbursement-log-table .reimbursement-amount-col { white-space: nowrap; }
+}
+
+.reimbursement-log-table .reimb-mobile-meta { display: none; }
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .reimb-col-semester,
+  table.roster-table.reimbursement-log-table .reimb-col-day { display: none; }
+  .reimbursement-log-table .reimb-mobile-meta { display: block; color: var(--muted, #667085); font-size: 0.62rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .badge-pill { white-space: normal; display: inline-block; text-align: center; line-height: 1.15; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.58rem; }
+}
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table .reimb-col-items { display: none; }
+  table.roster-table.reimbursement-log-table .badge-pill { white-space: nowrap; padding: 0.1rem 0.3rem; }
+}
+
+/* A real request: "Shrink the font more on the teacher reimbursement log.
+   Clean up the rows." Co-op Admin log on phones: one small font for every
+   cell (links and spans included), the date over the time, the class name
+   in bold over a single muted detail line, and small icons. */
+.reimbursement-log-table .reimb-time { white-space: nowrap; }
+@media (max-width: 700px) {
+  table.roster-table.reimbursement-log-table,
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td,
+  table.roster-table.reimbursement-log-table td * { font-size: 0.6rem; line-height: 1.25; }
+  table.roster-table.reimbursement-log-table th { font-size: 0.55rem; text-transform: none; letter-spacing: 0; }
+  table.roster-table.reimbursement-log-table th,
+  table.roster-table.reimbursement-log-table td { padding: 0.35rem 0.2rem; vertical-align: top; }
+  table.roster-table.reimbursement-log-table tbody tr + tr td { border-top: 1px solid var(--border, #e4e7ec); }
+  .reimbursement-log-table .reimb-date,
+  .reimbursement-log-table .reimb-time { display: block; white-space: nowrap; }
+  .reimbursement-log-table .reimb-time { color: var(--muted, #667085); }
+  .reimbursement-log-table .reimb-class-name { display: block; font-weight: 600; }
+  table.roster-table.reimbursement-log-table .reimb-mobile-meta { font-size: 0.55rem; margin-top: 0.1rem; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons { margin-top: 0.2rem; gap: 0.25rem; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons .icon-btn { width: 1.15rem; height: 1.15rem; min-width: 0; min-height: 0; padding: 0; }
+  table.roster-table.reimbursement-log-table .class-fees-record-icons .icon { width: 0.7rem; height: 0.7rem; }
+  table.roster-table.reimbursement-log-table .badge-pill { font-size: 0.55rem; padding: 0.1rem 0.3rem; }
+  table.roster-table.reimbursement-log-table tfoot th { font-size: 0.6rem; }
+}
+
+/* A real request: "Give more space for the title on the transcript from the
+   header and tables its all squished." */
+.transcript-sheet .transcript-title { margin: 0.6rem 0 1.2rem; }
+.transcript-sheet .transcript-band { margin: 0.7rem 0 0.65rem; }
+.transcript-sheet .transcript-years { row-gap: 0.6rem; }
+
+/* Reimbursement log: the whole row opens that reimbursement. */
+.reimbursement-log-table tr[data-href] { cursor: pointer; }
+.reimbursement-log-table tr[data-href]:hover td { background: var(--hover-bg, #f5f7fa); }
+.reimbursement-detail-title-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.reimbursement-detail-title-row h1 { margin-right: auto; }
+.reimbursement-log-table .reimb-col-class { font-weight: 600; }

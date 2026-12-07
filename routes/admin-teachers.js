@@ -36,7 +36,7 @@ const reimb = require('../utils/reimbursements');
 const { toCsvRow, sendCsv, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { renderViewToPdf, publicOrigin } = require('../utils/pdfRender');
 const { spreadsheetFileFilter } = require('../utils/uploads');
-const { formatTimestamp, formatDateShort } = require('../utils/dates');
+const { formatTimestamp, formatDateShort, formatTimeOnly } = require('../utils/dates');
 const { renderForm: renderReimbursementForm, submit: submitReimbursement, uploadReceipts, queryErrors } = require('./teacher-reimbursements');
 
 const reimbursementImportUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024 }, fileFilter: spreadsheetFileFilter });
@@ -171,6 +171,32 @@ router.get('/teachers/class-fees/export.csv', requireAdmin, async (req, res) => 
   sendCsv(res, 'class-fees.csv', lines);
 });
 
+// A real request: a print/PDF copy of one class's reimbursement records.
+function adminClassRecordLocals(record) {
+  return {
+    title: `Reimbursement Record - ${record.cls.className}`,
+    record,
+    pendingLabel: record.pendingLabel,
+    shell: 'admin',
+    backHref: '/admin/teachers/class-fees',
+    pdfHref: `/admin/teachers/class-fees/classes/${record.cls.id}/download.pdf`,
+    printedOn: require('../utils/dates').formatDateMDY(new Date()),
+  };
+}
+router.get('/teachers/class-fees/classes/:classId/print', requireAdmin, async (req, res) => {
+  const record = await reimb.classRecord(parseInt(req.params.classId, 10));
+  if (!record) return res.status(404).send('Not found');
+  res.render('reimbursement-class-record-print', adminClassRecordLocals(record));
+});
+router.get('/teachers/class-fees/classes/:classId/download.pdf', requireAdmin, async (req, res) => {
+  const record = await reimb.classRecord(parseInt(req.params.classId, 10));
+  if (!record) return res.status(404).send('Not found');
+  const pdf = await renderViewToPdf(req, 'reimbursement-class-record-print', { ...adminClassRecordLocals(record), isFullAdmin: !!res.locals.isFullAdmin });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="reimbursements-${String(record.cls.className).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf"`);
+  res.send(pdf);
+});
+
 router.get('/teachers/class-fees/print', requireAdmin, async (req, res) => {
   res.render('admin-teachers-class-fees', { ...(await classFeesLocals(req)), printMode: true });
 });
@@ -288,6 +314,7 @@ async function renderReimbursementLog(req, res, extra = {}) {
     error: req.query.error || null,
     importErrors: [],
     formatTimestamp,
+    formatTimeOnly,
     ...extra,
   });
 }
@@ -435,8 +462,8 @@ async function classMoneyForRequest(request) {
   return { ...summary, thisRequestLabel: request.totalLabel, ifApproved: reimb.summaryLabels(summary.availableCents, summary.payoutCents + pending) };
 }
 
-async function renderReimbursementDetail(req, res, request, { notice, error, status } = {}) {
-  res.status(status || 200).render('reimbursement-detail', {
+async function reimbursementDetailLocals(request, { notice, error } = {}) {
+  return {
     title: 'Reimbursement',
     shell: 'admin',
     backHref: '/admin/teachers/reimbursements',
@@ -449,14 +476,46 @@ async function renderReimbursementDetail(req, res, request, { notice, error, sta
     error: error || null,
     formatTimestamp,
     formatDateShort,
-  });
+    printHref: `/admin/teachers/reimbursements/${request.id}?print=1`,
+    pdfHref: `/admin/teachers/reimbursements/${request.id}/download.pdf`,
+  };
 }
 
+async function renderReimbursementDetail(req, res, request, { notice, error, status } = {}) {
+  res.status(status || 200).render('reimbursement-detail', await reimbursementDetailLocals(request, { notice, error }));
+}
+
+// A real request: "When you click on each row in the table you can
+// individually print or download pdf there and read the full
+// reimbursement and see the receipts, add the note and approve or reject."
+// ?print=1 is the one-page print preview (read-only, no forms).
 router.get('/teachers/reimbursements/:id', requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const request = id ? await reimb.getRequest(id) : null;
   if (!request) return res.status(404).send('Not found');
+  if (req.query.print === '1') {
+    res.locals.printPreview = true;
+    return res.render('reimbursement-detail', { ...(await reimbursementDetailLocals(request)), printMode: true });
+  }
   await renderReimbursementDetail(req, res, request, { notice: req.query.notice });
+});
+
+// The PDF can't load the login-protected receipt links, so image
+// receipts are embedded in it directly.
+router.get('/teachers/reimbursements/:id/download.pdf', requireAdmin, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const request = id ? await reimb.getRequest(id) : null;
+  if (!request) return res.status(404).send('Not found');
+  const receipts = await Promise.all(request.receipts.map(async (rc) => {
+    if (!rc.isThumbnail) return rc;
+    const buffer = await reimb.receiptBuffer(rc).catch(() => null);
+    return buffer ? { ...rc, url: `data:${rc.mime_type};base64,${Buffer.from(buffer).toString('base64')}` } : { ...rc, isThumbnail: false };
+  }));
+  const locals = await reimbursementDetailLocals({ ...request, receipts });
+  const pdf = await renderViewToPdf(req, 'reimbursement-detail', { ...locals, printMode: true, pdfMode: true, isFullAdmin: !!res.locals.isFullAdmin });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="reimbursement-${request.id}.pdf"`);
+  res.send(pdf);
 });
 
 router.post('/teachers/reimbursements/:id/admin', requireAdmin, async (req, res) => {
@@ -467,6 +526,7 @@ router.post('/teachers/reimbursements/:id/admin', requireAdmin, async (req, res)
     checkNumber: req.body.checkNumber,
     checkDate: req.body.checkDate,
     approvedByMemberId: req.body.approvedByMemberId,
+    adminNote: req.body.adminNote,
   });
   if (error) return renderReimbursementDetail(req, res, existing, { error, status: 400 });
   const saved = await reimb.getRequest(id);

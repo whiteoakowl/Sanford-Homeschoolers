@@ -511,6 +511,51 @@ async function transcriptBuilderForStudent(studentId) {
   return { schoolYears, cumulativeGpa, cumulativeCredits, cumulativeCreditsEarned };
 }
 
+// A real request: "Add a button to all transcript pages that says example
+// transcript ... the full transcript with a mock name, information and
+// full classes with grades, gpa for 4 school years like a high school
+// student using the template already created ... and using the families
+// already saved header ... will say example somewhere in capital
+// letters." Mock data only - nothing is read from or saved to the
+// database except the family's own school name for the School box.
+function exampleTranscript(familySettings) {
+  const year = new Date().getFullYear();
+  const start = year - 4;
+  const C = (name, credit, grade, level) => ({ class_name: name, credit_hours: credit, grade_letter: grade, course_level: level || 'standard' });
+  const years = [
+    ['9th', [C('English 9', 1, 'A'), C('Algebra I', 1, 'B'), C('Biology', 1, 'A'), C('World History', 1, 'A'), C('Spanish I', 1, 'B'), C('Physical Education', 0.5, 'A'), C('Art I', 0.5, 'A')]],
+    ['10th', [C('English 10', 1, 'A', 'honors'), C('Geometry', 1, 'B'), C('Chemistry', 1, 'B'), C('U.S. History', 1, 'A'), C('Spanish II', 1, 'A'), C('Health', 0.5, 'A'), C('Music Appreciation', 0.5, 'A')]],
+    ['11th', [C('American Literature', 1, 'A', 'honors'), C('Algebra II', 1, 'A'), C('Physics', 1, 'B'), C('Civics & Economics', 1, 'A'), C('Spanish III', 1, 'B'), C('Personal Finance', 0.5, 'A'), C('Computer Science', 1, 'A')]],
+    ['12th', [C('British Literature', 1, 'A'), C('Pre-Calculus', 1, 'B'), C('Anatomy & Physiology', 1, 'A'), C('Psychology', 1, 'A', 'college'), C('English Composition', 1, 'A', 'college'), C('Public Speaking', 0.5, 'A'), C('Senior Project', 0.5, 'A')]],
+  ];
+  const all = [];
+  const schoolYears = years.map(([gradeLevel, entries], i) => {
+    all.push(...entries);
+    return { schoolYear: `${start + i}-${start + i + 1}`, gradeLevel, entries, ...gpaOf(entries), cumulativeGpaToDate: gpaOf(all).gpa };
+  });
+  const { gpa: cumulativeGpa, totalCredits: cumulativeCredits, creditsEarned: cumulativeCreditsEarned } = gpaOf(all);
+  const schoolName = (familySettings && familySettings.school_name) || 'Example Family Homeschool';
+  return {
+    member: { id: 0, name: 'Jordan A. Example' },
+    builder: { schoolYears, cumulativeGpa, cumulativeCredits, cumulativeCreditsEarned },
+    details: {
+      studentAddress: '123 Example Lane, Sanford, NC 27330',
+      studentPhone: '(919) 555-0100',
+      studentEmail: 'jordan@example.com',
+      birthday: `${start - 14}-04-15`,
+      graduationDate: `${year}-05-30`,
+      attendance: '180 days',
+      testScores: 'SAT: 1310\nACT: 28 Composite',
+      activities: 'Student Council (2 years)\n4-H Club\nLibrary Volunteer (120 hours)\nVarsity Soccer',
+      diplomaName: 'High School Diploma',
+      schoolName,
+      schoolAddress: '123 Example Lane, Sanford, NC 27330',
+      schoolPhone: '(919) 555-0100',
+      schoolEmail: 'school@example.com',
+    },
+  };
+}
+
 // Everything on the printed transcript besides the classes. Saved
 // values win; blank student contact fields fall back to the student's
 // own member record, then the family's primary parent; the School
@@ -1300,6 +1345,7 @@ async function completionStatsForAssignments(classId) {
 }
 
 module.exports = {
+  exampleTranscript,
   lessonApprovalStatusByClass,
   TRANSCRIPT_COURSE_LEVELS,
   TRANSCRIPT_GRADE_LEVELS,

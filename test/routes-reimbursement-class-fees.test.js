@@ -225,3 +225,32 @@ test('a co-teacher can view but never edit someone else\'s rejected submission',
   const own = await request(app).get(`/teacher/reimbursements/${rejectedId}`).set('Cookie', coTeacher.cookie);
   assert.match(own.text, /Edit &amp; Resubmit/);
 });
+
+test('per-class reimbursement record: print icons on both lists; record shows amounts, statuses and who approved; staff only', async () => {
+  const { teacher, outsider, woodId } = await fixture();
+  await db.prepare("UPDATE reimbursement_requests SET approved_by_name = 'Alice Approver' WHERE class_id = ? AND status = 'approved'").run(woodId);
+
+  const list = await request(app).get('/teacher/reimbursements').set('Cookie', teacher.cookie);
+  assert.match(list.text, new RegExp(`href="/teacher/reimbursements/classes/${woodId}/print"`));
+  assert.match(list.text, new RegExp(`href="/teacher/reimbursements/classes/${woodId}/download.pdf"`));
+
+  const rec = await request(app).get(`/teacher/reimbursements/classes/${woodId}/print`).set('Cookie', teacher.cookie);
+  assert.equal(rec.status, 200);
+  assert.match(rec.text, /Woodworking &mdash; Reimbursement Record/);
+  assert.match(rec.text, /Wanda Woodwork, Carl Cowork|Carl Cowork, Wanda Woodwork/);
+  assert.match(rec.text, /Approved By/);
+  assert.equal((rec.text.match(/Alice Approver/g) || []).length, 2);
+  assert.match(rec.text, /<td>Pending<\/td>/);
+  assert.match(rec.text, /<td>Denied<\/td>/);
+  assert.match(rec.text, /\$15\.00/, 'pending total');
+
+  const outsiderRec = await request(app).get(`/teacher/reimbursements/classes/${woodId}/print`).set('Cookie', outsider.cookie);
+  assert.equal(outsiderRec.status, 404);
+
+  const admin = await loginAsAdmin();
+  const fees = await request(app).get('/admin/teachers/class-fees').set('Cookie', admin);
+  assert.match(fees.text, new RegExp(`href="/admin/teachers/class-fees/classes/${woodId}/print"`));
+  const adminRec = await request(app).get(`/admin/teachers/class-fees/classes/${woodId}/print`).set('Cookie', admin);
+  assert.equal(adminRec.status, 200);
+  assert.match(adminRec.text, /Alice Approver/);
+});

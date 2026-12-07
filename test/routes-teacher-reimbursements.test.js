@@ -148,7 +148,8 @@ test('teacher submits a multi-item form: total is computed server-side and it ap
 
   const mine = await request(app).get('/teacher/reimbursements').set('Cookie', teacher.cookie);
   assert.match(mine.text, /\$1,019\.75/);
-  assert.match(mine.text, /Submitted/);
+  // A real request: the list shows Pending/Approved/Denied.
+  assert.match(mine.text, /badge-pill-orange">Pending/);
 });
 
 test('class must match the chosen semester and day; bad amounts are rejected', async () => {
@@ -435,7 +436,18 @@ test('receipts: two uploads are listed and viewable by admin and the submitting 
   assert.match(detail.text, new RegExp(`<img src="/reimbursement-receipts/${receipts[0].id}"`));
   assert.match(detail.text, new RegExp(`href="/reimbursement-receipts/${receipts[1].id}"[\\s\\S]*?#icon-pdf`));
   const log = await request(app).get('/admin/teachers/reimbursements').set('Cookie', cookie);
-  assert.match(log.text, /Receipt Keeper[\s\S]*?<td>1<\/td>\s*<td>2<\/td>/);
+  // The log row opens the full reimbursement; no per-row icons, items or receipt counts.
+  assert.match(log.text, new RegExp(`data-href="/admin/teachers/reimbursements/${id}"[\\s\\S]*?Receipt Keeper`));
+  assert.doesNotMatch(log.text, /<th[^>]*>Receipts<\/th>/);
+  assert.match(detail.text, new RegExp(`href="/admin/teachers/reimbursements/${id}\\?print=1"`));
+  assert.match(detail.text, new RegExp(`href="/admin/teachers/reimbursements/${id}/download.pdf"`));
+  const preview = await request(app).get(`/admin/teachers/reimbursements/${id}?print=1`).set('Cookie', cookie);
+  assert.equal(preview.status, 200);
+  assert.match(preview.text, /print-preview-mode\.js/);
+  assert.doesNotMatch(preview.text, /name="adminNote"/);
+  const pdf = await request(app).get(`/admin/teachers/reimbursements/${id}/download.pdf`).set('Cookie', cookie).buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers['content-type'], 'application/pdf');
 
   const asAdmin = await request(app).get(`/reimbursement-receipts/${receipts[0].id}`).set('Cookie', cookie);
   assert.equal(asAdmin.status, 200);
@@ -488,7 +500,7 @@ test('reject (message required) -> teacher sees it, edits and resubmits -> Submi
   assert.equal((await db.prepare('SELECT status FROM reimbursement_requests WHERE id = ?').get(id)).status, 'rejected');
 
   const list = await request(app).get('/teacher/reimbursements').set('Cookie', teacher.cookie);
-  assert.match(list.text, /badge-pill-red">Rejected/);
+  assert.match(list.text, /badge-pill-red">Denied/);
   const view = await request(app).get(`/teacher/reimbursements/${id}`).set('Cookie', teacher.cookie);
   assert.match(view.text, /Please attach the receipt for the crayons\./);
   assert.match(view.text, new RegExp(`href="/teacher/reimbursements/${id}/edit"`));

@@ -36,6 +36,13 @@
           Calendar and centered." schoolYearLabel is computed server-side
           (routes/main-admin-annual-calendar.js) since EJS views here
           have no access to Node's require(). %>
+      <div class="print-header annual-calendar-print-header">
+        <img src="/img/logo.png" alt="" />
+        <div>
+          <p class="print-header-title">Sanford Homeschoolers</p>
+          <p class="print-header-sub">Annual Calendar</p>
+        </div>
+      </div>
       <h2 class="annual-calendar-print-title"><%= schoolYearLabel %> Annual Calendar</h2>
 
       <%# A real request: "Create key button... Key shows on page" and

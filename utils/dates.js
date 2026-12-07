@@ -224,6 +224,28 @@ function formatDateDashed(iso) {
   return `${d.getMonth() + 1}-${d.getDate()}-${d.getFullYear()}`;
 }
 
+// A real request: "Start and end date should be 12-15-1986 format.
+// Check all dates and time across the entire website." One helper for
+// any date value: a plain date ("2026-12-15"), a now_text() UTC
+// timestamp ("2026-12-15 18:04:00", shown as its Eastern date), or a
+// Date. Always M-D-YYYY with dashes.
+function formatDateMDY(value) {
+  if (!value) return '';
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return '';
+    const parts = {};
+    for (const part of new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(value)) parts[part.type] = part.value;
+    return `${parts.month}-${parts.day}-${parts.year}`;
+  }
+  const str = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return formatDateDashed(str);
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(str)) {
+    const iso = str.replace(' ', 'T');
+    return formatDateMDY(new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + 'Z'));
+  }
+  return str;
+}
+
 // epochMs comes straight from a Postgres bigint column (attendance.
 // check_in_time, checkouts.check_out_time) - the pg driver returns a
 // bigint as a STRING, not a number, to avoid silent precision loss on
@@ -520,6 +542,7 @@ module.exports = {
   weekdayOf,
   isValidISODate,
   formatDateLabel,
+  formatDateMDY,
   formatDateLong,
   formatDateLongNoWeekday,
   formatShortDateLabel,

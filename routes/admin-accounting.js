@@ -56,8 +56,10 @@ router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermissi
 // to a PDF instead of HTML.
 router.use((req, res, next) => {
   if (req.method !== 'GET') return next();
-  const url = req.originalUrl.replace(/([?&])pdf=1(&|$)/, '$1').replace(/[?&]$/, '');
+  const url = req.originalUrl.replace(/([?&])(pdf|print)=1(&|$)/g, '$1').replace(/[?&]$/, '');
   res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  res.locals.accountingPrintHref = url + (url.includes('?') ? '&' : '?') + 'print=1';
+  res.locals.printPreview = req.query.print === '1';
   if (req.query.pdf !== '1') return next();
   res.render = (view, locals = {}) => {
     renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })

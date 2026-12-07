@@ -19,7 +19,7 @@
       <p class="roster-empty">You aren't listed as a teacher or assistant on any class yet.</p>
     <% } else { %>
       <p class="hint">Supply fees paid for each of your classes, what's been paid out in approved reimbursements, and what's left. Click a class to see every reimbursement submitted for it.</p>
-      <%- include('partials/class-fees-table', { classes: myClasses, totals: myClasses.length > 1 ? myTotals : null, classLinkBase: '/teacher/reimbursements/classes/' }) %>
+      <%- include('partials/class-fees-table', { classes: myClasses, totals: myClasses.length > 1 ? myTotals : null, classLinkBase: '/teacher/reimbursements/classes/', recordLinkBase: '/teacher/reimbursements/classes/' }) %>
     <% } %>
 
     <h2 class="reimbursement-items-heading">My Submissions</h2>
@@ -27,26 +27,32 @@
     <% if (requests.length === 0) { %>
       <p class="roster-empty">You haven't submitted any reimbursement forms yet.</p>
     <% } else { %>
-      <table class="roster-table condensed-table reimbursement-log-table table-stack-mobile">
+      <%# A real request: "The submissions should just be a list with each
+          row showing the date 12-15-2026 format, class name, amount, status
+          column such as approved, pending, denied. Be able to click the
+          submission and read the notes from admin after it has been
+          approved or denied." The whole row opens the submission. %>
+      <table class="roster-table condensed-table teacher-reimbursement-list table-stack-mobile">
         <thead>
-          <tr><th>Submitted</th><th>Name</th><th>Semester</th><th>Day</th><th>Class</th><th>Items</th><th>Receipts</th><th class="reimbursement-amount-col">Total</th><th>Status</th></tr>
+          <tr><th>Date</th><th>Class</th><th class="reimbursement-amount-col">Amount</th><th>Status</th></tr>
         </thead>
         <tbody>
           <% requests.forEach(function(r) { %>
-            <tr>
-              <td class="table-stack-heading"><a href="/teacher/reimbursements/<%= r.id %>"><%= formatTimestamp(r.submitted_at) %></a></td>
-              <td data-label="Name"><%= r.member_name %></td>
-              <td data-label="Semester"><%= r.semester_title %></td>
-              <td data-label="Day"><%= r.dayLabel %></td>
+            <% var st = { submitted: ['Pending', 'badge-pill-orange'], approved: ['Approved', 'badge-pill-green'], rejected: ['Denied', 'badge-pill-red'] }[r.status] || [r.statusLabel, 'badge-pill-gray']; %>
+            <tr class="clickable-row" data-href="/teacher/reimbursements/<%= r.id %>">
+              <td class="table-stack-heading" data-label="Date"><a href="/teacher/reimbursements/<%= r.id %>"><%= formatDateMDY(r.submitted_at) %></a></td>
               <td data-label="Class"><%= r.class_name %></td>
-              <td data-label="Items"><%= r.itemCount %></td>
-              <td data-label="Receipts"><%= r.receiptCount %></td>
-              <td class="reimbursement-amount-col" data-label="Total"><%= r.totalLabel %></td>
-              <td data-label="Status"><span class="badge-pill <%= { submitted: 'badge-pill-orange', approved: 'badge-pill-green', rejected: 'badge-pill-red' }[r.status] || 'badge-pill-gray' %>"><%= r.statusLabel %></span></td>
+              <td class="reimbursement-amount-col" data-label="Amount"><%= r.totalLabel %></td>
+              <td data-label="Status"><span class="badge-pill <%= st[1] %>"><%= st[0] %></span></td>
             </tr>
           <% }); %>
         </tbody>
       </table>
+      <script>
+        document.querySelectorAll('.teacher-reimbursement-list tr[data-href]').forEach(function (row) {
+          row.addEventListener('click', function (e) { if (!e.target.closest('a')) window.location.href = row.dataset.href; });
+        });
+      </script>
     <% } %>
   </main>
 </body>

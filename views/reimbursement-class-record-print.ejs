@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+  <%- include('partials/head', { title }) %>
+  <style>@page { size: letter portrait; margin: 0.5in; }</style>
+</head>
+<%# A real request: "Teacher reimbursement submissions and approvals add a
+    button next to each class that has a print and pdf icon. This will be
+    to print or download a copy of their records for that class. Should
+    show all of the information for the class, amounts etc. Then a log of
+    reimbursement and their status with a column that shows who approved
+    the reimbursement." Shared by the Teacher Portal and Co-op Admin. %>
+<% const isAdminShell = shell === 'admin'; %>
+<body class="<%= isAdminShell ? 'admin-page' : '' %>">
+  <% if (isAdminShell) { %>
+    <%- include('partials/admin-nav') %>
+  <% } else { %>
+    <%- include('partials/portal-nav', { portalTitle: shell }) %>
+  <% } %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="<%= backHref %>">&larr; Back</a></p>
+    <%# Print preview: a real letter-size page below, with the Print button
+        at the top that sends it to the device's printer. %>
+    <div class="print-preview-header no-print">
+      <h1><%= record.cls.className %> &mdash; Reimbursement Record</h1>
+      <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="print-page reimbursement-class-record">
+      <div class="print-header">
+        <img src="/img/logo.png" alt="" />
+        <div>
+          <p class="print-header-title">Sanford Homeschoolers</p>
+          <p class="print-header-sub">Reimbursement Record &middot; <%= record.cls.className %></p>
+        </div>
+      </div>
+
+      <h2>Class</h2>
+      <dl class="reimbursement-summary">
+        <div><dt>Class</dt><dd><%= record.cls.className %></dd></div>
+        <div><dt>Semester</dt><dd><%= record.cls.semesterTitle || '—' %></dd></div>
+        <div><dt>Day</dt><dd><%= record.cls.dayLabel || '—' %></dd></div>
+        <div><dt>Time</dt><dd><%= record.cls.timeLabel || '—' %></dd></div>
+        <div><dt>Teacher<%= record.teachers.length === 1 ? '' : 's' %></dt><dd><%= record.teachers.join(', ') || '—' %></dd></div>
+        <% if (record.assistants.length) { %><div><dt>Assistant<%= record.assistants.length === 1 ? '' : 's' %></dt><dd><%= record.assistants.join(', ') %></dd></div><% } %>
+        <div><dt>Printed</dt><dd><%= printedOn %></dd></div>
+      </dl>
+
+      <h2>Amounts</h2>
+      <dl class="reimbursement-summary">
+        <div><dt>Supply Fee Total</dt><dd><%= record.cls.availableLabel %></dd></div>
+        <div><dt>Payout Total</dt><dd><%= record.cls.payoutLabel %></dd></div>
+        <div><dt>Leftover</dt><dd class="<%= record.cls.leftoverCents < 0 ? 'money-negative' : '' %>"><%= record.cls.leftoverLabel %></dd></div>
+        <div><dt>Pending</dt><dd><%= pendingLabel %></dd></div>
+      </dl>
+
+      <h2>Reimbursement Log</h2>
+      <table class="roster-table condensed-table reimbursement-class-record-table">
+        <thead>
+          <tr><th>Date</th><th>Submitted By</th><th>Items</th><th class="reimbursement-amount-col">Amount</th><th>Status</th><th>Approved By</th></tr>
+        </thead>
+        <tbody>
+          <% if (record.requests.length === 0) { %>
+            <tr><td colspan="6" class="roster-empty">No reimbursement forms have been submitted for this class yet.</td></tr>
+          <% } %>
+          <% record.requests.forEach(function(r) { %>
+            <% var st = { submitted: 'Pending', approved: 'Approved', rejected: 'Denied' }[r.status] || r.statusLabel; %>
+            <tr>
+              <td><%= formatDateMDY(r.submitted_at) %></td>
+              <td><%= r.member_name %></td>
+              <td><%= r.itemCount %></td>
+              <td class="reimbursement-amount-col"><%= r.totalLabel %></td>
+              <td><%= st %></td>
+              <td><%= r.status === 'approved' ? (r.approved_by_name || '—') : '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/print-auto.js"></script>
+</body>
+</html>

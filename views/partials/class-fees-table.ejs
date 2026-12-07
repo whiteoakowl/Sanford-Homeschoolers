@@ -9,6 +9,7 @@
       <th class="reimbursement-amount-col">Supply Fee Total</th>
       <th class="reimbursement-amount-col">Payout Total</th>
       <th class="reimbursement-amount-col">Leftover</th>
+      <% if (typeof recordLinkBase !== 'undefined' && recordLinkBase) { %><th class="no-print">Records</th><% } %>
     </tr>
   </thead>
   <tbody>
@@ -21,6 +22,13 @@
         <td class="reimbursement-amount-col" data-label="Supply Fee Total"><%= c.availableLabel %></td>
         <td class="reimbursement-amount-col" data-label="Payout Total"><%= c.payoutLabel %></td>
         <td class="reimbursement-amount-col <%= c.leftoverCents < 0 ? 'money-negative' : '' %>" data-label="Leftover"><%= c.leftoverLabel %></td>
+        <% if (typeof recordLinkBase !== 'undefined' && recordLinkBase) { %>
+          <%# A real request: a print and PDF icon next to each class for a copy of its reimbursement records. %>
+          <td class="no-print class-fees-record-icons" data-label="Records">
+            <a class="icon-btn" href="<%= recordLinkBase %><%= c.id %>/print" target="_blank" aria-label="Print <%= c.className %> records" title="Print records"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <a class="icon-btn" href="<%= recordLinkBase %><%= c.id %>/download.pdf" aria-label="Download <%= c.className %> records as PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          </td>
+        <% } %>
       </tr>
     <% }); %>
   </tbody>
@@ -31,6 +39,7 @@
         <th class="reimbursement-amount-col"><%= totals.availableLabel %></th>
         <th class="reimbursement-amount-col"><%= totals.payoutLabel %></th>
         <th class="reimbursement-amount-col <%= totals.leftoverCents < 0 ? 'money-negative' : '' %>"><%= totals.leftoverLabel %></th>
+        <% if (typeof recordLinkBase !== 'undefined' && recordLinkBase) { %><th class="no-print"></th><% } %>
       </tr>
     </tfoot>
   <% } %>

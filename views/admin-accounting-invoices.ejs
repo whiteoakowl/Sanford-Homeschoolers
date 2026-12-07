@@ -104,7 +104,7 @@
                 <td><%= c.dateLabel %></td>
                 <td class="roster-btn-row accounting-row-icons">
                   <a class="icon-btn" href="/main-admin/accounting/invoices/<%= c.id %>/edit" aria-label="Edit invoice #<%= c.id %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></a>
-                  <a class="icon-btn" href="/main-admin/accounting/members/<%= c.member_id %>?autoprint=1" aria-label="Print invoice #<%= c.id %>" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+                  <a class="icon-btn" href="/main-admin/accounting/members/<%= c.member_id %>?print=1" target="_blank" aria-label="Print invoice #<%= c.id %>" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
                   <form method="POST" action="/main-admin/accounting/invoices/<%= c.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete invoice #<%= c.id %> for <%= c.memberName %>? This also removes any payments recorded against it.">
                     <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete invoice #<%= c.id %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                   </form>

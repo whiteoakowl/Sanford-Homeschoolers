@@ -85,6 +85,7 @@ const {
   getTranscriptEntry,
   updateTranscriptEntry,
   deleteTranscriptEntry,
+  exampleTranscript,
 } = require('../utils/academics');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const {
@@ -368,8 +369,10 @@ async function classViewBackUrl(day, classId) {
 // icons side by side on the same row." ?pdf=1 renders this same page
 // (current semester/day and grid or list view) as a PDF download.
 function classesPdf(req, res, next) {
-  const url = req.originalUrl.replace(/([?&])pdf=1(&|$)/, '$1').replace(/[?&]$/, '');
+  const url = req.originalUrl.replace(/([?&])(pdf|print)=1(&|$)/g, '$1').replace(/[?&]$/, '');
   res.locals.accountingPdfHref = url + (url.includes('?') ? '&' : '?') + 'pdf=1';
+  res.locals.accountingPrintHref = url + (url.includes('?') ? '&' : '?') + 'print=1';
+  res.locals.printPreview = req.query.print === '1';
   if (req.query.pdf !== '1') return next();
   res.render = (view, locals = {}) => {
     renderViewToPdf(req, view, { ...res.app.locals, ...res.locals, ...locals, pdfMode: true })
@@ -1581,6 +1584,21 @@ async function familySettingsForAccount(account) {
   const member = await memberForAccount(account.id);
   return getFamilySchoolSettings(member ? member.family_id : null);
 }
+
+// A real request: "Add a button to all transcript pages that says example
+// transcript" - mock four-year transcript on the real template with this
+// family's own saved header, as a print preview with print/PDF icons.
+async function exampleTranscriptLocals(familySettings, extra) {
+  const ex = exampleTranscript(familySettings);
+  return { title: 'Example Transcript', ...ex, courseLevels: TRANSCRIPT_COURSE_LEVELS, familySettings, exampleMode: true, ...extra };
+}
+router.get('/academics/transcripts/example/print', requirePortalPermission('view_fsm_transcripts'), async (req, res) => {
+  res.render('parent-academics-transcript-print', await exampleTranscriptLocals(await familySettingsForAccount(req.portalAccount), { backHref: '/parent/academics', pdfHref: '/parent/academics/transcripts/example/download.pdf' }));
+});
+router.get('/academics/transcripts/example/download.pdf', requirePortalPermission('view_fsm_transcripts'), async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'parent-academics-transcript-print', await exampleTranscriptLocals(await familySettingsForPdf(await familySettingsForAccount(req.portalAccount)), {}));
+  sendPdf(res, 'example-transcript.pdf', pdf);
+});
 
 // "Print full page view of transcript" - a dedicated full-page print
 // route, same no-nav/no-chrome/window.print() shape the Diploma print

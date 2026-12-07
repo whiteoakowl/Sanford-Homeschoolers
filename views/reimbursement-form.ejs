@@ -91,7 +91,7 @@
         <ul class="reimbursement-receipt-list">
           <% existingReceipts.forEach(function(rc) { %>
             <li>
-              <a href="<%= rc.url %>" target="_blank" rel="noopener"><%= rc.original_name || 'Receipt' %></a>
+              <a href="<%= rc.url %>" target="_blank" rel="noopener"><% if (/\.(jpe?g|png|gif|webp)$/i.test(rc.original_name || '')) { %><img class="reimbursement-receipt-thumb" src="<%= rc.url %>" alt="" /><% } %><%= rc.original_name || 'Receipt' %></a>
               <label class="checkbox-option"><input type="checkbox" name="removeReceiptIds" value="<%= rc.id %>" /> Remove</label>
             </li>
           <% }); %>

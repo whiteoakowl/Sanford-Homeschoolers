@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
   <%- include('partials/head', { title }) %>
 </head>
-<% const isAdminShell = shell === 'admin'; %>
+<% const isAdminShell = shell === 'admin'; const isPrint = typeof printMode !== 'undefined' && printMode; %>
 <body class="<%= isAdminShell ? 'admin-page' : '' %>">
   <% if (isAdminShell) { %>
     <%- include('partials/admin-nav') %>
@@ -12,7 +13,25 @@
   <% } %>
   <main id="main-content" tabindex="-1" class="admin-main">
     <p class="subtitle no-print"><a href="<%= backHref %>">&larr; <%= backLabel %></a></p>
-    <h1><%= settings.title %></h1>
+    <% if (isPrint) { %>
+      <div class="print-header">
+        <img src="/img/logo.png" alt="" />
+        <div>
+          <p class="print-header-title">Sanford Homeschoolers</p>
+          <p class="print-header-sub">Teacher Reimbursement &middot; <%= request.member_name %></p>
+        </div>
+      </div>
+    <% } %>
+    <div class="reimbursement-detail-title-row">
+      <h1><%= settings.title %></h1>
+      <% if (isAdminShell && !isPrint && typeof printHref !== 'undefined') { %>
+        <%# A real request: print or download a PDF of each reimbursement from its own page. %>
+        <div class="acct-page-icons no-print">
+          <a class="icon-btn" href="<%= pdfHref %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <a class="icon-btn" href="<%= printHref %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+        </div>
+      <% } %>
+    </div>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
 
@@ -21,6 +40,15 @@
         <strong>This form was sent back for changes:</strong>
         <p class="reimbursement-rejection-message"><%= request.currentRejection.message %></p>
         <% if (typeof canEdit === 'undefined' || canEdit) { %><a class="primary-btn" href="/teacher/reimbursements/<%= request.id %>/edit">Edit &amp; Resubmit</a><% } %>
+      </div>
+    <% } %>
+
+    <%# A real request: "Be able to click the submission and read the
+        notes from admin after it has been approved or denied." %>
+    <% if (!isAdminShell && request.status === 'approved') { %>
+      <div class="alert alert-success reimbursement-admin-note-view">
+        <strong>Approved<%= request.approved_by_name ? ' by ' + request.approved_by_name : '' %></strong>
+        <% if (request.admin_note) { %><p class="reimbursement-rejection-message"><strong>Note from admin:</strong> <%= request.admin_note %></p><% } else { %><p class="hint">No note from the admin.</p><% } %>
       </div>
     <% } %>
 
@@ -104,6 +132,15 @@
         <% if (request.status === 'rejected') { %>
           <p class="hint">Rejected - waiting for the teacher to edit and resubmit before it can be approved.</p>
         <% } %>
+        <% if (isPrint) { %>
+          <% var approver = admins.find(function(a) { return a.id === request.approved_by_member_id; }); %>
+          <dl class="reimbursement-summary">
+            <div><dt>Check Number</dt><dd><%= request.check_number || '—' %></dd></div>
+            <div><dt>Check Date</dt><dd><%= request.check_date ? formatDateMDY(request.check_date) : '—' %></dd></div>
+            <div><dt>Approved By</dt><dd><%= (approver && approver.name) || request.approved_by_name || '—' %></dd></div>
+            <div><dt>Note to Teacher</dt><dd><%= request.admin_note || '—' %></dd></div>
+          </dl>
+        <% } else { %>
         <form method="POST" action="/admin/teachers/reimbursements/<%= request.id %>/admin">
           <fieldset class="reimbursement-admin-fields" <%= request.status === 'rejected' ? 'disabled' : '' %>>
             <div class="member-form-grid">
@@ -122,6 +159,9 @@
                 </select>
               </label>
             </div>
+            <label class="reimbursement-admin-note">Note to Teacher <span class="hint">(optional - the teacher sees this on their submission)</span>
+              <textarea name="adminNote" rows="3" maxlength="4000"><%= request.admin_note || '' %></textarea>
+            </label>
             <p class="hint">Filling in all three marks this reimbursement Approved/Paid.</p>
           </fieldset>
           <div class="notes-dialog-actions reimbursement-admin-actions">
@@ -134,9 +174,10 @@
         <form method="POST" action="/admin/teachers/reimbursements/<%= request.id %>/delete" data-confirm="Delete this reimbursement form? This can't be undone." class="reimbursement-delete-form">
           <button type="submit" class="btn-secondary">Delete Form</button>
         </form>
+        <% } %>
       </section>
 
-      <% if (request.status === 'submitted') { %>
+      <% if (request.status === 'submitted' && !isPrint) { %>
         <dialog id="reject-reimbursement-dialog" class="member-picker-dialog">
           <form method="POST" action="/admin/teachers/reimbursements/<%= request.id %>/reject">
             <h3>Reject Reimbursement</h3>

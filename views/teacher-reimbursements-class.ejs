@@ -8,7 +8,7 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <p class="subtitle no-print"><a href="/teacher/reimbursements">&larr; Reimbursements</a></p>
     <h1><%= cls.className %></h1>
-    <%- include('partials/class-fees-table', { classes: [cls], totals: null, classLinkBase: null }) %>
+    <%- include('partials/class-fees-table', { classes: [cls], totals: null, classLinkBase: null, recordLinkBase: '/teacher/reimbursements/classes/' }) %>
 
     <h2 class="reimbursement-items-heading">Reimbursement Submissions</h2>
     <% if (requests.length === 0) { %>
