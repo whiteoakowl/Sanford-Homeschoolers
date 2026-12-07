@@ -207,6 +207,10 @@ router.get('/teachers/instructor-profiles', requireAdmin, async (req, res) => {
 router.post('/teachers/instructor-profiles/:id/enabled', requireAdmin, async (req, res) => {
   const memberId = parseInt(req.params.id, 10);
   await setInstructorProfileEnabled(memberId, !!req.body.enabled);
+  // A real request: "When clicking the check box for enable teach
+  // profile the page should not refresh." The checkbox saves with
+  // fetch() and gets JSON back.
+  if (req.get('X-Requested-With') === 'fetch') return res.json({ ok: true, enabled: !!req.body.enabled });
   res.redirect('/admin/teachers/instructor-profiles');
 });
 

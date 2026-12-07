@@ -222,19 +222,31 @@ test('Instructor Profiles subpage: lists only members staffed as teacher/assista
     assert.equal(res.status, 200);
     assert.match(res.text, /Profile Instructor/);
     assert.doesNotMatch(res.text, /Not A Teacher/);
-    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1"  onchange="this\\.form\\.submit\\(\\)" aria-label="Enable instructor profile for Profile Instructor"`));
+    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1"  aria-label="Enable instructor profile for Profile Instructor"`));
   });
 
   await t.test('toggling the checkbox enables the profile', async () => {
     await request(app).post(`/admin/teachers/instructor-profiles/${instructorId}/enabled`).set('Cookie', cookie).type('form').send({ enabled: '1', _csrf: csrfToken });
     const res = await request(app).get('/admin/teachers/instructor-profiles').set('Cookie', cookie);
-    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1" checked onchange="this\\.form\\.submit\\(\\)" aria-label="Enable instructor profile for Profile Instructor"`));
+    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1" checked aria-label="Enable instructor profile for Profile Instructor"`));
   });
 
   await t.test('unchecking (an empty checkbox value) disables it again', async () => {
     await request(app).post(`/admin/teachers/instructor-profiles/${instructorId}/enabled`).set('Cookie', cookie).type('form').send({ _csrf: csrfToken });
     const res = await request(app).get('/admin/teachers/instructor-profiles').set('Cookie', cookie);
-    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1"  onchange="this\\.form\\.submit\\(\\)" aria-label="Enable instructor profile for Profile Instructor"`));
+    assert.match(res.text, new RegExp(`<input type="checkbox" name="enabled" value="1"  aria-label="Enable instructor profile for Profile Instructor"`));
+  });
+
+  // A real request: "When clicking the check box for enable teach
+  // profile the page should not refresh."
+  await t.test('the checkbox saves with fetch and gets JSON back, no page load', async () => {
+    const res = await request(app).post(`/admin/teachers/instructor-profiles/${instructorId}/enabled`).set('Cookie', cookie)
+      .set('X-Requested-With', 'fetch').set('X-CSRF-Token', csrfToken).type('form').send({ enabled: '1' });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { ok: true, enabled: true });
+    const page = await request(app).get('/admin/teachers/instructor-profiles').set('Cookie', cookie);
+    assert.match(page.text, /value="1" checked aria-label="Enable instructor profile for Profile Instructor"/);
+    assert.match(page.text, /data-instructor-enabled-form/);
   });
 });
 

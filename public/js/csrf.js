@@ -22,8 +22,7 @@
   window.CSRF_TOKEN = token;
   if (!token) return;
 
-  document.addEventListener('submit', (e) => {
-    const form = e.target;
+  function addToken(form) {
     if (!(form instanceof HTMLFormElement)) return;
     // A real bug report (found while building a new form with its own
     // Payment Method <select name="method">): a named form control
@@ -60,5 +59,19 @@
     input.name = '_csrf';
     input.value = token;
     form.appendChild(input);
-  });
+  }
+
+  document.addEventListener('submit', (e) => addToken(e.target));
+
+  // A real bug report: "When clicking the check box for enable teach
+  // profile ... taking a long time to refresh and timing out on a 404."
+  // onchange="this.form.submit()" (used by dozens of auto-saving
+  // checkboxes and selects) never fires a submit event, so the listener
+  // above never added the token and the server refused the post. Adding
+  // it inside submit() itself covers every one of them.
+  const nativeSubmit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function () {
+    addToken(this);
+    return nativeSubmit.call(this);
+  };
 })();
