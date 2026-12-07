@@ -133,7 +133,7 @@ test('Main Admin (portal-nav.ejs, multi-role account): Switch Portal link uses a
 // /portal/settings-hub route itself is untouched (purely shared
 // scaffolding - just a My Privacy card, nothing student-only), so it
 // still renders fine for a student who reaches it directly.
-test('Student Portal has a Settings tab (not a gear) with a Download App card; Co-op Teacher Portal still opens its own card-view settings hub', async () => {
+test('Student Portal has the Settings gear (no Settings tab) with a Download App card; Co-op Teacher Portal still opens its own card-view settings hub', async () => {
   const { generateMemberCode } = require('../utils/members');
   const { hashPassword } = require('../utils/portalAuth');
   const db = require('../db');
@@ -154,14 +154,15 @@ test('Student Portal has a Settings tab (not a gear) with a Download App card; C
   const studentCookie = studentLogin.headers['set-cookie'];
   const studentHome = await request(app).get('/student').set('Cookie', studentCookie);
   assert.equal(studentHome.status, 200);
-  assert.doesNotMatch(studentHome.text, /class="admin-corner-link" href="\/portal\/settings-hub\?portal=student"/);
-  assert.doesNotMatch(studentHome.text, /aria-label="Settings"/);
-  // A later real request: "Add settings tab to student portal and a card
-  // for downloading the app" - Settings is a menu tab instead (desktop
-  // sidebar and mobile bottom bar), still no corner gear.
-  assert.match(studentHome.text, /href="\/portal\/settings-hub\?portal=student"[^>]*><svg class="icon"><use href="#icon-gear"\/><\/svg> Settings/);
+  // A later real request: "There is a settings tab on the student portal
+  // dashboard menu and there shouldn't be. There should only be the gear
+  // button at the top of the page for settings." The gear is back (desktop
+  // corner and the phone's top icons) and the menu tab is gone.
+  assert.match(studentHome.text, /class="admin-corner-link" href="\/portal\/settings-hub\?portal=student">\s*<svg class="icon"><use href="#icon-gear"\/>/);
+  assert.match(studentHome.text, /<a class="admin-nav-right-link" href="\/portal\/settings-hub\?portal=student" aria-label="Settings">/);
+  assert.doesNotMatch(studentHome.text, /<\/svg> Settings<\/a>/, 'no Settings tab in the side menu');
   const studentBottomBar = /<nav class="admin-mobile-tabs"[\s\S]*?<\/nav>/.exec(studentHome.text)[0];
-  assert.match(studentBottomBar, /href="\/portal\/settings-hub\?portal=student"/);
+  assert.doesNotMatch(studentBottomBar, /settings-hub/);
 
   // The Settings tab opens the shared hub inside Student Portal's nav.
   const studentHub = await request(app).get('/portal/settings-hub?portal=student').set('Cookie', studentCookie);

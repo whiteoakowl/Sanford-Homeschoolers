@@ -714,27 +714,9 @@ router.get('/resources', requirePortalPermission('view_student_resources'), asyn
   });
 });
 
-// A real request: "members can submit resource links for approval."
-// Always lands as status 'pending' (resourceLinks.submitResourceLink) -
-// it shows up nowhere on any member's own list until a Main Admin
-// approves it from the Resource Links > Approvals tab.
-router.post('/resources/submit', requirePortalPermission('view_student_resources'), async (req, res) => {
-  const title = (req.body.title || '').trim();
-  const url = (req.body.url || '').trim();
-  if (!title || !url) return res.redirect('/student/resources?error=' + encodeURIComponent('Title and website are required.'));
-
-  const member = await memberForAccount(req.portalAccount.id);
-  await resourceLinks.submitResourceLink({
-    title,
-    url,
-    description: (req.body.description || '').trim(),
-    city: (req.body.city || '').trim(),
-    state: (req.body.state || '').trim(),
-    categoryId: parseInt(req.body.categoryId, 10) || null,
-    submittedByMemberId: member ? member.id : null,
-  });
-  res.redirect('/student/resources?notice=' + encodeURIComponent('Thanks! Your resource was submitted for admin approval.'));
-});
+// A real request: "Students should not be able to add a resource." The
+// student Submit a Resource button and its route are gone (Parent Portal
+// keeps its own).
 
 // Name Tag - a real request: Student Portal should have a "name Tag"
 // tab. Scoped to the signed-in student's own member record only (not
