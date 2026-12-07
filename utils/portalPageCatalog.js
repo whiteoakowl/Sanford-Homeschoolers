@@ -362,16 +362,19 @@ const STUDENT_PAGES = [
     { key: 'view_student_events', label: 'Calendar' },
     { key: 'view_student_event_registrations', label: 'My Event Registrations' },
   ] },
-  { key: 'view_student_classes', label: 'Co-op Schedule' },
-  { key: null, label: 'Classroom Dashboard', subpages: [
-    { key: 'view_student_classes_dashboard', label: 'Classes' },
-    { key: 'view_student_grades', label: 'Grades' },
-    { key: 'view_student_attendance', label: 'Attendance' },
+  { key: null, label: 'Co-op Classes', subpages: [
+    { key: 'view_student_classes', label: 'Co-op Information & Class Schedule' },
+    { key: 'view_student_classes_dashboard', label: 'Classroom Dashboard & Homeschool Classes' },
+    { key: 'view_student_attendance', label: 'Co-op & Homeschool Attendance' },
+    { key: 'view_student_grades', label: 'Co-op & Homeschool Grades' },
+  ] },
+  { key: null, label: 'Homeschool Classes', subpages: [
     { key: 'view_student_weekly_planner', label: 'Weekly Planner' },
-    { key: 'view_student_chat', label: 'Chat' },
+    { key: 'view_student_volunteer_hours', label: 'Volunteer Hours' },
     { key: 'view_student_portfolio', label: 'Portfolio' },
     { key: 'view_student_transcript', label: 'Transcripts' },
   ] },
+  { key: 'view_student_chat', label: 'Chat' },
   { key: 'view_student_resources', label: 'Resources' },
   { key: 'view_student_photos', label: 'Photos/Yearbook', subpages: [
     { key: 'view_student_yearbook', label: 'Yearbook' },

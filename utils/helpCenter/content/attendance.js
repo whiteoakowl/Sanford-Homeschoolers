@@ -108,7 +108,7 @@ module.exports = {
         { steps: ['Open **Co-op Classes**, then **Classroom Dashboard**.', 'Choose your child and select **Go**, then open a class.', 'Select the **Attendance** tab.'] },
         { p: 'Each date shows the **Status** and the **Check-In** and **Check-Out** times.' },
         { h: 'Students' },
-        { p: 'In the Student Portal, open **Classroom Dashboard**, then **Attendance**.' },
+        { p: 'In the Student Portal, open **Co-op Classes**, then **Co-op Attendance**.' },
         { p: 'Homeschool (Family School) attendance is separate. See **Family attendance**.' },
       ],
       related: ['family-attendance', 'take-attendance'],

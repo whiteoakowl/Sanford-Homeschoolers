@@ -28,12 +28,12 @@ module.exports = {
     {
       slug: 'student-co-op-schedule',
       title: 'The Co-op Schedule (students)',
-      summary: 'Students see their own classes on Co-op Schedule.',
+      summary: 'Students see their own classes on the Co-op Class Schedule.',
       audiences: ['student'],
       permission: 'view_student_classes',
       keywords: ['co-op schedule', 'my classes', 'student schedule', 'room', 'teacher', 'time'],
       body: [
-        { steps: ['In the Student Portal, open **Co-op Schedule**.', 'Choose the semester and day from the **Semester** dropdown.', 'Switch between grid and list views with the buttons next to it, and select a class to see its details.'] },
+        { steps: ['In the Student Portal, open **Co-op Classes**, then **Co-op Class Schedule**.', 'Choose the semester and day from the **Semester** dropdown.', 'Switch between grid and list views with the buttons next to it, and select a class to see its details.'] },
         { p: 'Each class shows its **Time**, **Class Name**, **Room**, **Grade Level**, **Teacher** and **Assistant**. Use **Print**, **Download PDF** or **Export CSV** at the top.' },
       ],
       related: ['student-portal-overview'],

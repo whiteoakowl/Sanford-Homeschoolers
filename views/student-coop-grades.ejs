@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Student Portal' }) %>
+
+  <%# Co-op Grades - the Co-op Classes tab's own grades page (routes/
+      student-portal.js GET /co-op/grades). Homeschool grades are on
+      the Homeschool Classes tab's Homeschool Grades page. %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Co-op Grades</h1>
+
+    <% if (assignments.length === 0) { %>
+      <p class="roster-empty">No co-op assignments yet.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table members-table condensed-table table-stack-mobile">
+          <thead>
+            <tr><th>Class</th><th>Assignment</th><th>Due</th><th>Grade</th></tr>
+          </thead>
+          <tbody>
+            <% assignments.forEach(function(a) { %>
+              <tr>
+                <td data-label="Class" class="table-stack-heading"><%= a.class_name %></td>
+                <td data-label="Assignment">
+                  <strong><%= a.title %></strong>
+                  <% if (a.description) { %><div class="hint plain-text-display"><%= a.description %></div><% } %>
+                </td>
+                <td data-label="Due"><%= a.dueDateLabel || '—' %></td>
+                <td data-label="Grade">
+                  <% if (!a.graded) { %>
+                    <span class="hint">Not graded yet</span>
+                  <% } else { %>
+                    <strong><%= a.points_earned %><% if (a.points_possible != null) { %> / <%= a.points_possible %><% } %></strong>
+                    <% if (a.feedback) { %><div class="hint"><%= a.feedback %></div><% } %>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

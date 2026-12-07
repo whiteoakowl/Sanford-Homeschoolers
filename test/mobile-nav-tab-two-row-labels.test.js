@@ -110,13 +110,14 @@ test('Co-op Teacher Portal mobile tabs: Instructor Profile and Class Schedule sp
   assert.match(res.text, /Class<br\/?>Schedule/);
 });
 
-test('Student Portal mobile tabs: Reading Challenge, Classroom Dashboard, Babysitter Profile, Nature News split into two rows', async () => {
+test('Student Portal mobile tabs: Reading Challenge, Co-op Classes, Homeschool Classes, Babysitter Profile, Nature News split into two rows', async () => {
   const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('Mobile Tab Student Family') RETURNING id").get()).id;
   const cookie = await createPortalMember({ name: 'Mobile Tab Student', familyId, memberType: 'student', roleKey: 'student' });
   const res = await request(app).get('/student').set('Cookie', cookie);
   assert.equal(res.status, 200);
   assert.match(res.text, /Reading<br\/?>Challenge/);
-  assert.match(res.text, /Classroom<br\/?>Dashboard/);
+  assert.match(res.text, /Co-op<br\/?>Classes/);
+  assert.match(res.text, /Homeschool<br\/?>Classes/);
   assert.match(res.text, /Babysitter<br\/?>Profile/);
   assert.match(res.text, /Nature<br\/?>News/);
 });

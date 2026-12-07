@@ -94,7 +94,7 @@ test('Classroom Dashboard shows both a Co-op class and a Homeschool Family class
   assert.doesNotMatch(dashboard.text, /<h2>Homeschool Family Classes<\/h2>/, 'no family classes assigned yet, so that section should not render');
 });
 
-test('Classroom Dashboard Filter narrows to just Co-op or just Family classes, and a Family class card links to the tabbed family class detail page', async () => {
+test('Classroom Dashboard shows only Co-op classes, Homeschool Classes shows only Family classes, and a Family class card links to the tabbed family class detail page', async () => {
   const { parentCookie, studentId, studentCookie } = await createFamilyWithParentAndStudent();
 
   const coopClassId = await classSchedule.createClass({ day: 'monday', hourPosition: 1, className: 'Merge Filter Co-op Class' });
@@ -114,29 +114,16 @@ test('Classroom Dashboard Filter narrows to just Co-op or just Family classes, a
     .type('form')
     .send({ studentIds: String(studentId), _csrf: parentCsrf });
 
-  // A real request: "Filter button should turn into a pill slider toggle
-  // switching from co-op classes to homeschool family classes" - the old
-  // All/Co-op/Family <select> (default 'all,' both sections at once) is
-  // gone; the bare URL (no ?type=) now lands on the pill's own default,
-  // Co-op Classes, same as explicitly passing ?type=coop below.
+  // A later real request ("we need to separate homeschool family
+  // management from co-op class information") made Classroom Dashboard
+  // co-op only; homeschool classes have their own Homeschool Classes page.
   const bare = await request(app).get('/student/classes/dashboard').set('Cookie', studentCookie);
   assert.match(bare.text, /Merge Filter Co-op Class/);
   assert.doesNotMatch(bare.text, /Merge Filter Family Class/);
-  assert.doesNotMatch(bare.text, /<h2>Homeschool Family Classes<\/h2>/);
 
-  // The pill toggle's own option labels always say both "Co-op Classes"
-  // and "Homeschool Family Classes" regardless of which is currently
-  // selected, so every "is this section showing" check below anchors on
-  // the actual <h2> section heading, not the bare phrase.
-  const coopOnly = await request(app).get('/student/classes/dashboard?type=coop').set('Cookie', studentCookie);
-  assert.match(coopOnly.text, /Merge Filter Co-op Class/);
-  assert.doesNotMatch(coopOnly.text, /Merge Filter Family Class/);
-  assert.doesNotMatch(coopOnly.text, /<h2>Homeschool Family Classes<\/h2>/);
-
-  const familyOnly = await request(app).get('/student/classes/dashboard?type=family').set('Cookie', studentCookie);
+  const familyOnly = await request(app).get('/student/family-school').set('Cookie', studentCookie);
   assert.doesNotMatch(familyOnly.text, /Merge Filter Co-op Class/);
   assert.match(familyOnly.text, /Merge Filter Family Class/);
-  assert.doesNotMatch(familyOnly.text, /<h2>Co-op Classes<\/h2>/);
 
   // "Class cards should look like co-op class cards" - the same
   // .class-dash-card component the Co-op Classes section above uses.

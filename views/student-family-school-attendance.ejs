@@ -7,19 +7,13 @@
   <%- include('partials/portal-nav', { portalTitle: 'Student Portal' }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Attendance<% if (view === 'family') { %> &mdash; <%= schoolYear %><% } %></h1>
+    <h1><%= title %><% if (view === 'family') { %> &mdash; <%= schoolYear %><% } %></h1>
 
-    <%# A real request: "Dropdown menu to choose co-op attendance or
-        family homeschool attendance." Same page-reloading <select>
-        pattern parent-classes.ejs's own Semester dropdown already uses. %>
-    <div class="category-filter no-print">
-      <label for="student-attendance-view-select">View</label>
-      <select id="student-attendance-view-select" onchange="window.fullscreenNavigate(this.value)">
-        <option value="/student/family-school/attendance?view=coop" <%= view === 'coop' ? 'selected' : '' %>>Co-op Attendance</option>
-        <option value="/student/family-school/attendance?view=family" <%= view === 'family' ? 'selected' : '' %>>Family Homeschool Attendance</option>
-      </select>
-    </div>
-
+    <%# A real request: "we need to separate homeschool family management
+        from co-op class information." Co-op Attendance (Co-op Classes
+        tab, /student/co-op/attendance) and Homeschool Attendance
+        (Homeschool Classes tab, /student/family-school/attendance) are
+        now separate pages; the old View dropdown between them is gone. %>
     <% if (view === 'coop') { %>
       <%- include('partials/member-attendance-rosters', { groups: coopGroups, uidPrefix: 'student-coop-attendance', includeNumberColumn: false }) %>
     <% } else { %>

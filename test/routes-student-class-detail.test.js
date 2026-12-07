@@ -143,12 +143,14 @@ test('Co-op Schedule class-info fragment 404s for an unknown class id', async ()
 // subpages as before). A separate real request gave Classroom Dashboard
 // its own full standing tab too (a different, consolidated hub tab -
 // see portal-nav.ejs's own STUDENT_NAV_LINKS for both).
-test('Student Portal nav offers Co-op Schedule and Classroom Dashboard as standing tabs, not Absence/Late Form or Name Tag Form', async () => {
+test('Student Portal nav offers Co-op Classes and Homeschool Classes as standing tabs, not Absence/Late Form or Name Tag Form', async () => {
   const { cookie } = await createStudent('Nav Subpages Student');
   const res = await request(app).get('/student').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Co-op Schedule/, 'Class Schedule was renamed and promoted to its own tab');
-  assert.match(res.text, /Classroom Dashboard/, 'Classroom Dashboard is its own tab too, starting the new "Classroom" section');
+  assert.match(res.text, /Co-op Classes/);
+  assert.match(res.text, /Homeschool Classes/);
+  assert.match(res.text, /Co-op Class Schedule/);
+  assert.match(res.text, /Classroom Dashboard/);
   assert.doesNotMatch(res.text, /Absence\/Late Form/);
   assert.doesNotMatch(res.text, /Name Tag Form/);
 });
@@ -189,11 +191,12 @@ test('class detail page lives under /classes/dashboard/:id (not the bare /classe
   // real, longer-matching candidate to compete with Co-op Schedule's own
   // href (a literal prefix of /student/classes/dashboard/*) inside that
   // SAME container, instead of Co-op Schedule winning uncontested.
-  assert.match(home.text, /<a href="\/student\/family-school\/portfolio" data-match="\/student\/classes\/dashboard" hidden><\/a>/);
+  // (Now the Co-op Classes group, which claims all of /student/classes.)
+  assert.match(home.text, /<a href="\/student\/co-op" data-match="\/student\/classes" hidden><\/a>/);
   // Its own titled section's own real "Classes" link - public/js/admin-
   // nav.js's own generic `nav[id$="-nav-links"]` sweep highlights this
   // container too, not just the four pages had before.
-  assert.match(home.text, /<nav id="classroom-dashboard-nav-links">[\s\S]*?<a href="\/student\/classes\/dashboard">/);
+  assert.match(home.text, /<nav id="co-op-classes-nav-links">[\s\S]*?<a href="\/student\/classes\/dashboard">/);
 });
 
 // A real request: "click on the class, it shows tabs for the class such
@@ -216,18 +219,19 @@ test('class detail page\'s 8 tabs render as green roster-action-btn tiles (the s
 
 // A real request: "Filter button should turn into a pill slider toggle
 // switching from co-op classes to homeschool family classes."
-test('Classroom Dashboard\'s own Classes list offers a Co-op/Family pill toggle instead of the old Filter dropdown', async () => {
+// A later real request ("we need to separate homeschool family
+// management from co-op class information") made Classroom Dashboard
+// co-op only - the Co-op/Family pill toggle is gone and the old family
+// link goes to the Homeschool Classes page.
+test('Classroom Dashboard is co-op only: no Co-op/Family pill toggle, and the old family link redirects to Homeschool Classes', async () => {
   const { cookie } = await createStudent('Pill Toggle Student');
   const res = await request(app).get('/student/classes/dashboard').set('Cookie', cookie);
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /<summary class="roster-action-btn">Filter<\/summary>/, 'the old Filter popover should be gone');
-  assert.match(res.text, /class="day-toggle no-print" role="group" aria-label="Co-op or homeschool family classes"/);
-  assert.match(res.text, /class="day-toggle-option active" href="\/student\/classes\/dashboard\?type=coop">Co-op Classes/);
-  assert.match(res.text, /class="day-toggle-option" href="\/student\/classes\/dashboard\?type=family">Homeschool Family Classes/);
-
+  assert.doesNotMatch(res.text, /aria-label="Co-op or homeschool family classes"/);
   const familyView = await request(app).get('/student/classes/dashboard?type=family').set('Cookie', cookie);
-  assert.match(familyView.text, /class="day-toggle-option" href="\/student\/classes\/dashboard\?type=coop">Co-op Classes/);
-  assert.match(familyView.text, /class="day-toggle-option active" href="\/student\/classes\/dashboard\?type=family">Homeschool Family Classes/);
+  assert.equal(familyView.status, 302);
+  assert.equal(familyView.headers.location, '/student/family-school');
 });
 
 // A later real request ("Parent and student portal. On classroom

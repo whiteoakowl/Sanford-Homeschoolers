@@ -68,7 +68,7 @@ test('Co-op Schedule page: the old description is gone, replaced by its own Expo
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /The co-op's current class schedule - every class scheduled this day, for browsing only\./);
 
-  const h1Index = res.text.indexOf('<h1>Co-op Schedule</h1>');
+  const h1Index = res.text.indexOf('<h1>Co-op Class Schedule</h1>');
   assert.notEqual(h1Index, -1);
   const toolbarIndex = res.text.indexOf('class="co-op-schedule-file-icons no-print"', h1Index);
   const filterRowIndex = res.text.indexOf('class="filter-row no-print"', h1Index);

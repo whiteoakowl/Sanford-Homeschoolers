@@ -33,7 +33,8 @@ const {
   formatGradeRange,
 } = require('../utils/classSchedule');
 const { CLASS_DAY_ORDER } = require('../utils/classDays');
-const { formatFriendlyTimestamp, formatClockTime } = require('../utils/dates');
+const { formatFriendlyTimestamp, formatClockTime, formatDateLabel, ageFromBirthday } = require('../utils/dates');
+const { familySectionNamesForMembers } = require('../utils/sections');
 const {
   assignmentsForStudent,
   assignmentsForStudentInClass,
@@ -68,10 +69,7 @@ const { GAMES, CATEGORY_LABELS, gameByKey } = require('../utils/gamesCatalog');
 const gameLobby = require('../utils/gameLobby');
 const gameStats = require('../utils/gameStats');
 const natureNews = require('../utils/natureNews');
-// Aliased - this file already has its own local classesForStudent(member)
-// (the co-op's own, a few lines below) with a different signature
-// (member, not a bare studentId).
-const { classesForStudent: familyClassesForStudent, getFamilySchoolSettings, familySettingsForPdf } = require('../utils/familySchool');
+const { getFamilySchoolSettings, familySettingsForPdf } = require('../utils/familySchool');
 const wordOfWeek = require('../utils/wordOfWeek');
 const spellingBee = require('../utils/spellingBee');
 const { imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
@@ -267,6 +265,36 @@ router.get('/events', requirePortalPermission('view_student_event_registrations'
 // enrolledClassIds (this student's own enrollment, not a family's) still
 // badges a class "Registered" purely for their own information - a
 // passive badge, not a registration action.
+// A real request: "Student portal, we need to separate homeschool family
+// management from co-op class information... Student co-op information
+// will be the first subpage." The signed-in student's own co-op facts
+// (photo, grade, birthday, family sections) and the co-op classes they
+// are enrolled in. Only ever this account's own member.
+router.get('/co-op', requirePortalPermission('view_student_classes'), async (req, res) => {
+  const member = await memberForAccount(req.portalAccount.id);
+  const classes = await classesForStudent(member);
+  classes.sort((a, b) => (CLASS_DAY_ORDER[a.day] ?? 99) - (CLASS_DAY_ORDER[b.day] ?? 99) || a.hour_position - b.hour_position);
+  const sectionNames = member ? (await familySectionNamesForMembers([member]))[member.id] || [] : [];
+  res.render('student-coop-info', {
+    title: 'Co-op Information',
+    member,
+    classes,
+    sectionNames,
+    age: member && member.birthday ? ageFromBirthday(member.birthday) : null,
+    birthdayLabel: member && member.birthday ? formatDateLabel(member.birthday) : null,
+  });
+});
+
+// Co-op Grades - every graded (or still ungraded) co-op class assignment
+// for this student, the same rows the old Assignments page listed.
+// Homeschool grades stay on /student/family-school/grades.
+router.get('/co-op/grades', requirePortalPermission('view_student_grades'), async (req, res) => {
+  const member = await memberForAccount(req.portalAccount.id);
+  const classes = await classesForStudent(member);
+  const assignments = member ? await assignmentsForStudent(member.id, classes.map((c) => c.id)) : [];
+  res.render('student-coop-grades', { title: 'Co-op Grades', assignments });
+});
+
 router.get('/classes', requirePortalPermission('view_student_classes'), async (req, res) => {
   const view = req.query.view === 'list' ? 'list' : 'grid';
   // A real request: "Student portal the co-op schedule. Get rid of the
@@ -299,7 +327,7 @@ router.get('/classes', requirePortalPermission('view_student_classes'), async (r
       : [];
 
   res.render('student-classes', {
-    title: 'Co-op Schedule',
+    title: 'Co-op Class Schedule',
     classColorKey: await scheduleColorKey(),
     day,
     view,
@@ -435,24 +463,19 @@ router.get('/classes/dashboard', requirePortalPermission('view_student_classes_d
   const days = Object.keys(byDay).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
   days.forEach((d) => byDay[d].sort(byHourPosition));
 
-  const familyClasses = member ? await familyClassesForStudent(member.id) : [];
-
-  // A real request: "Filter button should turn into a pill slider
-  // toggle switching from co-op classes to homeschool family classes" -
-  // replaces the old 3-way All/Co-op/Family <select> (type defaulted to
-  // 'all', showing both sections at once) with a strict two-way choice,
-  // same as every other .day-toggle pill in the app (always exactly one
-  // side "active," never a combined view) - Co-op Classes is the
-  // default/first pill.
-  const type = req.query.type === 'family' ? 'family' : 'coop';
+  // A real request: "we need to separate homeschool family management
+  // from co-op class information." Co-op classes only now - homeschool
+  // classes live on the Homeschool Classes tab (/student/family-school).
+  // The old ?type=family pill link sends the student there.
+  if (req.query.type === 'family') return res.redirect('/student/family-school');
 
   res.render('student-class-dashboard', {
     title: 'Classroom Dashboard',
-    type,
-    days: type === 'family' ? [] : days,
+    type: 'coop',
+    days,
     dayLabels: CLASS_DAY_LABELS_FULL,
     byDay,
-    familyClasses: type === 'coop' ? [] : familyClasses,
+    familyClasses: [],
   });
 });
 

@@ -537,21 +537,28 @@ const STUDENT_NAV_LINKS = [
   // live here, view_student_event_registrations, now only matters for
   // the My Event Registrations button itself, not nav visibility.
   { href: '/events?view=calendar&portal=student', icon: 'calendar-check', label: 'Event Calendar', mobileLabel: 'Event<br>Calendar', perm: 'view_student_events' },
-  { href: '/student/classes', icon: 'graduation-cap', label: 'Co-op Schedule', mobileLabel: 'Co-op<br>Schedule', perm: 'view_student_classes' },
-  // A real bug report: "on this page it switches back to co-op schedule
-  // tab. It should stay under classroom dashboard tab." This group's own
-  // Classes subpage (and the class detail pages it links into) live
-  // under /student/classes/dashboard/* - a literal URL prefix of Co-op
-  // Schedule's own /student/classes above, which public/js/admin-nav.js's
-  // longest-prefix matching would otherwise always pick instead (this
-  // group's own bare href, /student/family-school/portfolio, never
-  // matches that path at all). match claims that whole namespace back
-  // for this tab - its own prefix is longer, so it wins.
-  { href: '/student/family-school/portfolio', icon: 'grid', label: 'Classroom Dashboard', mobileLabel: 'Classroom<br>Dashboard', match: '/student/classes/dashboard', desktopAsSection: true, subpages: [
-    { href: '/student/classes/dashboard', icon: 'graduation-cap', label: 'Classes', perm: 'view_student_classes_dashboard' },
-    { href: '/student/family-school/grades', icon: 'clipboard-list', label: 'Grades', perm: 'view_student_grades' },
-    { href: '/student/family-school/attendance', icon: 'calendar-check', label: 'Attendance', perm: 'view_student_attendance' },
+  // A real request: "Student portal, we need to separate homeschool
+  // family management from co-op class information. There should be two
+  // tabs one labeled co-op classes. The other labeled homeschool
+  // classes." Co-op Classes owns the whole /student/co-op and
+  // /student/classes namespaces (Co-op Information, the Co-op Class
+  // Schedule, Classroom Dashboard and its class pages); Homeschool
+  // Classes owns /student/family-school/* and /student/transcript.
+  // Neither prefix overlaps the other, so admin-nav.js's longest-prefix
+  // matching never picks the wrong tab.
+  { href: '/student/co-op', icon: 'graduation-cap', label: 'Co-op Classes', mobileLabel: 'Co-op<br>Classes', match: '/student/classes', desktopAsSection: true, subpages: [
+    { href: '/student/co-op', icon: 'user', label: 'Co-op Information', perm: 'view_student_classes' },
+    { href: '/student/classes', icon: 'calendar-check', label: 'Co-op Class Schedule', perm: 'view_student_classes' },
+    { href: '/student/classes/dashboard', icon: 'grid', label: 'Classroom Dashboard', perm: 'view_student_classes_dashboard' },
+    { href: '/student/co-op/attendance', icon: 'calendar-check', label: 'Co-op Attendance', perm: 'view_student_attendance' },
+    { href: '/student/co-op/grades', icon: 'clipboard-list', label: 'Co-op Grades', perm: 'view_student_grades' },
+  ] },
+  { href: '/student/family-school', icon: 'home-heart', label: 'Homeschool Classes', mobileLabel: 'Homeschool<br>Classes', match: '/student/transcript', desktopAsSection: true, subpages: [
+    { href: '/student/family-school', icon: 'home-heart', label: 'Homeschool Classes', perm: 'view_student_classes_dashboard' },
+    { href: '/student/family-school/attendance', icon: 'calendar-check', label: 'Homeschool Attendance', perm: 'view_student_attendance' },
+    { href: '/student/family-school/grades', icon: 'clipboard-list', label: 'Homeschool Grades', perm: 'view_student_grades' },
     { href: '/student/family-school/weekly-planner', icon: 'calendar-check', label: 'Weekly Planner', perm: 'view_student_weekly_planner' },
+    { href: '/student/family-school/volunteer-hours', icon: 'clock', label: 'Volunteer Hours', perm: 'view_student_volunteer_hours' },
     { href: '/student/family-school/portfolio', icon: 'file-text', label: 'Portfolio', perm: 'view_student_portfolio' },
     { href: '/student/transcript', icon: 'file-text', label: 'Transcripts', perm: 'view_student_transcript' },
   ] },

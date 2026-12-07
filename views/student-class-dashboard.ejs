@@ -9,18 +9,12 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Classroom Dashboard</h1>
 
-    <%# A real request: "Filter button should turn into a pill slider
-        toggle switching from co-op classes to homeschool family
-        classes." Replaces the old Filter popover's All/Co-op/Family
-        <select> with the same pill-toggle component the Co-op Schedule
-        day switcher already uses (.day-toggle/.day-toggle-option,
-        styles.css) - a plain two-option "slide" between Co-op Classes
-        and Homeschool Family Classes, each a real page link. %>
-    <div class="day-toggle no-print" role="group" aria-label="Co-op or homeschool family classes">
-      <a class="day-toggle-option<%= type !== 'family' ? ' active' : '' %>" href="/student/classes/dashboard?type=coop">Co-op Classes</a>
-      <a class="day-toggle-option<%= type === 'family' ? ' active' : '' %>" href="/student/classes/dashboard?type=family">Homeschool Family Classes</a>
-    </div>
-
+    <%# A real request: "we need to separate homeschool family management
+        from co-op class information." This page now lives under the
+        Co-op Classes tab and shows co-op classes only; homeschool
+        classes have their own Homeschool Classes page
+        (/student/family-school), so the old Co-op/Homeschool pill toggle
+        is gone. %>
     <% if (days.length === 0 && familyClasses.length === 0) { %>
       <p class="roster-empty">You're not enrolled in any classes yet.</p>
     <% } else { %>

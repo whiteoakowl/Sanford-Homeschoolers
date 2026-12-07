@@ -15,8 +15,8 @@ module.exports = {
         { p: 'Your menu has:' },
         { list: [
           '**Event Calendar**: co-op events.',
-          '**Co-op Schedule**: your co-op classes, times and rooms.',
-          '**Classroom Dashboard**: **Classes**, **Grades**, **Attendance**, **Weekly Planner**, **Portfolio** and **Transcripts**.',
+          '**Co-op Classes**: **Co-op Information** (your grade, family section and co-op classes), **Co-op Class Schedule**, **Classroom Dashboard**, **Co-op Attendance** and **Co-op Grades**.',
+          '**Homeschool Classes**: **Homeschool Classes**, **Homeschool Attendance**, **Homeschool Grades**, **Weekly Planner**, **Volunteer Hours**, **Portfolio** and **Transcripts**.',
           '**Chat**, **Resources**, **Photos**, **Babysitter Profile** and **Settings** (**My Privacy** and **Download App**).',
           'Activities: **Reading Challenge**, **Nature News**, **Vocabulary**, **Games**, **Pet**, **Achievements** and **Leaderboard**.',
         ] },
@@ -27,18 +27,19 @@ module.exports = {
     {
       slug: 'student-classroom-dashboard',
       title: 'Your classes, lessons and grades',
-      summary: 'Open a class from Classroom Dashboard to see lessons, assignments, attendance and grades.',
+      summary: 'Open a co-op class from Classroom Dashboard to see lessons, assignments, attendance and grades.',
       audiences: ['student'],
       permission: 'view_student_classes_dashboard',
       keywords: ['classroom dashboard', 'classes', 'lessons', 'assignments', 'homework', 'grades', 'quiz', 'class chat', 'supply list'],
       body: [
         { steps: [
-          'Open **Classroom Dashboard**, then **Classes**.',
-          'Your **Co-op Classes** and **Homeschool Family Classes** are listed. Select **View Class**.',
+          'Open **Co-op Classes**, then **Classroom Dashboard**.',
+          'Your co-op classes are listed. Select **View Class**.',
         ] },
         { p: 'A class has tabs such as **Details** (description and **Supply List**), **Lessons**, **Assignments** (with **Due** dates), **Attendance**, **Grades** (with **Score** and **Feedback**), **Resources** and **Class Forum** (select **Open Class Chat**).' },
         { p: 'Open a lesson item to watch a video, read, take a quiz, or hand in an assignment. See **Handing in an assignment**.' },
-        { p: 'You can also see all your grades on **Classroom Dashboard**, **Grades**, and your attendance on **Attendance**.' },
+        { p: 'You can also see all your co-op grades on **Co-op Classes**, **Co-op Grades**, and your co-op attendance on **Co-op Attendance**.' },
+        { p: 'Homeschool classes your parent sets up are under **Homeschool Classes**, with their own **Homeschool Attendance** and **Homeschool Grades**.' },
       ],
       related: ['submit-an-assignment', 'class-chat'],
     },
@@ -50,7 +51,7 @@ module.exports = {
       permission: 'view_student_transcript',
       keywords: ['transcript', 'completed classes', 'past terms'],
       body: [
-        { p: 'Open **Classroom Dashboard**, then **Transcripts**. You\'ll see your **Current Term** and **Past Terms**, with each **Class**, **Day**, **Teacher** and when it was **Completed**.' },
+        { p: 'Open **Homeschool Classes**, then **Transcripts**. You\'ll see your **Current Term** and **Past Terms**, with each **Class**, **Day**, **Teacher** and when it was **Completed**.' },
       ],
     },
     {

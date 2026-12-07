@@ -337,6 +337,7 @@ const PORTAL_PERMISSIONS = [
   { key: 'view_student_attendance', label: 'View Classroom Dashboard: Attendance', description: 'View the Classroom Dashboard page’s Attendance subpage.', portal: 'student' },
   { key: 'view_student_weekly_planner', label: 'View Classroom Dashboard: Weekly Planner', description: 'View the Classroom Dashboard page’s Weekly Planner subpage.', portal: 'student' },
   { key: 'view_student_chat', label: 'View Chat', description: 'View the Chat page from Student Portal.', portal: 'student' },
+  { key: 'view_student_volunteer_hours', label: 'View Volunteer Hours', description: 'View the Homeschool Classes page’s Volunteer Hours subpage.', portal: 'student', splitFrom: 'view_student_portfolio' },
   { key: 'view_student_portfolio', label: 'View Portfolio', description: 'View the Classroom Dashboard page’s Portfolio subpage.', portal: 'student' },
   { key: 'view_student_transcript', label: 'View Transcripts', description: 'View the Classroom Dashboard page’s Transcripts subpage.', portal: 'student' },
   { key: 'view_student_resources', label: 'View Resources', description: 'View the Resources page from Student Portal.', portal: 'student' },

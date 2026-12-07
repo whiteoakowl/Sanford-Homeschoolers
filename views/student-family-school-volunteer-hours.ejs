@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Student Portal' }) %>
+
+  <%# Volunteer Hours - the Homeschool Classes tab's own read-only view
+      of this student's volunteer log (routes/student-family-school.js
+      GET /family-school/volunteer-hours). A parent adds the entries in
+      Family School Management. %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Volunteer Hours</h1>
+    <p class="hint">Your parent adds hours in Family School Management. Total: <strong><%= Number(totalHours.toFixed(2)) %> hour<%= totalHours === 1 ? '' : 's' %></strong></p>
+
+    <% if (entries.length === 0) { %>
+      <p class="roster-empty">No volunteer hours logged yet.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table members-table condensed-table table-stack-mobile">
+          <thead>
+            <tr><th>Date</th><th>Hours</th><th>Activity</th></tr>
+          </thead>
+          <tbody>
+            <% entries.forEach(function(e) { %>
+              <tr>
+                <td data-label="Date" class="table-stack-heading"><%= e.dateLabel %></td>
+                <td data-label="Hours"><%= Number(e.hours) %></td>
+                <td data-label="Activity"><%= e.activity_description || '—' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

@@ -61,7 +61,7 @@ module.exports = {
           'Under **Assigned Students**, check who takes it and select **Save Assigned Students**.',
           'Select **+ New Lesson** to add a lesson. Write your own, or choose from the Lesson Plans library, and add videos, files, text or assignments.',
         ] },
-        { p: 'Your students see these classes in their Student Portal **Classroom Dashboard**, under **Homeschool Family Classes**.' },
+        { p: 'Your students see these classes in their Student Portal under **Homeschool Classes**.' },
       ],
       related: ['family-grades', 'weekly-planner'],
     },
@@ -138,7 +138,7 @@ module.exports = {
           'In the week, select **+ Class Assignment** to add something from a family class, or **+ New Assignment** for anything else.',
           'Check off assignments as they\'re done.',
         ] },
-        { p: 'Students see their week on the **Weekly Planner** page in their Classroom Dashboard.' },
+        { p: 'Students see their week on the **Weekly Planner** page under **Homeschool Classes**.' },
       ],
     },
     {
@@ -190,7 +190,7 @@ module.exports = {
       keywords: ['portfolio', 'year end', 'records', 'review'],
       body: [
         { p: 'Parents: open **Portfolio** in Family School Management and use **Filter** to choose the **Student** and **School Year**. Print it or save it as a PDF.' },
-        { p: 'Students: open **Classroom Dashboard**, then **Portfolio**.' },
+        { p: 'Students: open **Homeschool Classes**, then **Portfolio**.' },
       ],
     },
   ],

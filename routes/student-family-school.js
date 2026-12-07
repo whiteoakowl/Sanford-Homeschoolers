@@ -32,6 +32,7 @@ const {
   attendanceForSchoolYear,
   currentSchoolYear,
   portfolioForStudent,
+  volunteerHoursForStudent,
 } = require('../utils/familySchool');
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -94,7 +95,7 @@ function groupAttendanceByRoster(history) {
 router.get('/family-school', async (req, res) => {
   const member = await memberForAccount(req.portalAccount.id);
   res.render('student-family-school-classes', {
-    title: 'Family School Management',
+    title: 'Homeschool Classes',
     classes: await classesForStudent(member.id),
   });
 });
@@ -125,12 +126,34 @@ router.get('/family-school/grades', requirePortalPermission('view_student_grades
 // above). Only ever this account's own member - never a passed id, same
 // rule every other route in this file follows.
 router.get('/family-school/attendance', requirePortalPermission('view_student_attendance'), async (req, res) => {
+  // A real request: "we need to separate homeschool family management
+  // from co-op class information." Co-op Attendance moved to its own
+  // Co-op Classes subpage (/student/co-op/attendance below); the old
+  // ?view=coop link still lands there.
+  if (req.query.view === 'coop') return res.redirect('/student/co-op/attendance');
   const member = await memberForAccount(req.portalAccount.id);
-  const view = req.query.view === 'coop' ? 'coop' : 'family';
   const schoolYear = currentSchoolYear();
-  const months = view === 'family' ? await attendanceForSchoolYear(member.id, parseInt(schoolYear.slice(0, 4), 10)) : [];
-  const coopGroups = view === 'coop' ? groupAttendanceByRoster(formatAttendanceHistory(await attendanceHistoryForMember(member.id))) : [];
-  res.render('student-family-school-attendance', { title: 'Attendance', view, schoolYear, MONTH_NAMES, months, coopGroups });
+  const months = await attendanceForSchoolYear(member.id, parseInt(schoolYear.slice(0, 4), 10));
+  res.render('student-family-school-attendance', { title: 'Homeschool Attendance', view: 'family', schoolYear, MONTH_NAMES, months, coopGroups: [] });
+});
+
+// Co-op Attendance - the Co-op Classes tab's own subpage. Read-only,
+// grouped by class/roster, this account's own member only.
+router.get('/co-op/attendance', requirePortalPermission('view_student_attendance'), async (req, res) => {
+  const member = await memberForAccount(req.portalAccount.id);
+  const coopGroups = groupAttendanceByRoster(formatAttendanceHistory(await attendanceHistoryForMember(member.id)));
+  res.render('student-family-school-attendance', { title: 'Co-op Attendance', view: 'coop', schoolYear: currentSchoolYear(), MONTH_NAMES, months: [], coopGroups });
+});
+
+// Volunteer Hours - a real request: "Family Homeschool tab will have...
+// volunteer hours." Read-only: the student's own entries from the log
+// their parent keeps in Family School Management (routes/parent-family-
+// school.js's own /family-school/volunteer-hours). Nothing to add here.
+router.get('/family-school/volunteer-hours', requirePortalPermission('view_student_volunteer_hours'), async (req, res) => {
+  const member = await memberForAccount(req.portalAccount.id);
+  const entries = (await volunteerHoursForStudent(member.id)).map((e) => ({ ...e, dateLabel: e.hour_date ? formatDateLabel(e.hour_date) : '' }));
+  const totalHours = entries.reduce((sum, e) => sum + Number(e.hours || 0), 0);
+  res.render('student-family-school-volunteer-hours', { title: 'Volunteer Hours', entries, totalHours });
 });
 
 // Same "summarize all family school management features... visual

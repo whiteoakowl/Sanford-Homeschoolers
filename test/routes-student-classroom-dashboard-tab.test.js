@@ -69,27 +69,19 @@ async function createStudent(name) {
 // Classes subpage (the existing /student/classes/dashboard page, which
 // already lists both kinds of classes together) and dropped Overview in
 // favor of Portfolio, which already shows everything Overview did.
-test('Student Portal nav: Classroom Dashboard is a tab with one Classes subpage and every other requested subpage', async () => {
+// A later real request split this into Co-op Classes and Homeschool
+// Classes tabs.
+test('Student Portal nav: Co-op Classes and Homeschool Classes tabs hold every requested subpage, and Chat stays its own tab', async () => {
   const student = await createStudent('Nav Student');
   const page = await request(app).get('/student').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, />Classroom Dashboard</);
-  assert.match(page.text, /href="\/student\/classes\/dashboard">Classes</);
-  assert.match(page.text, /href="\/student\/family-school\/grades">Grades</);
-  assert.match(page.text, /href="\/student\/family-school\/attendance">Attendance</);
-  assert.match(page.text, /href="\/student\/family-school\/weekly-planner">Weekly Planner</);
-  assert.match(page.text, /href="\/student\/family-school\/portfolio">Portfolio</);
-  assert.match(page.text, /href="\/student\/transcript">Transcripts</);
+  const coop = /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-co-op-classes">([\s\S]*?)<\/dialog>/.exec(page.text);
+  const home = /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-homeschool-classes">([\s\S]*?)<\/dialog>/.exec(page.text);
+  assert.ok(coop && home);
+  ['Co-op Information', 'Co-op Class Schedule', 'Classroom Dashboard', 'Co-op Attendance', 'Co-op Grades'].forEach((l) => assert.match(coop[1], new RegExp(`>${l}<`)));
+  ['Homeschool Classes', 'Homeschool Attendance', 'Homeschool Grades', 'Weekly Planner', 'Volunteer Hours', 'Portfolio', 'Transcripts'].forEach((l) => assert.match(home[1], new RegExp(`>${l}<`)));
+  assert.doesNotMatch(coop[1] + home[1], />Chat</);
   assert.doesNotMatch(page.text, /href="\/student\/family-school\/overview">Overview</);
-
-  // A later real request ("remove chat tab from classroom dashboard
-  // section") dropped the redundant nested Chat subpage here - Chat is
-  // still fully reachable from its own standalone top-level tab (the
-  // mobile bottom bar's plain, non-subpages link), just never listed
-  // twice.
-  const dashboardDialogMatch = /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-classroom-dashboard">([\s\S]*?)<\/dialog>/.exec(page.text);
-  assert.ok(dashboardDialogMatch, 'expected a Classroom Dashboard subpages dialog');
-  assert.doesNotMatch(dashboardDialogMatch[1], />Chat</, 'Chat should no longer be nested under Classroom Dashboard');
   assert.match(page.text, /<span>Chat<\/span>/, 'Chat should still be its own standalone top-level tab');
 });
 
@@ -105,33 +97,38 @@ test('Student Portal nav: Classroom Dashboard is a tab with one Classes subpage 
 // "Activities" section right below it - see portal-nav.ejs's own
 // desktopAsSection comment. Mobile is untouched (checked separately,
 // right below).
-test('Student Portal nav (desktop): Co-op Schedule is a plain link with no subpages dropdown', async () => {
+// A later real request split this into Co-op Classes and Homeschool
+// Classes; the Co-op Class Schedule is now the 2nd Co-op Classes subpage.
+test('Student Portal nav (desktop): Co-op Class Schedule is a Co-op Classes subpage', async () => {
   const student = await createStudent('CoopNav Student');
   const page = await request(app).get('/student').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<a href="\/student\/classes"><svg class="icon"><use href="#icon-graduation-cap"\/><\/svg> Co-op Schedule<\/a>/);
-  assert.doesNotMatch(page.text, />Class Schedule</, 'the old Co-op Schedule subpage label is gone');
+  assert.match(page.text, /<nav id="co-op-classes-nav-links">[\s\S]*?<a href="\/student\/classes"><svg class="icon"><use href="#icon-calendar-check"\/><\/svg> Co-op Class Schedule<\/a>/);
+  assert.doesNotMatch(page.text, /> Co-op Schedule</, 'the old standalone Co-op Schedule tab is gone');
 });
 
-test('Student Portal nav (desktop): Classroom Dashboard is its own white title section with flat subpage links, not a dropdown', async () => {
+test('Student Portal nav (desktop): Co-op Classes and Homeschool Classes are white title sections with flat subpage links, not dropdowns', async () => {
   const student = await createStudent('ClassDashNav Student');
   const page = await request(app).get('/student').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
   // Same <p class="portal-nav-title"> heading style "Student Portal" (the
   // brand title) and "Activities" (classLinksTitle) already use.
-  assert.match(page.text, /<p class="portal-nav-title">Classroom Dashboard<\/p>/);
-  assert.match(page.text, /<nav id="classroom-dashboard-nav-links">/);
-  assert.match(page.text, /href="\/student\/classes\/dashboard"><svg class="icon"><use href="#icon-graduation-cap"\/><\/svg> Classes/);
+  assert.match(page.text, /<p class="portal-nav-title">Co-op Classes<\/p>/);
+  assert.match(page.text, /<p class="portal-nav-title">Homeschool Classes<\/p>/);
+  assert.match(page.text, /<nav id="co-op-classes-nav-links">/);
+  assert.match(page.text, /<nav id="homeschool-classes-nav-links">/);
+  assert.match(page.text, /href="\/student\/classes\/dashboard"><svg class="icon"><use href="#icon-grid"\/><\/svg> Classroom Dashboard/);
   // Not also rendered a second time as a <details> dropdown group.
-  assert.doesNotMatch(page.text, /<summary>[^<]*<svg class="icon"><use href="#icon-grid"\/><\/svg> Classroom Dashboard/);
+  assert.doesNotMatch(page.text, /<summary>[^<]*<svg class="icon"><use href="#icon-graduation-cap"\/><\/svg> Co-op Classes/);
 });
 
-test('Student Portal nav (mobile): Classroom Dashboard still opens its own subpages dialog, unchanged by the desktop-only section request', async () => {
+test('Student Portal nav (mobile): Co-op Classes and Homeschool Classes each open their own subpages dialog', async () => {
   const student = await createStudent('MobileNav Student');
   const page = await request(app).get('/student').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<button type="button" class="mobile-tab-subpages-trigger" data-subpages-dialog="mobile-subpages-classroom-dashboard"/);
-  assert.match(page.text, /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-classroom-dashboard">/);
+  assert.match(page.text, /<button type="button" class="mobile-tab-subpages-trigger" data-subpages-dialog="mobile-subpages-co-op-classes"/);
+  assert.match(page.text, /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-co-op-classes">/);
+  assert.match(page.text, /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-homeschool-classes">/);
 });
 
 test('Attendance subpage shows this student\'s own present/absent days for the current school year, read-only', async () => {
@@ -143,7 +140,7 @@ test('Attendance subpage shows this student\'s own present/absent days for the c
 
   const page = await request(app).get('/student/family-school/attendance').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<h1>Attendance/);
+  assert.match(page.text, /<h1>Homeschool Attendance/);
   assert.match(page.text, /fs-attendance-day-present"[^>]*>2</);
   assert.match(page.text, /fs-attendance-day-absent"[^>]*>3</);
   // Read-only - no click-to-toggle data attributes or JS.
@@ -160,9 +157,10 @@ test('Attendance subpage shows this student\'s own present/absent days for the c
 // accordion.js actually loaded on the page.
 test('Co-op Attendance view loads the roster accordion script so its toggle buttons work', async () => {
   const student = await createStudent('Coop Attendance Student');
-  const page = await request(app).get('/student/family-school/attendance?view=coop').set('Cookie', student.cookie);
+  // Now its own Co-op Classes subpage (a later real request).
+  const page = await request(app).get('/student/co-op/attendance').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<option value="\/student\/family-school\/attendance\?view=coop" selected>Co-op Attendance<\/option>/);
+  assert.match(page.text, /<h1>Co-op Attendance/);
   assert.match(page.text, /<script src="\/js\/member-attendance-accordion\.js"><\/script>/);
 });
 

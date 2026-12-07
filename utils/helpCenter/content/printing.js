@@ -24,7 +24,7 @@ module.exports = {
           ['Event ticket', '**My Event Registrations**, **Print Ticket**'],
           ['Name tags', '**Name Tags**, **Print Selected**'],
           ['Your balance and invoices', '**Accounting** (Print, Download PDF)'],
-          ['Student co-op schedule', 'Student Portal, **Co-op Schedule**'],
+          ['Student co-op schedule', 'Student Portal, **Co-op Classes**, **Co-op Class Schedule**'],
           ['Teacher class schedule', 'Co-op Teacher Portal, **Class Schedule**'],
           ['Homeschool grades, attendance, learning log, planners, volunteer hours, portfolio', 'Each **Family School Management** page'],
           ['Transcripts, diplomas and rewards certificates', 'Family School Management, **Transcripts**, **Diplomas**, **Rewards Certificates**'],
