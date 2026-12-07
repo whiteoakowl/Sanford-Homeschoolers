@@ -293,9 +293,18 @@ function teacherClassTabs(req) {
 // class QR code page use: every session date on the class's own day's
 // Student roster (for the class's own semester), one column each. Falls
 // back to today only when that day has no dates set up yet.
+// The class's own admin settings (Teachers Can Email / Text Parents) decide
+// which of the Send Email / Send Text columns a teacher gets.
+function classContactChannels(cls) {
+  const out = [];
+  if (cls.allow_teacher_email !== 0) out.push('email');
+  if (cls.allow_teacher_text !== 0) out.push('text');
+  return out;
+}
+
 async function todayAttendanceForClass(cls) {
   const today = todayISO();
-  const empty = { dateLabel: formatDateLong(today), rows: [], dateLabels: [], summary: [], contactStudentIds: [] };
+  const empty = { dateLabel: formatDateLong(today), rows: [], dateLabels: [], summary: [], contactStudentIds: [], contactChannels: classContactChannels(cls) };
   if (!cls.roster_id) return empty;
   const roster = await db.prepare('SELECT * FROM rosters WHERE id = ?').get(cls.roster_id);
   if (!roster) return empty;
@@ -305,7 +314,7 @@ async function todayAttendanceForClass(cls) {
   // Enrolled students: only they get the student-info link and the
   // Email/Text checkboxes (a teacher or assistant on the roster doesn't).
   const contactStudentIds = (await db.prepare('SELECT student_id FROM class_enrollments WHERE class_id = ?').all(cls.id)).map((r) => r.student_id);
-  return { dateLabel: formatDateLong(today), rows: grid.rows, dateLabels: grid.dateLabels, summary: grid.summary, contactStudentIds };
+  return { dateLabel: formatDateLong(today), rows: grid.rows, dateLabels: grid.dateLabels, summary: grid.summary, contactStudentIds, contactChannels: classContactChannels(cls) };
 }
 
 async function gradesForClass(classId) {
@@ -482,6 +491,9 @@ router.post('/classes/:id/message', requireClassesOrAttendance, async (req, res)
   if (!cls) return;
   const fail = (error) => res.status(422).json({ ok: false, error });
   const channel = req.body.channel === 'text' ? 'text' : 'email';
+  if (!classContactChannels(cls).includes(channel)) {
+    return res.status(403).json({ ok: false, error: channel === 'text' ? 'Texting parents is turned off for this class.' : 'Emailing parents is turned off for this class.' });
+  }
   const subject = String(req.body.subject || '').trim();
   const body = String(req.body.body || '').trim();
   if (channel === 'email' && !subject) return fail('Please add a subject.');

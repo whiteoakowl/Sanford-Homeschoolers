@@ -368,3 +368,52 @@ test('Attendance tab: student names open their info; Email and Text columns mess
   assert.equal((await send({ channel: 'email', subject: '', body: 'y', studentIds: [String(kid)] })).status, 422);
   assert.equal((await send({ channel: 'text', body: 'z'.repeat(161), studentIds: [String(kid)] })).status, 422);
 });
+
+// A real request: "In admin class settings there should be check box
+// settings for allowing teacher to email students and allow teachers to
+// text students. This can be unchecked and teachers won't be able to use
+// those features."
+test('class settings Teachers Can Email / Text Parents turn the teacher\'s columns and sending on and off', async () => {
+  const { setEnrollment } = require('../utils/classSchedule');
+  const classId = await createClass({ day: 'wednesday', hourPosition: 3, className: 'Settings Class', room: 'Room 12' });
+  const cookie = await loginTeacher([classId]);
+  const c = await generateMemberCode();
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Sett Kid', ?, ?, 'student', 1) RETURNING id").get(c, c)).id;
+  await setEnrollment(classId, [kid]);
+  const tabUrl = `/teacher/classes/${classId}?tab=attendance`;
+
+  // On by default.
+  let tab = await request(app).get(tabUrl).set('Cookie', cookie);
+  assert.match(tab.text, /data-contact-send="email"/);
+  assert.match(tab.text, /data-contact-send="text"/);
+
+  // Admin unticks "Teachers Can Text Parents" on Class Details.
+  const adminLogin = await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
+  const adminCookie = adminLogin.headers['set-cookie'];
+  const manage = await request(app).get(`/admin/class-schedule/classes/${classId}/manage`).set('Cookie', adminCookie);
+  assert.match(manage.text, /name="allowTeacherEmail" value="1" checked/);
+  assert.match(manage.text, /name="allowTeacherText" value="1" checked/);
+  const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(manage.text)[1];
+  const form = /<form[^>]*action="([^"]*)"[^>]*>(?:(?!<\/form>)[\s\S])*name="allowTeacherText"/.exec(manage.text);
+  assert.ok(form, 'Class Details form found');
+  const save = await request(app).post(form[1]).set('Cookie', adminCookie).type('form').send({
+    _csrf: csrf, className: cls.class_name, day: cls.day, hourPosition: String(cls.hour_position), room: cls.room || '', allowTeacherEmail: '1',
+  });
+  assert.ok([200, 302].includes(save.status), String(save.status));
+  const after = await db.prepare('SELECT allow_teacher_email, allow_teacher_text FROM classes WHERE id = ?').get(classId);
+  assert.equal(after.allow_teacher_email, 1);
+  assert.equal(after.allow_teacher_text, 0);
+
+  tab = await request(app).get(tabUrl).set('Cookie', cookie);
+  assert.match(tab.text, /data-contact-send="email"/);
+  assert.doesNotMatch(tab.text, /data-contact-send="text"|data-contact-pick="text"/);
+  const tcsrf = /name="csrf-token" content="([^"]*)"/.exec(tab.text)[1];
+  const blocked = await request(app).post(`/teacher/classes/${classId}/message`).set('Cookie', cookie).set('Accept', 'application/json').set('X-CSRF-Token', tcsrf).type('form').send({ channel: 'text', body: 'hi', studentIds: [String(kid)] });
+  assert.equal(blocked.status, 403);
+
+  // Both off: no columns at all.
+  await db.prepare('UPDATE classes SET allow_teacher_email = 0 WHERE id = ?').run(classId);
+  tab = await request(app).get(tabUrl).set('Cookie', cookie);
+  assert.doesNotMatch(tab.text, /data-contact-send=/);
+});

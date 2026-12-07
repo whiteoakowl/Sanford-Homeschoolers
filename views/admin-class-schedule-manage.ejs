@@ -242,6 +242,10 @@
               <label class="checkbox-option"><input type="checkbox" name="closeRegistration" value="1" <%= cls.registration_open ? '' : 'checked' %> /> Close Registration</label>
               <label class="checkbox-option"><input type="checkbox" name="allowParentCompleteLessons" value="1" <%= cls.allow_parent_complete_lessons ? 'checked' : '' %> /> Parents Can Complete Lessons</label>
               <label class="checkbox-option"><input type="checkbox" name="allowParentChat" value="1" <%= cls.allow_parent_chat ? 'checked' : '' %> /> Parents Can Use Class Chat</label>
+              <%# A real request: teachers can email/text this class's parents
+                  (Teacher Portal Attendance) unless these are unchecked. %>
+              <label class="checkbox-option"><input type="checkbox" name="allowTeacherEmail" value="1" <%= cls.allow_teacher_email !== 0 ? 'checked' : '' %> /> Teachers Can Email Parents</label>
+              <label class="checkbox-option"><input type="checkbox" name="allowTeacherText" value="1" <%= cls.allow_teacher_text !== 0 ? 'checked' : '' %> /> Teachers Can Text Parents</label>
             </div>
 
             <div class="member-form-full" data-forum-editor>

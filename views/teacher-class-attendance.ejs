@@ -10,7 +10,7 @@
     <p><a href="/teacher/attendance">&larr; Back to Attendance</a></p>
     <%# Same Email/Text checkbox columns and student info as the class
         page's Attendance tab (public/js/teacher-class-contact.js). %>
-    <%- include('partials/teacher-attendance-today', { cls, dateLabel, rows, dateLabels, summary, showPlanButtons: true, contactClassId: cls.id, contactStudentIds }) %>
+    <%- include('partials/teacher-attendance-today', { cls, dateLabel, rows, dateLabels, summary, showPlanButtons: true, contactClassId: cls.id, contactStudentIds, contactChannels }) %>
     <%- include('partials/teacher-class-contact-dialogs', { cls }) %>
   </main>
   <script src="/js/attendance-grid.js"></script>

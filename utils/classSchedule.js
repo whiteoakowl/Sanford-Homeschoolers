@@ -1092,6 +1092,8 @@ async function bulkUpdateClasses(ids, patch) {
       allowParentCompleteLessons: patch.allowParentCompleteLessons !== undefined ? patch.allowParentCompleteLessons : !!cls.allow_parent_complete_lessons,
       allowParentChat: patch.allowParentChat !== undefined ? patch.allowParentChat : !!cls.allow_parent_chat,
     }, { skipSync: true });
+    if (patch.allowTeacherEmail !== undefined) await db.prepare('UPDATE classes SET allow_teacher_email = ? WHERE id = ?').run(patch.allowTeacherEmail ? 1 : 0, id);
+    if (patch.allowTeacherText !== undefined) await db.prepare('UPDATE classes SET allow_teacher_text = ? WHERE id = ?').run(patch.allowTeacherText ? 1 : 0, id);
     if (patch.semesterId !== undefined) {
       await setClassSemester(id, patch.semesterId);
     }

@@ -1217,6 +1217,10 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
       allowParentChat: req.body.allowParentChat === '1',
     });
     await setClassSemester(id, newSemesterId);
+    // A real request: "check box settings for allowing teacher to email
+    // students and allow teachers to text students. This can be unchecked
+    // and teachers won't be able to use those features."
+    await db.prepare('UPDATE classes SET allow_teacher_email = ?, allow_teacher_text = ? WHERE id = ?').run(req.body.allowTeacherEmail === '1' ? 1 : 0, req.body.allowTeacherText === '1' ? 1 : 0, id);
     // A real request: "remove sections" (from Class Details) - this save
     // no longer touches class_sections at all, same "preserve whatever
     // isn't on this form" reasoning as capacity/minCapacity/slots above;
@@ -1294,7 +1298,7 @@ router.post('/class-schedule/:day/bulk-edit', requireFullAdmin, async (req, res)
   if (req.body.semesterId === 'none') patch.semesterId = null;
   else if (req.body.semesterId) patch.semesterId = parseInt(req.body.semesterId, 10);
   // Yes/No settings: '' = don't change.
-  for (const key of ['allowParentCompleteLessons', 'allowParentChat', 'lockByGrade', 'lockByAge']) {
+  for (const key of ['allowParentCompleteLessons', 'allowParentChat', 'lockByGrade', 'lockByAge', 'allowTeacherEmail', 'allowTeacherText']) {
     if (req.body[key] === '1') patch[key] = true;
     else if (req.body[key] === '0') patch[key] = false;
   }
@@ -1417,6 +1421,7 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
     allowParentChat: !!cls.allow_parent_chat,
     semesterId: target.semesterId,
   });
+  await db.prepare('UPDATE classes SET allow_teacher_email = ?, allow_teacher_text = ? WHERE id = ?').run(cls.allow_teacher_email === 0 ? 0 : 1, cls.allow_teacher_text === 0 ? 0 : 1, newId);
 
   for (const sectionId of existingSectionIds) {
     await db.prepare('INSERT INTO class_sections (class_id, section_id) VALUES (?, ?)').run(newId, sectionId);

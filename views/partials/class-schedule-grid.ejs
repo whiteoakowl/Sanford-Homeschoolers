@@ -876,7 +876,7 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
         Charged per, Account category, Lock class by age, Lock class by
         grade." Each yes/no setting is Don't change / Yes / No, so an
         untouched one leaves every selected class as it was. %>
-    <% [['allowParentCompleteLessons', 'Parents Can Complete Lessons'], ['allowParentChat', 'Parents Can Use Class Chat'], ['lockByGrade', 'Lock class by grade'], ['lockByAge', 'Lock class by age']].forEach(function(f) { %>
+    <% [['allowParentCompleteLessons', 'Parents Can Complete Lessons'], ['allowParentChat', 'Parents Can Use Class Chat'], ['lockByGrade', 'Lock class by grade'], ['lockByAge', 'Lock class by age'], ['allowTeacherEmail', 'Teachers Can Email Parents'], ['allowTeacherText', 'Teachers Can Text Parents']].forEach(function(f) { %>
       <label><%= f[1] %>
         <select name="<%= f[0] %>">
           <option value="">Don't change</option>

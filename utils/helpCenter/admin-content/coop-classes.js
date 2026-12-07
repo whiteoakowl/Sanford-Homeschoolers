@@ -16,6 +16,7 @@ module.exports = {
           '**+ Add Class** adds one class. **Import** adds many from a spreadsheet.',
           'Select a class to manage it. Its page has **Class Details**, **Slots**, **Teachers & Assistants** (**Add Teacher/Assistant**), **Student Roster** (**Add Students**), **Lessons**, **Attendance**, **Grades** and **Chat**.',
           'Change details and select **Save Changes**. Slots (times and rooms) save with **Save Slots**.',
+          'Under **Class Details**, **Teachers Can Email Parents** and **Teachers Can Text Parents** (both on to start) let the class\'s teachers email or text the parents of their students from the class\'s Attendance roster. Uncheck one and save, and teachers can\'t use it for that class. **Bulk Edit** can change them for many classes at once.',
           '**Print Roster** prints the class list. **Copy Class** and **Duplicate Class** make a copy. **Delete Class** removes it.',
           '**Archive Class** (or check several and **Archive Selected**) puts finished classes away. **Archived Classes** lists them with **Semester**, **Day** and **Year** filters, and **Unarchive** brings one back.',
           'Lesson items can be marked **Teacher only**: teachers, substitutes and admins see them, students and parents never do.',
@@ -29,7 +30,7 @@ module.exports = {
       title: 'Registration windows and class rules',
       summary: 'When families can register, who can register for what, age rules and cancellations.',
       audiences: ['coop_admin'],
-      keywords: ['registration window', 'registration schedule', 'open registration', 'close registration', 'age rule', 'lock by age', 'cancellation', 'class settings'],
+      keywords: ['teacher email', 'teacher text', 'registration window', 'registration schedule', 'open registration', 'close registration', 'age rule', 'lock by age', 'cancellation', 'class settings'],
       body: [
         { h: 'Registration Schedule' },
         { p: '**Classes**, **Settings**, **Registration Schedule**. With no windows, every open class is available to every family right away.' },
