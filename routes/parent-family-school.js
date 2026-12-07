@@ -1196,22 +1196,40 @@ function filterVolunteerHoursBySchoolYear(entries, schoolYearFilter) {
   return entries.filter((e) => schoolYearForDate(e.hour_date) === schoolYearFilter);
 }
 
+// A real request: "The log should list hours individual by students...
+// Separate charts." Every child gets their own table (or just one child
+// when the Filter picks one). studentId=all (the default) is everyone.
+function volunteerStudentFilter(req, familyStudents) {
+  if (!req.query.studentId || req.query.studentId === 'all') return 'all';
+  const id = parseInt(req.query.studentId, 10);
+  return familyStudents.some((s) => s.id === id) ? id : 'all';
+}
+
+async function volunteerRowsFor(familyStudents, selected, schoolYearFilter) {
+  const rows = [];
+  for (const student of familyStudents) {
+    if (selected !== 'all' && student.id !== selected) continue;
+    const entries = filterVolunteerHoursBySchoolYear(await volunteerHoursForStudent(student.id), schoolYearFilter);
+    rows.push({ student, entries, totalHours: entries.reduce((sum, e) => sum + Number(e.hours || 0), 0) });
+  }
+  return rows;
+}
+
 router.get('/family-school/volunteer-hours', requirePortalPermission('view_fsm_volunteer_hours'), async (req, res) => {
   const familyId = await familyIdForAccount(req.portalAccount);
   const familyStudents = await studentsForFamily(familyId);
-  const selectedStudentId = req.query.studentId ? parseInt(req.query.studentId, 10) : familyStudents[0] ? familyStudents[0].id : null;
-  const isOwnStudent = selectedStudentId && familyStudents.some((s) => s.id === selectedStudentId);
-  const allEntries = isOwnStudent ? await volunteerHoursForStudent(selectedStudentId) : [];
-  const volunteerHoursSchoolYearOptions = [...new Set(allEntries.map((e) => schoolYearForDate(e.hour_date)).filter(Boolean))].sort();
+  const selected = volunteerStudentFilter(req, familyStudents);
   const schoolYearFilter = req.query.schoolYear || 'all';
-  const entries = filterVolunteerHoursBySchoolYear(allEntries, schoolYearFilter);
-  const totalHours = entries.reduce((sum, e) => sum + Number(e.hours || 0), 0);
+  const yearSet = new Set();
+  for (const s of familyStudents) (await volunteerHoursForStudent(s.id)).forEach((e) => yearSet.add(schoolYearForDate(e.hour_date)));
+  const volunteerHoursSchoolYearOptions = [...yearSet].filter(Boolean).sort();
+  const studentRows = await volunteerRowsFor(familyStudents, selected, schoolYearFilter);
   res.render('parent-family-school-volunteer-hours', {
     title: 'Volunteer Hours',
     familyStudents,
-    selectedStudentId: isOwnStudent ? selectedStudentId : null,
-    entries,
-    totalHours,
+    selectedStudentId: selected === 'all' ? null : selected,
+    studentFilter: selected,
+    studentRows,
     volunteerHoursSchoolYearOptions,
     schoolYearFilter,
     notice: req.query.notice || null,
@@ -1222,28 +1240,35 @@ router.get('/family-school/volunteer-hours', requirePortalPermission('view_fsm_v
 router.get('/family-school/volunteer-hours/export.csv', requirePortalPermission('view_fsm_volunteer_hours'), async (req, res) => {
   const familyId = await familyIdForAccount(req.portalAccount);
   const familyStudents = await studentsForFamily(familyId);
-  const selectedStudentId = req.query.studentId ? parseInt(req.query.studentId, 10) : familyStudents[0] ? familyStudents[0].id : null;
-  const student = familyStudents.find((s) => s.id === selectedStudentId);
-  const entries = student ? filterVolunteerHoursBySchoolYear(await volunteerHoursForStudent(student.id), req.query.schoolYear || 'all') : [];
-  const lines = [toCsvRow(['Student', 'Date', 'Hours', 'Activity']), ...entries.map((e) => toCsvRow([student.name, formatDateDashed(e.hour_date), e.hours, e.activity_description || '']))];
+  const rows = await volunteerRowsFor(familyStudents, volunteerStudentFilter(req, familyStudents), req.query.schoolYear || 'all');
+  const lines = [toCsvRow(['Student', 'Date', 'Hours', 'Activity'])];
+  rows.forEach((r) => r.entries.forEach((e) => lines.push(toCsvRow([r.student.name, formatDateDashed(e.hour_date), e.hours, e.activity_description || '']))));
   sendCsv(res, 'volunteer-hours.csv', lines);
 });
 
 // A real request: "Volunteer hours... Add export, pdf and print icons."
-// Same single-student-preview/whole-family-download split as every
-// other Family School Management page's own Print/Download pair.
+// One child previews in 'single' mode; all children use the same
+// per-child 'family' layout as Download PDF.
 router.get('/family-school/volunteer-hours/print', requirePortalPermission('view_fsm_volunteer_hours'), async (req, res) => {
   const familyId = await familyIdForAccount(req.portalAccount);
   const familyStudents = await studentsForFamily(familyId);
-  const selectedStudentId = req.query.studentId ? parseInt(req.query.studentId, 10) : familyStudents[0] ? familyStudents[0].id : null;
-  const student = familyStudents.find((s) => s.id === selectedStudentId);
-  const entries = student ? filterVolunteerHoursBySchoolYear(await volunteerHoursForStudent(student.id), req.query.schoolYear || 'all') : [];
+  const selected = volunteerStudentFilter(req, familyStudents);
+  const rows = await volunteerRowsFor(familyStudents, selected, req.query.schoolYear || 'all');
+  if (selected === 'all') {
+    return res.render('parent-family-school-volunteer-hours-print', {
+      title: 'Volunteer Hours',
+      mode: 'family',
+      familyRows: rows,
+      familySettings: res.locals.familySettings,
+    });
+  }
+  const row = rows[0];
   res.render('parent-family-school-volunteer-hours-print', {
     title: 'Volunteer Hours',
     mode: 'single',
-    studentLabel: student ? student.name : '',
-    entries,
-    totalHours: entries.reduce((sum, e) => sum + Number(e.hours || 0), 0),
+    studentLabel: row ? row.student.name : '',
+    entries: row ? row.entries : [],
+    totalHours: row ? row.totalHours : 0,
   });
 });
 
@@ -1273,8 +1298,7 @@ router.post('/family-school/volunteer-hours', requirePortalPermission('view_fsm_
   const familyId = await familyIdForAccount(req.portalAccount);
   const ownIds = new Set((await studentsForFamily(familyId)).map((s) => s.id));
   if (studentIds.some((id) => !ownIds.has(id))) return res.status(404).send('Not found');
-  const firstId = studentIds[0] || [...ownIds][0] || '';
-  const backUrl = `/parent/family-school/volunteer-hours?studentId=${firstId}`;
+  const backUrl = '/parent/family-school/volunteer-hours?studentId=all';
   if (!studentIds.length) return res.redirect(`${backUrl}&error=` + encodeURIComponent('Check at least one family member.'));
   const hourDate = (req.body.hourDate || '').trim();
   const hours = Number(req.body.hours);
@@ -1291,7 +1315,7 @@ router.post('/family-school/volunteer-hours/:id/delete', requirePortalPermission
   const entry = await getVolunteerHourEntry(parseInt(req.params.id, 10));
   if (!entry || !(await requireOwnStudent(req, entry.student_id))) return res.status(404).send('Not found');
   await deleteVolunteerHourEntry(entry.id);
-  res.redirect(`/parent/family-school/volunteer-hours?studentId=${entry.student_id}&notice=` + encodeURIComponent('Entry removed.'));
+  res.redirect('/parent/family-school/volunteer-hours?studentId=all&notice=' + encodeURIComponent('Entry removed.'));
 });
 
 // --- Annual Planner subpage - a real request: "Family management

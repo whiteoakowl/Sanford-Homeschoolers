@@ -327,3 +327,40 @@ test('Volunteer Hours: Add Hours lists family members to check; each checked mem
   const after = await request(app).get(`/parent/family-school/volunteer-hours?studentId=${kidB.memberId}`).set('Cookie', parent.cookie);
   assert.match(after.text, /<td>12-6-2026<\/td>/);
 });
+
+// A real request: "The log should list hours individual by students as
+// they are signed. Seperate charts."
+test('Volunteer Hours: each child has their own table with their own total; the Filter can narrow to one child', async () => {
+  const familyId = await createFamily('Volunteer Separate Family');
+  const parent = await createPortalMember({ name: 'Separate Parent', familyId, memberType: 'parent', roleKey: 'parent' });
+  const kidA = await createPortalMember({ name: 'Separate Kid A', familyId, memberType: 'student', roleKey: 'student' });
+  const kidB = await createPortalMember({ name: 'Separate Kid B', familyId, memberType: 'student', roleKey: 'student' });
+  const csrf = await csrfFrom(parent.cookie, '/parent/family-school/volunteer-hours');
+  await request(app).post('/parent/family-school/volunteer-hours').set('Cookie', parent.cookie).type('form')
+    .send(`studentIds=${kidA.memberId}&studentIds=${kidB.memberId}&hourDate=2026-12-01&hours=2&activityDescription=Park+cleanup&_csrf=${encodeURIComponent(csrf)}`);
+  const csrf2 = await csrfFrom(parent.cookie, '/parent/family-school/volunteer-hours');
+  await request(app).post('/parent/family-school/volunteer-hours').set('Cookie', parent.cookie).type('form')
+    .send(`studentIds=${kidB.memberId}&hourDate=2026-12-02&hours=3&activityDescription=Library&_csrf=${encodeURIComponent(csrf2)}`);
+
+  const page = await request(app).get('/parent/family-school/volunteer-hours').set('Cookie', parent.cookie);
+  assert.equal(page.status, 200);
+  const sections = page.text.split('class="manage-section fs-volunteer-student-section"').slice(1);
+  assert.equal(sections.length, 2);
+  assert.match(sections[0], /<h2 class="fs-volunteer-student-header">Separate Kid A<\/h2>/);
+  assert.match(sections[0], /Total Hours: 2</);
+  assert.doesNotMatch(sections[0], /Library/);
+  assert.match(sections[1], /<h2 class="fs-volunteer-student-header">Separate Kid B<\/h2>/);
+  assert.match(sections[1], /Total Hours: 5</);
+  assert.match(page.text, /<option value="all" selected>All Students<\/option>/);
+
+  const one = await request(app).get(`/parent/family-school/volunteer-hours?studentId=${kidB.memberId}`).set('Cookie', parent.cookie);
+  assert.equal(one.text.split('fs-volunteer-student-section').length - 1, 1);
+  assert.doesNotMatch(one.text, /fs-volunteer-student-header">Separate Kid A/);
+
+  const csv = await request(app).get('/parent/family-school/volunteer-hours/export.csv?studentId=all').set('Cookie', parent.cookie);
+  assert.match(csv.text, /Separate Kid A/);
+  assert.match(csv.text, /Separate Kid B/);
+  const print = await request(app).get('/parent/family-school/volunteer-hours/print?studentId=all').set('Cookie', parent.cookie);
+  assert.equal(print.status, 200);
+  assert.match(print.text, /Separate Kid A[\s\S]*Separate Kid B/);
+});

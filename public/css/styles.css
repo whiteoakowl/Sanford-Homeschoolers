@@ -18348,3 +18348,6 @@ tr.ajax-row-removing { opacity: 0; transition: opacity 0.25s ease; }
 
 /* Main Admin > Chat: trash icon in the top right of each chat group/room card. */
 .forum-card-delete-form { position: absolute; top: 0.5rem; right: 0.5rem; }
+
+/* Volunteer Hours - one table per child (a real request: "Separate charts"). */
+.fs-volunteer-student-header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
