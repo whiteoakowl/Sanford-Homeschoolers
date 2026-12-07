@@ -16,7 +16,7 @@ module.exports = {
         { list: [
           '**Event Calendar**: co-op events.',
           '**Co-op Classes**: **Co-op Information** (your grade, birthday and co-op classes), **Co-op Class Schedule**, **Classroom Dashboard**, **Co-op Attendance** and **Co-op Grades**.',
-          '**Homeschool Classes**: **Homeschool Classes**, **Homeschool Attendance**, **Homeschool Grades**, **Weekly Planner**, **Volunteer Hours**, **Portfolio** and **Transcripts**.',
+          '**Homeschool Classes**: **Homeschool Classes**, **Weekly Planner**, **Homeschool Attendance**, **Homeschool Grades**, **Volunteer Hours**, **Portfolio** and **Transcripts**.',
           '**Chat**, **Resources**, **Photos**, **Babysitter Profile** and **Settings** (**My Privacy** and **Download App**).',
           'Activities: **Reading Challenge**, **Nature News**, **Vocabulary**, **Games**, **Pet**, **Achievements** and **Leaderboard**.',
         ] },

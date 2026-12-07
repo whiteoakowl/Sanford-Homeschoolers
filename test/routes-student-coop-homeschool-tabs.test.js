@@ -78,9 +78,9 @@ test('Student nav has Co-op Classes and Homeschool Classes tabs with the request
   assert.deepEqual([...coop].sort((a, b) => a - b), coop);
   const home = order([
     '/student/family-school"',
+    '/student/family-school/weekly-planner"',
     '/student/family-school/attendance"',
     '/student/family-school/grades"',
-    '/student/family-school/weekly-planner"',
     '/student/family-school/volunteer-hours"',
     '/student/family-school/portfolio"',
     '/student/transcript"',
