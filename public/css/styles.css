@@ -18687,3 +18687,50 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 @media (max-width: 640px) { .teacher-class-btn-row > .roster-action-btn { font-size: 0.85rem; } }
 .teacher-class-btn-row { align-items: stretch; }
 .teacher-class-btn-row > .roster-action-btn { display: flex; align-items: center; justify-content: center; }
+
+/* Teacher class Attendance tab: Send Email / Send Text checkbox columns
+   and the student info pop-up (views/partials/class-attendance-grid.ejs,
+   teacher-student-info.ejs). */
+.roster-table .contact-col { text-align: center; white-space: nowrap; width: 1%; }
+.roster-table td.contact-col input[type=checkbox] { width: 1.15rem; height: 1.15rem; }
+.contact-col-btn { display: block; margin: 0 auto 0.25rem; font: inherit; font-size: 0.78rem; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid var(--brand, #2563eb); background: var(--brand-light, #eef4ff); color: var(--brand-dark, #1e3a8a); cursor: pointer; white-space: nowrap; }
+.contact-col-all { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
+.roster-name-col .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--brand-dark, #1e3a8a); text-decoration: underline; cursor: pointer; text-align: left; }
+.teacher-student-info h3 { margin: 0 0 0.35rem; }
+.teacher-student-info h4 { margin: 1rem 0 0.35rem; }
+.teacher-student-info-top { display: flex; gap: 1rem; align-items: flex-start; }
+.teacher-student-photo { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; flex: 0 0 auto; }
+.teacher-student-photo-empty { display: inline-flex; align-items: center; justify-content: center; background: #e5e7eb; color: #6b7280; font-size: 2.2rem; font-weight: 700; }
+.teacher-student-facts { margin: 0; display: grid; gap: 0.2rem; }
+.teacher-student-facts div { display: flex; gap: 0.4rem; }
+.teacher-student-facts dt { font-weight: 700; }
+.teacher-student-facts dd { margin: 0; }
+.teacher-student-medical { white-space: pre-wrap; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 0.5rem 0.65rem; margin: 0; }
+.teacher-student-parent { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0; border-top: 1px solid var(--border, #e5e7eb); }
+.teacher-student-parent:first-of-type { border-top: 0; }
+
+/* Teacher class page buttons (a later real request: "all be about the
+   same size. Absolutely the same height and well balanced together").
+   One 6-column grid: the top three each take a third, the bottom two
+   each a half, and grid-auto-rows: 1fr makes every row - so every
+   button - exactly as tall as the tallest one. */
+.teacher-class-btn-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 0.5rem; margin-bottom: 1rem; }
+.teacher-class-btn-grid > .roster-action-btn { margin: 0; width: 100%; height: 100%; min-height: 3rem; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; padding: 0.45rem 0.6rem; }
+.teacher-class-btn-grid > .teacher-class-btn-top { grid-column: span 2; }
+.teacher-class-btn-grid > .teacher-class-btn-bottom { grid-column: span 3; }
+@media (max-width: 640px) { .teacher-class-btn-grid > .roster-action-btn { font-size: 0.85rem; padding: 0.4rem 0.45rem; } }
+/* Win over .teacher-fit-btns's own button sizing; break only between
+   words (or after "Allergies/"), never inside one. */
+.teacher-fit-btns .teacher-class-btn-grid > .roster-action-btn { align-self: stretch; width: 100%; height: 100%; max-width: none; overflow-wrap: normal; word-break: normal; white-space: normal; }
+@media (max-width: 640px) {
+  .teacher-fit-btns .teacher-class-btn-grid > .roster-action-btn { font-size: 0.82rem; padding: 0.4rem 0.4rem; }
+}
+/* A later real request: "They are too big shrink them." Smaller text and
+   padding, no forced minimum height, and the whole group capped in width
+   on a big screen - still one grid, so every button stays the same height. */
+.teacher-class-btn-grid { max-width: 640px; gap: 0.4rem; }
+.teacher-fit-btns .teacher-class-btn-grid > .roster-action-btn { min-height: 0; font-size: 0.85rem; line-height: 1.15; padding: 0.35rem 0.5rem; }
+@media (max-width: 640px) {
+  .teacher-fit-btns .teacher-class-btn-grid > .roster-action-btn { font-size: 0.72rem; padding: 0.3rem 0.3rem; }
+}
+.teacher-class-btn-grid { max-width: 760px; }

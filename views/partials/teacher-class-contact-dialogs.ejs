@@ -1,0 +1,28 @@
+<%# Dialogs for the teacher class page's Attendance tab: a student's info,
+    and drafting an email or text to the selected students' parents
+    (public/js/teacher-class-contact.js). %>
+<dialog id="student-info-dialog" class="member-picker-dialog teacher-student-dialog">
+  <div data-student-info-body><p class="hint">Loading...</p></div>
+  <div class="notes-dialog-actions">
+    <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+</dialog>
+
+<dialog id="class-message-dialog" class="member-picker-dialog" data-class-id="<%= cls.id %>">
+  <form data-class-message-form>
+    <h3 data-message-title>Send Email</h3>
+    <p class="hint" data-message-to></p>
+    <div class="alert alert-error" data-message-error hidden></div>
+    <label data-message-subject-row>Subject
+      <input type="text" name="subject" maxlength="200" />
+    </label>
+    <label>Message
+      <textarea name="body" rows="7"></textarea>
+    </label>
+    <p class="hint" data-message-count hidden></p>
+    <div class="notes-dialog-actions">
+      <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="primary-btn" data-message-send>Send</button>
+    </div>
+  </form>
+</dialog>

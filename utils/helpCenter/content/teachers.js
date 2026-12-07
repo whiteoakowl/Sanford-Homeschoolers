@@ -36,7 +36,7 @@ module.exports = {
         { list: [
           '**Details**: schedule, room, **Grade/Age**, **Start Date** and **End Date**, **Teacher(s)**, **Assistant(s)**, the **Enrolled** students, **Class Description** and **Supply List**. Select **Edit Class** to change the **Title**, **Description** or **Supply List**, then **Save Changes**.',
           '**Lessons**: your lessons and substitute plans, with **Add/Edit Lesson Plan** and **Add/Edit Substitute Plan**.',
-          '**Attendance**: today\'s attendance.',
+          '**Attendance**: attendance for each co-op day. Select a student\'s name to see their grade, birthday, age, photo, allergy/medical notes and their parents\' names, phone numbers and emails. Tick students in the **Send Email** or **Send Text** column (or **All** for the whole class), then select **Send Email** or **Send Text** at the top of that column to write to their parents.',
           '**Chat**: the class chat. A co-op admin turns it on or off in the class settings.',
           '**Grades**: each lesson\'s status and grading, with a **Grade** link.',
         ] },

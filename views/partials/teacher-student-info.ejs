@@ -1,0 +1,41 @@
+<%# Student info pop-up on the teacher's class Attendance tab
+    (routes/teacher-portal.js GET /classes/:id/students/:studentId/info,
+    loaded by public/js/teacher-class-contact.js). %>
+<div class="teacher-student-info">
+  <div class="teacher-student-info-top">
+    <% var pic = student.photo_path ? photoUrl(student.photo_path) : null; %>
+    <% if (pic) { %>
+      <img class="teacher-student-photo" src="<%= pic %>" alt="Photo of <%= student.name %>" />
+    <% } else { %>
+      <span class="teacher-student-photo teacher-student-photo-empty" aria-hidden="true"><%= (student.name || '?').trim().charAt(0).toUpperCase() %></span>
+    <% } %>
+    <div>
+      <h3><%= student.name %></h3>
+      <dl class="teacher-student-facts">
+        <div><dt>Grade</dt><dd><%= student.grade_level || 'Not set' %></dd></div>
+        <div><dt>Birthday</dt><dd><%= birthdayLabel || 'Not set' %></dd></div>
+        <div><dt>Age</dt><dd><%= age != null ? age : 'Not set' %></dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <h4>Allergies/Medical Notes</h4>
+  <% if (student.medical_notes && String(student.medical_notes).trim()) { %>
+    <p class="teacher-student-medical"><%= student.medical_notes %></p>
+  <% } else { %>
+    <p class="hint">None on file.</p>
+  <% } %>
+
+  <h4>Parent<%= parents.length === 1 ? '' : 's' %></h4>
+  <% if (parents.length === 0) { %>
+    <p class="hint">No parent on file.</p>
+  <% } else { %>
+    <% parents.forEach(function(p) { %>
+      <div class="teacher-student-parent">
+        <strong><%= p.name %></strong>
+        <span>Phone: <% if (p.phone) { %><a href="tel:<%= p.phone %>"><%= p.phone %></a><% } else { %>Not on file<% } %></span>
+        <span>Email: <% if (p.email) { %><a href="mailto:<%= p.email %>"><%= p.email %></a><% } else { %>Not on file<% } %></span>
+      </div>
+    <% }); %>
+  <% } %>
+</div>

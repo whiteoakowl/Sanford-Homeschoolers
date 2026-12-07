@@ -4,7 +4,11 @@
     class-checkin-attendance.ejs) and Co-op Admin's class page Attendance
     tab (views/admin-class-schedule-manage.ejs).
     Locals: rows, dateLabels, summary, endpoint. Include
-    /js/attendance-grid.js on the page. %>
+    /js/attendance-grid.js on the page. Optional contactClassId (the
+    teacher's class page only): student names open their info and two
+    checkbox columns send an email or text to the selected students'
+    parents (public/js/teacher-class-contact.js). %>
+<% var contact = typeof contactClassId !== 'undefined' && contactClassId; %>
 <% if (rows.length === 0) { %>
   <p class="roster-empty">No students are enrolled in this class.</p>
 <% } else { %>
@@ -24,6 +28,14 @@
       <thead>
         <tr>
           <th class="roster-name-col">Name</th>
+          <% if (contact) { %>
+            <% ['email', 'text'].forEach(function(ch) { %>
+              <th class="contact-col">
+                <button type="button" class="contact-col-btn" data-contact-send="<%= ch %>"><%= ch === 'email' ? 'Send Email' : 'Send Text' %></button>
+                <label class="contact-col-all"><input type="checkbox" data-contact-all="<%= ch %>" aria-label="Select the whole class for <%= ch === 'email' ? 'email' : 'text' %>" /> All</label>
+              </th>
+            <% }); %>
+          <% } %>
           <% dateLabels.forEach(function(label) { %>
             <th><%= label %></th>
           <% }); %>
@@ -33,7 +45,14 @@
       <tbody>
         <% rows.forEach(function(row) { %>
           <tr>
-            <td class="roster-name-col"><%= row.member.name %></td>
+            <% if (contact) { %>
+              <td class="roster-name-col"><button type="button" class="link-btn" data-student-info="<%= row.member.id %>"><%= row.member.name %></button></td>
+              <% ['email', 'text'].forEach(function(ch) { %>
+                <td class="contact-col"><input type="checkbox" data-contact-pick="<%= ch %>" value="<%= row.member.id %>" aria-label="<%= ch === 'email' ? 'Email' : 'Text' %> <%= row.member.name %>'s parents" /></td>
+              <% }); %>
+            <% } else { %>
+              <td class="roster-name-col"><%= row.member.name %></td>
+            <% } %>
             <% row.cells.forEach(function(cell) { %>
               <td>
                 <div class="cell-detailed">
@@ -64,16 +83,19 @@
       <tfoot>
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Present</td>
+          <% if (contact) { %><td></td><td></td><% } %>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-present"><%= s.present %></span></td><% }); %>
           <td></td>
         </tr>
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Late</td>
+          <% if (contact) { %><td></td><td></td><% } %>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-late"><%= s.late %></span></td><% }); %>
           <td></td>
         </tr>
         <tr class="roster-summary-row">
           <td class="roster-summary-label">Absent</td>
+          <% if (contact) { %><td></td><td></td><% } %>
           <% summary.forEach(function(s) { %><td><span class="summary-badge summary-absent"><%= s.absent %></span></td><% }); %>
           <td></td>
         </tr>

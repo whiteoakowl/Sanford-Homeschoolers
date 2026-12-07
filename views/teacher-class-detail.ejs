@@ -35,18 +35,19 @@
         button the says view class allergies/medical notes. Edit class
         button and print buttons should be on the same row. Add lesson
         plan and add sub plan buttons should be on the same row." %>
-    <div class="roster-btn-row teacher-class-btn-row no-print">
-      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/edit">Edit Class</a>
-      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/roster/print">Print Class Roster</a>
-      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/medical">View Class Allergies/Medical Notes</a>
-    </div>
-    <div class="roster-btn-row teacher-class-btn-row no-print">
+    <%# A later real request: "Buttons... should all be about the same
+        size. Absolutely the same height and well balanced together." One
+        grid for both rows: every row is as tall as the tallest button. %>
+    <div class="teacher-class-btn-grid no-print">
+      <a class="roster-action-btn teacher-class-btn-top" href="/teacher/classes/<%= cls.id %>/edit">Edit Class</a>
+      <a class="roster-action-btn teacher-class-btn-top" href="/teacher/classes/<%= cls.id %>/roster/print">Print Class Roster</a>
+      <a class="roster-action-btn teacher-class-btn-top" href="/teacher/classes/<%= cls.id %>/medical">View Class Allergies/<wbr>Medical Notes</a>
       <% if (lessonPlanId) { %>
-        <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/lesson-plan">Add/Edit Lesson Plan</a>
+        <a class="roster-action-btn teacher-class-btn-bottom" href="/teacher/classes/<%= cls.id %>/lesson-plan">Add/Edit Lesson Plan</a>
       <% } else { %>
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('create-lesson-plan-dialog').showModal()">Add/Edit Lesson Plan</button>
+        <button type="button" class="roster-action-btn teacher-class-btn-bottom" onclick="document.getElementById('create-lesson-plan-dialog').showModal()">Add/Edit Lesson Plan</button>
       <% } %>
-      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/substitute-plan">Add/Edit Substitute Plan</a>
+      <a class="roster-action-btn teacher-class-btn-bottom" href="/teacher/classes/<%= cls.id %>/substitute-plan">Add/Edit Substitute Plan</a>
     </div>
     <% if (!lessonPlanId) { %>
       <dialog id="create-lesson-plan-dialog" class="member-picker-dialog">
@@ -189,8 +190,10 @@
           </div>
         </div>
       <% } else if (tab === 'attendance') { %>
-        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, dateLabels: attendance.dateLabels, summary: attendance.summary, showHeading: false }) %>
+        <%- include('partials/teacher-attendance-today', { cls, dateLabel: attendance.dateLabel, rows: attendance.rows, dateLabels: attendance.dateLabels, summary: attendance.summary, showHeading: false, contactClassId: cls.id }) %>
+        <%- include('partials/teacher-class-contact-dialogs', { cls }) %>
         <script src="/js/attendance-grid.js"></script>
+        <script src="/js/teacher-class-contact.js"></script>
       <% } else if (tab === 'chat') { %>
         <% if (cls.allow_parent_chat) { %>
           <%- include('partials/class-chat', { chatMessages, postUrl: `/teacher/classes/${cls.id}/chat` }) %>

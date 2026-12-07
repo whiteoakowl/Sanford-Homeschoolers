@@ -76,7 +76,7 @@ test('teacher: Add/Edit Substitute Plan button, then add, edit and delete severa
   const cookie = await loginTeacher([classId]);
 
   const detail = await request(app).get(`/teacher/classes/${classId}`).set('Cookie', cookie);
-  assert.match(detail.text, new RegExp(`Add/Edit Lesson Plan</(a|button)>\\s*(<%#[\\s\\S]*?%>)?\\s*<a class="roster-action-btn" href="/teacher/classes/${classId}/substitute-plan">Add/Edit Substitute Plan</a>`));
+  assert.match(detail.text, new RegExp(`Add/Edit Lesson Plan</(a|button)>\\s*<a class="roster-action-btn[^"]*" href="/teacher/classes/${classId}/substitute-plan">Add/Edit Substitute Plan</a>`));
 
   const page = await request(app).get(`/teacher/classes/${classId}/substitute-plan`).set('Cookie', cookie);
   assert.equal(page.status, 200);

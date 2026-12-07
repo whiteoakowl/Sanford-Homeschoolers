@@ -67,7 +67,7 @@ test('clicking a class lands on the read-only view page (Details/Lessons/Attenda
   const page = await request(app).get(`/teacher/classes/${classId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
   assert.match(page.text, />Nature Study<\/h1>/);
-  assert.match(page.text, /class="roster-action-btn" href="\/teacher\/classes\/\d+\/edit">Edit Class</);
+  assert.match(page.text, /class="roster-action-btn[^"]*" href="\/teacher\/classes\/\d+\/edit">Edit Class</);
   assert.match(page.text, /class="view-tab active" href="\?tab=details">Details/);
   assert.match(page.text, /href="\?tab=lessons">Lessons/);
   // A later real request: "the tabs should be details, lessons,
@@ -281,8 +281,9 @@ test('class page: Edit Class, Print Class Roster and Allergies/Medical on one ro
   for (const k of [kid1, kid2]) await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(classId, k);
 
   const page = await request(app).get(`/teacher/classes/${classId}`).set('Cookie', cookie);
-  const rows = [...page.text.matchAll(/<div class="roster-btn-row teacher-class-btn-row no-print">([\s\S]*?)<\/div>/g)].map((m) => [...m[1].matchAll(/>([^<>]+)<\/(?:a|button)>/g)].map((x) => x[1].trim()));
-  assert.deepEqual(rows, [['Edit Class', 'Print Class Roster', 'View Class Allergies/Medical Notes'], ['Add/Edit Lesson Plan', 'Add/Edit Substitute Plan']]);
+  const label = (cls) => [...page.text.matchAll(new RegExp(`class="roster-action-btn ${cls}"[^>]*>([^<]+(?:<wbr>[^<]+)?)<`, "g"))].map((x) => x[1].replace("<wbr>", "").trim());
+  assert.deepEqual(label('teacher-class-btn-top'), ['Edit Class', 'Print Class Roster', 'View Class Allergies/Medical Notes']);
+  assert.deepEqual(label('teacher-class-btn-bottom'), ['Add/Edit Lesson Plan', 'Add/Edit Substitute Plan']);
 
   const roster = await request(app).get(`/teacher/classes/${classId}/roster/print`).set('Cookie', cookie);
   assert.equal(roster.status, 200);
@@ -300,4 +301,62 @@ test('class page: Edit Class, Print Class Roster and Allergies/Medical on one ro
   // Not a class this teacher teaches.
   assert.equal((await request(app).get(`/teacher/classes/${otherClassId}/roster/print`).set('Cookie', cookie)).status, 403);
   assert.equal((await request(app).get(`/teacher/classes/${otherClassId}/medical`).set('Cookie', cookie)).status, 403);
+});
+
+// A real request: "Teacher portal, viewing the class, attendance tab. Be
+// able to click each student's name and view... On the rows for each
+// member there should be a checkbox column for sending individual parents
+// an email or select the top bar check box to check every row... Same
+// column for text with same features."
+test('Attendance tab: student names open their info; Email and Text columns message the selected students\' parents', async () => {
+  const { setEnrollment } = require('../utils/classSchedule');
+  const classId = await createClass({ day: 'wednesday', hourPosition: 6, className: 'Contact Class', room: 'Room 9' });
+  const otherClassId = await createClass({ day: 'wednesday', hourPosition: 7, className: 'Other Contact Class', room: 'Room 10' });
+  const cookie = await loginTeacher([classId]);
+  const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('Contact Fam') RETURNING id").get()).id;
+  const code = async () => generateMemberCode();
+  const c1 = await code();
+  const parentId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, phone, email, is_primary_parent, active) VALUES ('Carla Contact', ?, ?, 'parent', ?, '555-0199', 'carla@example.com', 1, 1) RETURNING id").get(c1, c1, familyId)).id;
+  const parentAccount = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'carla-login@example.com', ?, 'active', now_text()) RETURNING id").get(parentId, hashPassword('testpassword123'))).id;
+  const c2 = await code();
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, grade_level, birthday, medical_notes, active) VALUES ('Cody Contact', ?, ?, 'student', ?, '3rd', '2017-04-09', 'Bee sting allergy', 1) RETURNING id").get(c2, c2, familyId)).id;
+  const c3 = await code();
+  const stranger = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, grade_level, active) VALUES ('Not In Class', ?, ?, 'student', '3rd', 1) RETURNING id").get(c3, c3)).id;
+  await setEnrollment(classId, [kid]);
+  await setEnrollment(otherClassId, [stranger]);
+
+  const tab = await request(app).get(`/teacher/classes/${classId}?tab=attendance`).set('Cookie', cookie);
+  assert.equal(tab.status, 200);
+  assert.match(tab.text, new RegExp(`data-student-info="${kid}">Cody Contact<`));
+  assert.match(tab.text, /data-contact-send="email">Send Email</);
+  assert.match(tab.text, /data-contact-send="text">Send Text</);
+  assert.match(tab.text, /data-contact-all="email"/);
+  assert.match(tab.text, new RegExp(`data-contact-pick="email" value="${kid}"`));
+  assert.match(tab.text, new RegExp(`data-contact-pick="text" value="${kid}"`));
+
+  const info = await request(app).get(`/teacher/classes/${classId}/students/${kid}/info`).set('Cookie', cookie);
+  assert.equal(info.status, 200);
+  for (const want of ['Cody Contact', '3rd', 'Bee sting allergy', 'Carla Contact', '555-0199', 'carla@example.com']) assert.ok(info.text.includes(want), want);
+  assert.match(info.text, /Birthday<\/dt><dd>[^<]*2017/);
+  assert.equal((await request(app).get(`/teacher/classes/${classId}/students/${stranger}/info`).set('Cookie', cookie)).status, 404);
+  assert.equal((await request(app).get(`/teacher/classes/${otherClassId}/students/${stranger}/info`).set('Cookie', cookie)).status, 403);
+
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(tab.text)[1];
+  const send = (body) => request(app).post(`/teacher/classes/${classId}/message`).set('Cookie', cookie).set('Accept', 'application/json').set('X-CSRF-Token', csrf).type('form').send(body);
+  const email = await send({ channel: 'email', subject: 'Field trip', body: 'Bring a lunch Wednesday.', studentIds: [String(kid)] });
+  assert.equal(email.status, 200, JSON.stringify(email.body));
+  assert.equal(email.body.recipientCount, 1);
+  const campaign = await db.prepare("SELECT * FROM email_campaigns WHERE subject = 'Field trip'").get();
+  assert.equal(campaign.sent_by_portal, 'teacher');
+  assert.deepEqual(JSON.parse(campaign.recipient_account_ids), [parentAccount]);
+  assert.match(campaign.body_html, /Bring a lunch Wednesday\./);
+
+  const text = await send({ channel: 'text', body: 'Class starts 10 min late today.', studentIds: [String(kid)] });
+  assert.equal(text.status, 200);
+  assert.equal((await db.prepare("SELECT sent_by_portal FROM text_campaigns WHERE body = 'Class starts 10 min late today.'").get()).sent_by_portal, 'teacher');
+
+  // A student not in this class is never messaged; checks still apply.
+  assert.equal((await send({ channel: 'email', subject: 'x', body: 'y', studentIds: [String(stranger)] })).status, 422);
+  assert.equal((await send({ channel: 'email', subject: '', body: 'y', studentIds: [String(kid)] })).status, 422);
+  assert.equal((await send({ channel: 'text', body: 'z'.repeat(161), studentIds: [String(kid)] })).status, 422);
 });

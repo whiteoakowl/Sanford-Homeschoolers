@@ -13,6 +13,9 @@ const { isClassArchived } = require('../utils/classSchedule');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { memberForAccount } = require('../utils/portalAuth');
 const { byLastName } = require('../utils/members');
+const emailComposer = require('../utils/emailComposer');
+const textComposer = require('../utils/textComposer');
+const { MAX_SMS_LENGTH } = require('../utils/smsProvider');
 const {
   allClassesList,
   roomGridForDay,
@@ -416,6 +419,93 @@ router.get('/classes/:id/medical', requirePortalPermission('view_teacher_classes
     studentCount: students.length,
   });
 });
+
+// A real request: "Teacher portal, viewing the class, attendance tab. Be
+// able to click each student's name and view student grade level,
+// student birthday, student age, parent name, parent phone number,
+// parent email address, medical and allergy notes and picture of the
+// student from the profile." Only for a student enrolled in a class this
+// teacher teaches.
+async function enrolledStudent(classId, studentId) {
+  return db
+    .prepare(
+      `SELECT m.* FROM class_enrollments ce JOIN members m ON m.id = ce.student_id
+       WHERE ce.class_id = ? AND ce.student_id = ? AND m.active = 1`
+    )
+    .get(classId, studentId);
+}
+
+async function parentsOfStudent(student) {
+  if (!student || !student.family_id) return [];
+  return db
+    .prepare(
+      `SELECT m.id, m.name, m.phone, COALESCE(NULLIF(TRIM(m.email), ''), ma.email) AS email, ma.id AS "accountId", ma.status AS "accountStatus"
+       FROM members m LEFT JOIN member_accounts ma ON ma.member_id = m.id
+       WHERE m.family_id = ? AND m.member_type = 'parent' AND m.active = 1
+       ORDER BY m.is_primary_parent DESC, m.name`
+    )
+    .all(student.family_id);
+}
+
+router.get('/classes/:id/students/:studentId/info', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+  const cls = await teacherClassOr403(req, res);
+  if (!cls) return;
+  const student = await enrolledStudent(cls.id, parseInt(req.params.studentId, 10));
+  if (!student) return res.status(404).send('Not found');
+  res.render('partials/teacher-student-info', {
+    student,
+    age: ageFromBirthday(student.birthday),
+    birthdayLabel: student.birthday ? formatDateLabel(student.birthday) : null,
+    parents: await parentsOfStudent(student),
+  });
+});
+
+// "On the rows for each member there should be a checkbox column for
+// sending individual parents an email or select the top bar check box to
+// check every row to send the whole class an email... Same column for
+// text with same features." Goes to the selected students' parents, the
+// same way an admin's Communication email/text does (utils/emailComposer
+// / textComposer: an in-app notification plus email/text per each
+// parent's own notification settings), logged as sent by 'teacher'.
+router.post('/classes/:id/message', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+  const cls = await teacherClassOr403(req, res);
+  if (!cls) return;
+  const fail = (error) => res.status(422).json({ ok: false, error });
+  const channel = req.body.channel === 'text' ? 'text' : 'email';
+  const subject = String(req.body.subject || '').trim();
+  const body = String(req.body.body || '').trim();
+  if (channel === 'email' && !subject) return fail('Please add a subject.');
+  if (!body) return fail('Please write a message.');
+  if (channel === 'text' && body.length > MAX_SMS_LENGTH) return fail(`A text can be at most ${MAX_SMS_LENGTH} characters.`);
+  const studentIds = [...new Set([].concat(req.body.studentIds || []).map((v) => parseInt(v, 10)).filter(Boolean))];
+  if (!studentIds.length) return fail('Select at least one student.');
+  const accountIds = new Set();
+  for (const id of studentIds) {
+    const student = await enrolledStudent(cls.id, id);
+    if (!student) continue;
+    for (const p of await parentsOfStudent(student)) {
+      if (p.accountId && p.accountStatus === 'active') accountIds.add(p.accountId);
+    }
+  }
+  if (!accountIds.size) return fail('None of the selected students have a parent with a portal account to send to.');
+  const sender = await memberForAccount(req.portalAccount.id);
+  const common = { recipientAccountIds: [...accountIds], sentByAccountId: req.portalAccount.id, sentByPortal: 'teacher' };
+  const result =
+    channel === 'text'
+      ? await textComposer.createAndSend({ ...common, body })
+      : await emailComposer.createAndSend({
+          ...common,
+          subject,
+          bodyHtml: sanitizePostBody(`<p>${escapeHtml(body).replace(/\n/g, '<br>')}</p><p>- ${escapeHtml(sender ? sender.name : 'Your teacher')}, ${escapeHtml(cls.class_name)}</p>`),
+          replyTo: req.portalAccount.email || null,
+        });
+  const n = result.recipientCount;
+  res.json({ ok: true, recipientCount: n, message: `${channel === 'text' ? 'Text' : 'Email'} sent to ${n} parent${n === 1 ? '' : 's'}.` });
+});
+
+function escapeHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 router.post('/classes/:id/chat', requirePortalPermission('view_teacher_classes'), async (req, res) => {
   const member = await memberForAccount(req.portalAccount.id);
