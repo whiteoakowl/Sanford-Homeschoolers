@@ -18677,3 +18677,13 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .reimbursement-detail-title-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .reimbursement-detail-title-row h1 { margin-right: auto; }
 .reimbursement-log-table .reimb-col-class { font-weight: 600; }
+
+/* Teacher class page: Edit Class + Print Class Roster + Allergies/Medical
+   on one row, Add/Edit Lesson Plan + Substitute Plan on the next. Buttons
+   share the row and wrap their own text instead of the row wrapping. */
+.teacher-class-btn-row { display: flex; flex-wrap: nowrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+.teacher-class-btn-row > .roster-action-btn { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }
+.teacher-class-btn-row > .roster-action-btn { overflow-wrap: anywhere; padding-left: 0.5rem; padding-right: 0.5rem; }
+@media (max-width: 640px) { .teacher-class-btn-row > .roster-action-btn { font-size: 0.85rem; } }
+.teacher-class-btn-row { align-items: stretch; }
+.teacher-class-btn-row > .roster-action-btn { display: flex; align-items: center; justify-content: center; }

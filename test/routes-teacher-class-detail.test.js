@@ -260,3 +260,44 @@ test('Attendance tab shows today\'s attendance with Check In/Out, and Grades tab
   assert.match(grades.text, /0 \/ 0/);
   assert.match(grades.text, /href="\/teacher\/assignments\/\d+">Grade</);
 });
+
+// A real request: "Add a button that says print class roster. Add a button
+// the says view class allergies/medical notes. Edit class button and print
+// buttons should be on the same row. Add lesson plan and add sub plan
+// buttons should be on the same row."
+test('class page: Edit Class, Print Class Roster and Allergies/Medical on one row; lesson plan and sub plan on the next', async () => {
+  const classId = await createClass({ day: 'monday', hourPosition: 3, className: 'Roster Class', room: 'Room 5' });
+  const otherClassId = await createClass({ day: 'monday', hourPosition: 4, className: 'Not Mine', room: 'Room 6' });
+  const cookie = await loginTeacher([classId]);
+  const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('Roster Fam') RETURNING id").get()).id;
+  const add = async (name, type, extra) => {
+    const code = await generateMemberCode();
+    return (await db.prepare('INSERT INTO members (name, barcode, member_code, member_type, family_id, grade_level, medical_notes, phone, is_primary_parent, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) RETURNING id')
+      .get(name, code, code, type, familyId, extra.grade || null, extra.notes || null, extra.phone || null, extra.primary ? 1 : 0)).id;
+  };
+  await add('Pam Zeller', 'parent', { phone: '555-0101', primary: true });
+  const kid1 = await add('Ada Zeller', 'student', { grade: '4th', notes: 'Peanut allergy - EpiPen in backpack' });
+  const kid2 = await add('Ben Abbott', 'student', { grade: '5th' });
+  for (const k of [kid1, kid2]) await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(classId, k);
+
+  const page = await request(app).get(`/teacher/classes/${classId}`).set('Cookie', cookie);
+  const rows = [...page.text.matchAll(/<div class="roster-btn-row teacher-class-btn-row no-print">([\s\S]*?)<\/div>/g)].map((m) => [...m[1].matchAll(/>([^<>]+)<\/(?:a|button)>/g)].map((x) => x[1].trim()));
+  assert.deepEqual(rows, [['Edit Class', 'Print Class Roster', 'View Class Allergies/Medical Notes'], ['Add/Edit Lesson Plan', 'Add/Edit Substitute Plan']]);
+
+  const roster = await request(app).get(`/teacher/classes/${classId}/roster/print`).set('Cookie', cookie);
+  assert.equal(roster.status, 200);
+  assert.ok(roster.text.indexOf('Ben Abbott') < roster.text.indexOf('Ada Zeller'), 'last-name order');
+  assert.match(roster.text, /Pam Zeller/);
+  assert.match(roster.text, /555-0101/);
+  assert.doesNotMatch(roster.text, /Peanut allergy/, 'the roster only flags notes, it does not print them');
+
+  const medical = await request(app).get(`/teacher/classes/${classId}/medical`).set('Cookie', cookie);
+  assert.equal(medical.status, 200);
+  assert.match(medical.text, /Peanut allergy - EpiPen in backpack/);
+  assert.match(medical.text, /1 of 2 students/);
+  assert.doesNotMatch(medical.text, /<td>Ben Abbott<\/td>/);
+
+  // Not a class this teacher teaches.
+  assert.equal((await request(app).get(`/teacher/classes/${otherClassId}/roster/print`).set('Cookie', cookie)).status, 403);
+  assert.equal((await request(app).get(`/teacher/classes/${otherClassId}/medical`).set('Cookie', cookie)).status, 403);
+});

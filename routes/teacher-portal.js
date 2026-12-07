@@ -12,6 +12,7 @@ const { scheduleColorKey } = require('../utils/classColorKey');
 const { isClassArchived } = require('../utils/classSchedule');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { memberForAccount } = require('../utils/portalAuth');
+const { byLastName } = require('../utils/members');
 const {
   allClassesList,
   roomGridForDay,
@@ -52,7 +53,7 @@ const {
   approvalEventsForAssignment,
   deleteAssignment,
 } = require('../utils/academics');
-const { formatDateLabel, formatFriendlyTimestamp, todayISO, formatDateLong } = require('../utils/dates');
+const { formatDateLabel, formatFriendlyTimestamp, todayISO, formatDateLong, ageFromBirthday } = require('../utils/dates');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const { instructorProfile, saveInstructorProfile } = require('../utils/instructorProfiles');
 const { buildRosterGridData, rosterDates } = require('../utils/rosterGrid');
@@ -364,6 +365,56 @@ router.get('/classes/:id', requirePortalPermission('view_teacher_classes'), asyn
   const attendance = tab === 'attendance' ? await todayAttendanceForClass(cls) : null;
   const grades = tab === 'grades' ? await gradesForClass(cls.id) : [];
   res.render('teacher-class-detail', { title: cls.class_name, cls, tab, tabs, lessons, subPlans, chatMessages, attendance, grades, lessonPlanId, notice: req.query.notice || null });
+});
+
+// A real request: "When teacher clicks on a class... Add a button that
+// says print class roster. Add a button the says view class
+// allergies/medical notes." Both only for a class this teacher teaches.
+async function teacherClassOr403(req, res) {
+  const member = await memberForAccount(req.portalAccount.id);
+  const cls = (await classesForTeacher(member)).find((c) => c.id === parseInt(req.params.id, 10));
+  if (!cls) res.status(403).render('403', { title: 'Not Authorized', message: "You don't teach that class.", backHref: '/teacher', backLabel: 'Back to Co-op Teacher Portal' });
+  return cls;
+}
+
+// Enrolled (active) students, last name order, each with their parents'
+// names and phone numbers and their own allergy/medical notes.
+async function classRosterStudents(classId) {
+  const students = await db
+    .prepare(
+      `SELECT m.id, m.name, m.grade_level, m.birthday, m.medical_notes, m.family_id FROM class_enrollments ce
+       JOIN members m ON m.id = ce.student_id
+       WHERE ce.class_id = ? AND m.active = 1`
+    )
+    .all(classId);
+  students.sort(byLastName);
+  for (const s of students) {
+    const parents = s.family_id
+      ? await db.prepare("SELECT name, phone FROM members WHERE family_id = ? AND member_type = 'parent' AND active = 1 ORDER BY is_primary_parent DESC, name").all(s.family_id)
+      : [];
+    s.parentNames = parents.map((p) => p.name).join(', ');
+    s.parentPhones = parents.map((p) => p.phone).filter(Boolean).join(', ');
+    s.age = ageFromBirthday(s.birthday);
+  }
+  return students;
+}
+
+router.get('/classes/:id/roster/print', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+  const cls = await teacherClassOr403(req, res);
+  if (!cls) return;
+  res.render('teacher-class-roster-print', { title: `${cls.class_name} - Class Roster`, cls, students: await classRosterStudents(cls.id) });
+});
+
+router.get('/classes/:id/medical', requirePortalPermission('view_teacher_classes'), async (req, res) => {
+  const cls = await teacherClassOr403(req, res);
+  if (!cls) return;
+  const students = await classRosterStudents(cls.id);
+  res.render('teacher-class-medical', {
+    title: `${cls.class_name} - Allergies/Medical Notes`,
+    cls,
+    withNotes: students.filter((s) => s.medical_notes && String(s.medical_notes).trim()),
+    studentCount: students.length,
+  });
 });
 
 router.post('/classes/:id/chat', requirePortalPermission('view_teacher_classes'), async (req, res) => {

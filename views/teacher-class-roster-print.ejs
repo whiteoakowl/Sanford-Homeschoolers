@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <style>@page { size: letter; margin: 0.4in; }</style>
+</head>
+<body class="admin-page">
+  <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
+
+  <%# A real request: "When teacher clicks on a class... Add a button that
+      says print class roster." (routes/teacher-portal.js) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/teacher/classes/<%= cls.id %>">&larr; <%= cls.class_name %></a></p>
+    <div class="print-preview-header no-print">
+      <h1>Class Roster</h1>
+      <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="print-header">
+      <img src="/img/logo.png" alt="" />
+      <div>
+        <p class="print-header-title">Sanford Homeschoolers</p>
+        <p class="print-header-sub"><%= cls.class_name %> &middot; Class Roster</p>
+      </div>
+    </div>
+    <p class="hint"><%= cls.dayLabel %> &middot; <%= cls.timeLabel %><% if (cls.room) { %> &middot; Room <%= cls.room %><% } %> &middot; <%= students.length %> student<%= students.length === 1 ? '' : 's' %></p>
+
+    <% if (students.length === 0) { %>
+      <p class="roster-empty">No students are enrolled in this class yet.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table condensed-table class-roster-print-table">
+          <thead>
+            <tr><th>#</th><th>Student</th><th>Grade</th><th>Age</th><th>Parent(s)</th><th>Phone</th><th>Allergies/Medical</th></tr>
+          </thead>
+          <tbody>
+            <% students.forEach(function(s, i) { %>
+              <tr>
+                <td><%= i + 1 %></td>
+                <td><%= s.name %></td>
+                <td><%= s.grade_level || '—' %></td>
+                <td><%= s.age != null ? s.age : '—' %></td>
+                <td><%= s.parentNames || '—' %></td>
+                <td><%= s.parentPhones || '—' %></td>
+                <td><%= s.medical_notes && String(s.medical_notes).trim() ? 'Yes - see notes' : '—' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

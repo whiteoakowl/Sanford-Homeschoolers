@@ -29,9 +29,10 @@ module.exports = {
       title: 'Your class page',
       summary: 'Details, Lessons, Attendance, Chat and Grades for each class you teach.',
       audiences: ['teacher'],
-      keywords: ['class page', 'roster', 'class details', 'supply list', 'edit class', 'description', 'enrolled', 'students'],
+      keywords: ['class page', 'roster', 'print roster', 'allergies', 'medical notes', 'class details', 'supply list', 'edit class', 'description', 'enrolled', 'students'],
       body: [
         { steps: ['Open a class from **My Classes** in the menu, **View Roster** on your Home page, or **Class Schedule**.'] },
+        { p: 'At the top of the class page: **Edit Class**, **Print Class Roster** (students, grades, ages, parents and phone numbers) and **View Class Allergies/Medical Notes** (only the students in this class with notes on file) on one row, then **Add/Edit Lesson Plan** and **Add/Edit Substitute Plan** on the next.' },
         { list: [
           '**Details**: schedule, room, **Grade/Age**, **Start Date** and **End Date**, **Teacher(s)**, **Assistant(s)**, the **Enrolled** students, **Class Description** and **Supply List**. Select **Edit Class** to change the **Title**, **Description** or **Supply List**, then **Save Changes**.',
           '**Lessons**: your lessons and substitute plans, with **Add/Edit Lesson Plan** and **Add/Edit Substitute Plan**.',

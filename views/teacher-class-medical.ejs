@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <style>@page { size: letter; margin: 0.4in; }</style>
+</head>
+<body class="admin-page">
+  <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
+
+  <%# A real request: "Add a button the says view class allergies/medical
+      notes." Only the students enrolled in this class (routes/teacher-portal.js). %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/teacher/classes/<%= cls.id %>">&larr; <%= cls.class_name %></a></p>
+    <div class="print-preview-header no-print">
+      <h1>Class Allergies/Medical Notes</h1>
+      <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
+    </div>
+
+    <div class="print-header">
+      <img src="/img/logo.png" alt="" />
+      <div>
+        <p class="print-header-title">Sanford Homeschoolers</p>
+        <p class="print-header-sub"><%= cls.class_name %> &middot; Allergies/Medical Notes</p>
+      </div>
+    </div>
+    <p class="hint"><%= withNotes.length %> of <%= studentCount %> student<%= studentCount === 1 ? '' : 's' %> in this class <%= withNotes.length === 1 ? 'has' : 'have' %> allergy or medical notes on file. Please keep this private.</p>
+
+    <% if (withNotes.length === 0) { %>
+      <p class="roster-empty">No students in this class have allergy or medical notes on file.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table condensed-table">
+          <thead><tr><th>Student</th><th>Grade</th><th>Parent(s)</th><th>Phone</th><th>Allergies/Medical Notes</th></tr></thead>
+          <tbody>
+            <% withNotes.forEach(function(s) { %>
+              <tr>
+                <td><%= s.name %></td>
+                <td><%= s.grade_level || '—' %></td>
+                <td><%= s.parentNames || '—' %></td>
+                <td><%= s.parentPhones || '—' %></td>
+                <td style="white-space: pre-wrap;"><%= s.medical_notes %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

@@ -31,15 +31,21 @@
     <%# A real request: "There should be a button called add/edit lesson
         plan next to edit class button" - opens the class's lesson plan,
         or asks to create one when there isn't one yet. %>
-    <div class="roster-btn-row no-print">
+    <%# A real request: "Add a button that says print class roster. Add a
+        button the says view class allergies/medical notes. Edit class
+        button and print buttons should be on the same row. Add lesson
+        plan and add sub plan buttons should be on the same row." %>
+    <div class="roster-btn-row teacher-class-btn-row no-print">
       <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/edit">Edit Class</a>
+      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/roster/print">Print Class Roster</a>
+      <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/medical">View Class Allergies/Medical Notes</a>
+    </div>
+    <div class="roster-btn-row teacher-class-btn-row no-print">
       <% if (lessonPlanId) { %>
         <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/lesson-plan">Add/Edit Lesson Plan</a>
       <% } else { %>
         <button type="button" class="roster-action-btn" onclick="document.getElementById('create-lesson-plan-dialog').showModal()">Add/Edit Lesson Plan</button>
       <% } %>
-      <%# A real request: "Next to add a lesson plan button should be the
-          add a substitute plan button." %>
       <a class="roster-action-btn" href="/teacher/classes/<%= cls.id %>/substitute-plan">Add/Edit Substitute Plan</a>
     </div>
     <% if (!lessonPlanId) { %>
