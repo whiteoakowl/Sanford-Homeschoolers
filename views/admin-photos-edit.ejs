@@ -67,15 +67,28 @@
           Make sure it save properly." A direct upload instead of the
           roundabout "add it to the gallery below, then Set as Cover"
           flow. %>
+      <%# A real bug report: "For photo albums cover photo, should be able
+          to delete the photo and upload a new one. It will not upload a
+          new one currently." The new photo did save, but the page kept
+          showing the browser's saved copy of the old one - the cover's
+          address now changes with each new photo (?v=), and Delete Cover
+          Photo removes it. %>
       <% if (album.cover_image_key) { %>
-        <img src="/photos/<%= album.id %>/cover" alt="" style="width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); margin-bottom: 0.75rem;" />
+        <div class="album-cover-current">
+          <img src="/photos/<%= album.id %>/cover?v=<%= encodeURIComponent(album.cover_image_key) %>" alt="Current cover photo" class="album-cover-preview" />
+          <form method="POST" action="/main-admin/photos/<%= album.id %>/cover/delete" class="inline-block-form" data-confirm="Delete this cover photo?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+            <button type="submit" class="roster-action-btn roster-action-btn-danger"><svg class="icon"><use href="#icon-trash"/></svg> Delete Cover Photo</button>
+          </form>
+        </div>
+      <% } else { %>
+        <p class="hint">No cover photo yet. The first photo added becomes the cover, or upload one here.</p>
       <% } %>
       <form method="POST" action="/main-admin/photos/<%= album.id %>/cover" enctype="multipart/form-data" class="member-form-grid">
-        <label class="member-form-full">Cover Image
+        <label class="member-form-full"><%= album.cover_image_key ? 'New Cover Image' : 'Cover Image' %>
           <input type="file" name="coverImage" accept="image/*" required />
         </label>
         <div class="member-form-full">
-          <button type="submit" class="primary-btn">Upload Cover Photo</button>
+          <button type="submit" class="primary-btn"><%= album.cover_image_key ? 'Replace Cover Photo' : 'Upload Cover Photo' %></button>
         </div>
       </form>
     </div>

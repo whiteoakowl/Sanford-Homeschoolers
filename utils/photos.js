@@ -82,7 +82,22 @@ async function setCoverImage(albumId, imageKey) {
   await db.prepare('UPDATE photo_albums SET cover_image_key = ?, updated_at = now_text() WHERE id = ?').run(imageKey, albumId);
 }
 
+async function clearCoverImage(albumId) {
+  await db.prepare('UPDATE photo_albums SET cover_image_key = NULL, updated_at = now_text() WHERE id = ?').run(albumId);
+}
+
+// True when a gallery photo (or another album's cover) still uses this
+// file, so it must not be deleted.
+async function imageKeyInUse(imageKey) {
+  const photo = await db.prepare('SELECT 1 AS ok FROM photo_album_photos WHERE image_key = ? LIMIT 1').get(imageKey);
+  if (photo) return true;
+  const album = await db.prepare('SELECT 1 AS ok FROM photo_albums WHERE cover_image_key = ? LIMIT 1').get(imageKey);
+  return !!album;
+}
+
 module.exports = {
+  clearCoverImage,
+  imageKeyInUse,
   listAlbums,
   getAlbum,
   createAlbum,

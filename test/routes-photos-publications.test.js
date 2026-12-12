@@ -208,6 +208,62 @@ test('uploading a cover photo directly sets the album cover without requiring a 
   assert.equal(coverView.status, 200);
 });
 
+// A real bug report: "For photo albums cover photo, should be able to
+// delete the photo and upload a new one. It will not upload a new one
+// currently." The new one saved, but the page showed the browser's saved
+// copy of the old one at the same address.
+test('replacing a cover photo changes its address on the page, and Delete Cover Photo removes it', async () => {
+  const admin = await loginAsMainAdmin();
+  const albumId = await createAlbum(admin, 'members');
+  const upload = (bytes) =>
+    request(app)
+      .post(`/main-admin/photos/${albumId}/cover?_csrf=${encodeURIComponent(admin.csrfToken)}`)
+      .set('Cookie', admin.cookie)
+      .attach('coverImage', Buffer.from(bytes), { filename: 'cover.jpg', contentType: 'image/jpeg' });
+
+  await upload('first cover');
+  const first = (await db.prepare('SELECT cover_image_key FROM photo_albums WHERE id = ?').get(albumId)).cover_image_key;
+  await upload('second cover');
+  const second = (await db.prepare('SELECT cover_image_key FROM photo_albums WHERE id = ?').get(albumId)).cover_image_key;
+  assert.notEqual(first, second);
+
+  const edit = await request(app).get(`/main-admin/photos/${albumId}/edit`).set('Cookie', admin.cookie);
+  assert.match(edit.text, new RegExp(`/photos/${albumId}/cover\\?v=${second.replace(/[.]/g, '\\.')}`), 'the page asks for the new cover, not a saved copy of the old one');
+  assert.match(edit.text, />Replace Cover Photo</);
+  assert.match(edit.text, /Delete Cover Photo/);
+
+  const cover = await request(app).get(`/photos/${albumId}/cover`).set('Cookie', admin.cookie);
+  assert.equal(cover.status, 200);
+  assert.match(cover.headers['cache-control'], /no-cache/);
+  assert.equal(cover.body.toString(), 'second cover');
+
+  const del = await request(app).post(`/main-admin/photos/${albumId}/cover/delete`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  assert.equal(del.status, 302);
+  assert.match(decodeURIComponent(del.headers.location), /Cover photo deleted/);
+  assert.equal((await db.prepare('SELECT cover_image_key FROM photo_albums WHERE id = ?').get(albumId)).cover_image_key, null);
+  const gone = await request(app).get(`/photos/${albumId}/cover`).set('Cookie', admin.cookie);
+  assert.equal(gone.status, 404);
+  const after = await request(app).get(`/main-admin/photos/${albumId}/edit`).set('Cookie', admin.cookie);
+  assert.match(after.text, />Upload Cover Photo</);
+  assert.doesNotMatch(after.text, /Delete Cover Photo/);
+});
+
+// Deleting a cover that was picked from the gallery ("Set as Cover") keeps
+// the gallery photo's file.
+test('deleting a cover set from a gallery photo keeps that gallery photo', async () => {
+  const admin = await loginAsMainAdmin();
+  const albumId = await createAlbum(admin, 'members');
+  await request(app)
+    .post(`/main-admin/photos/${albumId}/photos?_csrf=${encodeURIComponent(admin.csrfToken)}`)
+    .set('Cookie', admin.cookie)
+    .attach('images', Buffer.from('gallery bytes'), { filename: 'g.jpg', contentType: 'image/jpeg' });
+  const photo = await db.prepare('SELECT * FROM photo_album_photos WHERE album_id = ?').get(albumId);
+  assert.equal((await db.prepare('SELECT cover_image_key FROM photo_albums WHERE id = ?').get(albumId)).cover_image_key, photo.image_key, 'the first photo becomes the cover');
+  await request(app).post(`/main-admin/photos/${albumId}/cover/delete`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  const view = await request(app).get(`/photos/${albumId}/image/${photo.id}`).set('Cookie', admin.cookie);
+  assert.equal(view.status, 200, 'the gallery photo still opens');
+});
+
 // A real request: "add archive subpage under photos tab."
 test('Archive/Restore moves an album between the Photos and Archive tabs, hiding it from members while archived', async () => {
   const admin = await loginAsMainAdmin();

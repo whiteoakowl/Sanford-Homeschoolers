@@ -176,12 +176,26 @@ router.post('/:id/photos/:photoId/cover', async (req, res) => {
   res.redirect(`/main-admin/photos/${req.params.id}/edit?notice=` + encodeURIComponent('Cover photo set.'));
 });
 
+// A cover file no gallery photo or album uses any more is deleted (a
+// cover set with "Set as Cover" shares its file with that gallery photo,
+// which must stay).
+async function deleteFileIfUnused(imageKey) {
+  if (await photos.imageKeyInUse(imageKey)) return;
+  try {
+    if (storageClient) await deleteFile(storageClient, PHOTOS_BUCKET, imageKey);
+    else {
+      const p = path.join(PHOTOS_DIR, path.basename(imageKey));
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  } catch (err) {
+    console.error('Could not delete old cover photo file:', err.message);
+  }
+}
+
 // A real request: "allow to upload a cover photo when editing" - a
 // direct upload instead of the roundabout "add it to the gallery, then
-// Set as Cover" flow above. Doesn't delete the album's previous
-// cover_image_key file - that key may still be shared with a live
-// gallery photo (set via the button above), so deleting it here could
-// destroy a photo that's still in the gallery.
+// Set as Cover" flow above. The old cover's file is deleted only when no
+// gallery photo still uses it (deleteFileIfUnused).
 router.post('/:id/cover', upload.single('coverImage'), async (req, res) => {
   const albumId = req.params.id;
   if (!req.file) return res.redirect(`/main-admin/photos/${albumId}/edit?error=` + encodeURIComponent('Please choose an image file.'));
@@ -192,8 +206,22 @@ router.post('/:id/cover', upload.single('coverImage'), async (req, res) => {
     key = generateKey(req.file.originalname);
     fs.writeFileSync(path.join(PHOTOS_DIR, key), req.file.buffer);
   }
+  const before = await photos.getAlbum(albumId);
   await photos.setCoverImage(albumId, key);
+  if (before && before.cover_image_key) await deleteFileIfUnused(before.cover_image_key);
   res.redirect(`/main-admin/photos/${albumId}/edit?notice=` + encodeURIComponent('Cover photo updated.'));
+});
+
+// A real bug report: "For photo albums cover photo, should be able to
+// delete the photo and upload a new one." Takes the cover off the album;
+// the file itself is only deleted when no gallery photo still uses it.
+router.post('/:id/cover/delete', async (req, res) => {
+  const album = await photos.getAlbum(req.params.id);
+  if (!album) return res.status(404).render('404', { title: 'Not Found' });
+  const oldKey = album.cover_image_key;
+  await photos.clearCoverImage(album.id);
+  if (oldKey) await deleteFileIfUnused(oldKey);
+  res.redirect(`/main-admin/photos/${album.id}/edit?notice=` + encodeURIComponent('Cover photo deleted.'));
 });
 
 router.post('/:id/photos/:photoId/decide', async (req, res) => {

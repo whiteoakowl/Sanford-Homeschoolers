@@ -18895,3 +18895,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .stack-form .announcement-poll-fields label.checkbox-label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.45rem; text-align: left; width: auto; }
 .stack-form .announcement-poll-fields label.checkbox-label input[type="checkbox"] { width: auto; margin: 0; }
 .stack-form .announcement-poll-fields > label.checkbox-label { font-weight: 600; }
+
+/* Album cover photo with its Delete button (views/admin-photos-edit.ejs). */
+.album-cover-current { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.album-cover-preview { width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); }

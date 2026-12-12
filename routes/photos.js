@@ -119,6 +119,9 @@ router.get('/:id', async (req, res) => {
 router.get('/:id/cover', async (req, res) => {
   const album = await photos.getAlbum(req.params.id);
   if (!(await canView(req, album))) return res.status(404).render('404', { title: 'Not Found' });
+  // Always check with the server - the cover can be replaced or deleted
+  // at this same address.
+  res.setHeader('Cache-Control', 'private, no-cache');
   await sendImage(res, album.cover_image_key);
 });
 
