@@ -61,6 +61,9 @@
                 </span>
                 <h3><%= a.title %></h3>
                 <div class="forum-editable-display"><%- a.body %></div>
+                <% if (a.poll) { %>
+                  <div class="announcement-poll"><%- include('partials/chat-poll', { poll: a.poll, threadId: null, canVote: true, portalQuery: '', voteAction: '/announcements/' + a.pollLogId + '/vote', nextUrl: '/student' }) %></div>
+                <% } %>
               </div>
             <% }); %>
           </div>
@@ -135,5 +138,6 @@
       </section>
     </div>
   </main>
+  <script src="/js/poll-vote.js"></script>
 </body>
 </html>

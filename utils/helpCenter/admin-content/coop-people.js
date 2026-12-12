@@ -28,16 +28,17 @@ module.exports = {
       title: 'Announcements, texts and emails',
       summary: 'Send now or schedule for later, to everyone or a chosen group.',
       audiences: ['coop_admin'],
-      keywords: ['announcement', 'send announcement', 'text', 'email', 'schedule for later', 'communication', 'message families', 'recipients'],
+      keywords: ['announcement', 'send announcement', 'text', 'email', 'schedule for later', 'poll', 'vote', 'communication', 'message families', 'recipients'],
       body: [
         { h: 'Announcements' },
         { steps: [
           'Open **Communication**, then **Announcements**.',
           'Enter a **Title** and **Message**.',
           'Under **Send to**, choose **Everyone (all active members)**, specific roles (for example parents or teachers), and/or **Public Homepage**.',
+          'To ask a question, check **Add a Poll**, type the **Question** and at least 2 choices (**Add Choice** for more, up to 10), and check **Allow more than one choice** if people can pick several.',
           'Select **Send Now**, or **Schedule for Later** and choose a **Date** and **Time**.',
         ] },
-        { p: 'Announcements appear on portal Home pages and in Notifications, and go out by email, text or push based on each member\'s settings. **Past Announcements** lists what was sent.' },
+        { p: 'Announcements appear on portal Home pages and in Notifications, and go out by email, text or push based on each member\'s settings. **Past Announcements** lists what was sent, with poll results so far.' },
         { h: 'Text and Email' },
         { steps: [
           'Open **Communication**, then **Text** or **Email**.',

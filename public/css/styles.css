@@ -18875,3 +18875,23 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .chat-bubble.chat-bubble-poll { max-width: 100%; }
   .chat-msg-row { flex-wrap: wrap; }
 }
+
+/* Announcement polls - a real request: "Add polls as an option for
+   announcements." The poll on an announcement card (portal home pages,
+   views/announcement-view.ejs) and in Past Announcements, plus the
+   "Add a Poll" fields on the Announcements form. */
+.announcement-poll, .announcement-poll-results { margin-top: 0.75rem; }
+.announcement-poll .chat-poll, .announcement-poll-results .chat-poll { background: var(--brand-soft); border-radius: 12px; padding: 0.75rem 0.9rem; max-width: 460px; box-sizing: border-box; }
+.announcement-poll-results .chat-poll { font-size: 0.85rem; min-width: 200px; }
+.announcement-view-title { margin: 0.2rem 0 0.5rem; font-size: 1.4rem; }
+.announcement-poll-fields { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.announcement-poll-fields > .checkbox-label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+.announcement-poll-fields > .checkbox-label .icon { width: 16px; height: 16px; color: var(--brand-dark); }
+.announcement-poll-body { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
+.announcement-poll-body[hidden] { display: none; }
+.announcement-poll-body label { display: flex; flex-direction: column; gap: 0.2rem; }
+.announcement-poll-body .checkbox-label { flex-direction: row; align-items: center; gap: 0.4rem; }
+.announcement-poll-body .roster-action-btn { align-self: flex-start; }
+.stack-form .announcement-poll-fields label.checkbox-label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.45rem; text-align: left; width: auto; }
+.stack-form .announcement-poll-fields label.checkbox-label input[type="checkbox"] { width: auto; margin: 0; }
+.stack-form .announcement-poll-fields > label.checkbox-label { font-weight: 600; }

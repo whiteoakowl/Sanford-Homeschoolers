@@ -40,6 +40,7 @@
           placeholder: 'Choose who to send to',
         }) %>
       </div>
+      <%- include('partials/announcement-poll-fields') %>
       <input type="hidden" name="scheduledAt" id="announcement-scheduled-at" />
       <div class="member-form-footer">
         <div class="member-form-footer-edit">
@@ -97,7 +98,11 @@
             <% log.forEach(function(s) { %>
               <tr>
                 <td class="roster-name-col"><%= s.title %></td>
-                <td class="forum-editable-display"><%- s.body %></td>
+                <td class="forum-editable-display"><%- s.body %>
+                  <% if (s.poll) { %>
+                    <div class="announcement-poll-results"><%- include('partials/chat-poll', { poll: s.poll, threadId: null, canVote: false, portalQuery: '', voteAction: '#' }) %></div>
+                  <% } %>
+                </td>
                 <td><%= targetLabels(s.targets).join(', ') %></td>
                 <td><%= s.recipient_count %></td>
                 <% if (s.status === 'scheduled') { %>

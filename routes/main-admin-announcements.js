@@ -18,6 +18,7 @@ const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const announcements = require('../utils/announcements');
+const announcementPolls = require('../utils/announcementPolls');
 const emailComposer = require('../utils/emailComposer');
 const textComposer = require('../utils/textComposer');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
@@ -90,13 +91,17 @@ router.post('/', async (req, res) => {
   const targets = announcements.normalizeTargets(req.body.targets);
   if (!title || !body) return res.redirect('/main-admin/announcements?error=' + encodeURIComponent('Title and body are required.'));
   if (targets.length === 0) return res.redirect('/main-admin/announcements?error=' + encodeURIComponent('Choose at least one recipient.'));
+  // Optional poll (a real request: "Add polls as an option for
+  // announcements").
+  const poll = announcementPolls.pollFromForm(req.body);
+  if (poll && poll.error) return res.redirect('/main-admin/announcements?error=' + encodeURIComponent(poll.error));
 
   // A real request: "send announcement should say send announcements
   // now. Button next to it should say schedule for later. That button
   // allows you to pick a date and time to send."
   const scheduledAt = (req.body.scheduledAt || '').trim();
   if (scheduledAt) {
-    await announcements.scheduleAnnouncement({ title, body, targets, scheduledAt, sentByAccountId: req.portalAccount.id, sentByPortal: 'main_admin' });
+    await announcements.scheduleAnnouncement({ title, body, targets, scheduledAt, sentByAccountId: req.portalAccount.id, sentByPortal: 'main_admin', poll });
     return res.redirect('/main-admin/announcements?notice=' + encodeURIComponent(`Scheduled for ${scheduledAt}.`));
   }
 
@@ -106,6 +111,7 @@ router.post('/', async (req, res) => {
     targets,
     sentByAccountId: req.portalAccount.id,
     sentByPortal: 'main_admin',
+    poll,
   });
 
   res.redirect('/main-admin/announcements?notice=' + encodeURIComponent(`Sent to ${recipientCount} member(s).`));

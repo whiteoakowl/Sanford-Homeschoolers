@@ -620,6 +620,8 @@ app.use('/main-admin/store', adminStoreRouter);
 app.use('/newsletter', newsletterRouter);
 app.use('/main-admin/newsletter', adminNewsletterRouter);
 app.use('/notifications', notificationsRouter);
+// Announcement polls, member side - routes/announcement-polls.js.
+app.use('/announcements', require('./routes/announcement-polls'));
 // Customer Help Center (signed-in members only) - see routes/help.js.
 app.use('/help', require('./routes/help'));
 // Admin Help Center (Co-op Admin and Main Admin only) - routes/admin-help.js.

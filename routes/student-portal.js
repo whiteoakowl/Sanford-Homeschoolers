@@ -61,6 +61,7 @@ const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const forums = require('../utils/forums');
 const events = require('../utils/events');
 const notifications = require('../utils/notifications');
+const announcementPolls = require('../utils/announcementPolls');
 const resourceLinks = require('../utils/resourceLinks');
 const babysitters = require('../utils/babysitters');
 const pets = require('../utils/pets');
@@ -156,12 +157,13 @@ async function announcementsForAccount(accountId) {
     .prepare("SELECT * FROM announcements WHERE (expires_at IS NULL OR expires_at > now_text()) ORDER BY published_at DESC LIMIT 10")
     .all();
   const personalRows = await notifications.listForAccount(accountId, { typeKey: 'announcement' });
-  return [
+  // Announcement polls (utils/announcementPolls.js) ride along on their card.
+  return announcementPolls.attachToAnnouncements([
     ...siteRows.map((a) => ({ title: a.title, body: a.body, dateLabel: formatFriendlyTimestamp(a.published_at), sortKey: a.published_at, isNew: false })),
-    ...personalRows.map((n) => ({ title: n.title, body: n.body, dateLabel: formatFriendlyTimestamp(n.created_at), sortKey: n.created_at, isNew: !n.read_at })),
+    ...personalRows.map((n) => ({ title: n.title, body: n.body, dateLabel: formatFriendlyTimestamp(n.created_at), sortKey: n.created_at, isNew: !n.read_at, pollLogId: announcementPolls.logIdFromLink(n.link_url) })),
   ]
     .sort((a, b) => (a.sortKey < b.sortKey ? 1 : -1))
-    .slice(0, 15);
+    .slice(0, 15), accountId);
 }
 
 // A real request: "Student portal homepage. Add three cards each a

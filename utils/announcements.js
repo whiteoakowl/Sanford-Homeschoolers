@@ -12,6 +12,7 @@
 const db = require('../db');
 const { notify } = require('./notifications');
 const { mapWithConcurrency } = require('./concurrency');
+const announcementPolls = require('./announcementPolls');
 
 const ROLE_KEYS = ['parent', 'student', 'teacher', 'coop_admin', 'main_admin'];
 
@@ -59,9 +60,19 @@ async function everyoneAccountIds() {
 // sentByPortal: 'main_admin' or 'coop_admin' - which Communication page
 // this send came from, purely informational (both write to the same
 // unified log).
-async function sendAnnouncement({ title, body, targets, sentByAccountId, sentByPortal }) {
+// `poll` (optional): { question, options, allowMultiple } from
+// announcementPolls.pollFromForm - a real request: "Add polls as an
+// option for announcements." The log row is written first so the poll
+// and each notification's link can point at it.
+async function sendAnnouncement({ title, body, targets, sentByAccountId, sentByPortal, poll = null }) {
   const normalizedTargets = normalizeTargets(targets);
   const accountIds = await accountIdsForTargets(normalizedTargets);
+
+  const log = await db
+    .prepare("INSERT INTO announcement_log (title, body, targets, recipient_count, sent_by_portal, status, sent_at) VALUES (?, ?, ?, ?, ?, 'sent', now_text()) RETURNING id")
+    .get(title, body, JSON.stringify(normalizedTargets), accountIds.size, sentByPortal);
+  if (poll) await announcementPolls.createPoll(log.id, poll);
+  const linkUrl = poll ? announcementPolls.linkFor(log.id) : null;
 
   // A real performance issue: this used to await notify() one recipient
   // at a time - each call several DB round trips (and, when the type's
@@ -71,17 +82,13 @@ async function sendAnnouncement({ title, body, targets, sentByAccountId, sentByP
   // this fast without opening far more concurrent DB connections/provider
   // requests than the pool (or the provider's own rate limit) can
   // actually take at once.
-  await mapWithConcurrency(Array.from(accountIds), 20, (accountId) => notify(accountId, 'announcement', { title, body }));
+  await mapWithConcurrency(Array.from(accountIds), 20, (accountId) => notify(accountId, 'announcement', { title, body, linkUrl }));
 
   if (normalizedTargets.includes('public')) {
     await db.prepare('INSERT INTO announcements (title, body, is_public, created_by_account_id) VALUES (?, ?, 1, ?)').run(title, body, sentByAccountId);
   }
 
-  await db
-    .prepare("INSERT INTO announcement_log (title, body, targets, recipient_count, sent_by_portal, status, sent_at) VALUES (?, ?, ?, ?, ?, 'sent', now_text())")
-    .run(title, body, JSON.stringify(normalizedTargets), accountIds.size, sentByPortal);
-
-  return { recipientCount: accountIds.size, targets: normalizedTargets };
+  return { recipientCount: accountIds.size, targets: normalizedTargets, id: log.id };
 }
 
 // A real request: "send announcement should say send announcements
@@ -95,7 +102,7 @@ async function sendAnnouncement({ title, body, targets, sentByAccountId, sentByP
 // announcement_log has no scheduled-by column to put it in, so callers
 // passing one (e.g. routes/main-admin-announcements.js's own
 // req.portalAccount.id) has always been a no-op.
-async function scheduleAnnouncement({ title, body, targets, scheduledAt, sentByPortal }) {
+async function scheduleAnnouncement({ title, body, targets, scheduledAt, sentByPortal, poll = null }) {
   const normalizedTargets = normalizeTargets(targets);
   const estimatedCount = (await accountIdsForTargets(normalizedTargets)).size;
   const info = await db
@@ -103,6 +110,7 @@ async function scheduleAnnouncement({ title, body, targets, scheduledAt, sentByP
       "INSERT INTO announcement_log (title, body, targets, recipient_count, sent_by_portal, status, scheduled_at) VALUES (?, ?, ?, ?, ?, 'scheduled', ?) RETURNING id"
     )
     .get(title, body, JSON.stringify(normalizedTargets), estimatedCount, sentByPortal, scheduledAt);
+  if (poll) await announcementPolls.createPoll(info.id, poll);
   return { id: info.id, recipientCount: estimatedCount, targets: normalizedTargets };
 }
 
@@ -115,7 +123,8 @@ async function sendScheduledAnnouncement(id) {
   const normalizedTargets = JSON.parse(row.targets || '[]');
   const accountIds = await accountIdsForTargets(normalizedTargets);
 
-  await mapWithConcurrency(Array.from(accountIds), 20, (accountId) => notify(accountId, 'announcement', { title: row.title, body: row.body }));
+  const linkUrl = (await announcementPolls.pollForLog(row.id)) ? announcementPolls.linkFor(row.id) : null;
+  await mapWithConcurrency(Array.from(accountIds), 20, (accountId) => notify(accountId, 'announcement', { title: row.title, body: row.body, linkUrl }));
 
   if (normalizedTargets.includes('public')) {
     await db.prepare('INSERT INTO announcements (title, body, is_public, created_by_account_id) VALUES (?, ?, 1, NULL)').run(row.title, row.body);
@@ -145,7 +154,9 @@ async function listAnnouncementLog(limit = 25) {
   const hasLimit = limit !== null && limit !== undefined;
   const sql = `SELECT * FROM announcement_log ORDER BY created_at DESC, id DESC${hasLimit ? ' LIMIT ?' : ''}`;
   const rows = hasLimit ? await db.prepare(sql).all(limit) : await db.prepare(sql).all();
-  return rows.map((r) => ({ ...r, targets: JSON.parse(r.targets || '[]') }));
+  // Poll results show in the Past Announcements list.
+  const polls = await announcementPolls.pollsForLogIds(rows.map((r) => r.id), null);
+  return rows.map((r) => ({ ...r, targets: JSON.parse(r.targets || '[]'), poll: polls[r.id] || null }));
 }
 
 module.exports = { normalizeTargets, sendAnnouncement, scheduleAnnouncement, sendScheduledAnnouncement, targetLabels, listAnnouncementLog };

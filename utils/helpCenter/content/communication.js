@@ -9,12 +9,13 @@ module.exports = {
       title: 'Finding announcements',
       summary: 'Announcements appear on your portal Home page and in Notifications.',
       audiences: ['member'],
-      keywords: ['announcements', 'news', 'updates', 'messages from admins'],
+      keywords: ['announcements', 'news', 'updates', 'messages from admins', 'poll', 'vote'],
       body: [
         { list: [
           'The **Announcements** section at the top of your portal\'s **Home** page shows the latest ones.',
           'Each announcement also arrives in your **Notifications** inbox. Depending on your settings, it can also come by email, text or push.',
         ] },
+        { p: 'Some announcements include a **Poll**. Tap a choice on the announcement to vote. Tap another choice to change your vote. You\'ll see how many people picked each answer.' },
       ],
       related: ['notifications-inbox', 'notification-preferences'],
     },

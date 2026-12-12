@@ -10,15 +10,16 @@ module.exports = {
       summary: 'Send to everyone or a group, now or later.',
       audiences: ['main_admin'],
       permission: 'send_announcements',
-      keywords: ['announcement', 'email', 'text', 'sms', 'message', 'schedule for later', 'recipients', 'reply-to', 'public homepage'],
+      keywords: ['announcement', 'email', 'text', 'sms', 'message', 'schedule for later', 'poll', 'vote', 'recipients', 'reply-to', 'public homepage'],
       body: [
         { h: 'Announcements' },
         { steps: [
           'Open **Communication**, then **Announcements**.',
           'Enter a **Title** and **Message**, and choose who to **Send to**: **Everyone (all active members)**, chosen roles, and/or **Public Homepage**.',
+          'To ask a question, check **Add a Poll**, type the **Question** and at least 2 choices (**Add Choice** for more, up to 10), and check **Allow more than one choice** if people can pick several.',
           'Select **Send Now**, or **Schedule for Later** with a **Date** and **Time**.',
         ] },
-        { p: '**Past Announcements** shows what was sent, to which **Portals**, and how many **Recipients**.' },
+        { p: '**Past Announcements** shows what was sent, to which **Portals**, how many **Recipients**, and the poll results so far.' },
         { h: 'Email and Text' },
         { steps: [
           'Open **Communication**, then **Email** or **Text**.',

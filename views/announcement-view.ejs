@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%# One announcement with its poll (routes/announcement-polls.js) - where
+      a notification about an announcement poll opens. %>
+  <%- include('partials/portal-nav', {
+    portalTitle: 'Announcements',
+    navLinks: [
+      { href: '/portal', icon: 'home', label: 'My Portals' },
+      { href: '/notifications', icon: 'bell', label: 'Notifications' },
+    ],
+  }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/portal">&larr; My Portals</a></p>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <div class="site-announcement-card">
+      <span class="site-announcement-date"><%= announcement.dateLabel %></span>
+      <h1 class="announcement-view-title"><%= announcement.title %></h1>
+      <div class="forum-editable-display"><%- announcement.body %></div>
+      <% if (poll) { %>
+        <div class="announcement-poll"><%- include('partials/chat-poll', { poll: poll, threadId: null, canVote: true, portalQuery: '', voteAction: '/announcements/' + announcement.id + '/vote', nextUrl: '/announcements/' + announcement.id }) %></div>
+      <% } %>
+    </div>
+  </main>
+  <script src="/js/poll-vote.js"></script>
+</body>
+</html>

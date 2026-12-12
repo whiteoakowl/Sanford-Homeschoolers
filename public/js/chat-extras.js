@@ -6,8 +6,7 @@
 //   a message (the smiley-plus button) or puts an emoji in the message
 //   being typed (the Emoji chip / the smiley in the message box).
 // - Tapping a reaction pill adds or takes back that same reaction.
-// - Tapping a poll choice votes right away (the Vote button is only for
-//   when this script doesn't run).
+// - Voting is public/js/poll-vote.js (shared with announcement polls).
 // - Poll opens the New Poll dialog; in a live chat room the poll posts
 //   without a page reload and is handed to chat-room-feed.js through a
 //   'chat:posted' event.
@@ -179,19 +178,7 @@
     if (e.key === 'Escape' && picker && !picker.hidden) closePicker();
   });
 
-  // ---- Voting -------------------------------------------------------
-  document.addEventListener('change', function (e) {
-    var input = e.target;
-    if (!input.matches('[data-chat-poll-form] input[name="optionIds"]')) return;
-    var form = input.closest('form');
-    var params = new URLSearchParams();
-    Array.prototype.forEach.call(form.querySelectorAll('input[name="optionIds"]:checked'), function (box) {
-      params.append('optionIds', box.value);
-    });
-    post(form.getAttribute('action'), params)
-      .then(function (data) { replaceWithHtml(form.closest('[data-chat-poll]'), data.pollHtml); })
-      .catch(function (err) { showError(err.message); });
-  });
+  // Voting: public/js/poll-vote.js.
 
   // ---- New poll -----------------------------------------------------
   var pollForm = document.querySelector('[data-chat-poll-create]');

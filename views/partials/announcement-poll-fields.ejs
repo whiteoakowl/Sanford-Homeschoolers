@@ -1,0 +1,51 @@
+<%# "Add a Poll" on the Announcements form (Main Admin and Co-op Admin) - a
+    real request: "Add polls as an option for announcements." Read by
+    utils/announcementPolls.js pollFromForm. The question and choices only
+    count when the box is checked. %>
+<div class="member-form-full announcement-poll-fields" data-announcement-poll>
+  <label class="checkbox-label"><input type="checkbox" name="addPoll" value="1" data-announcement-poll-toggle /> <svg class="icon"><use href="#icon-chart-bar"/></svg> Add a Poll</label>
+  <div class="announcement-poll-body" data-announcement-poll-body hidden>
+    <label>Question
+      <input type="text" name="pollQuestion" maxlength="200" placeholder="e.g. Which day works best for the field trip?" />
+    </label>
+    <div class="chat-poll-choices" data-chat-poll-choices data-max="10">
+      <label>Choice 1 <input type="text" name="pollOptions" maxlength="200" /></label>
+      <label>Choice 2 <input type="text" name="pollOptions" maxlength="200" /></label>
+      <label>Choice 3 <input type="text" name="pollOptions" maxlength="200" placeholder="Optional" /></label>
+    </div>
+    <button type="button" class="roster-action-btn" data-announcement-poll-add><svg class="icon"><use href="#icon-plus"/></svg> Add Choice</button>
+    <label class="checkbox-label"><input type="checkbox" name="pollAllowMultiple" value="1" /> Allow more than one choice</label>
+  </div>
+</div>
+<script>
+  (function () {
+    var wrap = document.currentScript.previousElementSibling;
+    var toggle = wrap.querySelector('[data-announcement-poll-toggle]');
+    var body = wrap.querySelector('[data-announcement-poll-body]');
+    var choices = wrap.querySelector('[data-chat-poll-choices]');
+    function sync() {
+      body.hidden = !toggle.checked;
+      var inputs = body.querySelectorAll('input[name="pollOptions"]');
+      wrap.querySelector('input[name="pollQuestion"]').required = toggle.checked;
+      inputs[0].required = toggle.checked;
+      inputs[1].required = toggle.checked;
+    }
+    toggle.addEventListener('change', sync);
+    sync();
+    wrap.querySelector('[data-announcement-poll-add]').addEventListener('click', function (e) {
+      var count = choices.querySelectorAll('input').length;
+      if (count >= 10) return;
+      var label = document.createElement('label');
+      label.appendChild(document.createTextNode('Choice ' + (count + 1) + ' '));
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.name = 'pollOptions';
+      input.maxLength = 200;
+      input.placeholder = 'Optional';
+      label.appendChild(input);
+      choices.appendChild(label);
+      input.focus();
+      if (count + 1 >= 10) e.currentTarget.hidden = true;
+    });
+  })();
+</script>

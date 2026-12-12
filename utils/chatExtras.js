@@ -117,6 +117,29 @@ async function vote(poll, memberId, optionIds) {
   }
 }
 
+// One poll's results for display (partials/chat-poll.ejs) - shared with
+// announcement polls (utils/announcementPolls.js). `votes` are
+// { option_id, voter } rows; `self` is the viewer's own voter id.
+function summarizePoll(poll, options, votes, self) {
+  const voterCount = new Set(votes.map((v) => v.voter)).size;
+  return {
+    id: poll.id,
+    question: poll.question,
+    allowMultiple: !!poll.allow_multiple,
+    voterCount,
+    options: options.map((o) => {
+      const optionVotes = votes.filter((v) => v.option_id === o.id);
+      return {
+        id: o.id,
+        label: o.label,
+        count: optionVotes.length,
+        percent: voterCount ? Math.round((optionVotes.length / voterCount) * 100) : 0,
+        mine: !!self && optionVotes.some((v) => v.voter === self),
+      };
+    }),
+  };
+}
+
 // { postId: { id, question, allowMultiple, voterCount, options: [{ id,
 // label, count, percent, mine }] } } for the polls among these posts.
 async function pollsForPosts(postIds, selfMemberId) {
@@ -128,26 +151,12 @@ async function pollsForPosts(postIds, selfMemberId) {
   const options = await db.prepare(`SELECT * FROM forum_poll_options WHERE poll_id IN (${placeholders(pollIds)}) ORDER BY position, id`).all(...pollIds);
   const votes = await db.prepare(`SELECT poll_id, option_id, member_id FROM forum_poll_votes WHERE poll_id IN (${placeholders(pollIds)})`).all(...pollIds);
   polls.forEach((poll) => {
-    const pollVotes = votes.filter((v) => v.poll_id === poll.id);
-    const voterCount = new Set(pollVotes.map((v) => v.member_id)).size;
-    result[poll.post_id] = {
-      id: poll.id,
-      question: poll.question,
-      allowMultiple: !!poll.allow_multiple,
-      voterCount,
-      options: options
-        .filter((o) => o.poll_id === poll.id)
-        .map((o) => {
-          const optionVotes = pollVotes.filter((v) => v.option_id === o.id);
-          return {
-            id: o.id,
-            label: o.label,
-            count: optionVotes.length,
-            percent: voterCount ? Math.round((optionVotes.length / voterCount) * 100) : 0,
-            mine: !!selfMemberId && optionVotes.some((v) => v.member_id === selfMemberId),
-          };
-        }),
-    };
+    result[poll.post_id] = summarizePoll(
+      poll,
+      options.filter((o) => o.poll_id === poll.id),
+      votes.filter((v) => v.poll_id === poll.id).map((v) => ({ option_id: v.option_id, voter: v.member_id })),
+      selfMemberId
+    );
   });
   return result;
 }
@@ -177,6 +186,7 @@ module.exports = {
   getPoll,
   vote,
   pollsForPosts,
+  summarizePoll,
   withChatLabels,
   bubbleTintFor,
 };

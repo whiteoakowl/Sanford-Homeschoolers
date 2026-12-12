@@ -6,7 +6,9 @@
   <p class="chat-poll-label"><svg class="icon"><use href="#icon-chart-bar"/></svg> Poll</p>
   <p class="chat-poll-question"><%= poll.question %></p>
   <p class="chat-poll-hint"><%= poll.allowMultiple ? 'Choose one or more' : 'Choose one' %></p>
-  <form method="POST" action="/forums/threads/<%= threadId %>/polls/<%= poll.id %>/vote<%= portalQuery %>" data-chat-poll-form>
+  <% var pollVoteAction = typeof voteAction !== 'undefined' && voteAction ? voteAction : '/forums/threads/' + threadId + '/polls/' + poll.id + '/vote' + portalQuery; %>
+  <form method="POST" action="<%= pollVoteAction %>" data-chat-poll-form>
+    <% if (typeof nextUrl !== 'undefined' && nextUrl) { %><input type="hidden" name="next" value="<%= nextUrl %>" /><% } %>
     <% poll.options.forEach(function(o) { %>
       <label class="chat-poll-option<%= o.mine ? ' chat-poll-option-mine' : '' %>">
         <span class="chat-poll-bar" style="width:<%= o.percent %>%"></span>

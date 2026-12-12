@@ -96,6 +96,7 @@ const {
   currentSchoolYear,
 } = require('../utils/familySchool');
 const notifications = require('../utils/notifications');
+const announcementPolls = require('../utils/announcementPolls');
 const { sectionIdsForMember, classSectionIds, memberSatisfiesRestriction } = require('../utils/sections');
 const { registerForClass, unregisterFromClass, joinClassAsStaff, leaveClassAsStaff } = require('../utils/classRegistration');
 const events = require('../utils/events');
@@ -237,12 +238,13 @@ router.get('/', async (req, res) => {
       reading.leaderboard(5, 'student'),
     ]);
 
-  const announcements = [
+  // Announcement polls (utils/announcementPolls.js) ride along on their card.
+  const announcements = await announcementPolls.attachToAnnouncements([
     ...siteRows.map((a) => ({ title: a.title, body: a.body, dateLabel: formatFriendlyTimestamp(a.published_at), sortKey: a.published_at, isNew: false })),
-    ...personalRows.map((n) => ({ title: n.title, body: n.body, dateLabel: formatFriendlyTimestamp(n.created_at), sortKey: n.created_at, isNew: !n.read_at })),
+    ...personalRows.map((n) => ({ title: n.title, body: n.body, dateLabel: formatFriendlyTimestamp(n.created_at), sortKey: n.created_at, isNew: !n.read_at, pollLogId: announcementPolls.logIdFromLink(n.link_url) })),
   ]
     .sort((a, b) => (a.sortKey < b.sortKey ? 1 : -1))
-    .slice(0, 15);
+    .slice(0, 15), req.portalAccount.id);
 
   const classifiedsSlice = classifiedsListingsRaw.slice(0, 4);
   const classifiedsMemberIds = classifiedsSlice.map((l) => l.member_id);
