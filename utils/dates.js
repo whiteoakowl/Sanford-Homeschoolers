@@ -483,7 +483,25 @@ function formatClockTime(value) {
   return `${hour}:${m[2]}${period}`;
 }
 
+// Live chat's bubble layout: a day divider ("Today", "Yesterday" or
+// "Sunday 11-22-2026") above each new day's messages and a time
+// ("1:28pm") beside each bubble, in Eastern time like every other label.
+// chatDayKey ("2026-11-22") is what tells two messages apart by day.
+function formatChatDayAndTime(sqlTimestamp, now = new Date()) {
+  if (!sqlTimestamp) return { chatDayKey: null, chatDayLabel: null, chatTimeLabel: null };
+  const d = sqlToDate(sqlTimestamp);
+  const parts = easternParts(d);
+  const key = (p) => `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+  const chatDayKey = key(parts);
+  const today = key(easternParts(now));
+  const yesterday = key(easternParts(new Date(now.getTime() - 86400000)));
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long' }).format(d);
+  const chatDayLabel = chatDayKey === today ? 'Today' : chatDayKey === yesterday ? 'Yesterday' : `${weekday} ${partsDate(parts)}`;
+  return { chatDayKey, chatDayLabel, chatTimeLabel: partsTime(parts) };
+}
+
 module.exports = {
+  formatChatDayAndTime,
   formatDateDashed,
   formatPublishedStamp,
   formatClockTime,

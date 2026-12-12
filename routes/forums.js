@@ -28,6 +28,8 @@ const forums = require('../utils/forums');
 const chatModeration = require('../utils/chatModeration');
 const notifications = require('../utils/notifications');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
+const chatExtras = require('../utils/chatExtras');
+const { avatarColorFor } = require('../utils/members');
 
 router.use(requirePortalAuth);
 // A real request: "permission to view each of these pages and
@@ -177,6 +179,97 @@ async function moderateMessage(req, moderator, texts, { threadId = null, onTrigg
   return null;
 }
 
+// Emoji reactions and polls (utils/chatExtras.js) - a real request: "The
+// live chat groups should look like this and should have the options for
+// polls and emoji. Chat groups should also have polls and emojis."
+// Reacting and voting follow the same rules as posting a message, except
+// that a chat with comments turned off still lets members react and vote.
+function canInteract(req, moderator) {
+  if (req.viewOnly) return false;
+  if (req.thread.status !== 'active' && !moderator) return false;
+  if (req.thread.is_locked && !moderator) return false;
+  if (req.category.moderation_locked && !moderator) return false;
+  return true;
+}
+
+// Why this account can't post a new message (or poll) here right now, or
+// null when it can.
+async function postingProblem(req, moderator) {
+  if ((req.thread.status !== 'active' || req.thread.is_locked) && !moderator) return { status: 422, message: 'This thread is locked.' };
+  // Moderate tab's own "allow comments" checkbox (utils/forums.js's
+  // updateCategorySettings) - a category with it off is announcement-
+  // only: moderators can still reply, everyone else can only read.
+  if (!moderator && forums.isReadOnlyForMember(req.category, await memberForAccount(req.portalAccount.id))) return { status: 403, message: READ_ONLY_MESSAGE };
+  if (!req.category.allow_comments && !moderator) return { status: 422, message: 'Comments are turned off for this chat.' };
+  return null;
+}
+
+function portalQueryFor(req) {
+  const portal = portalParam(req);
+  return portal ? `?portal=${portal}` : '';
+}
+
+// Renders a view to a string with the request's own res.locals (photoUrl,
+// csrfToken and the rest), for the HTML pieces the chat sends back as JSON.
+function renderToString(res, view, locals) {
+  return new Promise((resolve, reject) => {
+    res.render(view, locals, (err, html) => (err ? reject(err) : resolve(html)));
+  });
+}
+
+// Everything views/partials/chat-room-message.ejs needs for one message,
+// apart from the message itself.
+async function chatViewContext(req, posts) {
+  const moderator = await canModerate(req);
+  const self = await memberForAccount(req.portalAccount.id);
+  const ids = posts.map((p) => p.id);
+  return {
+    moderator,
+    selfMemberId: self ? self.id : null,
+    canReact: canInteract(req, moderator),
+    isChatAdmin: req.portalPermissions.has('manage_forum'),
+    portalQuery: portalQueryFor(req),
+    reactions: await chatExtras.reactionsForPosts(ids, self ? self.id : null),
+    polls: await chatExtras.pollsForPosts(ids, self ? self.id : null),
+  };
+}
+
+function chatMessageLocals(req, p, ctx, extra = {}) {
+  return {
+    p,
+    threadId: req.thread.id,
+    reactions: ctx.reactions[p.id],
+    poll: ctx.polls[p.id],
+    canReact: ctx.canReact,
+    canEdit: false,
+    canTrash: p.status === 'active' && (ctx.moderator || (!!ctx.selfMemberId && p.member_id === ctx.selfMemberId)),
+    isChatAdmin: ctx.isChatAdmin,
+    canModerate: ctx.moderator,
+    postRevisions: undefined,
+    portalQuery: ctx.portalQuery,
+    selfMemberId: ctx.selfMemberId,
+    avatarColor: avatarColorFor(Number(p.member_id) || 0),
+    tint: chatExtras.bubbleTintFor(p.member_id),
+    ...extra,
+  };
+}
+
+// A live chat room message as HTML plus the day it belongs under (so the
+// page can add a "Today" / "Sunday 11-22-2026" divider before it).
+async function renderChatMessage(req, res, post, ctx) {
+  const p = chatExtras.withChatLabels(post);
+  const html = await renderToString(res, 'partials/chat-room-message', chatMessageLocals(req, p, ctx));
+  return { html, chatDayKey: p.chatDayKey, chatDayLabel: p.chatDayLabel };
+}
+
+function renderReactions(res, postId, reactions, canReact) {
+  return renderToString(res, 'partials/chat-reactions', { postId, reactions, canReact });
+}
+
+function renderPoll(req, res, poll, canVote) {
+  return renderToString(res, 'partials/chat-poll', { poll, threadId: req.thread.id, canVote, portalQuery: portalQueryFor(req) });
+}
+
 router.get('/', async (req, res) => {
   const family = await familyForAccount(req.portalAccount.id);
   // Chats a parent can only read (their child's grade/age-locked or
@@ -255,12 +348,22 @@ router.get('/threads/:threadId', loadThread, async (req, res) => {
   const totalPages = pageSize === Infinity ? 1 : Math.max(1, Math.ceil(allPosts.length / pageSize));
   const requestedPage = req.query.page ? parsePage(req.query.page) : totalPages;
   const pagination = paginate(allPosts, requestedPage, pageSize);
+  const chatCtx = await chatViewContext(req, pagination.items);
   res.render('forums-thread', {
     title: req.thread.title,
     category: req.category,
     thread: req.thread,
-    posts: pagination.items,
+    posts: req.category.is_chat_room ? pagination.items.map(chatExtras.withChatLabels) : pagination.items,
     pagination,
+    // Reactions and polls (utils/chatExtras.js).
+    reactions: chatCtx.reactions,
+    polls: chatCtx.polls,
+    canReact: chatCtx.canReact,
+    emojiGroups: chatExtras.EMOJI_GROUPS,
+    quickReactions: chatExtras.QUICK_REACTIONS,
+    maxPollOptions: chatExtras.MAX_POLL_OPTIONS,
+    chatMessageLocals: (p) => chatMessageLocals(req, p, chatCtx),
+    avatarColorFor,
     viewingAll: pageSize === Infinity,
     baseHref: `/forums/threads/${req.thread.id}?${portal ? `portal=${portal}&` : ''}`,
     canModerate: await canModerate(req),
@@ -302,29 +405,39 @@ router.get('/threads/:threadId/feed.json', loadThread, async (req, res) => {
     canDelete: p.status === 'active' && (moderator || (!!self && p.member_id === self.id)),
   }));
   const afterId = parseInt(req.query.afterId, 10);
-  res.json({ posts: Number.isInteger(afterId) ? posts.filter((p) => p.id > afterId) : posts });
+  const newPosts = Number.isInteger(afterId) ? posts.filter((p) => p.id > afterId) : posts;
+  // Each new message comes ready to show (views/partials/chat-room-
+  // message.ejs), and ?sinceId=<oldest message on the page> also sends
+  // the current reactions and poll results for the messages already
+  // showing, so other people's reactions and votes show up live too.
+  // Messages with neither are left out of `updates` (the page clears
+  // any reactions they had).
+  const sinceId = parseInt(req.query.sinceId, 10);
+  const shown = Number.isInteger(sinceId) ? posts.filter((p) => p.id >= sinceId) : [];
+  const ctx = await chatViewContext(req, [...newPosts, ...shown]);
+  const rendered = [];
+  for (const p of newPosts) rendered.push({ ...p, ...(await renderChatMessage(req, res, p, ctx)) });
+  const updates = {};
+  for (const p of shown) {
+    const reactions = ctx.reactions[p.id];
+    const poll = ctx.polls[p.id];
+    if (!reactions && !poll) continue;
+    updates[p.id] = {
+      reactionsHtml: await renderReactions(res, p.id, reactions, ctx.canReact && p.status === 'active'),
+      pollHtml: poll && p.status === 'active' ? await renderPoll(req, res, poll, ctx.canReact) : null,
+    };
+  }
+  res.json({ posts: rendered, updates });
 });
 
 router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   const portal = portalParam(req);
   if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
   const moderator = await canModerate(req);
-  if ((req.thread.status !== 'active' || req.thread.is_locked) && !moderator) {
-    const message = 'This thread is locked.';
-    if (wantsJson(req)) return res.status(422).json({ ok: false, error: message });
-    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
-  }
-  // Moderate tab's own "allow comments" checkbox (utils/forums.js's
-  // updateCategorySettings) - a category with it off is announcement-
-  // only: moderators can still reply, everyone else can only read.
-  if (!moderator && forums.isReadOnlyForMember(req.category, await memberForAccount(req.portalAccount.id))) {
-    if (wantsJson(req)) return res.status(403).json({ ok: false, error: READ_ONLY_MESSAGE });
-    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(READ_ONLY_MESSAGE), portal));
-  }
-  if (!req.category.allow_comments && !moderator) {
-    const message = 'Comments are turned off for this chat.';
-    if (wantsJson(req)) return res.status(422).json({ ok: false, error: message });
-    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
+  const refusal = await postingProblem(req, moderator);
+  if (refusal) {
+    if (wantsJson(req)) return res.status(refusal.status).json({ ok: false, error: refusal.message });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(refusal.message), portal));
   }
   const body = (req.body.body || '').trim();
   if (!body) {
@@ -360,7 +473,96 @@ router.post('/threads/:threadId/posts', loadThread, async (req, res) => {
   // The live chat room feed posts here via fetch() so it can append the
   // new message without a full page reload - everyone else (the normal
   // threaded-reply form) still gets the usual redirect.
-  if (wantsJson(req)) return res.json({ post: { ...(await forums.getPostWithAuthor(postId)), canDelete: true } });
+  if (wantsJson(req)) {
+    const post = await forums.getPostWithAuthor(postId);
+    return res.json({ post: { ...post, canDelete: true, ...(await renderChatMessage(req, res, post, await chatViewContext(req, [post]))) } });
+  }
+  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
+});
+
+// React to a message with an emoji, or take the same reaction back off.
+router.post('/threads/:threadId/posts/:postId/react', loadThread, async (req, res) => {
+  const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
+  const moderator = await canModerate(req);
+  const post = await forums.getPost(req.params.postId);
+  const fail = (status, message) => {
+    if (wantsJson(req)) return res.status(status).json({ ok: false, error: message });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
+  };
+  if (!post || Number(post.thread_id) !== Number(req.thread.id) || post.status !== 'active') return fail(404, 'That message is gone.');
+  if (!canInteract(req, moderator)) return fail(403, 'This chat is locked.');
+  const emoji = String(req.body.emoji || '');
+  if (!chatExtras.isAllowedEmoji(emoji)) return fail(422, 'Pick an emoji from the list.');
+  const self = await memberForAccount(req.portalAccount.id);
+  if (!self) return fail(403, 'Only members can react.');
+  await chatExtras.toggleReaction(post.id, self.id, emoji);
+  if (wantsJson(req)) {
+    const reactions = (await chatExtras.reactionsForPosts([post.id], self.id))[post.id];
+    return res.json({ ok: true, reactionsHtml: await renderReactions(res, post.id, reactions, true) });
+  }
+  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
+});
+
+// Post a poll: a question with 2 to 10 choices, as its own message.
+router.post('/threads/:threadId/polls', loadThread, async (req, res) => {
+  const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
+  const moderator = await canModerate(req);
+  const fail = (status, message) => {
+    if (wantsJson(req)) return res.status(status).json({ ok: false, error: message });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
+  };
+  const refusal = await postingProblem(req, moderator);
+  if (refusal) return fail(refusal.status, refusal.message);
+  const poll = chatExtras.validatePoll({ question: req.body.question, options: req.body.options });
+  if (poll.error) return fail(422, poll.error);
+  const pollText = `${poll.question} - ${poll.options.join(', ')}`;
+  const problem = await moderateMessage(req, moderator, [poll.question, ...poll.options], {
+    threadId: req.thread.id,
+    onTrigger: async (author) => {
+      await forums.addHiddenPost(req.thread.id, pollText, author.id, req.portalAccount.id, 'trigger_word');
+      return req.thread.id;
+    },
+    onBlocked: async (author) => {
+      await forums.addHiddenPost(req.thread.id, pollText, author.id, req.portalAccount.id, 'blocked_word');
+    },
+  });
+  if (problem) return fail(422, problem);
+  const self = await memberForAccount(req.portalAccount.id);
+  if (!self) return fail(403, 'Only members can post polls.');
+  const postId = await chatExtras.createPoll(req.thread.id, self.id, req.portalAccount.id, { ...poll, allowMultiple: !!req.body.allowMultiple });
+  if (req.thread.account_id && req.thread.account_id !== req.portalAccount.id) {
+    await notifications.notify(req.thread.account_id, 'forum_reply', { title: `New poll: ${req.thread.title}`, body: 'Someone posted a poll in your thread.', linkUrl: `/forums/threads/${req.thread.id}` });
+  }
+  if (wantsJson(req)) {
+    const post = await forums.getPostWithAuthor(postId);
+    return res.json({ post: { ...post, canDelete: true, ...(await renderChatMessage(req, res, post, await chatViewContext(req, [post]))) } });
+  }
+  res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
+});
+
+// Vote in a poll. Sending the choices again replaces your vote; sending
+// none takes it back.
+router.post('/threads/:threadId/polls/:pollId/vote', loadThread, async (req, res) => {
+  const portal = portalParam(req);
+  if (req.viewOnly) return viewOnlyRefusal(req, res, `/forums/threads/${req.thread.id}`);
+  const moderator = await canModerate(req);
+  const fail = (status, message) => {
+    if (wantsJson(req)) return res.status(status).json({ ok: false, error: message });
+    return res.redirect(withPortal(`/forums/threads/${req.thread.id}?error=` + encodeURIComponent(message), portal));
+  };
+  const poll = await chatExtras.getPoll(req.params.pollId);
+  if (!poll || Number(poll.thread_id) !== Number(req.thread.id) || poll.postStatus !== 'active') return fail(404, 'That poll is gone.');
+  if (!canInteract(req, moderator)) return fail(403, 'This chat is locked.');
+  const self = await memberForAccount(req.portalAccount.id);
+  if (!self) return fail(403, 'Only members can vote.');
+  const raw = req.body.optionIds;
+  await chatExtras.vote(poll, self.id, raw == null ? [] : Array.isArray(raw) ? raw : [raw]);
+  if (wantsJson(req)) {
+    const result = (await chatExtras.pollsForPosts([poll.post_id], self.id))[poll.post_id];
+    return res.json({ ok: true, pollHtml: await renderPoll(req, res, result, true) });
+  }
   res.redirect(withPortal(`/forums/threads/${req.thread.id}`, portal));
 });
 

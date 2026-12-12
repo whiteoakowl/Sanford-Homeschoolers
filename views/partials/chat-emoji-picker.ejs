@@ -1,0 +1,21 @@
+<%# The one emoji picker on a chat page (public/js/chat-extras.js moves it
+    next to whatever opened it). Used both to react to a message and to put
+    an emoji in the message being typed. Locals: emojiGroups,
+    quickReactions. %>
+<div class="chat-emoji-picker" data-chat-emoji-picker hidden role="dialog" aria-label="Choose an emoji">
+  <div class="chat-emoji-quick">
+    <% quickReactions.forEach(function(e) { %>
+      <button type="button" class="chat-emoji-btn chat-emoji-btn-lg" data-emoji="<%= e %>" aria-label="<%= e %>"><%= e %></button>
+    <% }); %>
+  </div>
+  <div class="chat-emoji-groups">
+    <% emojiGroups.forEach(function(g) { %>
+      <p class="chat-emoji-group-label"><%= g.label %></p>
+      <div class="chat-emoji-grid">
+        <% g.emojis.forEach(function(e) { %>
+          <button type="button" class="chat-emoji-btn" data-emoji="<%= e %>" aria-label="<%= e %>"><%= e %></button>
+        <% }); %>
+      </div>
+    <% }); %>
+  </div>
+</div>

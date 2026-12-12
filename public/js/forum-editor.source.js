@@ -173,7 +173,9 @@ function initEditor(wrapper) {
       TextDirection,
       Embed,
       CharacterCount,
-      Placeholder.configure({ placeholder: 'Start writing…' }),
+      // A real request (chat that looks like a texting app): a box can ask
+      // for its own placeholder, e.g. "Type a message...".
+      Placeholder.configure({ placeholder: editable.getAttribute('data-placeholder') || 'Start writing…' }),
     ],
     onUpdate: () => {
       sync();

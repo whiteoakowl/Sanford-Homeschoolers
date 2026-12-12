@@ -382,7 +382,7 @@ async function createThread(categoryId, title, bodyHtml, memberId, accountId) {
 async function listPosts(threadId) {
   const rows = await db
     .prepare(
-      `SELECT p.*, m.name AS "authorName", ${ADMIN_TITLE_SUBQUERY} FROM forum_posts p
+      `SELECT p.*, m.name AS "authorName", m.photo_path AS "authorPhotoPath", ${ADMIN_TITLE_SUBQUERY} FROM forum_posts p
        LEFT JOIN members m ON m.id = p.member_id
        WHERE p.thread_id = ? ORDER BY p.created_at`
     )
@@ -406,7 +406,7 @@ async function getPost(id) {
 // trip through the full thread.
 async function getPostWithAuthor(id) {
   const row = await db
-    .prepare(`SELECT p.*, m.name AS "authorName", ${ADMIN_TITLE_SUBQUERY} FROM forum_posts p LEFT JOIN members m ON m.id = p.member_id WHERE p.id = ?`)
+    .prepare(`SELECT p.*, m.name AS "authorName", m.photo_path AS "authorPhotoPath", ${ADMIN_TITLE_SUBQUERY} FROM forum_posts p LEFT JOIN members m ON m.id = p.member_id WHERE p.id = ?`)
     .get(id);
   return row ? { ...row, createdAtLabel: formatChatTimestamp(row.created_at) } : row;
 }

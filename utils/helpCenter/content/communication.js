@@ -23,7 +23,7 @@ module.exports = {
       title: 'Using Chat',
       summary: 'Join a chat group, start a thread, and reply.',
       audiences: ['parent', 'student', 'teacher'],
-      keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group', 'curse words', 'locked'],
+      keywords: ['chat', 'discussion', 'forum', 'thread', 'post', 'reply', 'conversation', 'group', 'curse words', 'locked', 'poll', 'vote', 'emoji', 'reaction', 'react'],
       body: [
         { p: 'The Chat page has three sections: **Group Forums** (threads), **Live Chat** (rooms where messages show up as they\'re sent) and **Co-op Class Chat** (chats for classes you or your children are in).' },
         { p: 'Some chats are only for certain grades or ages. Only students in those grades can see and post in them. Their parents can read along but can\'t post. Other families don\'t see them. A chat can also be locked to a family section, so only members in that section see it.' },
@@ -37,7 +37,22 @@ module.exports = {
         { steps: ['In a chat group, select **+ New Thread**.', 'Enter a **Title** and **Message**.', 'Select **Post Thread**.'] },
         { h: 'Edit your own post' },
         { p: 'Select **Edit** on your post, make changes, and select **Save**.' },
-        { p: 'Some groups are **Live Chat Room**s, where new messages appear as they\'re posted, like texting.' },
+        { p: 'Some groups are **Live Chat Room**s, where new messages appear as they\'re posted, like texting. Type in the **Type a message...** box and press **Enter** or the round send button. Press **Shift+Enter** for a new line. **Format** shows bold, italic, underline and color.' },
+        { h: 'React with an emoji' },
+        { steps: [
+          'Select the smiley face with a plus next to a message.',
+          'Pick an emoji. It shows under the message with a count.',
+          'Select your reaction again to take it back. Hover over a reaction to see who reacted.',
+        ] },
+        { p: 'To put an emoji in your own message, select **Emoji** or the smiley in the message box.' },
+        { h: 'Post a poll' },
+        { steps: [
+          'Select **Poll** by the message box (in a live chat room) or under **Reply** (in a thread).',
+          'Type a **Question** and at least 2 choices. Select **Add Choice** for more (up to 10).',
+          'Check **Allow more than one choice** if people can pick several.',
+          'Select **Post Poll**.',
+        ] },
+        { p: 'To vote, tap a choice. Tap another to change your vote. Everyone sees how many people chose each answer.' },
         { h: 'Keeping chat kind' },
         { list: [
           'Some chats don\'t allow curse words. If your message has one, it isn\'t posted. Reword it and try again.',

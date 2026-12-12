@@ -15,55 +15,85 @@
   var seenIds = {};
   var maxSeenId = 0;
 
-  function escapeHtml(s) {
-    var div = document.createElement('div');
-    div.textContent = s == null ? '' : String(s);
-    return div.innerHTML;
-  }
-
   Array.prototype.forEach.call(list.querySelectorAll('[data-post-id]'), function (el) {
     var id = parseInt(el.getAttribute('data-post-id'), 10);
     seenIds[id] = true;
     if (id > maxSeenId) maxSeenId = id;
   });
 
+  // The message list scrolls on its own (styles.css
+  // .forum-chat-room-messages), like a texting app - open at the newest.
   function isNearBottom() {
-    return window.innerHeight + window.scrollY >= document.body.offsetHeight - 200;
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  }
+  function scrollToBottom() {
+    list.scrollTop = list.scrollHeight;
+  }
+  scrollToBottom();
+
+  function lastDayKey() {
+    var dated = list.querySelectorAll('[data-chat-day]');
+    return dated.length ? dated[dated.length - 1].getAttribute('data-chat-day') : null;
   }
 
-  function hiddenReason(p) {
-    if (p.removed_reason === 'blocked_word') return 'Not posted - it had a blocked or curse word. Only moderators can see this.';
-    if (p.removed_reason === 'trigger_word') return 'Hidden - it had a trigger word and locked the chat. Only moderators can see this.';
-    if (p.removed_reason === 'author') return 'Deleted by ' + (p.authorName || 'its author') + ' - only moderators can see this.';
-    return 'Deleted by a moderator - only moderators can see this.';
-  }
-
-  // Same layout as views/partials/chat-post-header.ejs: name + admin
-  // title on one row with the date under them, or name + date on one row
-  // when there's no title. Hidden messages only ever reach moderators
-  // (routes/forums.js feed.json).
-  function renderMessage(p) {
-    var div = document.createElement('div');
-    div.className = 'forum-post' + (p.status === 'removed' ? ' forum-post-removed' : '');
-    div.setAttribute('data-post-id', p.id);
-    var date = escapeHtml(p.createdAtLabel || p.created_at) + (p.edited_at ? ' (edited)' : '');
-    var header = p.authorAdminTitle
-      ? '<div class="forum-post-header"><div class="forum-post-name-row"><span class="forum-post-author">' + escapeHtml(p.authorName || 'Unknown') +
-        '</span><span class="badge-pill forum-post-admin-badge" title="' + escapeHtml(p.authorAdminTitle) + '">' + escapeHtml(p.authorAdminTitle) +
-        '</span></div><div class="forum-post-meta-row"><span class="hint forum-post-date">' + date + '</span></div></div>'
-      : '<div class="forum-post-header forum-post-header-inline"><div class="forum-post-name-row"><span class="forum-post-author">' + escapeHtml(p.authorName || 'Unknown') +
-        '</span><span class="hint forum-post-date">' + date + '</span></div></div>';
-    var body = p.status === 'active'
-      ? '<div class="forum-post-body">' + p.body_html + '</div>'
-      : '<p class="chat-hidden-reason">' + hiddenReason(p) + '</p><div class="forum-post-body">' + p.body_html + '</div>';
-    var actions = '';
-    if (p.canDelete) {
-      actions = '<div class="chat-post-actions"><form method="POST" action="/forums/threads/' + threadId + '/posts/' + p.id + '/remove" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">' +
-        '<input type="hidden" name="_csrf" value="' + escapeHtml(window.CSRF_TOKEN || '') + '" />' +
-        '<button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button></form></div>';
+  // Each message arrives as ready-made HTML (routes/forums.js renders
+  // views/partials/chat-room-message.ejs), with the day it belongs under -
+  // a new day gets its own "Today" divider first.
+  function appendMessage(p) {
+    if (!p || seenIds[p.id]) return;
+    seenIds[p.id] = true;
+    if (p.id > maxSeenId) maxSeenId = p.id;
+    if (!p.html) return;
+    if (p.chatDayKey && p.chatDayKey !== lastDayKey()) {
+      var divider = document.createElement('div');
+      divider.className = 'chat-day-divider';
+      divider.setAttribute('data-chat-day-divider', p.chatDayKey);
+      var label = document.createElement('span');
+      label.textContent = p.chatDayLabel || '';
+      divider.appendChild(label);
+      list.appendChild(divider);
     }
-    div.innerHTML = header + body + actions;
-    return div;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = p.html;
+    if (tmp.firstElementChild) list.appendChild(tmp.firstElementChild);
+  }
+
+  function minShownId() {
+    var min = null;
+    Array.prototype.forEach.call(list.querySelectorAll('[data-post-id].forum-post'), function (el) {
+      var id = parseInt(el.getAttribute('data-post-id'), 10);
+      if (min === null || id < min) min = id;
+    });
+    return min;
+  }
+
+  // Other people's reactions and votes on the messages already showing.
+  function applyUpdates(updates, sinceId) {
+    if (sinceId === null) return;
+    Array.prototype.forEach.call(list.querySelectorAll('[data-chat-reactions]'), function (el) {
+      var id = el.getAttribute('data-post-id');
+      if (parseInt(id, 10) < sinceId) return;
+      var u = updates[id];
+      if (!u) {
+        if (!el.hidden) { el.innerHTML = ''; el.hidden = true; }
+        return;
+      }
+      if (el.outerHTML !== u.reactionsHtml) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = u.reactionsHtml;
+        if (tmp.firstElementChild && tmp.firstElementChild.outerHTML !== el.outerHTML) el.replaceWith(tmp.firstElementChild);
+      }
+    });
+    Object.keys(updates).forEach(function (id) {
+      var html = updates[id].pollHtml;
+      if (!html) return;
+      var msg = list.querySelector('.forum-post[data-post-id="' + id + '"]');
+      var current = msg && msg.querySelector('[data-chat-poll]');
+      if (!current) return;
+      var tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      if (tmp.firstElementChild && tmp.firstElementChild.outerHTML !== current.outerHTML) current.replaceWith(tmp.firstElementChild);
+    });
   }
 
   function poll() {
@@ -72,20 +102,24 @@
     // ask the server for posts newer than the highest one already shown,
     // or every older post on an earlier page would look "unseen" on the
     // very first poll and get appended right back onto the bottom.
-    fetch('/forums/threads/' + threadId + '/feed.json?afterId=' + maxSeenId, { credentials: 'same-origin' })
+    var sinceId = minShownId();
+    fetch('/forums/threads/' + threadId + '/feed.json?afterId=' + maxSeenId + (sinceId !== null ? '&sinceId=' + sinceId : ''), { credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         var wasNearBottom = isNearBottom();
-        (data.posts || []).forEach(function (p) {
-          if (seenIds[p.id]) return;
-          seenIds[p.id] = true;
-          if (p.id > maxSeenId) maxSeenId = p.id;
-          list.appendChild(renderMessage(p));
-        });
-        if (wasNearBottom) window.scrollTo(0, document.body.scrollHeight);
+        var before = maxSeenId;
+        (data.posts || []).forEach(appendMessage);
+        applyUpdates(data.updates || {}, sinceId);
+        if (wasNearBottom && maxSeenId !== before) scrollToBottom();
       })
       .catch(function () {});
   }
+
+  // A poll posted from the New Poll dialog (public/js/chat-extras.js).
+  document.addEventListener('chat:posted', function (e) {
+    appendMessage(e.detail);
+    scrollToBottom();
+  });
 
   var pollTimer = setInterval(poll, 4000);
   document.addEventListener('visibilitychange', function () {
@@ -98,6 +132,18 @@
   });
 
   if (form) {
+    // Enter sends, Shift+Enter starts a new line - like a texting app.
+    // Capture phase, so it runs before the editor turns Enter into a new
+    // paragraph.
+    form.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      if (!e.target.closest || !e.target.closest('[data-forum-editable]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }, true);
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var editable = form.querySelector('[data-forum-editable]');
@@ -126,10 +172,8 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (data && data.post) {
-            seenIds[data.post.id] = true;
-            if (data.post.id > maxSeenId) maxSeenId = data.post.id;
-            list.appendChild(renderMessage(data.post));
-            window.scrollTo(0, document.body.scrollHeight);
+            appendMessage(data.post);
+            scrollToBottom();
             if (editor) editor.commands.clearContent(true);
             else if (editable) editable.innerHTML = '';
             if (hidden) hidden.value = '';

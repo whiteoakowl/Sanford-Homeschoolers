@@ -1,0 +1,9 @@
+<%# Emoji reaction counts under a chat message (utils/chatExtras.js
+    reactionsForPosts). Click one to add or take back your own. Locals:
+    postId, reactions (array or undefined), canReact. Replaced in place by
+    public/js/chat-extras.js after each change. %>
+<div class="chat-reactions" data-chat-reactions data-post-id="<%= postId %>"<% if (!reactions || !reactions.length) { %> hidden<% } %>>
+  <% (reactions || []).forEach(function(r) { %>
+    <button type="button" class="chat-reaction-pill<%= r.mine ? ' chat-reaction-mine' : '' %>" data-react-emoji="<%= r.emoji %>" title="<%= r.names.join(', ') %>" aria-label="<%= r.emoji %> <%= r.count %>: <%= r.names.join(', ') %>"<%= canReact ? '' : ' disabled' %>><span class="chat-reaction-emoji"><%= r.emoji %></span> <span class="chat-reaction-count"><%= r.count %></span></button>
+  <% }); %>
+</div>

@@ -136,7 +136,7 @@ test('the chat room thread page renders the Live Chat Room badge and a Send butt
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', member.cookie);
   assert.equal(view.status, 200);
   assert.match(view.text, /Live Chat Room/);
-  assert.match(view.text, />Send</);
+  assert.match(view.text, /class="chat-send-btn" aria-label="Send"/);
   assert.doesNotMatch(view.text, />Post Reply</);
   assert.match(view.text, /chat-room-feed\.js/);
 });
@@ -412,7 +412,7 @@ test('chat room posts show Edit/Delete as icon buttons, right-aligned', async ()
   const postId = postRes.body.post.id;
 
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
-  assert.match(view.text, /class="chat-post-actions"/, 'the action row should be right-aligned');
+  assert.match(view.text, /class="chat-msg-side"/, 'the icons sit beside the message bubble');
   assert.match(view.text, /<button type="button" class="icon-btn" onclick="document\.getElementById\('edit-post-\d+'\)\.showModal\(\)" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"\/><\/svg><\/button>/);
   assert.match(view.text, new RegExp(`<form method="POST" action="/forums/threads/${category.room_thread_id}/posts/${postId}/delete" class="inline-block-form" data-confirm="[^"]*" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">\\s*<button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/><\\/svg></button>`));
   assert.doesNotMatch(view.text, />Edit<\/button>/, 'chat room Edit should never render as a plain text button');
@@ -437,5 +437,5 @@ test('a chat room poster holding an admin position shows their title bubble next
     .send({ body: '<p>Budget update inside</p>', _csrf: member.csrfToken });
 
   const view = await request(app).get(`/forums/threads/${category.room_thread_id}`).set('Cookie', admin.cookie);
-  assert.match(view.text, /<div class="forum-post-name-row">\s*<span class="forum-post-author">Chat Room Parent \d+<\/span>\s*<span class="badge-pill forum-post-admin-badge"[^>]*>Treasurer<\/span>/);
+  assert.match(view.text, /<div class="chat-msg-name">\s*<span class="forum-post-author">Chat Room Parent \d+<\/span>\s*<span class="badge-pill forum-post-admin-badge"[^>]*>Treasurer<\/span>/);
 });

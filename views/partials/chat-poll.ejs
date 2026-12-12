@@ -1,0 +1,21 @@
+<%# A poll posted in a chat (utils/chatExtras.js). Locals: poll (from
+    pollsForPosts), threadId, canVote, portalQuery. Voting works without
+    JavaScript (the Vote button); public/js/chat-extras.js votes as soon as
+    a choice is tapped and swaps in the new counts. %>
+<div class="chat-poll" data-chat-poll data-poll-id="<%= poll.id %>">
+  <p class="chat-poll-label"><svg class="icon"><use href="#icon-chart-bar"/></svg> Poll</p>
+  <p class="chat-poll-question"><%= poll.question %></p>
+  <p class="chat-poll-hint"><%= poll.allowMultiple ? 'Choose one or more' : 'Choose one' %></p>
+  <form method="POST" action="/forums/threads/<%= threadId %>/polls/<%= poll.id %>/vote<%= portalQuery %>" data-chat-poll-form>
+    <% poll.options.forEach(function(o) { %>
+      <label class="chat-poll-option<%= o.mine ? ' chat-poll-option-mine' : '' %>">
+        <span class="chat-poll-bar" style="width:<%= o.percent %>%"></span>
+        <input type="<%= poll.allowMultiple ? 'checkbox' : 'radio' %>" name="optionIds" value="<%= o.id %>"<%= o.mine ? ' checked' : '' %><%= canVote ? '' : ' disabled' %> />
+        <span class="chat-poll-option-label"><%= o.label %></span>
+        <span class="chat-poll-option-count"><%= o.count %></span>
+      </label>
+    <% }); %>
+    <% if (canVote) { %><button type="submit" class="roster-action-btn chat-poll-vote-btn" data-chat-poll-submit>Vote</button><% } %>
+  </form>
+  <p class="chat-poll-total"><%= poll.voterCount %> <%= poll.voterCount === 1 ? 'person' : 'people' %> voted</p>
+</div>

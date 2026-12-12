@@ -1,0 +1,25 @@
+<%# "Poll" in a chat's composer - ask a question with 2 to 10 choices.
+    Posts to routes/forums.js (POST /forums/threads/:id/polls); works
+    without JavaScript, and public/js/chat-extras.js adds choices and, in
+    a live chat room, posts it without a page reload. Locals: threadId,
+    portalQuery, maxPollOptions. %>
+<dialog class="member-picker-dialog chat-poll-dialog" data-chat-poll-dialog>
+  <form method="POST" action="/forums/threads/<%= threadId %>/polls<%= portalQuery %>" data-chat-poll-create>
+    <h3><svg class="icon"><use href="#icon-chart-bar"/></svg> New Poll</h3>
+    <label class="form-label">Question
+      <input type="text" name="question" maxlength="200" required placeholder="Ask a question" />
+    </label>
+    <div class="chat-poll-choices" data-chat-poll-choices data-max="<%= maxPollOptions %>">
+      <label class="form-label">Choice 1 <input type="text" name="options" maxlength="200" required /></label>
+      <label class="form-label">Choice 2 <input type="text" name="options" maxlength="200" required /></label>
+      <label class="form-label">Choice 3 <input type="text" name="options" maxlength="200" placeholder="Optional" /></label>
+    </div>
+    <button type="button" class="roster-action-btn" data-chat-poll-add-choice><svg class="icon"><use href="#icon-plus"/></svg> Add Choice</button>
+    <label class="checkbox-label chat-poll-multi"><input type="checkbox" name="allowMultiple" value="1" /> Allow more than one choice</label>
+    <p class="alert alert-error" data-chat-poll-error hidden></p>
+    <div class="notes-dialog-actions">
+      <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="primary-btn">Post Poll</button>
+    </div>
+  </form>
+</dialog>

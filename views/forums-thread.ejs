@@ -54,10 +54,10 @@
     <% } %>
 
 
+    <% var threadActionPortalQuery = portalParam ? '?portal=' + portalParam : ''; %>
     <% if (canModerate && !category.is_chat_room) { %>
       <div class="roster-toolbar">
         <div class="roster-btn-row">
-          <% var threadActionPortalQuery = portalParam ? '?portal=' + portalParam : ''; %>
           <% if (thread.is_pinned) { %>
             <form method="POST" action="/forums/threads/<%= thread.id %>/unpin<%= threadActionPortalQuery %>" class="inline-block-form"><button type="submit" class="roster-action-btn">Unpin</button></form>
           <% } else { %>
@@ -86,8 +86,9 @@
     // it degrades to the exact same page every other forum thread
     // already is.
     %>
-    <div <% if (category.is_chat_room) { %>data-chat-room-feed data-thread-id="<%= thread.id %>" data-self-member-id="<%= selfMemberId || '' %>"<% } %>>
+    <div data-chat-page data-thread-id="<%= thread.id %>" data-portal-query="<%= threadActionPortalQuery %>" <% if (category.is_chat_room) { %>data-chat-room-feed data-self-member-id="<%= selfMemberId || '' %>"<% } %>>
       <div data-chat-room-messages class="<%= category.is_chat_room ? 'forum-chat-room-messages' : '' %>">
+        <% var lastChatDay = null; %>
         <% posts.forEach(function(p, i) { %>
           <%
           // A real request: "remove the edit and delete buttons on chat
@@ -99,42 +100,62 @@
           // already moderator-only either way.
           const canEditThisPost = (typeof viewOnly !== 'undefined' && viewOnly) ? false : (category.is_chat_room ? canModerate : (p.member_id === selfMemberId));
           %>
-          <div class="forum-post <%= p.status === 'removed' ? 'forum-post-removed' : '' %>" data-post-id="<%= p.id %>">
-            <%- include('partials/chat-post-header', { p: p }) %>
-            <% if (p.status === 'active') { %>
-              <div class="forum-post-body"><%- p.body_html %></div>
+          <% if (category.is_chat_room) { %>
+            <%# Live chat room: bubbles with a date divider for each day
+                (views/partials/chat-room-message.ejs). %>
+            <% if (p.chatDayKey !== lastChatDay) { lastChatDay = p.chatDayKey; %>
+              <div class="chat-day-divider" data-chat-day-divider="<%= p.chatDayKey %>"><span><%= p.chatDayLabel %></span></div>
             <% } %>
-            <% if (canModerate) { %>
-              <%- include('partials/chat-post-moderator-view', { p: p, postRevisions: revisions[p.id] }) %>
-            <% } %>
-            <%# A real request: "If the student or member clicks delete admin
-                can still see the deleted comment. No ability to restore."
-                Trash here hides the message from everyone but moderators
-                and admins - a member can trash their own messages, a
-                moderator any message. %>
-            <% var canTrashThisPost = p.status === 'active' && (canModerate || (selfMemberId && p.member_id === selfMemberId)); %>
-            <% var adminTrash = typeof isChatAdmin !== 'undefined' && isChatAdmin; %>
-            <% if ((canEditThisPost && p.status === 'active') || canTrashThisPost || adminTrash) { %>
-              <div class="chat-post-actions">
-                <% if (canEditThisPost && p.status === 'active') { %>
-                  <button type="button" class="icon-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
-                <% } %>
-                <% if (typeof isChatAdmin !== 'undefined' && isChatAdmin) { %>
-                  <%# Admins delete for good (routes/forums.js /delete);
-                      deleting a chat group's opening post deletes the
-                      whole post with its comments. %>
-                  <% var deletesThread = !category.is_chat_room && pagination.startIndex - 1 + i === 0; %>
-                  <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/delete<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="<%= deletesThread ? 'Delete this post and all of its comments? It can\'t be brought back.' : 'Delete this ' + (category.is_chat_room ? 'message' : 'comment') + ' for good? It can\'t be brought back.' %>" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
-                    <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                  </form>
-                <% } else if (canTrashThisPost) { %>
-                  <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/remove<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
-                    <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                  </form>
-                <% } %>
-              </div>
-            <% } %>
-          </div>
+            <%- include('partials/chat-room-message', Object.assign(chatMessageLocals(p), { canEdit: canEditThisPost, postRevisions: revisions[p.id] })) %>
+          <% } else { %>
+            <div class="forum-post <%= p.status === 'removed' ? 'forum-post-removed' : '' %>" data-post-id="<%= p.id %>">
+              <%- include('partials/chat-post-header', { p: p }) %>
+              <% if (p.status === 'active' && polls[p.id]) { %>
+                <%- include('partials/chat-poll', { poll: polls[p.id], threadId: thread.id, canVote: canReact, portalQuery: threadActionPortalQuery }) %>
+              <% } else if (p.status === 'active') { %>
+                <div class="forum-post-body"><%- p.body_html %></div>
+              <% } %>
+              <%# Emoji reactions (utils/chatExtras.js). %>
+              <% if (p.status === 'active') { %>
+                <div class="forum-post-reaction-row">
+                  <%- include('partials/chat-reactions', { postId: p.id, reactions: reactions[p.id], canReact: canReact }) %>
+                  <% if (canReact) { %>
+                    <button type="button" class="icon-btn chat-react-btn" data-chat-react-open data-post-id="<%= p.id %>" aria-label="Add a reaction" title="React"><svg class="icon"><use href="#icon-smile-plus"/></svg></button>
+                  <% } %>
+                </div>
+              <% } %>
+              <% if (canModerate) { %>
+                <%- include('partials/chat-post-moderator-view', { p: p, postRevisions: revisions[p.id] }) %>
+              <% } %>
+              <%# A real request: "If the student or member clicks delete admin
+                  can still see the deleted comment. No ability to restore."
+                  Trash here hides the message from everyone but moderators
+                  and admins - a member can trash their own messages, a
+                  moderator any message. %>
+              <% var canTrashThisPost = p.status === 'active' && (canModerate || (selfMemberId && p.member_id === selfMemberId)); %>
+              <% var adminTrash = typeof isChatAdmin !== 'undefined' && isChatAdmin; %>
+              <% if ((canEditThisPost && p.status === 'active') || canTrashThisPost || adminTrash) { %>
+                <div class="chat-post-actions">
+                  <% if (canEditThisPost && p.status === 'active') { %>
+                    <button type="button" class="icon-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
+                  <% } %>
+                  <% if (typeof isChatAdmin !== 'undefined' && isChatAdmin) { %>
+                    <%# Admins delete for good (routes/forums.js /delete);
+                        deleting a chat group's opening post deletes the
+                        whole post with its comments. %>
+                    <% var deletesThread = !category.is_chat_room && pagination.startIndex - 1 + i === 0; %>
+                    <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/delete<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="<%= deletesThread ? 'Delete this post and all of its comments? It can\'t be brought back.' : 'Delete this ' + (category.is_chat_room ? 'message' : 'comment') + ' for good? It can\'t be brought back.' %>" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                    </form>
+                  <% } else if (canTrashThisPost) { %>
+                    <form method="POST" action="/forums/threads/<%= thread.id %>/posts/<%= p.id %>/remove<%= threadActionPortalQuery %>" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                    </form>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
 
           <% if (p.status === 'active' && canEditThisPost) { %>
             <dialog id="edit-post-<%= p.id %>" class="member-picker-dialog">
@@ -170,12 +191,43 @@
       <% } else if (thread.status === 'active' && (!thread.is_locked || canModerate) && (!category.moderation_locked || canModerate) && (category.allow_comments || canModerate)) { %>
         <div class="manage-section">
           <% if (!category.is_chat_room) { %><div class="grid-box-header"><h2>Reply</h2></div><% } %>
-          <form method="POST" action="/forums/threads/<%= thread.id %>/posts<%= portalParam ? '?portal=' + portalParam : '' %>" data-forum-editor <% if (category.is_chat_room) { %>data-chat-room-form<% } %>>
-            <%- include(category.is_chat_room ? 'partials/forum-editor-toolbar-chat' : 'partials/forum-editor-toolbar') %>
-            <div class="forum-editable" data-forum-editable contenteditable="true"></div>
-            <input type="hidden" name="body" data-forum-body-input />
-            <button type="submit" class="primary-btn" style="margin-top: 0.75rem;"><%= category.is_chat_room ? 'Send' : 'Post Reply' %></button>
-          </form>
+          <% if (category.is_chat_room) { %>
+            <%# The chat app style composer from the same request: a row of
+                chips (Poll, Emoji, Format), then a rounded message box with
+                an emoji button inside and a round Send button. Format shows
+                the bold/italic/underline/color toolbar. Enter sends;
+                Shift+Enter starts a new line (public/js/chat-room-feed.js). %>
+            <form method="POST" action="/forums/threads/<%= thread.id %>/posts<%= threadActionPortalQuery %>" data-forum-editor data-chat-room-form class="chat-composer">
+              <div class="chat-composer-chips">
+                <button type="button" class="chat-chip" data-chat-poll-open><svg class="icon"><use href="#icon-chart-bar"/></svg> Poll</button>
+                <button type="button" class="chat-chip" data-chat-emoji-open><svg class="icon"><use href="#icon-smile"/></svg> Emoji</button>
+                <button type="button" class="chat-chip" data-chat-format-toggle aria-expanded="false"><svg class="icon"><use href="#icon-type"/></svg> Format</button>
+              </div>
+              <div class="chat-composer-format" data-chat-format hidden>
+                <%- include('partials/forum-editor-toolbar-chat') %>
+              </div>
+              <div class="chat-composer-row">
+                <div class="chat-composer-box">
+                  <div class="forum-editable" data-forum-editable contenteditable="true" data-placeholder="Type a message..."></div>
+                  <button type="button" class="chat-composer-emoji" data-chat-emoji-open aria-label="Add an emoji" title="Emoji"><svg class="icon"><use href="#icon-smile"/></svg></button>
+                </div>
+                <input type="hidden" name="body" data-forum-body-input />
+                <button type="submit" class="chat-send-btn" aria-label="Send" title="Send"><svg class="icon"><use href="#icon-send"/></svg></button>
+              </div>
+            </form>
+          <% } else { %>
+            <form method="POST" action="/forums/threads/<%= thread.id %>/posts<%= threadActionPortalQuery %>" data-forum-editor>
+              <%- include('partials/forum-editor-toolbar') %>
+              <div class="forum-editable" data-forum-editable contenteditable="true"></div>
+              <input type="hidden" name="body" data-forum-body-input />
+              <div class="chat-composer-chips chat-composer-chips-thread">
+                <button type="submit" class="primary-btn">Post Reply</button>
+                <button type="button" class="chat-chip" data-chat-poll-open><svg class="icon"><use href="#icon-chart-bar"/></svg> Poll</button>
+                <button type="button" class="chat-chip" data-chat-emoji-open><svg class="icon"><use href="#icon-smile"/></svg> Emoji</button>
+              </div>
+            </form>
+          <% } %>
+          <%- include('partials/chat-poll-dialog', { threadId: thread.id, portalQuery: threadActionPortalQuery, maxPollOptions: maxPollOptions }) %>
         </div>
       <% } else if (category.moderation_locked) { %>
         <p class="hint">This chat is locked while a moderator takes a look.</p>
@@ -186,7 +238,9 @@
       <% } %>
     </div>
   </main>
+  <%- include('partials/chat-emoji-picker', { emojiGroups: emojiGroups, quickReactions: quickReactions }) %>
   <script src="/js/forum-editor.js"></script>
+  <script src="/js/chat-extras.js"></script>
   <% if (category.is_chat_room) { %><script src="/js/chat-room-feed.js"></script><% } %>
 </body>
 </html>

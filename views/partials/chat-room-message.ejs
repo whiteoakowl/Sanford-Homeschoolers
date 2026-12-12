@@ -1,0 +1,62 @@
+<%# One message in a live chat room, in the bubble layout from a real
+    request ("The live chat groups should look like this" - a family chat
+    app screenshot): round photo on the left, name above a pastel bubble
+    (a different color per person), the time beside it, a react button,
+    and reaction counts under it. Rendered by views/forums-thread.ejs and,
+    for messages that arrive live, by routes/forums.js (feed.json) so
+    public/js/chat-room-feed.js never builds message markup by hand.
+    Locals: p (post with chat labels), threadId, reactions, poll,
+    canReact, canEdit, canTrash, isChatAdmin, canModerate, postRevisions,
+    portalQuery. %>
+<% var mineMsg = typeof selfMemberId !== 'undefined' && selfMemberId && p.member_id === selfMemberId; %>
+<div class="forum-post chat-msg<%= p.status === 'removed' ? ' forum-post-removed' : '' %><%= mineMsg ? ' chat-msg-mine' : '' %>" data-post-id="<%= p.id %>" data-chat-day="<%= p.chatDayKey %>">
+  <span class="chat-msg-avatar member-avatar member-avatar-<%= avatarColor %>" aria-hidden="true">
+    <% if (p.authorPhotoPath) { %><img src="<%= photoUrl(p.authorPhotoPath) %>" alt="" loading="lazy" /><% } else { %><%= (p.authorName || '?').charAt(0).toUpperCase() %><% } %>
+  </span>
+  <div class="chat-msg-main">
+    <div class="chat-msg-name">
+      <span class="forum-post-author"><%= p.authorName || 'Unknown' %></span>
+      <% if (p.authorAdminTitle) { %><span class="badge-pill forum-post-admin-badge" title="<%= p.authorAdminTitle %>"><%= p.authorAdminTitle %></span><% } %>
+    </div>
+    <div class="chat-msg-row">
+      <div class="chat-bubble chat-bubble-<%= tint %>">
+        <% if (p.status !== 'active') { %>
+          <p class="chat-hidden-reason"><%
+            if (p.removed_reason === 'blocked_word') { %>Not posted - it had a blocked or curse word. Only moderators can see this.<% }
+            else if (p.removed_reason === 'trigger_word') { %>Hidden - it had a trigger word and locked the chat. Only moderators can see this.<% }
+            else if (p.removed_reason === 'author') { %>Deleted by <%= p.authorName || 'its author' %> - only moderators can see this.<% }
+            else { %>Deleted by a moderator - only moderators can see this.<% } %></p>
+        <% } %>
+        <% if (poll && p.status === 'active') { %>
+          <%- include('chat-poll', { poll: poll, threadId: threadId, canVote: canReact, portalQuery: portalQuery }) %>
+        <% } else { %>
+          <div class="forum-post-body"><%- p.body_html %></div>
+        <% } %>
+      </div>
+      <div class="chat-msg-side">
+        <span class="chat-msg-time" title="<%= p.createdAtLabel || '' %>"><%= p.chatTimeLabel %><% if (p.edited_at) { %> (edited)<% } %></span>
+        <% if (canReact && p.status === 'active') { %>
+          <button type="button" class="icon-btn chat-react-btn" data-chat-react-open data-post-id="<%= p.id %>" aria-label="Add a reaction" title="React"><svg class="icon"><use href="#icon-smile-plus"/></svg></button>
+        <% } %>
+        <% if (canEdit && p.status === 'active') { %>
+          <button type="button" class="icon-btn" onclick="document.getElementById('edit-post-<%= p.id %>').showModal()" aria-label="Edit" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
+        <% } %>
+        <% if (isChatAdmin) { %>
+          <form method="POST" action="/forums/threads/<%= threadId %>/posts/<%= p.id %>/delete<%= portalQuery %>" class="inline-block-form" data-confirm="Delete this message for good? It can't be brought back." data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+            <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+          </form>
+        <% } else if (canTrash) { %>
+          <form method="POST" action="/forums/threads/<%= threadId %>/posts/<%= p.id %>/remove<%= portalQuery %>" class="inline-block-form" data-confirm="Delete this message?" data-confirm-icon="icon-trash" data-confirm-yes-label="Delete">
+            <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+    <%- include('chat-reactions', { postId: p.id, reactions: reactions, canReact: canReact && p.status === 'active' }) %>
+    <% if (canModerate) { %>
+      <%# The hidden text and reason are already in the bubble above, so only
+        the earlier versions come from the shared moderator partial. %>
+      <%- include('chat-post-moderator-view', { p: Object.assign({}, p, { status: 'active' }), postRevisions: postRevisions }) %>
+    <% } %>
+  </div>
+</div>
