@@ -19,7 +19,7 @@
       <% if (p.authorAdminTitle) { %><span class="badge-pill forum-post-admin-badge" title="<%= p.authorAdminTitle %>"><%= p.authorAdminTitle %></span><% } %>
     </div>
     <div class="chat-msg-row">
-      <div class="chat-bubble chat-bubble-<%= tint %>">
+      <div class="chat-bubble chat-bubble-<%= tint %><%= poll && p.status === 'active' ? ' chat-bubble-poll' : '' %>">
         <% if (p.status !== 'active') { %>
           <p class="chat-hidden-reason"><%
             if (p.removed_reason === 'blocked_word') { %>Not posted - it had a blocked or curse word. Only moderators can see this.<% }

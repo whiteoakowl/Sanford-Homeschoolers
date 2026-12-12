@@ -18841,7 +18841,12 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .chat-send-btn:hover { filter: brightness(1.08); }
 .chat-send-btn .icon { width: 20px; height: 20px; }
 
-.chat-poll { min-width: min(240px, 60vw); }
+.chat-poll { min-width: 0; max-width: 100%; }
+/* A poll bubble takes the full width it's allowed (up to 460px) so its
+   choices always fit inside the card - a real bug report: "Make sure on
+   mobile the poll votes stay on the card." */
+.chat-bubble.chat-bubble-poll { flex: 1 1 auto; width: 100%; max-width: 460px; box-sizing: border-box; }
+.chat-poll-option { box-sizing: border-box; width: 100%; min-width: 0; }
 .chat-poll-label { display: flex; align-items: center; gap: 0.3rem; margin: 0 0 0.2rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted-dark); }
 .chat-poll-label .icon { width: 14px; height: 14px; }
 .chat-poll-question { margin: 0 0 0.1rem; font-weight: 700; font-size: 0.95rem; }
@@ -18867,5 +18872,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .forum-chat-room-messages { max-height: 58vh; padding: 0.6rem; }
   .chat-msg-avatar.member-avatar { width: 30px; height: 30px; font-size: 0.75rem; }
   .chat-bubble { max-width: 82%; }
+  .chat-bubble.chat-bubble-poll { max-width: 100%; }
   .chat-msg-row { flex-wrap: wrap; }
 }
