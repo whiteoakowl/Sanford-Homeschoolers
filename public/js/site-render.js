@@ -808,18 +808,29 @@
     }
     return null;
   }
+  // A real request: "Quick links in the footer should only be the public
+  // page links" - Home plus the site's own visible public pages (in menu
+  // order), never a log in, portal or app page (Events, Photos...). Links
+  // typed in the designer are kept only when they point at one of those.
+  function footerPublicPages(doc) {
+    const pages = (doc.pages || []).filter((p) => p && !p.isHome && !p.hidden && !p.app && p.type !== 'landing' && (p.access || 'public') === 'public' && p.slug);
+    const order = [];
+    const walk = (items) => (items || []).forEach((m) => {
+      if (m && m.type === 'page') order.push(m.pageId);
+      if (m && m.children) walk(m.children);
+    });
+    walk(doc.menu);
+    const rank = (p) => (order.indexOf(p.id) < 0 ? order.length + pages.indexOf(p) : order.indexOf(p.id));
+    return pages.slice().sort((a, b) => rank(a) - rank(b));
+  }
   function footerQuickLinks(doc, f) {
-    if (Array.isArray(f.links) && f.links.length) return f.links.filter((l) => l && l.label && safeUrl(l.url));
-    const pageLink = (re) => {
-      const pg = (doc.pages || []).find((x) => x.type !== 'landing' && (re.test(x.slug || '') || re.test(x.title || '')));
-      return pg ? `/${pg.slug}` : '/login';
-    };
-    return [
-      { label: 'Home', url: '/' },
-      { label: 'Events', url: '/events' },
-      { label: 'Co-op Classes', url: pageLink(/class/i) },
-      { label: 'Training', url: pageLink(/training/i) },
-    ];
+    const pages = footerPublicPages(doc);
+    const publicUrls = new Set(['/', ...pages.map((p) => `/${p.slug}`)]);
+    if (Array.isArray(f.links) && f.links.length) {
+      const kept = f.links.filter((l) => l && l.label && safeUrl(l.url) && publicUrls.has(String(l.url).trim().replace(/(.)\/+$/, '$1').toLowerCase()));
+      if (kept.length) return kept;
+    }
+    return [{ label: 'Home', url: '/' }, ...pages.map((p) => ({ label: p.title || p.slug, url: `/${p.slug}` }))];
   }
   function renderFooter(doc, ctx) {
     const f = doc.footer || {};

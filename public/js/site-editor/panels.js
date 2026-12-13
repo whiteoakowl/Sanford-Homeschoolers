@@ -626,7 +626,7 @@ function designPanel() {
           if (links.length) S.doc.footer.links = links;
           else delete S.doc.footer.links;
         }, 'ftlinks'), { rows: 5 })),
-        h('p.wxe-hint', null, 'Example: Events | /events')
+        h('p.wxe-hint', null, 'Only the public pages show here. Example: Pricing | /pricing')
       ),
       group(
         'Get In Touch',

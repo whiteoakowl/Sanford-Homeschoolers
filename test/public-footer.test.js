@@ -40,7 +40,7 @@ test('footer card has the four columns when everything is filled in', () => {
   assert.match(html, /<footer class="pf-footer"><div class="pf-card pf-cols-4">/);
   assert.match(html, /<p class="pf-name">Sanford Homeschoolers<\/p>/);
   assert.match(html, /<h2 class="pf-heading">Quick Links<\/h2>/);
-  for (const [label, url] of [['Home', '/'], ['Events', '/events'], ['Co-op Classes', '/co-op-classes'], ['Training', '/login']]) {
+  for (const [label, url] of [['Home', '/'], ['Co-op Classes', '/co-op-classes']]) {
     assert.match(html, new RegExp(`<a href="${url}">${label}</a>`));
   }
   assert.match(html, /href="mailto:hello@example\.org"[^>]*>.*Email Us/);
@@ -89,4 +89,29 @@ test('phone footer leaves space between the logo and the line under it', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'public-footer.css'), 'utf8');
   const phone = css.slice(css.indexOf('@media (max-width: 760px)'));
   assert.match(phone, /\.pf-col\.pf-brand \{[^}]*padding: 0 0 20px;[^}]*border-bottom: 2px solid var\(--pf-line\);/);
+});
+
+test('Quick Links are only the public pages - no log in, events, hidden, members-only or landing pages', () => {
+  const doc = {
+    site: { orgName: 'Co-op' },
+    footer: {},
+    menu: [{ type: 'page', pageId: 'c' }, { type: 'page', pageId: 'b' }],
+    pages: [
+      { id: 'h', isHome: true, slug: 'home', title: 'Home' },
+      { id: 'b', slug: 'community', title: 'Community' },
+      { id: 'c', slug: 'classes', title: 'Co-op Classes' },
+      { id: 'd', slug: 'pricing', title: 'Pricing' },
+      { id: 'e', slug: 'events', title: 'Events', app: 'events' },
+      { id: 'f', slug: 'secret', title: 'Secret', hidden: true },
+      { id: 'g', slug: 'members', title: 'Members', access: 'members' },
+      { id: 'l', slug: 'join-now', title: 'Join Now', type: 'landing' },
+    ],
+  };
+  const links = R.footerQuickLinks(doc, doc.footer);
+  assert.deepEqual(links.map((l) => l.url), ['/', '/classes', '/community', '/pricing']);
+  const html = R.renderFooter(doc, { year: 2026 });
+  assert.doesNotMatch(html, /href="\/(login|events|secret|members|join-now)"/);
+  // Typed links to non-public pages are dropped.
+  const typed = R.footerQuickLinks(doc, { links: [{ label: 'Training', url: '/login' }, { label: 'Events', url: '/events' }, { label: 'Pricing', url: '/pricing' }] });
+  assert.deepEqual(typed, [{ label: 'Pricing', url: '/pricing' }]);
 });
