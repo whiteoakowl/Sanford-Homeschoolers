@@ -66,7 +66,36 @@ async function recordDelivery(notificationId, channel, result) {
 // channel is on AND the recipient hasn't opted out of that channel for
 // this type - a Main Admin can turn off just email (or just text) for a
 // type without touching the other channel.
-async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUrl = null } = {}) {
+// Email campaigns only go out by email and text messages only by text -
+// otherwise every "text" would also arrive as an email and every email's
+// full HTML would be texted.
+const CHANNELS_SKIPPED_FOR_TYPE = {
+  email_campaign: { sms: 'Email campaigns are only sent by email.' },
+  text_message: { email: 'Text messages are only sent by text.' },
+};
+
+// Links in emails and texts must be full URLs. Netlify sets URL to the
+// site's address; SITE_URL can override it.
+function absoluteUrl(linkUrl) {
+  if (!linkUrl) return null;
+  if (/^https?:\/\//i.test(linkUrl)) return linkUrl;
+  const base = (process.env.SITE_URL || process.env.URL || '').replace(/\/+$/, '');
+  return base && linkUrl.startsWith('/') ? base + linkUrl : null;
+}
+
+// A short plain-text version for a text message: no HTML, and long
+// messages are cut down with a link to read the rest.
+function smsText(typeKey, title, body, linkUrl) {
+  const plain = emailProvider.htmlToText(body || '').replace(/\s+/g, ' ').trim();
+  let text = typeKey === 'text_message' ? plain : (title ? `${title}: ${plain}` : plain);
+  const link = absoluteUrl(linkUrl) || absoluteUrl('/notifications');
+  const limit = typeKey === 'text_message' ? 1000 : 300;
+  if (text.length > limit) text = text.slice(0, limit - 1).trimEnd() + '…' + (link ? ` Read more: ${link}` : '');
+  else if (linkUrl && link) text += ` ${link}`;
+  return text;
+}
+
+async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUrl = null, replyTo = null } = {}) {
   const type = await getType(typeKey);
   if (!type) throw new Error(`Unknown notification type: ${typeKey}`);
 
@@ -76,16 +105,22 @@ async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUr
 
   const account = await db.prepare('SELECT ma.email, m.phone FROM member_accounts ma LEFT JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(accountId);
 
-  if (type.auto_send_email_enabled && (await accountPrefersChannel(accountId, typeKey, 'email'))) {
-    await recordDelivery(notificationId, 'email', await emailProvider.send(account?.email, title, body));
+  const skipped = CHANNELS_SKIPPED_FOR_TYPE[typeKey] || {};
+
+  if (skipped.email) {
+    await recordDelivery(notificationId, 'email', { status: 'skipped', detail: skipped.email });
+  } else if (type.auto_send_email_enabled && (await accountPrefersChannel(accountId, typeKey, 'email'))) {
+    await recordDelivery(notificationId, 'email', await emailProvider.send(account?.email, title, body, { linkUrl: absoluteUrl(linkUrl), replyTo }));
   } else {
     await recordDelivery(notificationId, 'email', {
       status: 'skipped',
       detail: type.auto_send_email_enabled ? 'Recipient opted out of this notification type by email.' : 'Auto-send by email is turned off for this notification type.',
     });
   }
-  if (type.auto_send_sms_enabled && (await accountPrefersChannel(accountId, typeKey, 'sms'))) {
-    await recordDelivery(notificationId, 'sms', await smsProvider.send(account?.phone, `${title}: ${body}`, mediaUrl));
+  if (skipped.sms) {
+    await recordDelivery(notificationId, 'sms', { status: 'skipped', detail: skipped.sms });
+  } else if (type.auto_send_sms_enabled && (await accountPrefersChannel(accountId, typeKey, 'sms'))) {
+    await recordDelivery(notificationId, 'sms', await smsProvider.send(account?.phone, smsText(typeKey, title, body, linkUrl), mediaUrl));
   } else {
     await recordDelivery(notificationId, 'sms', {
       status: 'skipped',

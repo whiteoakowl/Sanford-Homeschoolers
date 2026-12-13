@@ -128,7 +128,13 @@ function verifyWebhook(rawBody, signatureHeader, secret = process.env.STRIPE_WEB
   return JSON.parse(payload);
 }
 
+// Used by Main Admin > Settings > Setup Check to confirm the key works.
+async function retrieveAccount() {
+  return stripeRequest('GET', '/account');
+}
+
 module.exports = {
+  retrieveAccount,
   isConfigured,
   mode,
   encodeForm,

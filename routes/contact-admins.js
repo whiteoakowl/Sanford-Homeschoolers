@@ -88,7 +88,7 @@ router.post('/contact-admins', requirePortalAuth, async (req, res) => {
   ).run(department.title, senderEmail, (member && member.name) || null, (member && member.id) || null, title, message, recipients.join(', ') || null);
 
   for (const recipientEmail of recipients) {
-    await emailProvider.send(recipientEmail, 'Contact Admins: ' + title, message + '\n\nFrom: ' + (senderEmail || 'a co-op member'));
+    await emailProvider.send(recipientEmail, 'Contact Admins: ' + title, message + '\n\nFrom: ' + (senderEmail || 'a co-op member'), { replyTo: senderEmail || null });
   }
 
   redirectTo(req, res, { notice: 'Your message was sent to ' + department.title + '.' });

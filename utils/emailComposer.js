@@ -158,10 +158,10 @@ async function resolveRecipients({ recipientIds, memberIds } = {}) {
 async function createAndSend({ subject, bodyHtml, replyTo, sendTo, recipientAccountIds, sentByAccountId, sentByPortal }) {
   const recipients = [...new Set(recipientAccountIds)];
   for (const accountId of recipients) {
-    await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml });
+    await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml, replyTo: replyTo || null });
   }
   if (sendTo) {
-    await emailProvider.send(sendTo, subject, bodyHtml);
+    await emailProvider.send(sendTo, subject, bodyHtml, { replyTo: replyTo || null });
   }
   const info = await db
     .prepare(
@@ -203,10 +203,10 @@ async function sendScheduled(id) {
   const campaign = await db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(id);
   const recipients = JSON.parse(campaign.recipient_account_ids || '[]');
   for (const accountId of recipients) {
-    await notify(accountId, 'email_campaign', { title: campaign.subject, body: campaign.body_html });
+    await notify(accountId, 'email_campaign', { title: campaign.subject, body: campaign.body_html, replyTo: campaign.reply_to || null });
   }
   if (campaign.send_to) {
-    await emailProvider.send(campaign.send_to, campaign.subject, campaign.body_html);
+    await emailProvider.send(campaign.send_to, campaign.subject, campaign.body_html, { replyTo: campaign.reply_to || null });
   }
   return campaign;
 }

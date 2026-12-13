@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/main-admin/settings">&larr; Settings</a></p>
+    <h1>Setup Check</h1>
+    <p class="hint">Shows whether each outside service is connected on this site. Use the buttons to send a real test.</p>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <div class="setup-check-list">
+      <% checks.forEach(function (c) { %>
+        <section class="manage-section setup-check-item" data-check="<%= c.key %>">
+          <h2 class="setup-check-title">
+            <%= c.name %>
+            <% if (c.ok) { %><span class="badge-pill badge-pill-green">Ready</span><% } else { %><span class="badge-pill badge-pill-orange">Needs setup</span><% } %>
+          </h2>
+          <p><%= c.detail %></p>
+          <% if (c.test) { %>
+            <% if (c.test.label) { %>
+              <form method="POST" action="<%= c.test.action %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn-secondary"><%= c.test.label %></button>
+              </form>
+            <% } else { %>
+              <p class="hint">Add your own <%= c.key === 'sms' ? 'phone number' : 'email address' %> to your member profile to send a test.</p>
+            <% } %>
+          <% } %>
+        </section>
+      <% }); %>
+    </div>
+  </main>
+</body>
+</html>

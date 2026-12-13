@@ -122,6 +122,14 @@
         </a>
       </div>
 <% } %>
+<% if (canManage('manage_notification_settings')) { %>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/setup-check">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-check-circle"/></svg></span>
+          <h3 class="team-info-title">Setup Check</h3>
+        </a>
+      </div>
+<% } %>
 <% if (canManage('view_audit_log')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/audit-log">
