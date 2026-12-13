@@ -261,9 +261,12 @@ test('Logs: Class Cancellation Risk tab replays a genuinely at-risk Tuesday clas
   assert.equal(riskPage.status, 200);
   assert.match(riskPage.text, /Tuesday Risk Test Class/);
 
-  const subsPage = await request(app).get('/admin/logs?tab=substitutes&day=tuesday').set('Cookie', admin.cookie);
+  // Substitutes Needed now picks a date (any co-op day, Tuesday included)
+  // instead of a day button - a real request: "same date picker and page
+  // organization as class cancelation risk".
+  const subsPage = await request(app).get('/admin/logs?tab=substitutes').set('Cookie', admin.cookie);
   assert.equal(subsPage.status, 200);
-  assert.match(subsPage.text, /day=tuesday/);
+  assert.match(subsPage.text, /class="dashboard-date-picker"/);
 });
 
 test("a Tuesday Attendance roster's ACTUALLY-SCANNED Setup/Cleanup task shows up, not silently blank", async () => {
