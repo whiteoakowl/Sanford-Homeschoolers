@@ -10,7 +10,7 @@ module.exports = {
       summary: 'See every member\'s balance and open their account.',
       audiences: ['main_admin'],
       permission: 'manage_finances',
-      keywords: ['accounting', 'accounts', 'balance', 'past due', 'email invoices', 'parked'],
+      keywords: ['accounting', 'accounts', 'balance', 'past due', 'email invoices', 'locked'],
       body: [
         { p: 'Open **Accounting** (**Accounts**). Each row shows the **Member**, **Balance** and what\'s **Past Due**.' },
         { list: [
@@ -18,7 +18,7 @@ module.exports = {
           '**Email All Past Due Invoices** or **Email All Invoices** sends families their statements. The envelope icon emails one family.',
           'Select **View account** to open one family\'s account. From there: **+ Add Charge**, **Record Payment** on a charge, and **Print**. Choose **Current Year** or **All Years** under **Account Year**.',
         ] },
-        { p: 'A family shows as "parked" when an invoice marked **Auto-Park/Unpark Family if/when Unpaid/Paid?** is unpaid past its due date. It\'s a reminder badge only; paying the invoice clears it. To actually restrict a family, lock them under **Members**.' },
+        { p: 'When an invoice marked **Auto-Lock/Unlock Family if/when Unpaid/Paid?** is unpaid past its due date, the family is locked: they show on **Members > Locked** and can only use their Accounting page to pay. Paying the invoice unlocks them.' },
         { p: 'Class, event and store charges are created automatically when families register or order, and billed to the family\'s Primary Parent.' },
       ],
       related: ['main-admin-invoices', 'main-admin-payments'],
@@ -35,7 +35,7 @@ module.exports = {
           'Open **Accounting**, then **Invoices**, and select **+ Invoice**.',
           'Choose the **Family** and **Member**, a **Category**, the **Date** and **Due Date**.',
           'Fill in the **Description (Maximum 255 Characters)** and **Amount ($)**. Use **+ Split Invoice** to add more lines.',
-          'Choose **Auto-Park/Unpark Family if/when Unpaid/Paid?** and add any **Admin Notes**.',
+          'Choose **Auto-Lock/Unlock Family if/when Unpaid/Paid?** and add any **Admin Notes**.',
           'Save.',
         ] },
         { p: 'On **Invoices**, use **Filter** (**Member**, **Section**) to find one. The edit and print icons open or print an invoice.' },

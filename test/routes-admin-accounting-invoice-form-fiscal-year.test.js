@@ -187,7 +187,7 @@ test('New/Edit Invoice form: Family read-only, Category/Due Date/Admin Notes/Aut
   assert.equal(updated.auto_park_family, false);
 });
 
-test('Auto-Park/Unpark: an overdue auto-park invoice parks the family; paying it off unparks them', async () => {
+test('Auto-Lock/Unlock: an overdue auto-lock invoice locks the family; paying it off unlocks them', async () => {
   const admin = await loginAsMainAdmin();
   const memberId = await createMemberWithAccount('Pat Parked');
 
@@ -205,10 +205,14 @@ test('Auto-Park/Unpark: an overdue auto-park invoice parks the family; paying it
       _csrf: extractCsrf(newInvoicePage.text),
     });
   const charge = await db.prepare('SELECT * FROM payment_charges WHERE member_id = ?').get(memberId);
-  assert.ok((await db.prepare('SELECT parked FROM members WHERE id = ?').get(memberId)).parked, 'an overdue auto-park invoice should park the family');
+  assert.ok((await db.prepare('SELECT parked FROM members WHERE id = ?').get(memberId)).parked, 'an overdue auto-lock invoice should lock the family');
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE member_id = ?').get(memberId)).status, 'suspended');
 
+  const lockedPage = await request(app).get('/main-admin/members?tab=locked').set('Cookie', admin.cookie);
+  assert.match(lockedPage.text, /Pat Parked/);
+  assert.match(lockedPage.text, /Past-due invoice/);
   const accountsPage = await request(app).get('/main-admin/accounting').set('Cookie', admin.cookie);
-  assert.match(accountsPage.text, /Parked/);
+  assert.doesNotMatch(accountsPage.text, />Parked</);
 
   const memberPage = await request(app).get(`/main-admin/accounting/members/${memberId}`).set('Cookie', admin.cookie);
   await request(app)
@@ -217,7 +221,8 @@ test('Auto-Park/Unpark: an overdue auto-park invoice parks the family; paying it
     .type('form')
     .send({ direction: 'payment', amount: '10.00', _csrf: extractCsrf(memberPage.text) });
 
-  assert.equal((await db.prepare('SELECT parked FROM members WHERE id = ?').get(memberId)).parked, false, 'paying off the overdue invoice should unpark the family');
+  assert.equal((await db.prepare('SELECT parked FROM members WHERE id = ?').get(memberId)).parked, false, 'paying off the overdue invoice should unlock the family');
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE member_id = ?').get(memberId)).status, 'active');
 });
 
 test('Adjustment Type: a refund records refund/exemption/credit/discount, shown on Adjustments and the member Account page', async () => {

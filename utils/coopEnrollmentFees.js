@@ -12,9 +12,9 @@
 // already goes to) once per semester - coop_enrollment_fee_billing records
 // who has been billed, so nobody is ever invoiced twice, even if an admin
 // later deletes or cancels that invoice. "Lock members if it isn't paid"
-// is the same Auto-Park/Unpark option every other invoice has: once it is
-// past due and unpaid the family is parked and shows on Main Admin >
-// Accounting > Parked until it is paid.
+// is the same Auto-Lock/Unlock option every other invoice has: once it is
+// past due and unpaid the family is locked and shows on Main Admin >
+// Members > Locked until it is paid.
 const db = require('../db');
 const payments = require('./payments');
 const { primaryParentForBilling } = require('./members');
@@ -131,7 +131,7 @@ function mdy(value) {
 // Everyone billed for a semester (or every semester when semesterId is
 // null): billed date, amount, paid status and the date it was paid.
 async function billedList(semesterId) {
-  // Fresh Parked badges: a fee that went past due since it was billed.
+  // Fresh locks: a fee that went past due since it was billed.
   const pending = await db
     .prepare("SELECT DISTINCT c.member_id FROM coop_enrollment_fee_billing b JOIN payment_charges c ON c.id = b.charge_id WHERE c.status = 'pending' AND c.auto_park_family = true")
     .all();

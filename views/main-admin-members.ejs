@@ -593,7 +593,7 @@
             <tbody>
               <% lockedMembers.forEach(function(m) { %>
                 <tr>
-                  <td class="roster-name-col"><a href="/main-admin/members/<%= m.id %>"><%= m.name %></a></td>
+                  <td class="roster-name-col"><a href="/main-admin/members/<%= m.id %>"><%= m.name %></a><% if (m.billingLocked) { %> <a class="badge-pill badge-pill-orange" href="/main-admin/accounting/members/<%= m.billingPayerId %>" title="Locked by an overdue Auto-Lock invoice - paying it unlocks them">Past-due invoice</a><% } %></td>
                   <td><%= m.accountEmail %></td>
                   <td class="actions-cell">
                     <button type="button" class="icon-btn" data-member-unlock-url="/main-admin/members/<%= m.id %>/unlock" aria-label="Unlock <%= m.name %>" title="Unlock"><svg class="icon"><use href="#icon-unlock"/></svg></button>

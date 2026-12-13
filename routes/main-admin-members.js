@@ -27,6 +27,8 @@ const express = require('express');
 const router = express.Router();
 const multer = require('../utils/stagedMulter');
 const db = require('../db');
+const payments = require('../utils/payments');
+const { primaryParentForBilling } = require('../utils/members');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { formatDateLabel, formatDateNumeric, formatTime, ageFromBirthday, isChildAge, isValidISODate } = require('../utils/dates');
 const { GRADE_LEVELS, CLASS_DAY_LABELS_FULL } = require('../utils/classSchedule');
@@ -257,14 +259,7 @@ router.get('/', async (req, res) => {
   // nothing to lock, so this is necessarily a subset of accounted-for
   // members, not every member.
   if (activeTab === 'locked') {
-    const lockedAccounts = await db
-      .prepare(
-        `SELECT m.*, ma.id AS "accountId", ma.email AS "accountEmail" FROM members m
-         JOIN member_accounts ma ON ma.member_id = m.id
-         WHERE ma.status = 'suspended'
-         ORDER BY LOWER(m.name)`
-      )
-      .all();
+    const lockedAccounts = await lockedMembersList();
     return res.render('main-admin-members', {
       title: 'Members',
       activeTab,
@@ -518,8 +513,14 @@ router.get('/export.csv', async (req, res) => {
 // this list's own narrower shape (name/email, not the full member
 // roster Archive's print preview is built for) rather than reusing
 // main-admin-members-print.ejs.
+// A real request: "Parked under accounting page should be removed. This
+// feature is what the locked page is for under members." Families whose
+// Auto-Lock invoice went past due are locked first (utils/payments.js),
+// and each locked member whose family was locked by an overdue invoice
+// is marked so (billingLocked) - paying it unlocks them.
 async function lockedMembersList() {
-  return db
+  await payments.refreshAutoLocks();
+  const rows = await db
     .prepare(
       `SELECT m.*, ma.id AS "accountId", ma.email AS "accountEmail" FROM members m
        JOIN member_accounts ma ON ma.member_id = m.id
@@ -527,6 +528,13 @@ async function lockedMembersList() {
        ORDER BY LOWER(m.name)`
     )
     .all();
+  for (const m of rows) {
+    const payerId = await primaryParentForBilling(m.id);
+    const payer = payerId === m.id ? m : await db.prepare('SELECT parked FROM members WHERE id = ?').get(payerId);
+    m.billingLocked = !!(payer && payer.parked);
+    m.billingPayerId = payerId;
+  }
+  return rows;
 }
 
 router.get('/locked/export.csv', requirePortalPermission('view_members_locked'), async (req, res) => {

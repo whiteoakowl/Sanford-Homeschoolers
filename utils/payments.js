@@ -119,42 +119,86 @@ async function updateCharge(chargeId, { description, amountCents, categoryId, in
   await recalculateParkedStatus((await getCharge(chargeId)).member_id);
 }
 
-// A real request: the invoice form's own "Auto-Park/Unpark Family if/when
-// Unpaid/Paid?" checkbox. Scoped deliberately small: this only flips a
-// visible badge (members.parked) on Accounting's own Accounts list/
-// Account page - it doesn't block registration or portal access anywhere,
-// which was never asked for. "Parked" means at least one of this
-// member's own auto_park_family charges is still pending (unpaid) past
-// its own due date; paying it off (or deleting/cancelling it) unparks
-// them again, recomputed fresh every time rather than trusting a cached
-// flag to stay right.
-async function recalculateParkedStatus(memberId) {
-  if (!memberId) return;
+// A real request: "Parked under accounting page should be removed. This
+// feature is what the locked page is for under members. Make sure this
+// accounting feature for parked works the same for locked." The invoice
+// form's "Auto-Lock/Unlock Family if/when Unpaid/Paid?" checkbox
+// (auto_park_family) now really LOCKS the family: once one of the billing
+// parent's own auto-lock invoices is unpaid past its due date, every
+// parent login in the family gets the same 'suspended' status Members >
+// Lock sets - so they show on Members > Locked and can only use their
+// Accounting page to pay. Paying it off (or deleting/cancelling it)
+// unlocks them again. members.parked now just remembers "this family was
+// locked by an overdue invoice", so the lock happens once: an admin who
+// unlocks the family by hand on the Locked page is not overruled until
+// a new invoice goes past due after this one is settled.
+async function overdueAutoLockCharge(memberId) {
   const today = new Date().toISOString().slice(0, 10);
-  const overdue = await db
+  return db
     .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? LIMIT 1")
     .get(memberId, today);
-  await db.prepare('UPDATE members SET parked = ? WHERE id = ?').run(!!overdue, memberId);
 }
 
-// A real request: "they end up on the parked page" - every family that is
-// parked right now (Accounting > Parked), with the overdue auto-park
-// invoices that parked them. Re-checks everyone with an auto-park invoice
-// first, so a family whose invoice went past due since it was last
-// touched shows up without waiting for the next payment or edit.
-async function parkedFamilies() {
-  const candidates = await db.prepare("SELECT DISTINCT member_id FROM payment_charges WHERE auto_park_family = true AND status = 'pending'").all();
-  for (const c of candidates) await recalculateParkedStatus(c.member_id);
-  const today = new Date().toISOString().slice(0, 10);
-  const members = await db.prepare('SELECT id, name FROM members WHERE parked = true ORDER BY name').all();
-  for (const m of members) {
-    m.charges = await db
-      .prepare("SELECT id, description, amount_cents, due_date, source_type FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? ORDER BY due_date")
-      .all(m.id, today);
-    for (const c of m.charges) c.owedCents = Number(c.amount_cents) - (await amountPaidForCharge(c.id));
-    m.owedCents = m.charges.reduce((t, c) => t + c.owedCents, 0);
+// The family's parent logins - never an admin login (main admin, co-op
+// admin or the master account), so an admin can't be locked out.
+async function familyParentAccountIds(memberId) {
+  const self = await db.prepare('SELECT id, family_id FROM members WHERE id = ?').get(memberId);
+  if (!self) return [];
+  const people = self.family_id == null
+    ? [self.id]
+    : (await db.prepare("SELECT id FROM members WHERE family_id = ? AND member_type IN ('parent', 'admin')").all(self.family_id)).map((m) => m.id);
+  if (!people.includes(self.id)) people.push(self.id);
+  const { masterAccountId } = require('./portalAuth');
+  const master = await masterAccountId();
+  const ids = [];
+  for (const id of people) {
+    const acct = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(id);
+    if (!acct || acct.id === master) continue;
+    const admin = await db
+      .prepare("SELECT 1 FROM member_account_roles mar JOIN roles r ON r.id = mar.role_id WHERE mar.member_account_id = ? AND r.key IN ('main_admin', 'coop_admin') LIMIT 1")
+      .get(acct.id);
+    if (!admin) ids.push(acct.id);
   }
-  return members;
+  return ids;
+}
+
+async function recalculateParkedStatus(memberId) {
+  if (!memberId) return;
+  const row = await db.prepare('SELECT parked FROM members WHERE id = ?').get(memberId);
+  if (!row) return;
+  const overdue = !!(await overdueAutoLockCharge(memberId));
+  if (overdue && !row.parked) {
+    await db.prepare('UPDATE members SET parked = true WHERE id = ?').run(memberId);
+    for (const id of await familyParentAccountIds(memberId)) {
+      await db.prepare("UPDATE member_accounts SET status = 'suspended' WHERE id = ? AND status = 'active'").run(id);
+    }
+  } else if (!overdue && row.parked) {
+    await db.prepare('UPDATE members SET parked = false WHERE id = ?').run(memberId);
+    for (const id of await familyParentAccountIds(memberId)) {
+      await db.prepare("UPDATE member_accounts SET status = 'active' WHERE id = ? AND status = 'suspended'").run(id);
+    }
+  }
+}
+
+// Families parked before parking became locking were never locked:
+// clear their old parked flag once so the next check locks them.
+let upgradeDone = false;
+async function upgradeParkedToLocked() {
+  if (upgradeDone) return;
+  if (!(await db.prepare("SELECT 1 FROM app_settings WHERE key = 'auto_lock_upgraded'").get())) {
+    await db.prepare('UPDATE members SET parked = false WHERE parked = true').run();
+    await db.prepare("INSERT INTO app_settings (key, value) VALUES ('auto_lock_upgraded', '1')").run();
+  }
+  upgradeDone = true;
+}
+
+// Re-checks everyone with an unpaid auto-lock invoice, so a family whose
+// invoice went past due since it was last touched is locked without
+// waiting for the next payment or edit (Members > Locked runs this).
+async function refreshAutoLocks() {
+  await upgradeParkedToLocked();
+  const candidates = await db.prepare('SELECT DISTINCT member_id FROM payment_charges WHERE auto_park_family = true').all();
+  for (const c of candidates) await recalculateParkedStatus(c.member_id);
 }
 
 async function amountPaidForCharge(chargeId) {
@@ -450,7 +494,9 @@ module.exports = {
   setChargeDetails,
   updateCharge,
   recalculateParkedStatus,
-  parkedFamilies,
+  refreshAutoLocks,
+  upgradeParkedToLocked,
+  overdueAutoLockCharge,
   amountPaidForCharge,
   effectiveChargeAmount,
   netCashForCharge,

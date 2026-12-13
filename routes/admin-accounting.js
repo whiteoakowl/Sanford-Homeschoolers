@@ -343,8 +343,10 @@ function familyLabel(name) {
   return `${last}, ${first}`;
 }
 
+// Locked ('suspended') accounts are included: a family locked by a
+// past-due invoice still needs its billing emails in order to pay.
 async function accountIdsForMember(memberId) {
-  return (await db.prepare("SELECT id FROM member_accounts WHERE member_id = ? AND status IN ('active', 'pending')").all(memberId)).map((a) => a.id);
+  return (await db.prepare("SELECT id FROM member_accounts WHERE member_id = ? AND status IN ('active', 'pending', 'suspended')").all(memberId)).map((a) => a.id);
 }
 
 // "Email Family?" (the reference screenshot) - a real notification, not
@@ -787,18 +789,10 @@ router.get('/members/:memberId/open-charges.json', requirePortalPermission('view
 // writes - routes/admin-audit-log.js - pre-filtered to this feature's own
 // target_type). ---
 
-// Accounting > Parked: families parked by an overdue, unpaid invoice that
-// has Auto-Park/Unpark turned on (any invoice, including Co-op Enrollment
-// Fees). Paying it unparks them and they drop off this list.
-router.get('/parked', async (req, res) => {
-  const members = await payments.parkedFamilies();
-  const mdy = (d) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
-    return m ? `${+m[2]}-${+m[3]}-${m[1]}` : '';
-  };
-  members.forEach((m) => m.charges.forEach((c) => (c.dueLabel = mdy(c.due_date))));
-  res.render('admin-accounting-parked', { title: 'Parked', members, formatCents: payments.formatCents });
-});
+// Accounting > Parked was removed ("This feature is what the locked page
+// is for under members"): a family with an overdue Auto-Lock invoice is
+// now locked and listed on Members > Locked. Old links land there.
+router.get('/parked', (req, res) => res.redirect('/main-admin/members?tab=locked'));
 
 router.get('/logs', requirePortalPermission('view_accounting_logs'), async (req, res) => {
   const entries = await auditLog.list({ targetType: 'payment_charge' });

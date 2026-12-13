@@ -119,40 +119,41 @@ async function loadPortalSession(req, res, next) {
   res.locals.portalAccount = account;
   res.locals.portalRoles = req.portalRoles;
   res.locals.portalPermissions = req.portalPermissions;
-  req.portalParked = await isFamilyParked(req);
-  res.locals.portalParked = req.portalParked;
+  await applyAutoLock(req);
   next();
 }
 
-// A real request: parked families "should only be able to view their
-// account page to pay the past due balance to be unlocked." Parked =
-// the family's billing parent has a past-due, unpaid invoice with
-// Auto-Park/Unpark turned on (utils/payments.js's own
-// recalculateParkedStatus) - checked live on every request, so paying
-// it unlocks the family on their very next click. Admin accounts are
-// never confined this way, so an admin can't lock themselves out.
-// Accounting > Parked (Main Admin) lists who is parked.
-async function isFamilyParked(req) {
-  if (req.isMasterAccount || !req.portalAccount.member_id) return false;
-  if (req.portalRoles.some((r) => r.key === 'main_admin' || r.key === 'coop_admin')) return false;
-  // Only the parents, who can open the Accounting page and pay - a
-  // student login has no Accounting page to be sent to.
-  if (!req.portalRoles.some((r) => r.key === 'parent')) return false;
+// A real request: "Parked under accounting page should be removed... Make
+// sure this accounting feature for parked works the same for locked." A
+// parent whose family's billing parent has an Auto-Lock invoice unpaid
+// past its due date is locked (utils/payments.js's recalculateParkedStatus
+// sets the family's parent logins to 'suspended', the same as Members >
+// Lock) on their very next click, and shows on Members > Locked. Admin
+// accounts are never locked this way, so an admin can't lock themselves
+// out. A family already locked once by this invoice (members.parked) is
+// left alone, so an admin's manual Unlock on the Locked page sticks.
+async function applyAutoLock(req) {
+  if (req.portalAccount.status !== 'active') return;
+  if (req.isMasterAccount || !req.portalAccount.member_id) return;
+  if (req.portalRoles.some((r) => r.key === 'main_admin' || r.key === 'coop_admin')) return;
+  if (!req.portalRoles.some((r) => r.key === 'parent')) return;
   const db = require('../db');
+  const payments = require('../utils/payments');
   const payerId = await require('../utils/members').primaryParentForBilling(req.portalAccount.member_id);
-  const today = new Date().toISOString().slice(0, 10);
-  return !!(await db
-    .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? LIMIT 1")
-    .get(payerId, today));
+  if (!(await payments.overdueAutoLockCharge(payerId))) return;
+  await payments.upgradeParkedToLocked();
+  await payments.recalculateParkedStatus(payerId);
+  const fresh = await db.prepare('SELECT status FROM member_accounts WHERE id = ?').get(req.portalAccount.id);
+  if (fresh) req.portalAccount.status = fresh.status;
 }
 
-// Locked (suspended) and parked accounts can only use their Accounting
-// page and the online-payment return pages (/pay).
+// Locked (suspended) accounts can only use their Accounting page and the
+// online-payment return pages (/pay).
 function confinedRedirect(req) {
-  if (req.portalAccount.status !== 'suspended' && !req.portalParked) return null;
+  if (req.portalAccount.status !== 'suspended') return null;
   const path = req.originalUrl.split('?')[0];
   if (path.startsWith('/accounting') || path.startsWith('/pay')) return null;
-  return req.portalParked && req.portalAccount.status !== 'suspended' ? '/accounting?parked=1' : '/accounting?locked=1';
+  return '/accounting?locked=1';
 }
 
 // A real bug report: "after adding 4 categories it asks me to log in and

@@ -18956,3 +18956,10 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 @media (max-width: 400px) {
   .name-tag-style-frame { zoom: 0.85; }
 }
+
+/* Main Admin > Volunteers (Committees, Sign-Up Lists, Volunteer Lists) -
+   a real request: "Row should be add list button, pdf, print and export
+   icons. All on the same row. Add list button should fit to text." */
+.volunteers-toolbar-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
+.volunteers-toolbar-row .roster-action-btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+.volunteers-toolbar-row .icon-btn { flex: 0 0 auto; }

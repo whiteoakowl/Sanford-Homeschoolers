@@ -29,7 +29,7 @@
           <% } %>
           <% members.forEach(function(m) { %>
             <tr>
-              <td><%= m.name %></td>
+              <td><%= m.name %><% if (m.billingLocked) { %> (past-due invoice)<% } %></td>
               <td><%= m.accountEmail %></td>
             </tr>
           <% }); %>

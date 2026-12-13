@@ -62,16 +62,16 @@
         </label>
       </div>
 
-      <%# A real request (the reference screenshot): "Auto-Park/Unpark
+      <%# A real request (the reference screenshot): "Auto-Park/Unpark (now Auto-Lock/Unlock)
           Family if/when Unpaid/Paid?" - see utils/payments.js's own
-          recalculateParkedStatus for what this actually does (a visible
+          recalculateParkedStatus for what this actually does (it now locks the family; was a visible
           "Parked" badge on Accounts/the Account page once this invoice
           goes overdue unpaid, cleared again once it's paid). %>
       <label class="checkbox-option">
         <input type="checkbox" name="autoParkFamily" value="1" <%= isEdit && charge.auto_park_family ? 'checked' : '' %> />
-        Auto-Park/Unpark Family if/when Unpaid/Paid?
+        Auto-Lock/Unlock Family if/when Unpaid/Paid?
       </label>
-      <p class="hint">A parked family can only use their Accounting page, to pay, until this is paid.</p>
+      <p class="hint">Once this is past due and unpaid, the family is locked (Members &gt; Locked) and can only use their Accounting page, to pay. Paying it unlocks them.</p>
 
       <div class="member-form-full">
         <label>Description <span class="hint">(Maximum 255 Characters)</span></label>

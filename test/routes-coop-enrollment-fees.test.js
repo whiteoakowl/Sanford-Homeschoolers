@@ -153,33 +153,42 @@ test('settings form saves and Check Now bills', async () => {
   assert.match(decodeURIComponent(run.headers.location), /Sent 1 new invoice/);
 });
 
-test('an unpaid past-due fee with Auto-Park on parks the family and lists them on Accounting > Parked', async () => {
+test('an unpaid past-due fee with Auto-Lock on locks the family and lists them on Members > Locked', async () => {
   const semesterId = await createSemester('Fee Spring D');
   const first = await createClass(semesterId, 'Drama');
   const fam = await createFamily();
   await enroll(first, fam.kid1);
+  const accountId = (
+    await db
+      .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, ?, ?, 'active', now_text()) RETURNING id")
+      .get(fam.parentId, `locked-fee-${counter}@example.com`, hashPassword('testpassword123'))
+  ).id;
   await fees.saveSettings(semesterId, { enabled: true, description: 'Drama Semester Fee', amountCents: 1000, dueDate: '2020-01-01', lockUnpaid: true });
   await fees.runForSemester(semesterId);
   await fees.runAll();
   assert.equal(!!(await db.prepare('SELECT parked FROM members WHERE id = ?').get(fam.parentId)).parked, true);
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE id = ?').get(accountId)).status, 'suspended');
 
   const cookie = await loginAsAdmin();
   const feesPage = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
-  assert.match(feesPage.text, /Auto-Park\/Unpark Family if\/when Unpaid\/Paid\?/);
-  assert.match(feesPage.text, /Parked<\/span>/);
+  assert.match(feesPage.text, /Auto-Lock\/Unlock Family if\/when Unpaid\/Paid\?/);
+  assert.match(feesPage.text, /Locked<\/span>/);
+  const locked = await request(app).get('/main-admin/members?tab=locked').set('Cookie', cookie);
+  assert.equal(locked.status, 200);
+  assert.match(locked.text, new RegExp(`Parent Fee${counter}`));
+  assert.match(locked.text, /Past-due invoice/);
+  // The old Accounting > Parked page is gone; its link lands on Locked.
   const parked = await request(app).get('/main-admin/accounting/parked').set('Cookie', cookie);
-  assert.equal(parked.status, 200);
-  assert.match(parked.text, new RegExp(`Parent Fee${counter}`));
-  assert.match(parked.text, /Drama Semester Fee/);
-  assert.match(parked.text, /1-1-2020/);
+  assert.equal(parked.headers.location, '/main-admin/members?tab=locked');
 
   const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
   await payments.recordPayment(charge.id, 1000, 'manual', null, '');
-  const after = await request(app).get('/main-admin/accounting/parked').set('Cookie', cookie);
-  assert.doesNotMatch(after.text, /Drama Semester Fee/);
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE id = ?').get(accountId)).status, 'active');
+  const after = await request(app).get('/main-admin/members?tab=locked').set('Cookie', cookie);
+  assert.doesNotMatch(after.text, new RegExp(`Parent Fee${counter}`));
 });
 
-test('a parked parent can only use the Accounting page until the past-due fee is paid', async () => {
+test('a parent locked by a past-due fee can only use the Accounting page until it is paid', async () => {
   const semesterId = await createSemester('Fee Spring E');
   const cls = await createClass(semesterId, 'Robotics');
   const fam = await createFamily();
@@ -195,17 +204,18 @@ test('a parked parent can only use the Accounting page until the past-due fee is
   const login = await request(app).post('/login').type('form').send({ email, password: 'testpassword123' });
   const cookie = login.headers['set-cookie'];
 
-  // Not parked yet: the parent portal opens.
+  // Not locked yet: the parent portal opens.
   assert.equal((await request(app).get('/parent').set('Cookie', cookie)).status, 200);
 
   await fees.saveSettings(semesterId, { enabled: true, description: 'Robotics Fee', amountCents: 2000, dueDate: '2020-01-01', lockUnpaid: true });
   await fees.runForSemester(semesterId);
   const blocked = await request(app).get('/parent').set('Cookie', cookie);
   assert.equal(blocked.status, 302);
-  assert.equal(blocked.headers.location, '/accounting?parked=1');
-  const acct = await request(app).get('/accounting?parked=1').set('Cookie', cookie);
+  assert.equal(blocked.headers.location, '/accounting?locked=1');
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE id = ?').get(accountId)).status, 'suspended');
+  const acct = await request(app).get('/accounting?locked=1').set('Cookie', cookie);
   assert.equal(acct.status, 200);
-  assert.match(acct.text, /parked because of a past-due balance/);
+  assert.match(acct.text, /locked because of a past-due balance/);
 
   const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
   await payments.recordPayment(charge.id, 2000, 'manual', null, '');

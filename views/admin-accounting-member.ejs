@@ -18,7 +18,6 @@
     <div class="grid-box-header acct-member-header">
       <h1><%= member.name %></h1>
       <span data-ajax-sync="balance" class="badge-pill badge-pill-<%= balanceCents > 0 ? 'orange' : 'green' %>"><%= formatCents(balanceCents) %> due</span>
-      <% if (member.parked) { %><span class="badge-pill badge-pill-gray" title="Auto-parked: an auto-park invoice is overdue and unpaid">Parked</span><% } %>
       <div class="acct-member-tools no-print">
         <a class="icon-btn" href="/main-admin/accounting/members/<%= member.id %>/download.pdf<%= yq %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
         <a class="icon-btn" href="/main-admin/accounting/members/<%= member.id %>/print<%= yq %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>

@@ -58,7 +58,9 @@ router.get('/', async (req, res) => {
   res.render('accounting-home', {
     title: 'Accounting',
     locked: req.query.locked === '1',
-    parked: !!req.portalParked,
+    // Locked by an overdue Auto-Lock invoice (utils/payments.js) rather
+    // than by an admin: the message says paying it unlocks them.
+    lockedForBalance: !!(member && member.parked && req.portalAccount.status === 'suspended'),
     onlineEnabled,
     payableCharges: onlineEnabled ? await onlinePayments.payableCharges(member.id) : [],
     cardFee: stripe.feeConfig(),
