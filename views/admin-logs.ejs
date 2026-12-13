@@ -14,15 +14,11 @@
         <p class="print-header-sub"><%= tab === 'absence' ? 'Absence/Late Form Log' : tab === 'checkinout' ? 'Co-op Check-In/Out Log' : tab === 'classcheckinout' ? 'Class Check-In/Out Log' : tab === 'classrisk' ? 'Class Cancellation Risk' : tab === 'substitutes' ? 'Substitutes Needed' : tab === 'allergies' ? 'Allergies/Medical Log' : tab === 'classregistration' ? 'Class Registration Log' : tab === 'missedduty' ? 'Missed Duty / No-Show Log' : 'Name Tag Request Form Log' %></p>
       </div>
     </div>
-    <%# Class Registration carries its own picture banner title and
-        messages (partials/class-registration-log.ejs). %>
-    <% if (tab !== 'classregistration') { %>
     <h1><%= title %></h1>
     <%- include('partials/help/link', { slug: 'coop-admin-logs', label: 'Logs help', base: '/admin-help' }) %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
-    <% } %>
 
     <%# Absence/Check-In-Out/Name Tag Requests/Class Risk/Substitutes/
         Allergies/Class Registration now live as subpages under the
@@ -51,8 +47,6 @@
             <a class="icon-btn" href="/admin/logs/classregistration/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
           </div>
         </div>
-        <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-        <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
         <p class="hint"><%= counts.total %> registrations &middot; <%= counts.confirmed %> confirmed &middot; <%= counts.waitlisted %> waitlisted<% if (counts.cancelled) { %> &middot; <%= counts.cancelled %> cancelled<% } %></p>
 
         <% if (dateGroups.length === 0) { %>
