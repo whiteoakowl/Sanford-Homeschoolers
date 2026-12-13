@@ -322,11 +322,9 @@
   flex: none;
 }
 
-.wxe-insp-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
+.wxe-insp-head { flex-direction: row; align-items: center; }
+.wxe-insp-title { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.wxe-insp-close { flex: none; }
 
 .wxe-insp-empty {
   margin: 40px 20px;

@@ -3,7 +3,7 @@
 // Style edits made on Tablet or Mobile are stored as that device's
 // override (cascading desktop -> tablet -> mobile), with a Reset link.
 import { h, R, ICON, toast } from './util.js';
-import { S, on, mutate, findElement, findSection, selectedElements, emit } from './state.js';
+import { S, on, mutate, findElement, findSection, selectedElements, emit, select as selectItems } from './state.js';
 import { TYPE_LABEL, rectOf, setRect, effectiveStyle, setStyle, styleOverridden, resetDeviceLayout, setHidden, sectionHeightFor, setSectionHeight, materializeMobile } from './model.js';
 import { field, textInput, textArea, numberInput, slider, select, toggle, segmented, group, colorControl, linkControl, listEditor } from './controls.js';
 import { openMedia } from './media.js';
@@ -52,6 +52,18 @@ function render(focus) {
     if (f) f.focus();
   }
 }
+// Close (X) in the inspector's header - deselects, which closes the
+// inspector (on phones it's a bottom sheet over most of the page, with
+// no other easy way out: "when a feature change box is open i can't
+// close it").
+function head(...children) {
+  return h(
+    'div.wxe-insp-head',
+    null,
+    h('div.wxe-insp-title', null, ...children),
+    h('button.wxe-icon-btn.wxe-insp-close', { type: 'button', 'aria-label': 'Close', title: 'Close', html: ICON.close, onclick: () => selectItems([], null) })
+  );
+}
 function tabs(list, current, onPick) {
   const bar = h('div.wxe-tabs', { role: 'tablist' });
   for (const [k, label] of list) {
@@ -69,7 +81,7 @@ function deviceNote() {
 // ---------------------------------------------------------------- element
 function renderElement(f) {
   const el = f.el;
-  host.appendChild(h('div.wxe-insp-head', null, h('strong', null, el.name || TYPE_LABEL[el.type]), h('span.wxe-hint', null, TYPE_LABEL[el.type])));
+  host.appendChild(head(h('strong', null, el.name || TYPE_LABEL[el.type]), h('span.wxe-hint', null, TYPE_LABEL[el.type])));
   host.appendChild(tabs([['content', 'Settings'], ['design', 'Design'], ['animation', 'Animation'], ['layout', 'Layout']], tab, (k) => ((tab = k), render(true))));
   const body = h('div.wxe-insp-body', { role: 'tabpanel' });
   host.appendChild(body);
@@ -458,7 +470,7 @@ function layoutFields(f) {
 }
 
 function renderMulti(sel) {
-  host.appendChild(h('div.wxe-insp-head', null, h('strong', null, `${sel.length} elements selected`)));
+  host.appendChild(head(h('strong', null, `${sel.length} elements selected`)));
   const grouped = sel[0].el.groupId && sel.every((f) => f.el.groupId === sel[0].el.groupId);
   host.appendChild(
     h(
@@ -490,7 +502,7 @@ function renderMulti(sel) {
 
 // ---------------------------------------------------------------- section
 function renderSection(section) {
-  host.appendChild(h('div.wxe-insp-head', null, h('strong', null, section.name || 'Section'), h('span.wxe-hint', null, 'Section')));
+  host.appendChild(head(h('strong', null, section.name || 'Section'), h('span.wxe-hint', null, 'Section')));
   host.appendChild(tabs([['section', 'Settings'], ['background', 'Background']], sectionTab, (k) => ((sectionTab = k), render(true))));
   const body = h('div.wxe-insp-body', { role: 'tabpanel' });
   const rawAppend = body.append.bind(body);
