@@ -132,10 +132,13 @@ async function updateCharge(chargeId, { description, amountCents, categoryId, in
 // locked by an overdue invoice", so the lock happens once: an admin who
 // unlocks the family by hand on the Locked page is not overruled until
 // a new invoice goes past due after this one is settled.
+// A membership renewal sent with "lock all accounts until membership
+// renewal is paid" (utils/membershipRenewal.js) locks from the moment it
+// is sent rather than once it is past due.
 async function overdueAutoLockCharge(memberId) {
   const today = new Date().toISOString().slice(0, 10);
   return db
-    .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND due_date IS NOT NULL AND due_date < ? LIMIT 1")
+    .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND status = 'pending' AND auto_park_family = true AND (source_type = 'membership_renewal' OR (due_date IS NOT NULL AND due_date < ?)) LIMIT 1")
     .get(memberId, today);
 }
 

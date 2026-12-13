@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Membership Renewal</h1>
+    <%# A real request: "Add a membership renewal subpage under members on
+        main admin portal. Here you can click a button that says send
+        renewal invoice. Pop up will ask are you sure you want to send all
+        members a renewal invoice, selection for do you want to lock all
+        accounts until membership renewal is paid with a check box for
+        selection." (routes/main-admin-members.js, utils/membershipRenewal.js) %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <p class="hint">Sends one renewal invoice to each family (<%= familyCount %> <%= familyCount === 1 ? 'family' : 'families' %>), billed to the family's primary parent<% if (paymentInfo.feeCents) { %>, for the membership fee of <strong><%= formatCents(paymentInfo.feeCents) %></strong><% } %>. Each family gets an email about it.</p>
+
+    <% if (!paymentInfo.feeCents) { %>
+      <div class="alert alert-error">Set the membership fee first under <a href="/main-admin/members?tab=settings&settingsTab=fee-payment">Members &gt; Settings &gt; Membership Fee &amp; Payment</a>.</div>
+    <% } %>
+
+    <div class="volunteers-toolbar-row">
+      <button type="button" class="roster-action-btn" onclick="document.getElementById('send-renewal-dialog').showModal()" <%= paymentInfo.feeCents ? '' : 'disabled' %>>Send Renewal Invoice</button>
+    </div>
+
+    <dialog id="send-renewal-dialog" class="member-picker-dialog dialog-label-stack">
+      <form method="POST" action="/main-admin/members/renewal/send">
+        <h3>Send Renewal Invoice</h3>
+        <p>Are you sure you want to send all members a renewal invoice?</p>
+        <label>Invoice description
+          <input type="text" name="description" value="<%= defaultDescription %>" required />
+        </label>
+        <label class="checkbox-option">
+          <input type="checkbox" name="lockUntilPaid" value="1" />
+          Lock all accounts until membership renewal is paid?
+        </label>
+        <p class="hint">Locked families can still sign in and pay on their Accounting page. Each one unlocks automatically as soon as their renewal is paid. Admin accounts are never locked.</p>
+        <div class="notes-dialog-actions">
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+          <button type="submit" class="primary-btn">Yes, Send</button>
+        </div>
+      </form>
+    </dialog>
+
+    <h2>Renewal Invoices</h2>
+    <% if (renewals.length === 0) { %>
+      <p class="roster-empty">No renewal invoices sent yet.</p>
+    <% } else { %>
+      <div class="roster-scroll">
+        <table class="roster-table members-table condensed-table table-stack-mobile">
+          <thead><tr><th>Family</th><th>Invoice</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>
+            <% renewals.forEach(function(r) { %>
+              <tr>
+                <td class="table-stack-heading"><a href="/main-admin/accounting/members/<%= r.member_id %>"><%= r.member_name %></a></td>
+                <td data-label="Invoice"><%= r.description %></td>
+                <td data-label="Amount"><%= formatCents(r.amount_cents) %></td>
+                <td data-label="Due"><%= r.due_date ? formatDateShort(r.due_date) : '—' %></td>
+                <td data-label="Status">
+                  <% if (r.status === 'paid') { %><span class="badge-pill badge-pill-green">Paid</span>
+                  <% } else { %><span class="badge-pill badge-pill-orange">Owes <%= formatCents(r.owedCents) %></span><% if (r.auto_park_family) { %> <span class="badge-pill badge-pill-gray">Locked until paid</span><% } %><% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

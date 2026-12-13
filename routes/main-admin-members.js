@@ -233,6 +233,47 @@ router.post('/delete-requests/:id/dismiss', requirePortalPermission('view_member
   res.redirect('/main-admin/members/delete-requests?notice=' + encodeURIComponent(decided ? 'Dismissed - their records were kept and the account stays closed.' : 'Already handled.'));
 });
 
+// A real request: "Add a membership renewal subpage under members on main
+// admin portal. Here you can click a button that says send renewal
+// invoice. Pop up will ask are you sure you want to send all members a
+// renewal invoice, selection for do you want to lock all accounts until
+// membership renewal is paid with a check box for selection." Sending
+// invoices is an accounting action, so it also needs manage_finances.
+router.get('/renewal', requirePortalPermission('manage_finances'), async (req, res) => {
+  const membershipRenewal = require('../utils/membershipRenewal');
+  const { formatDateShort } = require('../utils/dates');
+  const renewals = await membershipRenewal.listRenewals();
+  res.render('main-admin-membership-renewal', {
+    title: 'Membership Renewal',
+    renewals,
+    familyCount: (await membershipRenewal.billingParents()).length,
+    paymentInfo: await membershipHandbook.getPaymentInfo(),
+    defaultDescription: membershipRenewal.defaultDescription(),
+    formatCents: payments.formatCents,
+    formatDateShort,
+    notice: req.query.notice || null,
+    error: req.query.error || null,
+  });
+});
+
+router.post('/renewal/send', requirePortalPermission('manage_finances'), async (req, res) => {
+  const membershipRenewal = require('../utils/membershipRenewal');
+  try {
+    const lockUntilPaid = req.body.lockUntilPaid === '1';
+    const result = await membershipRenewal.sendRenewalInvoices({
+      description: req.body.description,
+      lockUntilPaid,
+      sentByAccountId: req.portalAccount.id,
+    });
+    let notice = `Sent ${result.sent} renewal invoice${result.sent === 1 ? '' : 's'}.`;
+    if (result.skipped) notice += ` ${result.skipped} famil${result.skipped === 1 ? 'y' : 'ies'} already had this renewal invoice.`;
+    if (lockUntilPaid) notice += ' Accounts are locked until their renewal is paid.';
+    res.redirect('/main-admin/members/renewal?notice=' + encodeURIComponent(notice));
+  } catch (err) {
+    res.redirect('/main-admin/members/renewal?error=' + encodeURIComponent(err.message));
+  }
+});
+
 router.get('/', async (req, res) => {
   rememberMemberListUrl(req, '/main-admin/members');
   const activeTab = MEMBERS_TABS.includes(req.query.tab) ? req.query.tab : 'members';
