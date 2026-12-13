@@ -497,7 +497,15 @@ function normalizeDoc(input) {
     },
     design: normDesign(doc.design),
     header: normHeader(doc.header),
-    footer: clean({ show: footer.show !== false, text: str(footer.text, 1000), imageId: mediaId(footer.imageId), bg: color(footer.bg), color: color(footer.color) }),
+    footer: clean({
+      show: footer.show !== false, text: str(footer.text, 1000), imageId: mediaId(footer.imageId), bg: color(footer.bg), color: color(footer.color),
+      // Footer card fields (public/js/site-render.js renderFooter).
+      email: str(footer.email, 200), address: str(footer.address, 300),
+      facebook: R.safeUrl(footer.facebook || '') ? str(footer.facebook, 300) : undefined,
+      instagram: R.safeUrl(footer.instagram || '') ? str(footer.instagram, 300) : undefined,
+      youtube: R.safeUrl(footer.youtube || '') ? str(footer.youtube, 300) : undefined,
+      links: Array.isArray(footer.links) && footer.links.length ? listOf(footer.links, 8, (l) => (l && str(l.label, 40) && R.safeUrl(l.url || '') ? { label: str(l.label, 40), url: str(l.url, 300) } : null)) : undefined,
+    }),
     pages: [],
     menu: [],
   };

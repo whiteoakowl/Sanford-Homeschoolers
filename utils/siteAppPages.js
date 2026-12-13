@@ -51,4 +51,40 @@ function appPageEmbedMiddleware(req, res, next) {
     });
 }
 
-module.exports = { appPageEmbed, appPageEmbedMiddleware, APP_PATHS };
+// The site footer (public/js/site-render.js renderFooter) for the app's
+// other public pages - events, login, register, documents... - so every
+// public page ends with the same footer the designer sets up. Uses the
+// published site (or the draft before anything is published). Cached
+// briefly since it's on every public page.
+let footerCache = { at: 0, html: '' };
+const FOOTER_TTL_MS = 30 * 1000;
+async function publicFooterHtml() {
+  if (Date.now() - footerCache.at < FOOTER_TTL_MS) return footerCache.html;
+  const state = await site.getState();
+  const doc = site.normalizeDoc(state.published || state.draft).doc;
+  const hydrated = R.hydrate(JSON.parse(JSON.stringify(doc)), await site.mediaMap());
+  const html = R.renderFooter(hydrated, { year: new Date().getFullYear() });
+  footerCache = { at: Date.now(), html };
+  return html;
+}
+function clearPublicFooterCache() {
+  footerCache = { at: 0, html: '' };
+}
+
+// Express middleware: res.locals.publicFooterHtml for page GETs (views/
+// partials/public-footer.ejs prints it). Never blocks the page.
+const NO_FOOTER_PREFIX = /^\/(admin|main-admin|parent|student|teacher|kiosk|api|css|js|img|uploads)(\/|$)/;
+function publicFooterMiddleware(req, res, next) {
+  if (req.method !== 'GET' || NO_FOOTER_PREFIX.test(req.path)) return next();
+  publicFooterHtml()
+    .then((html) => {
+      res.locals.publicFooterHtml = html;
+      next();
+    })
+    .catch((err) => {
+      console.error('Public footer failed:', err.message);
+      next();
+    });
+}
+
+module.exports = { appPageEmbed, appPageEmbedMiddleware, APP_PATHS, publicFooterHtml, publicFooterMiddleware, clearPublicFooterCache };

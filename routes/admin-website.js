@@ -117,6 +117,7 @@ router.put('/api/draft', async (req, res) => {
 
 router.post('/api/publish', async (req, res) => {
   const result = await site.publish(req.portalAccount && req.portalAccount.id, req.body && req.body.label);
+  require('../utils/siteAppPages').clearPublicFooterCache();
   res.json({ ok: true, publishedAt: result.publishedAt, url: siteUrl(req) });
 });
 

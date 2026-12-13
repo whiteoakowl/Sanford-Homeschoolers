@@ -1,0 +1,8 @@
+<%# Site footer for the app's public pages - the same footer the site
+    designer sets up (public/js/site-render.js renderFooter, rendered by
+    utils/siteAppPages.js publicFooterHtml). Hidden inside a portal
+    layout (public/css/public-footer.css). %>
+<% if (typeof publicFooterHtml !== 'undefined' && publicFooterHtml) { %>
+<link rel="stylesheet" href="/css/public-footer.css" />
+<%- publicFooterHtml %>
+<% } %>

@@ -616,14 +616,38 @@ function designPanel() {
     const m = S.media.find((x) => x.id === ft.imageId);
     body.push(
       toggle('Show the site footer', ft.show !== false, set('show')),
-      field('Footer text', textArea(ft.text, set('text'), { rows: 4 })),
-      h('div.wxe-field', null, h('span.wxe-field-label', null, 'Footer image'), h('div.wxe-media-mini', null, m ? h('img', { src: m.url, alt: '' }) : h('span.wxe-hint', null, 'None'), h('button.wxe-btn.is-small', { type: 'button', onclick: async () => {
+      group(
+        'Quick Links',
+        field('One per line: Label | link', textArea((ft.links && ft.links.length ? ft.links : R.footerQuickLinks(S.doc, {})).map((l) => `${l.label} | ${l.url}`).join('\n'), (v) => mutP(() => {
+          const links = v.split('\n').map((line) => {
+            const [label, url] = line.split('|').map((x) => (x || '').trim());
+            return label && url ? { label, url } : null;
+          }).filter(Boolean);
+          if (links.length) S.doc.footer.links = links;
+          else delete S.doc.footer.links;
+        }, 'ftlinks'), { rows: 5 })),
+        h('p.wxe-hint', null, 'Example: Events | /events')
+      ),
+      group(
+        'Get In Touch',
+        field('Email (Email Us)', textInput(ft.email, set('email'), { placeholder: S.doc.site && S.doc.site.contactEmail ? S.doc.site.contactEmail : 'Uses Site info email' })),
+        field('Address (Our Location)', textInput(ft.address, set('address'), { placeholder: 'Street, City, State' }))
+      ),
+      group(
+        'Follow Us',
+        field('Facebook link', textInput(ft.facebook, set('facebook'), { placeholder: 'https://facebook.com/...' })),
+        field('Instagram link', textInput(ft.instagram, set('instagram'), { placeholder: 'https://instagram.com/...' })),
+        field('YouTube link', textInput(ft.youtube, set('youtube'), { placeholder: 'https://youtube.com/...' })),
+        h('p.wxe-hint', null, 'Blank links use your Social links element, if the site has one. Icons without a link are hidden.')
+      ),
+      field('Extra footer text', textArea(ft.text, set('text'), { rows: 3 })),
+      h('div.wxe-field', null, h('span.wxe-field-label', null, 'Footer logo (default: site logo)'), h('div.wxe-media-mini', null, m ? h('img', { src: m.url, alt: '' }) : h('span.wxe-hint', null, 'None'), h('button.wxe-btn.is-small', { type: 'button', onclick: async () => {
         const id = await openMedia({ pick: 'image' });
         if (id) (mutP(() => (S.doc.footer.imageId = id)), render());
       } }, 'Choose'), m ? h('button.wxe-btn.is-small', { type: 'button', onclick: () => (mutP(() => delete S.doc.footer.imageId), render()) }, 'Remove') : null)),
-      field('Background', colorControl(ft.bg, set('bg'), { noneLabel: 'Site dark' })),
-      field('Text color', colorControl(ft.color, set('color'), { noneLabel: 'White' })),
-      h('p.wxe-hint', null, 'Contact email/phone and the copyright line come from Settings > Site info.')
+      field('Card color', colorControl(ft.bg, set('bg'), { noneLabel: 'Orange' })),
+      field('Text color', colorControl(ft.color, set('color'), { noneLabel: 'Navy' })),
+      h('p.wxe-hint', null, 'The site name, phone and copyright line come from Settings > Site info.')
     );
   } else {
     const presets = d.presets || [];

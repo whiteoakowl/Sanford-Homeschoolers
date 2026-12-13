@@ -1,0 +1,65 @@
+/* Public site footer (a real request: "This should be the footer on all
+   public pages") - an orange card with logo + name, Quick Links, Get In
+   Touch and Follow Us columns split by thin lines. Markup:
+   public/js/site-render.js renderFooter, used by the site designer, the
+   public homepage/site pages, and (via views/partials/public-footer.ejs)
+   the app's other public pages. */
+.pf-footer {
+  --pf-bg: #f4b98a;
+  --pf-ink: #1b2a4a;
+  --pf-line: rgba(27, 42, 74, 0.55);
+  padding: 28px 16px 18px;
+  background: transparent;
+  color: var(--pf-ink);
+  font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 15px;
+}
+.pf-card {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 0.9fr;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 26px 28px;
+  background: var(--pf-bg);
+  color: var(--pf-ink);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(27, 42, 74, 0.16);
+}
+.pf-card.pf-cols-3 { grid-template-columns: 1.15fr 1fr 1fr; }
+.pf-card.pf-cols-2 { grid-template-columns: 1fr 1fr; }
+.pf-col { padding: 4px 24px; min-width: 0; }
+.pf-col + .pf-col { border-left: 2px solid var(--pf-line); }
+.pf-brand { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; }
+.pf-logo { width: 96px; height: 96px; object-fit: contain; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(27, 42, 74, 0.18); }
+.pf-name { margin: 0; font-family: Georgia, 'Playfair Display', 'Times New Roman', serif; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.pf-heading { margin: 0 0 12px; font-size: 19px; font-weight: 700; color: inherit; letter-spacing: 0; }
+.pf-footer ul { list-style: none; margin: 0; padding: 0; }
+.pf-links li { margin: 2px 0; }
+.pf-footer a { color: inherit; text-decoration: none; }
+.pf-footer a:hover, .pf-footer a:focus-visible { text-decoration: underline; }
+.pf-touch li { margin: 0 0 12px; }
+.pf-touch a { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; }
+.pf-touch svg { width: 22px; height: 22px; flex: none; }
+.pf-social { display: flex; gap: 12px; flex-wrap: wrap; }
+.pf-social a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--pf-ink); color: var(--pf-bg); }
+.pf-social a:hover { text-decoration: none; transform: translateY(-1px); }
+.pf-social svg { width: 20px; height: 20px; }
+.pf-text, .pf-copy { grid-column: 1 / -1; margin: 18px 0 0; padding-top: 12px; text-align: center; font-size: 13px; color: inherit; }
+.pf-copy { opacity: 0.8; border-top: 1px solid rgba(27, 42, 74, 0.25); }
+.pf-text + .pf-copy { margin-top: 6px; border-top: 0; padding-top: 0; }
+.pf-hint { font-size: 13px; font-style: italic; opacity: 0.75; }
+
+@media (max-width: 760px) {
+  .pf-card, .pf-card.pf-cols-3, .pf-card.pf-cols-2 { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); padding: 20px 16px; row-gap: 16px; }
+  .pf-brand { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 14px; padding: 0 0 14px; border-bottom: 2px solid var(--pf-line); }
+  .pf-logo { width: 64px; height: 64px; }
+  .pf-name { font-size: 20px; }
+  .pf-col { padding: 0 8px; }
+  .pf-col + .pf-col { border-left: 0; }
+  .pf-heading { font-size: 17px; margin-bottom: 8px; }
+  .pf-cols-4 .pf-col:nth-child(4) { grid-column: 1 / -1; text-align: center; padding-top: 12px; border-top: 2px solid var(--pf-line); }
+  .pf-cols-4 .pf-col:nth-child(4) .pf-social { justify-content: center; }
+}
+@media print { .pf-footer { display: none; } }
+/* Inside a portal (signed-in sidebar layout), pages use the portal's own chrome. */
+body:has(.admin-sidebar) .pf-footer { display: none; }

@@ -793,19 +793,74 @@
       .join('');
     return `${announcementBar(doc)}<header class="${headerClasses(doc)}" id="s-${HEADER_ID}"><div class="wx-sec-inner">${html}</div></header>`;
   }
+  // Site footer (a real request: "This should be the footer on all public
+  // pages" - an orange card: logo + name, Quick Links, Get In Touch,
+  // Follow Us). Also rendered by utils/siteAppPages.js publicFooterHtml
+  // for the app's other public pages. Styles: public/css/public-footer.css.
+  const FOOTER_SOCIALS = ['facebook', 'instagram', 'youtube'];
+  // Anything the footer fields leave blank falls back to the first
+  // Social links / Map element on the site's pages.
+  function findSiteElement(doc, type) {
+    for (const pg of doc.pages || []) {
+      for (const sec of pg.sections || []) {
+        for (const el of sec.elements || []) if (el.type === type) return el;
+      }
+    }
+    return null;
+  }
+  function footerQuickLinks(doc, f) {
+    if (Array.isArray(f.links) && f.links.length) return f.links.filter((l) => l && l.label && safeUrl(l.url));
+    const pageLink = (re) => {
+      const pg = (doc.pages || []).find((x) => x.type !== 'landing' && (re.test(x.slug || '') || re.test(x.title || '')));
+      return pg ? `/${pg.slug}` : '/login';
+    };
+    return [
+      { label: 'Home', url: '/' },
+      { label: 'Events', url: '/events' },
+      { label: 'Co-op Classes', url: pageLink(/class/i) },
+      { label: 'Training', url: pageLink(/training/i) },
+    ];
+  }
   function renderFooter(doc, ctx) {
     const f = doc.footer || {};
     if (f.show === false) return '';
     const site = doc.site || {};
-    const parts = [];
-    if (f.imageUrl) parts.push(`<img src="${esc(f.imageUrl)}" alt="" class="wx-footer-image" />`);
-    if (f.text) parts.push(`<p class="wx-footer-text">${textToHtml(f.text)}</p>`);
-    const contact = [];
-    if (site.contactEmail) contact.push(`<a href="mailto:${esc(site.contactEmail)}">${esc(site.contactEmail)}</a>`);
-    if (site.contactPhone) contact.push(esc(site.contactPhone));
-    if (contact.length) parts.push(`<p>${contact.join(' &middot; ')}</p>`);
-    parts.push(`<p>&copy; ${ctx.year || new Date().getFullYear()} ${esc(site.orgName || '')}. All rights reserved.</p>`);
-    return `<footer class="wx-footer"${cssColor(f.bg) ? ` style="background:${cssColor(f.bg)}${cssColor(f.color) ? `;color:${cssColor(f.color)}` : ''}"` : ''}>${parts.join('')}</footer>`;
+    const orgName = site.orgName || '';
+    const logo = f.imageUrl || (doc.header && doc.header.logoUrl) || '/img/logo.png';
+    const style = [];
+    if (cssColor(f.bg)) style.push(`--pf-bg:${cssColor(f.bg)}`);
+    if (cssColor(f.color)) style.push(`--pf-ink:${cssColor(f.color)}`);
+
+    const links = footerQuickLinks(doc, f)
+      .map((l) => `<li><a href="${esc(safeUrl(l.url))}">${esc(l.label)}</a></li>`)
+      .join('');
+
+    const touch = [];
+    const email = f.email || site.contactEmail;
+    if (email) touch.push(`<li><a href="mailto:${esc(email)}">${iconSvg('mail')}<span>Email Us</span></a></li>`);
+    const mapEl = findSiteElement(doc, 'map');
+    const address = f.address || (mapEl && mapEl.props && mapEl.props.address) || '';
+    if (address) touch.push(`<li><a href="https://www.google.com/maps/search/?api=1&amp;query=${esc(encodeURIComponent(address))}" target="_blank" rel="noopener" title="${esc(address)}">${iconSvg('map-pin')}<span>Our Location</span></a></li>`);
+    if (site.contactPhone) touch.push(`<li><a href="tel:${esc(site.contactPhone.replace(/[^0-9+]/g, ''))}">${iconSvg('phone')}<span>${esc(site.contactPhone)}</span></a></li>`);
+
+    const socialEl = findSiteElement(doc, 'social');
+    const socialLinks = (socialEl && socialEl.props && socialEl.props.links) || [];
+    const socials = FOOTER_SOCIALS.map((n) => {
+      const url = safeUrl(f[n] || '') || safeUrl((socialLinks.find((l) => l.network === n) || {}).url || '');
+      return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(SOCIAL_LABEL[n])}">${iconSvg(n)}</a></li>` : '';
+    }).join('');
+
+    const cols = [
+      `<div class="pf-col pf-brand"><img src="${esc(logo)}" alt="" class="pf-logo" /><p class="pf-name">${esc(orgName)}</p></div>`,
+      `<nav class="pf-col" aria-label="Quick links"><h2 class="pf-heading">Quick Links</h2><ul class="pf-links">${links}</ul></nav>`,
+    ];
+    // In the designer an empty column still shows, with a hint, so it's
+    // clear what to fill in; the live site only shows working links.
+    const hint = (t) => `<li class="pf-hint">${esc(t)}</li>`;
+    if (touch.length || ctx.editor) cols.push(`<div class="pf-col"><h2 class="pf-heading">Get In Touch</h2><ul class="pf-touch">${touch.join('') || hint('Add an email and address in Design > Footer')}</ul></div>`);
+    if (socials || ctx.editor) cols.push(`<div class="pf-col"><h2 class="pf-heading">Follow Us</h2><ul class="pf-social">${socials || hint('Add Facebook, Instagram or YouTube links in Design > Footer')}</ul></div>`);
+    const extra = f.text ? `<p class="pf-text">${textToHtml(f.text)}</p>` : '';
+    return `<footer class="pf-footer"${style.length ? ` style="${style.join(';')}"` : ''}><div class="pf-card pf-cols-${cols.length}">${cols.join('')}${extra}<p class="pf-copy">&copy; ${ctx.year || new Date().getFullYear()} ${esc(orgName)}. All rights reserved.</p></div></footer>`;
   }
   function renderPageBody(doc, page, ctx) {
     const c = { ...ctx, pages: doc.pages, menu: doc.menu, currentPageId: page.id, site: doc.site, logoUrl: doc.header && doc.header.logoUrl };
@@ -892,6 +947,7 @@
     renderSection,
     renderHeader,
     renderFooter,
+    footerQuickLinks,
     renderMenuList,
     renderPageBody,
     elementIsEmpty,
