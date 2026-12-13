@@ -104,6 +104,9 @@
     if (!dialog) return;
     const h1 = document.querySelector('#main-content h1, main h1');
     if (!h1) return;
+    // The page header banner (page-header-banner.js) has its own Menu
+    // button that opens these same subpages.
+    if (h1.closest('.ph-banner')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'page-title-subpages-trigger';
@@ -167,5 +170,6 @@
       });
     });
   }
+  window.PageTabs = { findCurrentSectionDialog };
   window.addEventListener('load', wire);
 })();

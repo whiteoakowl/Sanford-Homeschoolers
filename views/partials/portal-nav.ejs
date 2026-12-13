@@ -1050,6 +1050,8 @@ const communityLinksTitle = 'Community';
     script above - both no-op on a page with neither element. %>
 <script src="/js/admin-nav-accordion.js"></script>
 <script src="/js/page-tabs.js"></script>
+<%# Illustrated page header banner around the page title (Back, picture, title, Menu). %>
+<script src="/js/page-header-banner.js" data-home="<%= backLinkHome || '/portal' %>"></script>
 <%# Student game invites: "If you select the name a notification will pop
     up on the other students portal" - so the check-in runs on every
     Student Portal page, not just Games (public/js/game-lobby.js). %>
