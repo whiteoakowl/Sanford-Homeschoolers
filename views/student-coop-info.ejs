@@ -6,11 +6,12 @@
 <body>
   <%- include('partials/portal-nav', { portalTitle: 'Student Portal' }) %>
 
-  <%# Co-op Information - the first subpage of the Student Portal's
-      Co-op Classes tab (routes/student-portal.js GET /co-op). Only the
-      signed-in student's own co-op facts and enrolled co-op classes. %>
+  <%# Student Co-op Information - the first subpage of the Student
+      Portal's Co-op Classes tab (routes/student-portal.js GET /co-op): the
+      signed-in student's own co-op facts and the Student Rules & Policies
+      a Co-op Admin posts (Settings > Student Rules & Policies). %>
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Co-op Information</h1>
+    <h1>Student Co-op Information</h1>
 
     <% if (!member) { %>
       <p class="roster-empty">No member profile is linked to this account yet.</p>
@@ -34,22 +35,37 @@
         </div>
       </section>
 
-      <h2>My Co-op Classes</h2>
-      <% if (classes.length === 0) { %>
-        <p class="roster-empty">You're not enrolled in any co-op classes yet.</p>
-      <% } else { %>
-        <%# Same day · semester headings and clickable cards as Parent
-            Portal's Classroom Dashboard (a real request). %>
-        <% days.forEach(function(d) { %>
-          <h3><%= groupLabels[d] %></h3>
-          <div class="class-dash-grid parent-class-dash-grid">
-            <% byDay[d].forEach(function(c) { %>
-              <%- include('partials/class-dash-card', { c: c, href: '/student/classes/dashboard/' + c.id, selectedChild: null, selectedParent: null }) %>
-            <% }); %>
-          </div>
-        <% }); %>
-      <% } %>
     <% } %>
+
+    <section class="student-rules-section">
+      <div class="document-view-title-row">
+        <h2>Student Rules &amp; Policies</h2>
+        <% if (rulesFile) { %>
+          <div class="document-view-actions">
+            <a class="icon-btn" href="/student/co-op/rules/print" target="_blank" rel="noopener" aria-label="Print Student Rules &amp; Policies" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <a class="icon-btn" href="/student/co-op/rules/file?download=1" download aria-label="Download <%= rulesFile.originalName %>" title="Download"><svg class="icon"><use href="#icon-download"/></svg></a>
+          </div>
+        <% } %>
+      </div>
+      <% if (rulesHtml) { %>
+        <div class="forum-editable-display"><%- rulesHtml %></div>
+      <% } else if (!rulesFile) { %>
+        <p class="roster-empty">The student rules and policies haven't been posted yet.</p>
+      <% } %>
+      <% if (rulesFile) { %>
+        <div class="procedures-file-view">
+          <% if (fileKind === 'pdf') { %>
+            <%- include('partials/pdf-pages', { src: '/student/co-op/rules/file', title: 'Student Rules & Policies' }) %>
+          <% } else if (fileKind === 'docx' && docxHtml !== null) { %>
+            <div class="document-docx-view document-docx-content"><%- docxHtml %></div>
+          <% } else { %>
+            <div class="document-view-unavailable">
+              <p><%= rulesFile.originalName %> can't be shown in the browser. Use the download icon to open it.</p>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
   </main>
 </body>
 </html>

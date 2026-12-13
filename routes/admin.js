@@ -401,7 +401,7 @@ router.get('/import-template/names.xlsx', requireAdmin, (req, res) => {
 // A real request: "Remove text/email notifications" from Co-op Admin's
 // gear - those same messages are still edited from Main Admin's own
 // /main-admin/notifications page.
-const SETTINGS_TABS = ['classcheckin', 'kiosk', 'semesters', 'quicklinks', 'install', 'procedures'];
+const SETTINGS_TABS = ['classcheckin', 'kiosk', 'semesters', 'quicklinks', 'install', 'procedures', 'studentrules'];
 
 async function renderSettings(req, res, error, success, activeTab) {
   // A real request: "change co-op admin settings gear to cards for each
@@ -434,6 +434,9 @@ async function renderSettings(req, res, error, success, activeTab) {
     classSchedules: tab === 'semesters' ? await listClassSchedules() : null,
     proceduresHtml: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresHtml() : null,
     proceduresFile: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresFile() : null,
+    // Student Rules & Policies - students read it on Student Co-op Information.
+    studentRulesHtml: tab === 'studentrules' ? await require('../utils/classProcedures').studentRules.getHtml() : null,
+    studentRulesFile: tab === 'studentrules' ? await require('../utils/classProcedures').studentRules.getFile() : null,
     error,
     success,
   });
@@ -484,6 +487,41 @@ router.post('/settings/procedures/file/delete', requireAdmin, requireFullAdmin, 
 router.post('/settings/procedures', requireAdmin, requireFullAdmin, async (req, res) => {
   await require('../utils/classProcedures').saveProceduresHtml(req.body.proceduresHtml);
   res.redirect('/admin/settings?tab=procedures&notice=' + encodeURIComponent('Co-op Class Procedures saved.'));
+});
+
+// A real request: "Student portal, co-op information page should say
+// Student co-op information. Instead of having the classes listed on that
+// page it should list the student rules and policies." Written here (rich
+// text plus an optional PDF/Word file), shown on the Student Portal.
+function studentRulesUpload(req, res, next) {
+  proceduresFileUpload.single('file')(req, res, (err) => {
+    if (err) return res.redirect('/admin/settings?tab=studentrules&error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large - the limit is 20MB.' : 'Upload a PDF or Word document.'));
+    next();
+  });
+}
+
+router.post('/settings/student-rules', requireAdmin, requireFullAdmin, async (req, res) => {
+  await require('../utils/classProcedures').studentRules.saveHtml(req.body.studentRulesHtml);
+  res.redirect('/admin/settings?tab=studentrules&notice=' + encodeURIComponent('Student Rules & Policies saved.'));
+});
+
+router.post('/settings/student-rules/file', requireAdmin, requireFullAdmin, studentRulesUpload, async (req, res) => {
+  if (!req.file) return res.redirect('/admin/settings?tab=studentrules&error=' + encodeURIComponent('Choose a PDF or Word file to upload.'));
+  try {
+    await require('../utils/classProcedures').studentRules.saveFile(req.file);
+  } catch (err) {
+    return res.redirect('/admin/settings?tab=studentrules&error=' + encodeURIComponent(`Upload failed: ${err.message}`));
+  }
+  res.redirect('/admin/settings?tab=studentrules&notice=' + encodeURIComponent('Student Rules & Policies document uploaded.'));
+});
+
+router.get('/settings/student-rules/file', requireAdmin, async (req, res) => {
+  if (!(await require('../utils/classProcedures').studentRules.sendFile(res))) res.status(404).send('Not found');
+});
+
+router.post('/settings/student-rules/file/delete', requireAdmin, requireFullAdmin, async (req, res) => {
+  await require('../utils/classProcedures').studentRules.removeFile();
+  res.redirect('/admin/settings?tab=studentrules&notice=' + encodeURIComponent('Student Rules & Policies document removed.'));
 });
 
 router.post('/settings/kiosk-semester', requireAdmin, requireFullAdmin, async (req, res) => {

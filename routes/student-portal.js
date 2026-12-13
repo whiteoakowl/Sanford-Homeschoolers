@@ -62,6 +62,8 @@ const forums = require('../utils/forums');
 const events = require('../utils/events');
 const notifications = require('../utils/notifications');
 const announcementPolls = require('../utils/announcementPolls');
+const { documentKind, docxHtmlFor } = require('../utils/documentRender');
+const { studentRules } = require('../utils/classProcedures');
 const resourceLinks = require('../utils/resourceLinks');
 const babysitters = require('../utils/babysitters');
 const pets = require('../utils/pets');
@@ -297,16 +299,49 @@ router.get('/events', requirePortalPermission('view_student_event_registrations'
 // will be the first subpage." The signed-in student's own co-op facts
 // (photo, grade, birthday) and the co-op classes they
 // are enrolled in. Only ever this account's own member.
+// A later real request: "Student portal, co-op information page should
+// say Student co-op information. Instead of having the classes listed on
+// that page it should list the student rules and policies." The rules
+// are written by a Co-op Admin under Settings > Student Rules & Policies
+// (utils/classProcedures.js studentRules): rich text plus an optional
+// PDF/Word file shown right on the page, with print and download icons.
+async function studentRulesFileView() {
+  const file = await studentRules.getFile();
+  if (!file) return { file: null, kind: null, docxHtml: null };
+  const asDoc = { original_name: file.originalName, file_path: file.key, mime_type: file.mimeType };
+  const kind = documentKind(asDoc);
+  return { file, kind, docxHtml: kind === 'docx' ? await docxHtmlFor(asDoc) : null };
+}
+
 router.get('/co-op', requirePortalPermission('view_student_classes'), async (req, res) => {
   const member = await memberForAccount(req.portalAccount.id);
-  const classes = await classesForStudent(member);
+  const view = await studentRulesFileView();
   res.render('student-coop-info', {
-    title: 'Co-op Information',
+    title: 'Student Co-op Information',
     member,
-    classes,
-    ...(await groupClassesByDaySemester(classes)),
     age: member && member.birthday ? ageFromBirthday(member.birthday) : null,
     birthdayLabel: member && member.birthday ? formatDateLabel(member.birthday) : null,
+    rulesHtml: await studentRules.getHtml(),
+    rulesFile: view.file,
+    fileKind: view.kind,
+    docxHtml: view.docxHtml,
+  });
+});
+
+router.get('/co-op/rules/file', requirePortalPermission('view_student_classes'), async (req, res) => {
+  if (!(await studentRules.sendFile(res, { download: req.query.download === '1' }))) res.status(404).render('404', { title: 'Not Found' });
+});
+
+router.get('/co-op/rules/print', requirePortalPermission('view_student_classes'), async (req, res) => {
+  const view = await studentRulesFileView();
+  if (!view.file) return res.redirect('/student/co-op');
+  res.render('document-print', {
+    title: 'Print Student Rules & Policies',
+    doc: { title: 'Student Rules & Policies', public_token: null },
+    kind: view.kind,
+    docxHtml: view.docxHtml,
+    fileUrl: '/student/co-op/rules/file',
+    downloadUrl: '/student/co-op/rules/file?download=1',
   });
 });
 

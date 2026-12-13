@@ -89,13 +89,58 @@ test('Student nav has Co-op Classes and Homeschool Classes tabs with the request
   assert.deepEqual([...home].sort((a, b) => a - b), home);
 });
 
-test('Co-op Information shows the student\'s own facts', async () => {
+// A real request: "Student portal, co-op information page should say
+// Student co-op information. Instead of having the classes listed on that
+// page it should list the student rules and policies."
+test('Student Co-op Information shows the student\'s own facts and the Student Rules & Policies, not a class list', async () => {
   const { cookie } = await createStudent();
+  const empty = await request(app).get('/student/co-op').set('Cookie', cookie);
+  assert.equal(empty.status, 200);
+  assert.match(empty.text, /<h1>Student Co-op Information<\/h1>/);
+  assert.match(empty.text, /5th Grade/);
+  assert.doesNotMatch(empty.text, /My Co-op Classes/);
+  assert.match(empty.text, /Student Rules &amp; Policies/);
+  assert.match(empty.text, /haven't been posted yet/);
+  assert.match(empty.text, />Student Co-op Information</, 'the subpage link is renamed too');
+
+  await require('../utils/classProcedures').studentRules.saveHtml('<p>Walk in the halls.</p><script>alert(1)</script>');
   const res = await request(app).get('/student/co-op').set('Cookie', cookie);
-  assert.equal(res.status, 200);
-  assert.match(res.text, /<h1>Co-op Information<\/h1>/);
-  assert.match(res.text, /5th Grade/);
-  assert.match(res.text, /My Co-op Classes/);
+  assert.match(res.text, /<p>Walk in the halls\.<\/p>/);
+  assert.doesNotMatch(res.text, /alert\(1\)/);
+  const noFile = await request(app).get('/student/co-op/rules/file').set('Cookie', cookie);
+  assert.equal(noFile.status, 404);
+  const print = await request(app).get('/student/co-op/rules/print').set('Cookie', cookie);
+  assert.equal(print.status, 302);
+});
+
+test('a Co-op Admin writes Student Rules & Policies and uploads a document under Settings', async () => {
+  const login = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL || 'mainadmin@coop.local', password: process.env.MAIN_ADMIN_PASSWORD || 'changeme123' });
+  const adminCookie = login.headers['set-cookie'];
+  const menu = await request(app).get('/admin/settings').set('Cookie', adminCookie);
+  assert.match(menu.text, /href="\/admin\/settings\?tab=studentrules"/);
+  const tab = await request(app).get('/admin/settings?tab=studentrules').set('Cookie', adminCookie);
+  assert.equal(tab.status, 200);
+  assert.match(tab.text, /name="studentRulesHtml"/);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(tab.text)[1];
+  const save = await request(app).post('/admin/settings/student-rules').set('Cookie', adminCookie).type('form').send({ _csrf: csrf, studentRulesHtml: '<p>Be kind.</p>' });
+  assert.equal(save.status, 302);
+  assert.equal(await require('../utils/classProcedures').studentRules.getHtml(), '<p>Be kind.</p>');
+  const up = await request(app)
+    .post(`/admin/settings/student-rules/file?_csrf=${encodeURIComponent(csrf)}`)
+    .set('Cookie', adminCookie)
+    .attach('file', Buffer.from('%PDF-1.4 fake'), { filename: 'rules.pdf', contentType: 'application/pdf' });
+  assert.equal(up.status, 302);
+  assert.match(decodeURIComponent(up.headers.location), /uploaded/);
+
+  const { cookie } = await createStudent();
+  const page = await request(app).get('/student/co-op').set('Cookie', cookie);
+  assert.match(page.text, /\/student\/co-op\/rules\/file\?download=1/);
+  assert.match(page.text, /\/student\/co-op\/rules\/print/);
+  const file = await request(app).get('/student/co-op/rules/file').set('Cookie', cookie);
+  assert.equal(file.status, 200);
+  const del = await request(app).post('/admin/settings/student-rules/file/delete').set('Cookie', adminCookie).type('form').send({ _csrf: csrf });
+  assert.equal(del.status, 302);
+  assert.equal(await require('../utils/classProcedures').studentRules.getFile(), null);
 });
 
 test('Co-op Attendance and Co-op Grades pages load; old ?view=coop link redirects', async () => {
@@ -161,7 +206,7 @@ test('Volunteer Hours needs its own permission', async () => {
 // that page" and "the student portal co-op class page and homeschool
 // class page should look like the classroom dashboard page on parent
 // portal".
-test('Co-op Information, Classroom Dashboard and Homeschool Classes use Parent Portal\'s clickable class cards; no family sections', async () => {
+test('Classroom Dashboard and Homeschool Classes use Parent Portal\'s clickable class cards; no family sections', async () => {
   const { studentId, cookie } = await createStudent();
   const { family_id: familyId } = await db.prepare('SELECT family_id FROM members WHERE id = ?').get(studentId);
   const parentId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, active) VALUES ('Sec Parent', 'sec-p', 'sec-p', 'parent', ?, 1) RETURNING id").get(familyId)).id;
@@ -177,7 +222,7 @@ test('Co-op Information, Classroom Dashboard and Homeschool Classes use Parent P
   assert.equal(info.status, 200);
   assert.doesNotMatch(info.text, /Blue Section/);
   assert.doesNotMatch(info.text, /Family Section/);
-  for (const page of [info, await request(app).get('/student/classes/dashboard').set('Cookie', cookie)]) {
+  for (const page of [await request(app).get('/student/classes/dashboard').set('Cookie', cookie)]) {
     assert.match(page.text, />Monday</);
     assert.match(page.text, /class-dash-grid parent-class-dash-grid/);
     assert.match(page.text, new RegExp(`<a class="class-dash-card-link" href="/student/classes/dashboard/${classId}">[\\s\\S]*?Card Class[\\s\\S]*?Teacher: `));

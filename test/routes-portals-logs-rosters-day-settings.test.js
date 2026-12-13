@@ -151,12 +151,9 @@ test('Student Portal Classroom Dashboard groups a Tuesday-enrolled class under i
 
   const dashboard = await request(app).get('/student/classes/dashboard').set('Cookie', student.cookie);
   assert.equal(dashboard.status, 200);
-  // A real request merged Family School Management classes onto this
-  // same page, categorized under their own headings ("Co-op Classes"
-  // with each day as its own sub-heading below it) - the day heading
-  // itself is now an <h3>, not the page's only <h2>.
-  assert.match(dashboard.text, /<h2>Co-op Classes<\/h2>/);
-  assert.match(dashboard.text, /<h3>Tuesday<\/h3>/);
+  // The Classroom Dashboard now lists only co-op classes, each day under
+  // its own heading, like Parent Portal's (a real request).
+  assert.match(dashboard.text, /<h2>Tuesday<\/h2>/);
   assert.match(dashboard.text, /Tuesday Band/);
 });
 

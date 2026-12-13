@@ -78,7 +78,7 @@ test('Student Portal nav: Co-op Classes and Homeschool Classes tabs hold every r
   const coop = /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-co-op-classes">([\s\S]*?)<\/dialog>/.exec(page.text);
   const home = /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-homeschool-classes">([\s\S]*?)<\/dialog>/.exec(page.text);
   assert.ok(coop && home);
-  ['Co-op Information', 'Co-op Class Schedule', 'Classroom Dashboard', 'Co-op Attendance', 'Co-op Grades'].forEach((l) => assert.match(coop[1], new RegExp(`>${l}<`)));
+  ['Student Co-op Information', 'Co-op Class Schedule', 'Classroom Dashboard', 'Co-op Attendance', 'Co-op Grades'].forEach((l) => assert.match(coop[1], new RegExp(`>${l}<`)));
   ['Homeschool Classes', 'Homeschool Attendance', 'Homeschool Grades', 'Weekly Planner', 'Volunteer Hours', 'Portfolio', 'Transcripts'].forEach((l) => assert.match(home[1], new RegExp(`>${l}<`)));
   assert.doesNotMatch(coop[1] + home[1], />Chat</);
   assert.doesNotMatch(page.text, /href="\/student\/family-school\/overview">Overview</);

@@ -65,6 +65,12 @@
           </a>
         </div>
         <div class="team-col">
+          <a class="team-info-card" href="/admin/settings?tab=studentrules">
+            <span class="team-info-icon"><svg class="icon"><use href="#icon-shield"/></svg></span>
+            <h2 class="team-info-title">Student Rules &amp; Policies</h2>
+          </a>
+        </div>
+        <div class="team-col">
           <a class="team-info-card" href="/notifications/preferences?portal=coop_admin">
             <span class="team-info-icon"><svg class="icon"><use href="#icon-bell"/></svg></span>
             <h2 class="team-info-title">Notifications</h2>
@@ -145,6 +151,38 @@
           <% } %>
           <form method="POST" action="/admin/settings/procedures/file" enctype="multipart/form-data" class="stack-form stack-form-narrow">
             <label>Upload <%= proceduresFile ? 'a Replacement' : 'a' %> File
+              <input type="file" name="file" accept=".pdf,.doc,.docx" required />
+            </label>
+            <button type="submit" class="primary-btn">Upload</button>
+          </form>
+        </div>
+      <% } else if (activeTab === 'studentrules') { %>
+        <%# A real request: "Student portal, co-op information page should
+            say Student co-op information. Instead of having the classes
+            listed on that page it should list the student rules and
+            policies." Students read it at /student/co-op. %>
+        <div class="manage-section">
+          <h2>Student Rules &amp; Policies</h2>
+          <p class="hint">What students see on <strong>Student Portal &rarr; Co-op Classes &rarr; Student Co-op Information</strong>.</p>
+          <form method="POST" action="/admin/settings/student-rules" class="stack-form" data-forum-editor>
+            <%- include('partials/forum-editor-toolbar') %>
+            <div class="forum-editable" data-forum-editable contenteditable="true"><%- studentRulesHtml %></div>
+            <input type="hidden" name="studentRulesHtml" data-forum-body-input />
+            <button type="submit" class="primary-btn">Save Student Rules &amp; Policies</button>
+          </form>
+        </div>
+        <div class="manage-section">
+          <h2>Rules &amp; Policies Document <span class="hint">(optional PDF/Word, shown on the page)</span></h2>
+          <% if (studentRulesFile) { %>
+            <p class="hint">Currently posted: <a href="/admin/settings/student-rules/file" target="_blank"><%= studentRulesFile.originalName %></a></p>
+            <form method="POST" action="/admin/settings/student-rules/file/delete" class="inline-block-form" data-confirm="Remove the uploaded rules and policies document? Students will no longer see it.">
+              <button type="submit" class="roster-action-btn roster-action-btn-danger">Remove File</button>
+            </form>
+          <% } else { %>
+            <p class="hint">No document uploaded yet.</p>
+          <% } %>
+          <form method="POST" action="/admin/settings/student-rules/file" enctype="multipart/form-data" class="stack-form stack-form-narrow">
+            <label>Upload <%= studentRulesFile ? 'a Replacement' : 'a' %> File
               <input type="file" name="file" accept=".pdf,.doc,.docx" required />
             </label>
             <button type="submit" class="primary-btn">Upload</button>
