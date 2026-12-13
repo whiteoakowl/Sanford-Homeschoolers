@@ -292,9 +292,13 @@ function conditionSummary(rule) {
 
     <% } else { %>
       <%# ===== Build tab ===== %>
-      <div class="cfe-layout">
-        <aside class="cfe-panel cfe-left" aria-label="Add a field">
-          <h2 class="cfe-panel-title">Add a Field</h2>
+      <div class="cfe-layout cfe-layout-build" data-cfe-layout>
+        <div class="cfe-sheet-backdrop" data-cfe-sheet-close hidden></div>
+        <aside class="cfe-panel cfe-left" aria-label="Add a field" id="cfe-palette">
+          <div class="cfe-props-head">
+            <h2 class="cfe-panel-title">Add a Field</h2>
+            <button type="button" class="icon-btn cfe-sheet-x" data-cfe-sheet-close aria-label="Close"><svg class="icon"><use href="#icon-x-circle"/></svg></button>
+          </div>
           <div class="cfe-search">
             <svg class="icon"><use href="#icon-search"/></svg>
             <input type="search" placeholder="Search fields..." aria-label="Search fields" data-cfe-field-search />
@@ -391,6 +395,8 @@ function conditionSummary(rule) {
                       <div class="cfe-field<%= field.field_width === 'half' ? ' cfe-field-half' : ' member-form-full' %><%= field.id === selectedFieldId ? ' is-selected' : '' %>" data-homepage-block-row="<%= field.id %>" data-cfe-field="<%= field.id %>" tabindex="0" role="button" aria-label="Edit <%= field.label %>"<%- field.id === selectedFieldId ? ' aria-pressed="true"' : '' %>>
                         <div class="cfe-field-toolbar">
                           <span data-homepage-block-drag-handle class="cfe-tool cfe-tool-drag" title="Drag to move" aria-label="Drag to move"><svg class="icon"><use href="#icon-grid"/></svg></span>
+                          <button type="button" class="cfe-tool" data-cfe-move="up" title="Move up" aria-label="Move <%= field.label %> up"><svg class="icon cfe-rot-up"><use href="#icon-chevron-down"/></svg></button>
+                          <button type="button" class="cfe-tool" data-cfe-move="down" title="Move down" aria-label="Move <%= field.label %> down"><svg class="icon"><use href="#icon-chevron-down"/></svg></button>
                           <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/duplicate" class="inline-block-form">
                             <button type="submit" class="cfe-tool" title="Duplicate" aria-label="Duplicate <%= field.label %>"><svg class="icon"><use href="#icon-copy"/></svg></button>
                           </form>
@@ -408,6 +414,7 @@ function conditionSummary(rule) {
                   </div>
                 </section>
               <% }); %>
+              <button type="button" class="cfe-add-inline" data-cfe-open-palette><svg class="icon"><use href="#icon-plus"/></svg> Add a field</button>
               <div class="cf-page-nav cfe-canvas-submit">
                 <button type="button" class="primary-btn cf-btn" disabled title="Preview only">Submit</button>
               </div>
@@ -415,6 +422,7 @@ function conditionSummary(rule) {
           </div></div>
         </section>
 
+        <button type="button" class="cfe-fab" data-cfe-open-palette aria-controls="cfe-palette"><svg class="icon"><use href="#icon-plus"/></svg> Add Field</button>
         <aside class="cfe-panel cfe-right" aria-label="Field properties" data-cfe-props-panel>
           <div class="cfe-props-empty" data-cfe-props-empty<%- selectedField ? ' hidden' : '' %>>
             <h2 class="cfe-panel-title">Field Properties</h2>

@@ -8,6 +8,46 @@
   if (window.__customFormEditorInstalled) return;
   window.__customFormEditorInstalled = true;
 
+  // Phones/tablets: Add a Field and Field Properties open as bottom
+  // sheets over the form instead of sitting far below it.
+  function isNarrow() {
+    return window.matchMedia('(max-width: 1100px)').matches;
+  }
+  function layoutEl() {
+    return document.querySelector('[data-cfe-layout]');
+  }
+  function setSheet(name) {
+    var layout = layoutEl();
+    if (!layout) return;
+    layout.classList.toggle('cfe-palette-open', name === 'palette');
+    layout.classList.toggle('cfe-props-open', name === 'props');
+    var backdrop = layout.querySelector('.cfe-sheet-backdrop');
+    if (backdrop) backdrop.hidden = !name || !isNarrow();
+    document.body.classList.toggle('cfe-sheet-lock', !!name && isNarrow());
+  }
+
+  // Up/down arrows on the field toolbar (easier than dragging on a
+  // phone) - same save as drag-reorder.
+  function moveField(fieldEl, dir) {
+    var container = fieldEl.closest('[data-homepage-blocks-container]');
+    if (!container) return;
+    var sibling = dir === 'up' ? fieldEl.previousElementSibling : fieldEl.nextElementSibling;
+    while (sibling && !sibling.hasAttribute('data-homepage-block-row')) sibling = dir === 'up' ? sibling.previousElementSibling : sibling.nextElementSibling;
+    if (!sibling) return;
+    if (dir === 'up') container.insertBefore(fieldEl, sibling);
+    else container.insertBefore(sibling, fieldEl);
+    var blockIds = Array.prototype.map.call(container.querySelectorAll(':scope > [data-homepage-block-row]'), function (r) { return r.getAttribute('data-homepage-block-row'); });
+    var extra;
+    try { extra = JSON.parse(container.getAttribute('data-reorder-extra') || '{}'); } catch (err) { extra = {}; }
+    extra.blockIds = blockIds;
+    fetch(container.getAttribute('data-reorder-url'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.CSRF_TOKEN || '' },
+      body: JSON.stringify(extra),
+    }).catch(function () {});
+    fieldEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   function selectField(id, opts) {
     var panel = document.querySelector('[data-cfe-props-panel]');
     if (!panel) return;
@@ -33,12 +73,11 @@
       url.searchParams.delete('saved');
       window.history.replaceState(null, '', url.toString());
     }
-    if (found && opts && opts.focus) {
+    if (found) setSheet(isNarrow() ? 'props' : null);
+    if (found && opts && opts.focus && !isNarrow()) {
       var first = panel.querySelector('[data-cfe-props="' + id + '"] input[name="label"]');
       if (first) first.focus();
     }
-    // On narrow screens the panel sits under the canvas - bring it into view.
-    if (found && window.matchMedia('(max-width: 1100px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function closeProps(e) {
@@ -52,9 +91,31 @@
       el.classList.remove('is-selected');
       el.removeAttribute('aria-pressed');
     });
+    setSheet(null);
   }
 
   document.addEventListener('click', function (e) {
+    var openPalette = e.target.closest('[data-cfe-open-palette]');
+    if (openPalette) {
+      if (isNarrow()) setSheet('palette');
+      var search = document.querySelector('[data-cfe-field-search]');
+      if (search) {
+        if (!isNarrow()) search.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (!isNarrow()) search.focus();
+      }
+      return;
+    }
+    if (e.target.closest('[data-cfe-sheet-close]')) {
+      var layout = layoutEl();
+      if (layout && layout.classList.contains('cfe-props-open')) return closeProps(e);
+      setSheet(null);
+      return;
+    }
+    var move = e.target.closest('[data-cfe-move]');
+    if (move) {
+      moveField(move.closest('[data-cfe-field]'), move.getAttribute('data-cfe-move'));
+      return;
+    }
     var close = e.target.closest('[data-cfe-close]');
     if (close) return closeProps(e);
 
@@ -169,12 +230,45 @@
     }
   });
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var selected = document.querySelector('[data-cfe-field].is-selected');
-    if (selected) selected.scrollIntoView({ block: 'nearest' });
-    // "Saved just now" fades after a few seconds.
+  // Page state comes from the URL (?field=<id>): on first load, and again
+  // after every background save (public/js/background-save.js updates
+  // the page in place instead of reloading, keeping attributes this
+  // script changed - so selection, open panels and sheets are re-applied
+  // here from scratch each time).
+  function syncFromUrl() {
+    var id = new URL(window.location.href).searchParams.get('field');
+    var hasField = id && document.querySelector('[data-cfe-field="' + id + '"]');
+    if (hasField) {
+      selectField(id);
+      var selected = document.querySelector('[data-cfe-field].is-selected');
+      if (selected) selected.scrollIntoView({ block: 'nearest' });
+    } else {
+      var panel = document.querySelector('[data-cfe-props-panel]');
+      if (panel) {
+        panel.querySelectorAll('[data-cfe-props]').forEach(function (form) { form.hidden = true; });
+        var empty = panel.querySelector('[data-cfe-props-empty]');
+        if (empty) empty.hidden = false;
+      }
+      document.querySelectorAll('[data-cfe-field].is-selected').forEach(function (el) {
+        el.classList.remove('is-selected');
+        el.removeAttribute('aria-pressed');
+      });
+      setSheet(null);
+    }
     var saved = document.querySelector('[data-cfe-saved]');
-    if (saved) setTimeout(function () { saved.classList.add('is-faded'); }, 4000);
+    if (saved) {
+      saved.classList.remove('is-faded');
+      setTimeout(function () { saved.classList.add('is-faded'); }, 4000);
+    }
+  }
+  // The address bar is updated right after this event - read it a tick later.
+  document.addEventListener('background-save:updated', function () { setTimeout(syncFromUrl, 0); });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    syncFromUrl();
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && layoutEl() && (layoutEl().classList.contains('cfe-palette-open') || layoutEl().classList.contains('cfe-props-open'))) setSheet(null);
+    });
     // Close the More menu when clicking elsewhere.
     document.addEventListener('click', function (e) {
       document.querySelectorAll('details.cfe-more[open]').forEach(function (d) {

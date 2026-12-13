@@ -19425,3 +19425,134 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .cf-stage-art .cf-art-2 { top: auto; bottom: 30%; }
   .cf-stage-art .cf-form-header { padding-right: clamp(2rem, 10cqi, 3.5rem); }
 }
+
+/* ---- Custom form editor: roomier spacing, choice/scale/table layout,
+   and phone bottom sheets (Add a Field / Field Properties). ---- */
+.cfe-type-grid { gap: 0.6rem; }
+.cfe-panel label { margin-bottom: 1rem; }
+.cfe-props-tabs { margin-bottom: 1.1rem; }
+.cfe-prop-group { padding-bottom: 1.1rem; margin-bottom: 1.1rem; }
+.cfe-section { margin-top: 1.1rem; padding-top: 0.75rem; }
+.cfe-section-body { display: flex; flex-direction: column; gap: 0.5rem; }
+.cfe-section-body > .cfe-small-btn { align-self: flex-start; margin-top: 0.25rem; }
+.cfe-page-list { display: flex; flex-direction: column; gap: 0.35rem; }
+.cfe-field-grid { gap: 0.75rem 1rem; }
+.cfe-tabs { gap: 0.4rem; }
+.cfe-topbar-actions { gap: 0.6rem; }
+.cfe-settings .manage-section + .manage-section { margin-top: 1.5rem; }
+.cfe-settings .roster-btn-row { gap: 0.6rem; flex-wrap: wrap; }
+.cfe-settings .training-lesson-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.cfe-rot-up { transform: rotate(180deg); }
+.cfe-props-head .cfe-sheet-x { display: none; }
+
+.cfe-add-inline {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  width: 100%; margin: 1rem 0 0.25rem; padding: 0.85rem;
+  border: 2px dashed color-mix(in srgb, var(--cf-primary) 45%, var(--border));
+  border-radius: 12px; background: transparent;
+  color: color-mix(in srgb, var(--cf-primary) 80%, #111827);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.cfe-add-inline:hover { background: color-mix(in srgb, var(--cf-primary) 7%, transparent); }
+.cfe-fab { display: none; }
+.cfe-sheet-backdrop { display: none; }
+
+/* Choice options: a compact row each (box + text), with space between. */
+.cf-form .cf-field > .grade-pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  margin: 0 0 0.5rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--cf-radius-field, 10px);
+  background: var(--cf-field-bg, #fff);
+  color: var(--cf-field-text, var(--ink));
+  font-weight: 500;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-form .cf-field > .grade-pill:last-child { margin-bottom: 0; }
+.cf-form .cf-field > .grade-pill input { margin: 0; flex-shrink: 0; width: 1.1rem; height: 1.1rem; }
+.cf-form .cf-field > .grade-pill:has(input:checked) { border-color: var(--cf-primary); background: color-mix(in srgb, var(--cf-primary) 8%, #fff); }
+/* Opinion scale: even columns that wrap 5 + 5 on a phone. */
+.cf-form .cf-scale { display: grid; grid-template-columns: repeat(auto-fit, minmax(2.4rem, 1fr)); gap: 0.4rem; }
+.cf-form .cf-scale-option { padding: 0.4rem 0; border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; }
+@media (max-width: 480px) { .cf-form .cf-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.cf-matrix-table th[scope="row"] { min-width: 6.5rem; }
+.cf-form .cf-subfield-row input { flex: 1 1 140px; }
+
+@media (max-width: 1100px) {
+  .cfe-layout-build { display: block; }
+  .cfe-layout-build > .cfe-canvas-wrap { margin-bottom: 1rem; }
+  .cfe-layout-build > .cfe-left,
+  .cfe-layout-build > .cfe-right {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 70;
+    max-height: 78dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0;
+    border: 0;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
+    padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    transform: translateY(105%);
+    transition: transform 0.22s ease;
+    visibility: hidden;
+  }
+  .cfe-layout-build > .cfe-left::before,
+  .cfe-layout-build > .cfe-right::before {
+    content: '';
+    display: block;
+    width: 42px;
+    height: 4px;
+    margin: -0.4rem auto 0.8rem;
+    border-radius: 4px;
+    background: var(--border);
+  }
+  .cfe-layout-build.cfe-palette-open > .cfe-left,
+  .cfe-layout-build.cfe-props-open > .cfe-right { transform: none; visibility: visible; }
+  .cfe-layout-build .cfe-props-empty { display: none; }
+  .cfe-props-head .cfe-sheet-x { display: inline-grid; }
+  .cfe-layout-build .cfe-panel-footer { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); margin: 1rem -1rem calc(-1rem - env(safe-area-inset-bottom)); padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .cfe-sheet-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(15, 23, 42, 0.35); }
+  body.cfe-sheet-lock { overflow: hidden; }
+  .cfe-fab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    position: fixed;
+    right: 1rem;
+    bottom: calc(5.2rem + env(safe-area-inset-bottom));
+    z-index: 50;
+    padding: 0.8rem 1.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: #2563eb;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
+    cursor: pointer;
+  }
+  .cfe-layout-build.cfe-palette-open .cfe-fab,
+  .cfe-layout-build.cfe-props-open .cfe-fab { display: none; }
+  .cfe-layout-build .cfe-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Always show the field toolbar on touch screens (no hover). */
+  .cfe-field.is-selected .cfe-field-toolbar { display: inline-flex; }
+  .cfe-field-toolbar { top: -1.2rem; }
+  .cfe-panel input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  .cfe-panel select,
+  .cfe-panel textarea { font-size: 16px; }
+}
+@media (min-width: 1101px) {
+  .cfe-sheet-backdrop { display: none !important; }
+}
