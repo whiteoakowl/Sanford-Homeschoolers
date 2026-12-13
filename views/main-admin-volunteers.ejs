@@ -34,13 +34,13 @@
           /committees/download.pdf, /committees/export.csv). %>
       <div class="grid-box-header">
         <h2>Committees</h2>
-        <div class="roster-btn-row roster-btn-row-fit-text">
-          <button type="button" class="roster-action-btn roster-action-btn-fit" onclick="document.getElementById('add-committee-dialog').showModal()">+ Add Committee</button>
-        </div>
-        <div class="roster-btn-row">
-          <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/committees/print" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
-          <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/committees/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-          <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/committees/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+        <%# "Row should be add list button, pdf, print and export icons. All
+            on the same row. Add list button should fit to text." %>
+        <div class="volunteers-toolbar-row">
+          <button type="button" class="roster-action-btn" onclick="document.getElementById('add-committee-dialog').showModal()">+ Add Committee</button>
+          <a class="icon-btn" href="/main-admin/volunteers/committees/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/committees/print" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/committees/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
         </div>
       </div>
 
@@ -152,13 +152,12 @@
           download.pdf/print routes, just for the list as a whole. %>
       <div class="grid-box-header">
         <h2>Sign-Up Lists</h2>
-        <div class="roster-btn-row roster-btn-row-fit-text">
-          <button type="button" class="roster-action-btn roster-action-btn-fit" onclick="document.getElementById('add-signup-list-dialog').showModal()">+ Add List</button>
-        </div>
-        <div class="roster-btn-row">
-          <button type="button" class="icon-btn roster-action-btn-fit" onclick="document.getElementById('signup-lists-import-dialog').showModal()" aria-label="Import" title="Import"><svg class="icon"><use href="#icon-upload"/></svg></button>
-          <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/signup-lists/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-          <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/signup-lists/print" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+        <div class="volunteers-toolbar-row">
+          <button type="button" class="roster-action-btn" onclick="document.getElementById('add-signup-list-dialog').showModal()">+ Add List</button>
+          <a class="icon-btn" href="/main-admin/volunteers/signup-lists/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/signup-lists/print" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/signup-lists/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+          <button type="button" class="icon-btn" onclick="document.getElementById('signup-lists-import-dialog').showModal()" aria-label="Import" title="Import"><svg class="icon"><use href="#icon-upload"/></svg></button>
         </div>
       </div>
 
@@ -242,7 +241,12 @@
     <% } else { %>
       <div class="grid-box-header">
         <h2>Volunteer Lists</h2>
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('add-volunteer-list-dialog').showModal()">+ Add List</button>
+        <div class="volunteers-toolbar-row">
+          <button type="button" class="roster-action-btn" onclick="document.getElementById('add-volunteer-list-dialog').showModal()">+ Add List</button>
+          <a class="icon-btn" href="/main-admin/volunteers/volunteer-lists/download.pdf" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/volunteer-lists/print" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/main-admin/volunteers/volunteer-lists/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+        </div>
       </div>
       <% if (volunteerLists.length === 0) { %>
         <p class="roster-empty">No volunteer lists yet &mdash; add one above.</p>

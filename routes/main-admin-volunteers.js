@@ -368,6 +368,43 @@ router.get('/signup-lists/download.pdf', async (req, res) => {
   res.send(pdf);
 });
 
+// A real request: "Committees, signup lists, Volunteer lists. Row should
+// be add list button, pdf, print and export icons. All on the same row."
+// Export for the whole Sign-Up Lists list, and Print/PDF/Export for the
+// whole Volunteer Lists list (registered before the /:id routes so these
+// literal paths aren't taken as an id).
+router.get('/signup-lists/export.csv', async (req, res) => {
+  const lists = await volunteers.listSignUpLists();
+  const lines = [toCsvRow(['Title', 'Event', 'Open'])];
+  for (const l of lists) lines.push(toCsvRow([l.title, l.eventTitle || '', l.is_open ? 'Yes' : 'No']));
+  sendCsv(res, 'signup-lists.csv', lines);
+});
+
+const volunteerListsPrintLocals = async () => ({
+  title: 'Volunteer Lists Print Preview',
+  heading: 'Volunteer Lists',
+  signUpLists: await volunteers.listVolunteerLists(),
+  openLabel: 'Enabled',
+});
+
+router.get('/volunteer-lists/print', async (req, res) => {
+  res.render('main-admin-signup-lists-list-print', await volunteerListsPrintLocals());
+});
+
+router.get('/volunteer-lists/download.pdf', async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'main-admin-signup-lists-list-print', await volunteerListsPrintLocals());
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', 'attachment; filename="volunteer-lists.pdf"');
+  res.send(pdf);
+});
+
+router.get('/volunteer-lists/export.csv', async (req, res) => {
+  const lists = await volunteers.listVolunteerLists();
+  const lines = [toCsvRow(['Title', 'Event', 'Enabled'])];
+  for (const l of lists) lines.push(toCsvRow([l.title, l.eventTitle || '', l.is_open ? 'Yes' : 'No']));
+  sendCsv(res, 'volunteer-lists.csv', lines);
+});
+
 router.get('/signup-lists/:id', async (req, res) => {
   const list = await volunteers.getSignUpList(req.params.id);
   if (!list) return res.status(404).render('404', { title: 'Not Found' });

@@ -10,7 +10,7 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <div class="print-preview-header no-print">
-      <h1>Sign-Up Lists</h1>
+      <h1><%= typeof heading !== 'undefined' ? heading : 'Sign-Up Lists' %></h1>
       <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
     </div>
 
@@ -18,16 +18,16 @@
       <img src="/img/logo.png" alt="" />
       <div>
         <p class="print-header-title">Sanford Homeschoolers</p>
-        <p class="print-header-sub">Sign-Up Lists</p>
+        <p class="print-header-sub"><%= typeof heading !== 'undefined' ? heading : 'Sign-Up Lists' %></p>
       </div>
     </div>
 
     <% if (signUpLists.length === 0) { %>
-      <p class="roster-empty">No sign-up lists yet.</p>
+      <p class="roster-empty">No <%= typeof heading !== 'undefined' ? heading.toLowerCase() : 'sign-up lists' %> yet.</p>
     <% } else { %>
       <div class="roster-scroll">
         <table class="roster-table condensed-table committees-table">
-          <thead><tr><th>Title</th><th>Event</th><th>Open</th></tr></thead>
+          <thead><tr><th>Title</th><th>Event</th><th><%= typeof openLabel !== 'undefined' ? openLabel : 'Open' %></th></tr></thead>
           <tbody>
             <% signUpLists.forEach(function(l) { %>
               <tr>
