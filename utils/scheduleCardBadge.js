@@ -49,25 +49,27 @@ const TABLE_FIELDS = [
 // both a genuinely wider Monday/Wednesday gap (2px -> 7px) and a little
 // extra height on each table, with the outer border left just as solid
 // as before.
+// A real request (with a picture of a two-day card): "Change the schedule
+// card for the back of the name tag to look like this but with orange and
+// blue" - Monday in a soft blue panel and Wednesday in a soft orange one,
+// side by side, each with a round calendar badge, the day in capitals,
+// CLASS / TIME / LOCATION titles and four numbered rows (tableStyle
+// 'cards' in public/js/name-tag-render-core.js); the allergy line in red
+// under them; and a rounded PARENT PHONE bar with a phone icon along the
+// bottom (shown only on a student's card - a parent's own card has no
+// parent phone). designVersion marks a saved template as already on this
+// look (db/bootstrapPg.js moves older saved templates onto it once).
+const SCHEDULE_BLUE = '#1f5fa8';
+const SCHEDULE_ORANGE = '#d9731f';
 const DEFAULT_LAYOUT = {
+  designVersion: 2,
   background: '#ffffff',
   backgroundOpacity: 1,
   elements: [
-    { id: 'allergy', type: 'text', field: 'allergy', x: 6, y: 6, width: 214, height: 12, fontSize: 11, color: '#dc2626', bold: true, align: 'left', valign: 'middle', autoFitText: true },
-    { id: 'parent-phone', type: 'text', field: 'primaryParentPhone', x: 224, y: 6, width: 106, height: 12, fontSize: 8, color: '#5b6b7c', bold: false, align: 'right', valign: 'middle', autoFitText: true },
-    // A real request: "make the lines on the table of the schedule cards
-    // black so it stands out more. make the font black. make the blue
-    // Monday/Wednesday titles stand out more." borderColor was a barely-
-    // visible light blue (#dbe8f5) - solid black grid lines instead; the
-    // day-label color deepens from a muted #2e6da4 to a richer, more
-    // saturated navy so it actually reads as a header, not just tinted
-    // text (the table's own font color is set unconditionally in
-    // renderTableEl - it isn't admin-configurable, so there's no
-    // corresponding field to change here).
-    { id: 'mon-label', type: 'text', field: 'custom', text: 'Monday', x: 6, y: 19, width: 324, height: 10, fontSize: 9, color: '#0b3d91', bold: true, align: 'center', valign: 'middle' },
-    { id: 'mon-table', type: 'table', field: 'mondaySchedule', x: 6, y: 30, width: 324, height: 83, fontSize: 8, borderColor: '#000000', headerColor: '#eaf4fd' },
-    { id: 'wed-label', type: 'text', field: 'custom', text: 'Wednesday', x: 6, y: 120, width: 324, height: 10, fontSize: 9, color: '#0b3d91', bold: true, align: 'center', valign: 'middle' },
-    { id: 'wed-table', type: 'table', field: 'wednesdaySchedule', x: 6, y: 131, width: 324, height: 79, fontSize: 8, borderColor: '#000000', headerColor: '#eaf4fd' },
+    { id: 'mon-table', type: 'table', tableStyle: 'cards', field: 'mondaySchedule', dayLabel: 'Monday', x: 6, y: 6, width: 159, height: 160, fontSize: 7, accentColor: SCHEDULE_BLUE, tintColor: '#e8f0fa', borderColor: '#000000', headerColor: '#eaf4fd' },
+    { id: 'wed-table', type: 'table', tableStyle: 'cards', field: 'wednesdaySchedule', dayLabel: 'Wednesday', x: 171, y: 6, width: 159, height: 160, fontSize: 7, accentColor: SCHEDULE_ORANGE, tintColor: '#fdefe2', borderColor: '#000000', headerColor: '#fdefe2' },
+    { id: 'allergy', type: 'text', field: 'allergy', x: 8, y: 168, width: 320, height: 11, fontSize: 8, color: '#dc2626', bold: true, align: 'center', valign: 'middle', autoFitText: true },
+    { id: 'parent-phone', type: 'text', field: 'primaryParentPhone', x: 6, y: 181, width: 324, height: 29, fontSize: 10, color: SCHEDULE_BLUE, bold: true, align: 'center', valign: 'middle', textCase: 'uppercase', letterSpacing: 0.2, highlight: '#fdefe2', highlightRadius: 9, icon: 'phone', iconColor: SCHEDULE_ORANGE, autoFitText: true },
   ],
 };
 

@@ -1151,7 +1151,7 @@
     const set = new Set();
     const add = (c) => { if (c && /^#[0-9a-f]{6}$/i.test(c)) set.add(c.toLowerCase()); };
     add(doc.layout.background);
-    elements().forEach((e) => { add(e.color); add(e.fill); add(e.borderColor); add(e.highlight); add(e.headerColor); });
+    elements().forEach((e) => { add(e.color); add(e.fill); add(e.borderColor); add(e.highlight); add(e.headerColor); add(e.accentColor); add(e.tintColor); add(e.iconColor); });
     return Array.from(set).slice(0, 10);
   }
 
@@ -1638,9 +1638,28 @@
   }
 
   function inspectTable(body, el) {
+    const dayButtons = btnRow(doc.tableFields.map((f) => btn(f.label.replace(' Schedule', ''), () => update((e) => {
+      e.field = f.field;
+      if (e.tableStyle === 'cards') e.dayLabel = f.label.replace(' Schedule', '');
+    }), { active: el.field === f.field })), 'ds-btn-row-2');
+    // The schedule card's day panels (tableStyle 'cards' - a real
+    // request: "look like this but with orange and blue"): the badge,
+    // titles and number circles color, and the panel color.
+    if (el.tableStyle === 'cards') {
+      section(body, 'table', 'Schedule table', [
+        h('p', { class: 'ds-mini-label', text: 'Day' }),
+        dayButtons,
+        slider('Font size', el.fontSize || 7, 5, 14, 0.5, (v, live) => update((e) => { e.fontSize = v; }, { live })),
+        h('p', { class: 'ds-mini-label', text: 'Accent color' }),
+        colorControl(el.accentColor || '#1f5fa8', (c, live) => update((e) => { e.accentColor = c; }, { live })),
+        h('p', { class: 'ds-mini-label', text: 'Panel color' }),
+        colorControl(el.tintColor || '#e8f0fa', (c, live) => update((e) => { e.tintColor = c; }, { live })),
+      ]);
+      return;
+    }
     section(body, 'table', 'Schedule table', [
       h('p', { class: 'ds-mini-label', text: 'Day' }),
-      btnRow(doc.tableFields.map((f) => btn(f.label.replace(' Schedule', ''), () => update((e) => { e.field = f.field; }), { active: el.field === f.field })), 'ds-btn-row-2'),
+      dayButtons,
       slider('Font size', el.fontSize || 8, 6, 16, 1, (v, live) => update((e) => { e.fontSize = v; }, { live })),
       h('p', { class: 'ds-mini-label', text: 'Grid lines' }),
       colorControl(el.borderColor || '#000000', (c, live) => update((e) => { e.borderColor = c; }, { live })),

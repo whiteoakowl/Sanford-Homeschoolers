@@ -35,7 +35,10 @@ test('the student Name Tag default layout has no Allergies element, but the fiel
   );
 });
 
-test('the Schedule Card default layout has no Member Name element, and shows Allergy top-left in red instead', () => {
+// The allergy line now sits in red under the two day panels (a real
+// request with a picture: "Change the schedule card for the back of the
+// name tag to look like this but with orange and blue").
+test('the Schedule Card default layout has no Member Name element, and shows Allergy in red under the day panels', () => {
   const elements = SCHEDULE_CARD_DEFAULT_LAYOUT.elements;
   assert.ok(!elements.some((el) => el.field === 'name'), 'Member Name should no longer be on the default schedule card');
   assert.ok(
@@ -46,8 +49,8 @@ test('the Schedule Card default layout has no Member Name element, and shows All
   const allergyEl = elements.find((el) => el.field === 'allergy');
   assert.ok(allergyEl, 'an Allergy element should be on the default schedule card');
   assert.equal(allergyEl.color, '#dc2626', 'should be styled red, matching the name tag\'s own Allergies color');
-  assert.ok(allergyEl.x <= 20, 'should sit in the top-left corner');
-  assert.ok(allergyEl.y <= 20, 'should sit in the top-left corner');
+  const monTable = elements.find((el) => el.id === 'mon-table');
+  assert.ok(allergyEl.y >= monTable.y + monTable.height, 'should sit under the day panels');
 });
 
 // A real follow-up request: the allergy line should read "Allergies/

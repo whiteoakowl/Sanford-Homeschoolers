@@ -44,6 +44,7 @@ const {
   backfillScheduleCardAutoFit,
   backfillScheduleCardColors,
   backfillScheduleCardSpacing,
+  backfillScheduleCardCardsDesign,
   backfillParentSetupCleanupDays,
   backfillParentSetupCleanupMerge,
   backfillParentRemoveLegacyCleanupTeamElement,
@@ -178,6 +179,7 @@ db.ready = schemaReady
   .then(() => backfillScheduleCardAutoFit(db))
   .then(() => backfillScheduleCardColors(db))
   .then(() => backfillScheduleCardSpacing(db))
+  .then(() => backfillScheduleCardCardsDesign(db))
   .then(() => backfillParentSetupCleanupDays(db))
   // Must run AFTER backfillParentSetupCleanupDays - see that backfill's
   // own comment on why this one depends on it having already run.

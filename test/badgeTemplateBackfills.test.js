@@ -27,6 +27,7 @@ const {
   backfillScheduleCardAutoFit,
   backfillScheduleCardColors,
   backfillScheduleCardSpacing,
+  backfillScheduleCardCardsDesign,
 } = require('../db/bootstrapPg');
 const { DEFAULT_LAYOUTS } = require('../utils/nameTagBadge');
 const { DEFAULT_LAYOUT: SCHEDULE_CARD_DEFAULT_LAYOUT } = require('../utils/scheduleCardBadge');
@@ -371,8 +372,7 @@ test('backfillScheduleCardColors is a no-op for a fresh install already seeded w
   const after = await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get();
   assert.equal(after.layout_json, before.layout_json);
   const layout = JSON.parse(after.layout_json);
-  assert.equal(layout.elements.find((el) => el.id === 'mon-table').borderColor, '#000000');
-  assert.equal(layout.elements.find((el) => el.id === 'mon-label').color, '#0b3d91');
+  assert.equal(layout.elements.find((el) => el.id === 'mon-table').tableStyle, 'cards');
 });
 
 // Coverage for a real request: "make sure there is some space division
@@ -382,18 +382,19 @@ test('backfillScheduleCardColors is a no-op for a fresh install already seeded w
 // the Wednesday label, and used an uneven 5/8px margin - backfillScheduleCardSpacing
 // snaps each element's old, known position/size back to the new default's
 // own, leaving an admin's own repositioned/resized element exactly as saved.
-test('backfillScheduleCardSpacing widens the Monday/Wednesday gap and the tables on an old-spacing template, leaving an admin\'s own repositioned element untouched', async () => {
+// The spacing backfill above has since been overtaken by the whole new
+// card design (backfillScheduleCardCardsDesign, run right after it at
+// boot): an old-spacing template, even one with an admin's own moved
+// label, ends up on the new orange-and-blue card.
+test('an old-spacing template ends up on the new orange-and-blue card after the boot backfills', async () => {
   const db = await createTestDb();
   const oldSpacing = {
     background: '#ffffff',
     backgroundOpacity: 1,
     elements: [
       { id: 'allergy', type: 'text', field: 'allergy', x: 8, y: 5, width: 210, height: 14, fontSize: 11, color: '#dc2626', bold: true, align: 'left', valign: 'middle', autoFitText: true },
-      { id: 'parent-phone', type: 'text', field: 'primaryParentPhone', x: 222, y: 5, width: 106, height: 14, fontSize: 8, color: '#5b6b7c', bold: false, align: 'right', valign: 'middle', autoFitText: true },
       { id: 'mon-label', type: 'text', field: 'custom', text: 'Monday', x: 8, y: 21, width: 320, height: 11, fontSize: 9, color: '#0b3d91', bold: true, align: 'center', valign: 'middle' },
       { id: 'mon-table', type: 'table', field: 'mondaySchedule', x: 8, y: 33, width: 320, height: 82, fontSize: 8, borderColor: '#000000', headerColor: '#eaf4fd' },
-      // An admin who already dragged this label to their own spot - must
-      // be left exactly as saved, not snapped to the new default position.
       { id: 'wed-label', type: 'text', field: 'custom', text: 'Wednesday', x: 40, y: 140, width: 200, height: 11, fontSize: 9, color: '#0b3d91', bold: true, align: 'center', valign: 'middle' },
       { id: 'wed-table', type: 'table', field: 'wednesdaySchedule', x: 8, y: 129, width: 320, height: 79, fontSize: 8, borderColor: '#000000', headerColor: '#eaf4fd' },
     ],
@@ -401,24 +402,38 @@ test('backfillScheduleCardSpacing widens the Monday/Wednesday gap and the tables
   await db.prepare('UPDATE schedule_card_templates SET layout_json = ? WHERE id = 1').run(JSON.stringify(oldSpacing));
 
   await backfillScheduleCardSpacing(db);
+  await backfillScheduleCardCardsDesign(db);
 
   const row = await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get();
-  const layout = JSON.parse(row.layout_json);
-  for (const id of ['allergy', 'parent-phone', 'mon-label', 'mon-table', 'wed-table']) {
-    const current = SCHEDULE_CARD_DEFAULT_LAYOUT.elements.find((el) => el.id === id);
-    const got = layout.elements.find((el) => el.id === id);
-    assert.equal(got.x, current.x, `${id} x should snap to the new default`);
-    assert.equal(got.y, current.y, `${id} y should snap to the new default`);
-    assert.equal(got.width, current.width, `${id} width should snap to the new default`);
-    assert.equal(got.height, current.height, `${id} height should snap to the new default`);
-  }
-  const wedLabel = layout.elements.find((el) => el.id === 'wed-label');
-  assert.deepEqual(wedLabel, oldSpacing.elements.find((el) => el.id === 'wed-label'), 'an admin\'s own repositioned element must be untouched');
+  assert.deepEqual(JSON.parse(row.layout_json), SCHEDULE_CARD_DEFAULT_LAYOUT);
+});
 
-  const monTable = layout.elements.find((el) => el.id === 'mon-table');
-  assert.ok(monTable.height > 82, 'the Monday table should have grown taller than the old default');
-  const wedTable = layout.elements.find((el) => el.id === 'wed-table');
-  assert.ok(monTable.y + monTable.height + 5 < wedTable.y, 'there should now be a clear gap between the Monday table and the Wednesday table\'s own area, not the old nearly-touching 2px');
+// A real request (with a picture): "Change the schedule card for the back
+// of the name tag to look like this but with orange and blue."
+test('backfillScheduleCardCardsDesign moves an older saved card onto the new design once, then leaves later edits alone', async () => {
+  const db = await createTestDb();
+  const fresh = JSON.parse((await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get()).layout_json);
+  assert.equal(fresh.designVersion, 2, 'a fresh install is seeded with the new design');
+  const monday = fresh.elements.find((el) => el.field === 'mondaySchedule');
+  const wednesday = fresh.elements.find((el) => el.field === 'wednesdaySchedule');
+  assert.equal(monday.tableStyle, 'cards');
+  assert.equal(monday.accentColor, '#1f5fa8', 'Monday is blue');
+  assert.equal(wednesday.accentColor, '#d9731f', 'Wednesday is orange');
+  assert.ok(wednesday.x > monday.x + monday.width && wednesday.y === monday.y, 'the two days sit side by side');
+  const phone = fresh.elements.find((el) => el.field === 'primaryParentPhone');
+  assert.equal(phone.icon, 'phone');
+  assert.equal(phone.textCase, 'uppercase');
+
+  const old = { background: '#ffffff', elements: [{ id: 'mon-table', type: 'table', field: 'mondaySchedule', x: 6, y: 30, width: 324, height: 83, fontSize: 8 }] };
+  await db.prepare('UPDATE schedule_card_templates SET layout_json = ? WHERE id = 1').run(JSON.stringify(old));
+  await backfillScheduleCardCardsDesign(db);
+  assert.deepEqual(JSON.parse((await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get()).layout_json), SCHEDULE_CARD_DEFAULT_LAYOUT);
+
+  // An admin's later edit on the new design (no designVersion kept) stays.
+  const edited = { background: '#fffaf0', elements: [{ ...monday, x: 20 }] };
+  await db.prepare('UPDATE schedule_card_templates SET layout_json = ? WHERE id = 1').run(JSON.stringify(edited));
+  await backfillScheduleCardCardsDesign(db);
+  assert.deepEqual(JSON.parse((await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get()).layout_json), edited);
 });
 
 test('backfillScheduleCardSpacing is a no-op for a fresh install already seeded with the current default spacing', async () => {

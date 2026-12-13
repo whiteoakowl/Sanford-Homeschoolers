@@ -1156,6 +1156,30 @@ async function backfillScheduleCardSpacing(db) {
   await db.prepare('UPDATE schedule_card_templates SET layout_json = ? WHERE id = 1').run(JSON.stringify({ ...layout, elements }));
 }
 
+// One-time move of an already-saved schedule card onto the new design -
+// a real request (with a picture): "Change the schedule card for the
+// back of the name tag to look like this but with orange and blue." The
+// whole card is a new layout (two side-by-side day panels, the allergy
+// line, a phone bar), so a saved template from before it is replaced
+// with utils/scheduleCardBadge.js's DEFAULT_LAYOUT. A template already on
+// the new look (designVersion 2, or any 'cards' table on it) is left
+// alone, so an admin's later edits in the Design Studio are kept.
+async function backfillScheduleCardCardsDesign(db) {
+  const row = await db.prepare('SELECT layout_json FROM schedule_card_templates WHERE id = 1').get();
+  if (!row) return;
+  let layout;
+  try {
+    layout = normalizeLayout(JSON.parse(row.layout_json));
+  } catch (err) {
+    layout = null;
+  }
+  if (layout && Array.isArray(layout.elements)) {
+    if ((layout.designVersion || 0) >= 2) return;
+    if (layout.elements.some((el) => el.type === 'table' && el.tableStyle === 'cards')) return;
+  }
+  await db.prepare('UPDATE schedule_card_templates SET layout_json = ? WHERE id = 1').run(JSON.stringify(SCHEDULE_CARD_DEFAULT_LAYOUT));
+}
+
 // The split shape this backfill installs - NOT sourced from
 // DEFAULT_LAYOUTS.parent, which now holds the later merged setupCleanupDays
 // shape instead (see backfillParentSetupCleanupMerge below). Kept as its
@@ -1366,6 +1390,7 @@ module.exports = {
   backfillScheduleCardAutoFit,
   backfillScheduleCardColors,
   backfillScheduleCardSpacing,
+  backfillScheduleCardCardsDesign,
   backfillParentSetupCleanupDays,
   backfillParentSetupCleanupMerge,
   backfillParentRemoveLegacyCleanupTeamElement,

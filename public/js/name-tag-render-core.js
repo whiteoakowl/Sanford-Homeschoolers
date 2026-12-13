@@ -230,8 +230,17 @@
     return [value || ''];
   }
 
+  // A small round icon in front of a text field (el.icon, colored
+  // el.iconColor) - the schedule card's phone bar. A field with an icon
+  // and nothing to say (a parent's own card has no parent phone) draws
+  // nothing at all, not an empty bar.
+  var TEXT_ICONS = {
+    phone: '<svg viewBox="0 0 24 24" style="width:56%; height:56%; display:block;" fill="#ffffff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+  };
   function renderTextEl(el, data) {
     var lines = textLines(el, data);
+    var icon = el.icon && TEXT_ICONS[el.icon] ? TEXT_ICONS[el.icon] : '';
+    if (icon && !lines.join('').trim()) return '<div class="badge-el badge-el-text" data-id="' + esc(el.id) + '" data-type="text" style="' + elementBaseStyle(el) + '"></div>';
     var multiline = lines.length > 1;
     var valign = VALIGN_FLEX[el.valign] || 'center';
     var align = el.align || 'center';
@@ -377,6 +386,14 @@
     // ONE line's worth of width, defeating the point of letting it wrap)
     // and rely on its height correction alone.
     var autoFitAttr = autoFit ? ' data-autofit="1"' + (autoFitWrap ? ' data-autofit-wrap="1"' : '') : '';
+    if (icon) {
+      var iconSize = Math.round(Math.min(el.height * 0.72, num(el.fontSize, 14) * 2.1));
+      var iconHtml = '<span style="flex:none; width:' + iconSize + 'px; height:' + iconSize + 'px; margin-right:' + Math.round(iconSize * 0.4) + 'px; border-radius:50%; background:' + safeColor(el.iconColor, '#1f5fa8') + '; display:flex; align-items:center; justify-content:center;">' + icon + '</span>';
+      // The icon and the words sit together as one centered group.
+      style += ' justify-content:' + (align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center') + ';';
+      spans = spans.map(function (sp) { return sp.replace('display:block; width:100%;', 'display:block; width:auto; min-width:0;'); });
+      return '<div class="badge-el badge-el-text" data-id="' + esc(el.id) + '" data-type="text"' + autoFitAttr + ' style="' + style + '">' + iconHtml + spans.join('') + '</div>';
+    }
     return '<div class="badge-el badge-el-text" data-id="' + esc(el.id) + '" data-type="text"' + autoFitAttr + ' style="' + style + '">' + spans.join('') + '</div>';
   }
 
@@ -472,7 +489,61 @@
     return pct.map(function (p) { return (p / sum) * 100 + '%'; });
   }
 
+  // A real request (with a picture): "Change the schedule card for the
+  // back of the name tag to look like this but with orange and blue" -
+  // each day is a soft tinted panel: a round calendar badge and the day
+  // name in capitals, CLASS / TIME / LOCATION column titles, then four
+  // rounded rows, each led by a numbered circle. el.tableStyle 'cards'
+  // picks this look; el.accentColor colors the badge, titles and number
+  // circles, el.tintColor the panel. The day name comes from el.dayLabel
+  // (or the field: mondaySchedule -> MONDAY).
+  var CALENDAR_ICON = '<svg viewBox="0 0 24 24" style="width:58%; height:58%; display:block;" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01" stroke-width="2.6"/></svg>';
+  function dayLabelFor(el) {
+    if (el.dayLabel) return String(el.dayLabel);
+    var m = /^([a-z]+)Schedule$/.exec(el.field || '');
+    return m ? m[1] : '';
+  }
+  function renderCardsTableEl(el, data) {
+    var rows = (data && data[el.field]) || [];
+    var fs = num(el.fontSize, 7);
+    var accent = safeColor(el.accentColor, '#1f5fa8');
+    var tint = safeColor(el.tintColor, '#e9f1fb');
+    var ink = '#1c2530';
+    var style = elementBaseStyle(el) + ' overflow:hidden; box-sizing:border-box; display:flex; flex-direction:column; gap:' + (fs * 0.3) + 'px;' +
+      ' padding:' + (fs * 0.55) + 'px ' + (fs * 0.55) + 'px ' + (fs * 0.6) + 'px; background:' + tint + '; border-radius:' + (fs * 1.1) + 'px; font-family:inherit; color:' + ink + ';';
+    var badge = fs * 2.6;
+    var head =
+      '<div style="flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:' + (fs * 0.6) + 'px; padding:' + (fs * 0.15) + 'px 0 ' + (fs * 0.1) + 'px;">' +
+      '<span style="flex:none; width:' + badge + 'px; height:' + badge + 'px; border-radius:50%; background:' + accent + '; display:flex; align-items:center; justify-content:center;">' + CALENDAR_ICON + '</span>' +
+      '<span style="font-size:' + (fs * 1.6) + 'px; font-weight:800; letter-spacing:0.02em; text-transform:uppercase; color:' + accent + '; white-space:nowrap; line-height:1;">' + esc(dayLabelFor(el)) + '</span></div>';
+    var cols = ['44%', '28%', '28%'];
+    function cell(i, extra) {
+      return 'width:' + cols[i] + '; min-width:0; overflow:hidden; text-align:' + (i === 0 ? 'left' : 'center') + ';' + (extra || '');
+    }
+    var titleStyle = 'font-size:' + (fs * 0.85) + 'px; font-weight:800; letter-spacing:0.03em; color:' + accent + '; white-space:nowrap;';
+    var titles =
+      '<div style="flex:0 0 auto; display:flex; align-items:center; padding:0 ' + (fs * 0.4) + 'px;">' +
+      '<span style="' + cell(0, ' padding-left:' + (fs * 0.4) + 'px; ' + titleStyle) + '">CLASS</span>' +
+      '<span style="' + cell(1, titleStyle) + '">TIME</span>' +
+      '<span style="' + cell(2, titleStyle) + '">LOCATION</span></div>';
+    var dot = Math.round(fs * 1.7);
+    var body = '';
+    for (var i = 0; i < 4; i++) {
+      var r = rows[i] || {};
+      var clamp = ' display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.08; max-height:2.16em; overflow:hidden; overflow-wrap:anywhere;';
+      body +=
+        '<div style="flex:1 1 0; min-height:0; display:flex; align-items:center; gap:0; padding:0 ' + (fs * 0.4) + 'px; background:rgba(255,255,255,0.9); border-radius:' + (fs * 0.5) + 'px; font-size:' + fs + 'px;">' +
+        '<span style="' + cell(0, ' display:flex; align-items:center; gap:' + (fs * 0.4) + 'px;') + '">' +
+        '<span style="flex:none; width:' + dot + 'px; height:' + dot + 'px; border-radius:50%; background:' + accent + '; color:#ffffff; font-weight:800; font-size:' + (fs * 0.95) + 'px; line-height:1; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;">' + (i + 1) + '</span>' +
+        '<span style="min-width:0;' + clamp + '">' + esc(r.className || '—') + '</span></span>' +
+        '<span style="' + cell(1, ' white-space:nowrap; text-overflow:ellipsis;') + '">' + esc(r.time || '—') + '</span>' +
+        '<span style="' + cell(2, clamp) + '">' + esc(r.room || '—') + '</span></div>';
+    }
+    return '<div class="badge-el badge-el-table badge-el-table-cards" data-id="' + esc(el.id) + '" data-type="table" style="' + style + '">' + head + titles + body + '</div>';
+  }
+
   function renderTableEl(el, data) {
+    if (el.tableStyle === 'cards') return renderCardsTableEl(el, data);
     var style = elementBaseStyle(el) + ' overflow:hidden;';
     var rows = (data && data[el.field]) || [];
     var fontSize = num(el.fontSize, 8);
