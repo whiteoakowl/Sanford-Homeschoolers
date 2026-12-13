@@ -18995,3 +18995,25 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .logs-page .nametag-log-table th:first-child, .logs-page .nametag-log-table td:first-child { width: 4.6rem; }
   .logs-page .nametag-log-table .condensed-btn { font-size: 0.68rem; padding: 0.3rem 0.45rem; }
 }
+
+/* Co-op Enrollment Fee and Policies form (views/accounting-enrollment-policies.ejs). */
+.enrollment-policy-page { max-width: 760px; }
+.enrollment-policy-list { list-style: decimal; padding-left: 1.4rem; margin: 1rem 0; }
+.enrollment-policy-item { margin-bottom: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border, #d9dee5); border-radius: 8px; background: #fff; }
+.enrollment-policy-title { font-size: 1.05rem; margin: 0 0 0.35rem; }
+.enrollment-policy-desc { margin: 0 0 0.6rem; white-space: pre-line; }
+.enrollment-policy-check { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-weight: 600; cursor: pointer; }
+.enrollment-policy-check input { width: 1.2rem; height: 1.2rem; flex: none; }
+.enrollment-policy-initials { margin-left: auto; min-width: 3.5rem; padding: 0 0.4rem; border-bottom: 1.5px solid #333; text-align: center; font-family: 'Pinyon Script', cursive; font-size: 1.4rem; line-height: 1.3; color: #1a3a6b; }
+.enrollment-policy-check:not(.is-checked) .enrollment-policy-initials { color: transparent; }
+.enrollment-signature { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.75rem; }
+.enrollment-signature legend { font-weight: 700; padding: 0 0.3rem; }
+.enrollment-signature label { display: grid; gap: 0.25rem; }
+.enrollment-signature-select option { font-size: 1.2rem; }
+.enrollment-signature-preview { min-height: 3.2rem; border-bottom: 1.5px solid #333; font-size: 2.2rem; line-height: 1.4; color: #1a3a6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.enrollment-policies-callout { border-left: 4px solid var(--orange, #e8890c); }
+.enrollment-policies-callout .primary-btn { display: inline-block; width: auto; }
+.enrollment-policy-admin-list { padding-left: 1.4rem; }
+.enrollment-policy-admin-item { margin-bottom: 1rem; }
+.enrollment-policy-add { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border, #d9dee5); }
+.enrollment-policy-add h3 { margin: 0; }

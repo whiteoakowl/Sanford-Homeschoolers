@@ -10,7 +10,7 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <% if (printMode) { %>
       <div class="print-preview-header no-print">
-        <h1>Co-op Enrollment Fees</h1>
+        <h1>Co-op Enrollment Fee and Policies</h1>
         <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
       </div>
       <div class="print-page">
@@ -18,12 +18,12 @@
           <img src="/img/logo.png" alt="" />
           <div>
             <p class="print-header-title">Sanford Homeschoolers</p>
-            <p class="print-header-sub">Co-op Enrollment Fees - <%= semesterLabel %></p>
+            <p class="print-header-sub">Co-op Enrollment Fee and Policies - <%= semesterLabel %></p>
           </div>
         </div>
     <% } else { %>
       <div class="roster-toolbar no-print">
-        <h1>Co-op Enrollment Fees</h1>
+        <h1>Co-op Enrollment Fee and Policies</h1>
       </div>
       <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
       <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -76,6 +76,44 @@
             </div>
           </form>
         </section>
+
+        <section class="manage-section enrollment-policies-admin no-print" id="policies">
+          <h2>Policies - <%= semesterLabel %></h2>
+          <p class="hint">Families check off each policy (their initials show beside it), then sign and date at the bottom. Paying the enrollment fee submits the form.</p>
+          <% if (policies.length === 0) { %>
+            <p class="roster-empty">No policies yet. Add the first one below.</p>
+          <% } else { %>
+            <ol class="enrollment-policy-admin-list">
+              <% policies.forEach(function(p) { %>
+                <li class="enrollment-policy-admin-item">
+                  <form method="POST" action="/admin/coop-accounting/enrollment-fees/policies/<%= p.id %>" class="stack-form">
+                    <label>Policy Title
+                      <input type="text" name="title" value="<%= p.title %>" maxlength="200" required />
+                    </label>
+                    <label>Description
+                      <textarea name="description" rows="3" maxlength="5000"><%= p.description %></textarea>
+                    </label>
+                    <div class="enrollment-fee-actions">
+                      <button type="submit" class="primary-btn">Save</button>
+                      <button type="submit" class="roster-action-btn roster-action-btn-danger" formaction="/admin/coop-accounting/enrollment-fees/policies/<%= p.id %>/delete" onclick="return confirm('Delete this policy?');">Delete</button>
+                    </div>
+                  </form>
+                </li>
+              <% }); %>
+            </ol>
+          <% } %>
+          <form method="POST" action="/admin/coop-accounting/enrollment-fees/policies" class="stack-form enrollment-policy-add">
+            <h3>Add a Policy</h3>
+            <input type="hidden" name="semesterId" value="<%= selectedSemesterId %>" />
+            <label>Policy Title
+              <input type="text" name="title" maxlength="200" required />
+            </label>
+            <label>Description
+              <textarea name="description" rows="3" maxlength="5000"></textarea>
+            </label>
+            <div class="enrollment-fee-actions"><button type="submit" class="primary-btn">Add Policy</button></div>
+          </form>
+        </section>
       <% } else { %>
         <p class="hint no-print">Choose a semester to set up its enrollment fee.</p>
       <% } %>
@@ -97,6 +135,7 @@
               <th>Due</th>
               <th>Status</th>
               <th>Paid On</th>
+              <th>Policies</th>
             </tr>
           </thead>
           <tbody>
@@ -109,6 +148,7 @@
                 <td data-label="Due"><%= r.dueLabel %></td>
                 <td data-label="Status"><span class="<%= r.statusLabel === 'Paid' ? 'enrollment-fee-paid' : 'enrollment-fee-unpaid' %>"><%= r.statusLabel %></span></td>
                 <td data-label="Paid On"><%= r.paidLabel %></td>
+                <td data-label="Policies"><% if (r.policiesLabel) { %><% if (printMode) { %><%= r.policiesLabel %><% } else { %><a href="/admin/coop-accounting/enrollment-fees/signed/<%= r.semester_id %>/<%= r.member_id %>"><%= r.policiesLabel %></a><% } %><% } else { %><span class="hint">Not signed</span><% } %></td>
               </tr>
             <% }); %>
           </tbody>

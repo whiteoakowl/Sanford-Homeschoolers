@@ -1,0 +1,13 @@
+<ol class="enrollment-policy-list is-signed">
+  <% agreement.policies.forEach(function(p) { %>
+    <li class="enrollment-policy-item">
+      <h2 class="enrollment-policy-title"><%= p.title %></h2>
+      <% if (p.description) { %><p class="enrollment-policy-desc"><%= p.description %></p><% } %>
+      <div class="enrollment-policy-check is-checked"><span aria-hidden="true">&#10003;</span> <span>Agreed</span> <span class="enrollment-policy-initials"><%= p.initials %></span></div>
+    </li>
+  <% }); %>
+</ol>
+<div class="enrollment-signature is-signed">
+  <div class="enrollment-signature-preview" style="font-family: <%= agreement.style.font %>"><%= agreement.signature_name %></div>
+  <p class="hint">Signed by <%= agreement.signature_name %> on <%= agreement.signedLabel %></p>
+</div>

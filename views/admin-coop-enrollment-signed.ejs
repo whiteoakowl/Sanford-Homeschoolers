@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/enrollment-policy-fonts') %>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-nav') %>
+  <main id="main-content" tabindex="-1" class="admin-main enrollment-policy-page">
+    <p class="no-print"><a href="<%= backUrl %>">&larr; Back to Co-op Enrollment Fee and Policies</a></p>
+    <div class="roster-toolbar">
+      <h1>Signed Enrollment Policies</h1>
+      <button type="button" class="icon-btn no-print" onclick="window.print()" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></button>
+    </div>
+    <p class="hint"><%= member ? member.name : '' %> &middot; <%= semester ? semester.title : '' %></p>
+    <%- include('partials/enrollment-policy-signed', { agreement }) %>
+  </main>
+</body>
+</html>

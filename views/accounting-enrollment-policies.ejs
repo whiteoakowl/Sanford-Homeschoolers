@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/enrollment-policy-fonts') %>
+</head>
+<body>
+  <%- include('partials/portal-nav', {
+    portalTitle: sharedPortalTitle('Accounting'),
+    navLinks: [
+      { href: '/portal', icon: 'home', label: 'My Portals' },
+      { href: '/accounting', icon: 'file-text', label: 'Accounting' },
+    ],
+  }) %>
+  <main id="main-content" tabindex="-1" class="admin-main enrollment-policy-page">
+    <p><a href="/accounting">&larr; Back to Accounting</a></p>
+    <h1>Co-op Enrollment Fee and Policies</h1>
+    <p class="hint"><%= semester ? semester.title : '' %> &middot; <%= charge.description %> &middot; <%= formatCents(charge.amount_cents) %></p>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <% if (agreement) { %>
+      <div class="alert alert-success">Signed <%= agreement.signedLabel %>.<% if (owedCents > 0) { %> Pay the enrollment fee to submit your form.<% } else { %> Your form is submitted.<% } %></div>
+      <%- include('partials/enrollment-policy-signed', { agreement }) %>
+      <% if (owedCents > 0 && onlineEnabled) { %>
+        <form method="POST" action="/accounting/pay">
+          <input type="hidden" name="chargeIds" value="<%= charge.id %>" />
+          <button type="submit" class="primary-btn">Pay <%= formatCents(owedCents) %> &amp; Submit</button>
+        </form>
+      <% } else if (owedCents > 0) { %>
+        <p class="hint">Online payment isn't turned on. Please pay the co-op directly; your form is submitted once the payment is recorded.</p>
+      <% } %>
+    <% } else { %>
+      <form method="POST" action="/accounting/enrollment-policies/<%= charge.id %>" class="enrollment-policy-form" data-initials="<%= initials %>">
+        <ol class="enrollment-policy-list">
+          <% policies.forEach(function(p) { %>
+            <li class="enrollment-policy-item">
+              <h2 class="enrollment-policy-title"><%= p.title %></h2>
+              <% if (p.description) { %><p class="enrollment-policy-desc"><%= p.description %></p><% } %>
+              <label class="enrollment-policy-check">
+                <input type="checkbox" name="policyIds" value="<%= p.id %>" required />
+                <span>I have read and agree to this policy</span>
+                <span class="enrollment-policy-initials" aria-live="polite"></span>
+              </label>
+            </li>
+          <% }); %>
+        </ol>
+
+        <fieldset class="enrollment-signature">
+          <legend>Signature</legend>
+          <label>Type your full name
+            <input type="text" name="signatureName" value="<%= signerName %>" maxlength="120" required autocomplete="name" />
+          </label>
+          <label>Signature style
+            <select name="signatureStyle" class="enrollment-signature-select">
+              <% signatureStyles.forEach(function(st) { %>
+                <option value="<%= st.key %>" data-font="<%= st.font %>" style="font-family: <%= st.font %>"><%= st.label %></option>
+              <% }); %>
+            </select>
+          </label>
+          <div class="enrollment-signature-preview" aria-label="Signature preview"><%= signerName %></div>
+          <label>Date
+            <input type="date" name="signedDate" value="<%= today %>" required />
+          </label>
+        </fieldset>
+
+        <% if (owedCents > 0 && onlineEnabled) { %>
+          <p class="hint">Signing takes you to Stripe's secure checkout to pay <%= formatCents(owedCents) %> (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee). Your form is submitted once it's paid.</p>
+          <button type="submit" class="primary-btn">Sign &amp; Pay <%= formatCents(owedCents) %></button>
+        <% } else { %>
+          <p class="hint">Your form is submitted once the enrollment fee is paid.</p>
+          <button type="submit" class="primary-btn">Sign</button>
+        <% } %>
+      </form>
+      <script>
+        (function () {
+          var form = document.querySelector('.enrollment-policy-form');
+          var initials = form.getAttribute('data-initials') || '';
+          var nameInput = form.querySelector('[name="signatureName"]');
+          var select = form.querySelector('.enrollment-signature-select');
+          var preview = form.querySelector('.enrollment-signature-preview');
+          function currentInitials() {
+            var fromName = (nameInput.value || '').split(/[\s-]+/).filter(function (w) { return /[A-Za-z]/.test(w); })
+              .map(function (w) { return w.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase(); }).join('').slice(0, 4);
+            return fromName || initials;
+          }
+          function paintInitials() {
+            form.querySelectorAll('.enrollment-policy-check').forEach(function (label) {
+              var box = label.querySelector('input');
+              label.querySelector('.enrollment-policy-initials').textContent = box.checked ? currentInitials() : '';
+              label.classList.toggle('is-checked', box.checked);
+            });
+          }
+          function paintSignature() {
+            var opt = select.options[select.selectedIndex];
+            preview.style.fontFamily = opt.getAttribute('data-font');
+            preview.textContent = nameInput.value;
+          }
+          form.addEventListener('change', paintInitials);
+          nameInput.addEventListener('input', function () { paintInitials(); paintSignature(); });
+          select.addEventListener('change', paintSignature);
+          paintInitials();
+          paintSignature();
+        })();
+      </script>
+    <% } %>
+  </main>
+</body>
+</html>

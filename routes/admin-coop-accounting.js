@@ -58,7 +58,8 @@ async function pageLocals(req) {
     { billedCents: 0, paidCents: 0, paidCount: 0 }
   );
   return {
-    title: 'Co-op Enrollment Fees',
+    title: 'Co-op Enrollment Fee and Policies',
+    policies: await fees.listPolicies(semesterId),
     semesters,
     selectedSemesterId: semesterId,
     semesterLabel: semester ? semester.title : 'All Semesters',
@@ -122,6 +123,40 @@ router.post('/coop-accounting/enrollment-fees/run', requireAdmin, async (req, re
   const accountId = (req.portalAccount && req.portalAccount.id) || null;
   const { billed } = await fees.runForSemester(semesterId, { accountId, notify: familyNotifier(accountId) });
   res.redirect(back(semesterId, 'notice', billed ? `Sent ${billed} new invoice${billed === 1 ? '' : 's'}.` : 'Everyone signed up for a class has already been invoiced.'));
+});
+
+// Policies families agree to (and sign) with the semester's enrollment
+// fee - added, edited or deleted one at a time.
+router.post('/coop-accounting/enrollment-fees/policies', requireAdmin, async (req, res) => {
+  const semesterId = parseInt(req.body.semesterId, 10);
+  if (!semesterId || !(await db.prepare('SELECT 1 FROM semesters WHERE id = ?').get(semesterId))) return res.redirect(back('', 'error', 'Choose a semester first.'));
+  const id = await fees.addPolicy(semesterId, { title: req.body.title, description: req.body.description });
+  res.redirect(back(semesterId, id ? 'notice' : 'error', id ? 'Policy added.' : 'Enter a policy title.') + '#policies');
+});
+
+router.post('/coop-accounting/enrollment-fees/policies/:id', requireAdmin, async (req, res) => {
+  const policy = await db.prepare('SELECT * FROM coop_enrollment_policies WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!policy) return res.redirect(back('', 'error', 'That policy was not found.'));
+  const ok = await fees.updatePolicy(policy.id, { title: req.body.title, description: req.body.description });
+  res.redirect(back(policy.semester_id, ok ? 'notice' : 'error', ok ? 'Policy saved.' : 'Enter a policy title.') + '#policies');
+});
+
+router.post('/coop-accounting/enrollment-fees/policies/:id/delete', requireAdmin, async (req, res) => {
+  const policy = await db.prepare('SELECT * FROM coop_enrollment_policies WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!policy) return res.redirect(back('', 'error', 'That policy was not found.'));
+  await fees.deletePolicy(policy.id);
+  res.redirect(back(policy.semester_id, 'notice', 'Policy deleted.') + '#policies');
+});
+
+// A family's signed policy form, read-only.
+router.get('/coop-accounting/enrollment-fees/signed/:semesterId/:memberId', requireAdmin, async (req, res) => {
+  const semesterId = parseInt(req.params.semesterId, 10);
+  const memberId = parseInt(req.params.memberId, 10);
+  const agreement = await fees.getAgreement(semesterId, memberId);
+  if (!agreement) return res.redirect(back(semesterId, 'error', 'That family has not signed the policies yet.'));
+  const member = await db.prepare('SELECT id, name FROM members WHERE id = ?').get(memberId);
+  const semester = await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(semesterId);
+  res.render('admin-coop-enrollment-signed', { title: 'Signed Enrollment Policies', agreement, member, semester, backUrl: `${BASE}?semesterId=${semesterId}` });
 });
 
 module.exports = router;

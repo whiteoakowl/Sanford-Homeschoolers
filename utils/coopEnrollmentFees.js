@@ -139,8 +139,9 @@ async function billedList(semesterId) {
   const rows = await db
     .prepare(
       `SELECT b.id, b.semester_id, b.member_id, b.charge_id, b.billed_at, m.name AS member_name, m.parked, s.title AS semester_title,
-              c.amount_cents, c.status, c.due_date, c.description
+              c.amount_cents, c.status, c.due_date, c.description, a.signed_date AS policies_signed_date
        FROM coop_enrollment_fee_billing b
+       LEFT JOIN coop_enrollment_policy_agreements a ON a.semester_id = b.semester_id AND a.member_id = b.member_id
        JOIN members m ON m.id = b.member_id
        JOIN semesters s ON s.id = b.semester_id
        LEFT JOIN payment_charges c ON c.id = b.charge_id
@@ -160,9 +161,150 @@ async function billedList(semesterId) {
     r.billedLabel = mdy(r.billed_at);
     r.dueLabel = mdy(r.due_date);
     r.paidLabel = r.status === 'paid' && lastPaid ? mdy(lastPaid) : '';
+    r.policiesLabel = r.policies_signed_date ? 'Signed ' + mdy(r.policies_signed_date) : '';
     r.statusLabel = !r.charge_id ? 'Invoice deleted' : r.status === 'paid' ? 'Paid' : r.status === 'cancelled' ? 'Cancelled' : paidCents > 0 ? 'Partly paid' : 'Unpaid';
   }
   return rows;
 }
 
-module.exports = { getSettings, saveSettings, membersToBill, runForSemester, runAll, billedList, mdy };
+// ---- Policies ("Co-op Enrollment Fee and Policies") ----
+// A real request: "Add the ability to add policies to this invoice. Member
+// will need to check off each policy which will show their initials, and
+// sign and date at the bottom with selected signature drop down, they must
+// then also pay to submit the entire form."
+
+// The signature styles a family can pick from (all Google fonts already
+// loaded for diplomas).
+const SIGNATURE_STYLES = [
+  { key: 'pinyon', label: 'Classic Script', font: "'Pinyon Script', cursive" },
+  { key: 'greatvibes', label: 'Flowing Script', font: "'Great Vibes', cursive" },
+  { key: 'italianno', label: 'Light Script', font: "'Italianno', cursive" },
+  { key: 'print', label: 'Printed', font: "Georgia, 'Times New Roman', serif" },
+];
+
+function signatureStyle(key) {
+  return SIGNATURE_STYLES.find((s) => s.key === key) || SIGNATURE_STYLES[0];
+}
+
+// "Ana Maria Lopez" -> "AML"
+function initialsFor(name) {
+  return String(name || '')
+    .split(/[\s-]+/)
+    .filter((w) => /[A-Za-z]/.test(w))
+    .map((w) => w.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase())
+    .join('')
+    .slice(0, 4);
+}
+
+async function listPolicies(semesterId) {
+  if (!semesterId) return [];
+  return db.prepare('SELECT * FROM coop_enrollment_policies WHERE semester_id = ? ORDER BY position, id').all(semesterId);
+}
+
+async function addPolicy(semesterId, { title, description }) {
+  const t = String(title || '').trim().slice(0, 200);
+  if (!t) return null;
+  const max = await db.prepare('SELECT COALESCE(MAX(position), 0) AS p FROM coop_enrollment_policies WHERE semester_id = ?').get(semesterId);
+  const row = await db
+    .prepare('INSERT INTO coop_enrollment_policies (semester_id, title, description, position) VALUES (?, ?, ?, ?) RETURNING id')
+    .get(semesterId, t, String(description || '').trim().slice(0, 5000), Number(max.p) + 1);
+  return row.id;
+}
+
+async function updatePolicy(id, { title, description }) {
+  const t = String(title || '').trim().slice(0, 200);
+  if (!t) return false;
+  await db.prepare('UPDATE coop_enrollment_policies SET title = ?, description = ? WHERE id = ?').run(t, String(description || '').trim().slice(0, 5000), id);
+  return true;
+}
+
+async function deletePolicy(id) {
+  await db.prepare('DELETE FROM coop_enrollment_policies WHERE id = ?').run(id);
+}
+
+function parseAgreement(row) {
+  if (!row) return null;
+  let policies = [];
+  try {
+    policies = JSON.parse(row.policies_json || '[]');
+  } catch (_) {
+    policies = [];
+  }
+  return { ...row, policies, signedLabel: mdy(row.signed_date), style: signatureStyle(row.signature_style) };
+}
+
+async function getAgreement(semesterId, memberId) {
+  return parseAgreement(await db.prepare('SELECT * FROM coop_enrollment_policy_agreements WHERE semester_id = ? AND member_id = ?').get(semesterId, memberId));
+}
+
+// The enrollment fee charge plus everything its form needs, or null if
+// the charge isn't an enrollment fee of this family.
+async function formForCharge(chargeId, memberId) {
+  const charge = await db.prepare("SELECT * FROM payment_charges WHERE id = ? AND member_id = ? AND source_type = 'coop_enrollment_fee'").get(chargeId, memberId);
+  if (!charge) return null;
+  const semester = await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(charge.source_id);
+  return {
+    charge,
+    semester,
+    policies: await listPolicies(charge.source_id),
+    agreement: await getAgreement(charge.source_id, memberId),
+  };
+}
+
+// Open enrollment fee invoices that still need their policies signed
+// before they can be paid.
+async function chargesNeedingSignature(memberId) {
+  const rows = await db
+    .prepare(
+      `SELECT c.id, c.source_id, c.description FROM payment_charges c
+       WHERE c.member_id = ? AND c.source_type = 'coop_enrollment_fee' AND c.status IN ('pending', 'partially_refunded')
+         AND EXISTS (SELECT 1 FROM coop_enrollment_policies p WHERE p.semester_id = c.source_id)
+         AND NOT EXISTS (SELECT 1 FROM coop_enrollment_policy_agreements a WHERE a.semester_id = c.source_id AND a.member_id = c.member_id)
+       ORDER BY c.id`
+    )
+    .all(memberId);
+  return rows;
+}
+
+// Saves the signed form. Every policy must be checked; returns { error }
+// or { ok: true }.
+async function signAgreement({ chargeId, memberId, accountId, signerName, checkedPolicyIds, signatureName, signatureStyleKey, signedDate }) {
+  const form = await formForCharge(chargeId, memberId);
+  if (!form) return { error: 'That invoice was not found.' };
+  if (form.agreement) return { ok: true, already: true };
+  const checked = new Set((Array.isArray(checkedPolicyIds) ? checkedPolicyIds : [checkedPolicyIds]).filter(Boolean).map(Number));
+  if (form.policies.some((p) => !checked.has(p.id))) return { error: 'Please check every policy to agree to it.' };
+  const name = String(signatureName || '').trim().slice(0, 120);
+  if (!name) return { error: 'Please type your name to sign.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(signedDate || ''))) return { error: 'Please enter the date.' };
+  const initials = initialsFor(name) || initialsFor(signerName);
+  const snapshot = form.policies.map((p) => ({ id: p.id, title: p.title, description: p.description, initials }));
+  await db
+    .prepare(
+      `INSERT INTO coop_enrollment_policy_agreements (semester_id, member_id, charge_id, account_id, policies_json, initials, signature_name, signature_style, signed_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (semester_id, member_id) DO NOTHING`
+    )
+    .run(form.charge.source_id, memberId, chargeId, accountId || null, JSON.stringify(snapshot), initials, name, signatureStyle(signatureStyleKey).key, signedDate);
+  return { ok: true };
+}
+
+module.exports = {
+  getSettings,
+  saveSettings,
+  membersToBill,
+  runForSemester,
+  runAll,
+  billedList,
+  mdy,
+  SIGNATURE_STYLES,
+  signatureStyle,
+  initialsFor,
+  listPolicies,
+  addPolicy,
+  updatePolicy,
+  deletePolicy,
+  getAgreement,
+  formForCharge,
+  chargesNeedingSignature,
+  signAgreement,
+};
