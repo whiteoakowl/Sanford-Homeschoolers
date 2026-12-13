@@ -2308,16 +2308,33 @@ textarea.wxe-input {
   content: "";
 }
 
-/* Phones: keep Publish in view while the top bar scrolls, drop the
-   desktop-only zoom/grid/help controls (the canvas fits itself), and
-   let long element toolbars wrap onto two rows. */
+/* Phones: the top bar is two rows so nothing overlaps (a real request:
+   "the publish button overlaps other icons") - Exit, the page picker and
+   Publish on top; devices, undo/redo, save status, Save and Preview
+   underneath. The desktop-only zoom/grid/help controls are dropped (the
+   canvas fits itself), and long element toolbars wrap onto two rows. */
 @media (max-width: 767px) {
-  .wxe-topbar .wxe-top-btn.is-primary {
-    position: sticky;
-    right: 0;
-    margin-left: 4px;
-    box-shadow: -10px 0 10px var(--wxe-surface);
+  .wxe-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 6px;
+    column-gap: 4px;
+    padding: 6px 8px;
   }
+  .wxe-topbar > * { order: 3; }
+  .wxe-topbar > .wxe-exit,
+  .wxe-topbar > .wxe-page-label { order: 0; }
+  .wxe-topbar > .wxe-page-label { flex: 1 1 0; min-width: 0; display: flex; }
+  .wxe-topbar > .wxe-page-label > span { display: none; }
+  .wxe-topbar .wxe-page-select { width: 100%; max-width: none; min-width: 0; }
+  .wxe-topbar .wxe-top-btn.is-primary { order: 1; position: static; margin-left: 0; box-shadow: none; }
+  /* Line break between the two rows. */
+  .wxe-topbar::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  .wxe-topbar .wxe-top-btn[aria-label="Fit to screen"] { display: none; }
+  .wxe-topbar .wxe-top-btn[aria-label="Preview"] span { display: none; }
+  .wxe-topbar .wxe-save-status { font-size: 11px; margin: 0 2px; }
+  .wxe-topbar .wxe-save-status { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .wxe-topbar .wxe-top-btn[aria-label="Zoom out"],
   .wxe-topbar .wxe-top-btn[aria-label="Zoom in"],
   .wxe-topbar .wxe-top-btn[aria-label="Gridlines & snap to grid"],
