@@ -23,15 +23,23 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 
 // Rendered directly (not a redirect) on a validation error too, so a
 // parent's typed message is never lost to a round trip.
+function memberTypes() {
+  return supportRequests.REQUEST_TYPES.filter((t) => !t.noForm);
+}
+
 async function renderForm(res, { typeKey, subject, message, error }) {
   const types = [];
-  for (const type of supportRequests.REQUEST_TYPES) {
+  // A real bug report: "Website feedback and support form. The drop down
+  // says support twice." Only Feedback and Support belong here - the
+  // public website's Contact Messages type (noForm) isn't something a
+  // member sends from this form.
+  for (const type of memberTypes()) {
     types.push({ ...type, pages: await supportRequests.extraPagesForType(type.key) });
   }
   res.status(error ? 400 : 200).render('parent-support', {
     title: 'Website Feedback and Support',
     types,
-    selectedType: supportRequests.typeByKey(typeKey) ? typeKey : 'feedback',
+    selectedType: memberTypes().some((t) => t.key === typeKey) ? typeKey : 'feedback',
     subject: subject || '',
     message: message || '',
     ratingMax: customForms.RATING_MAX,
@@ -46,7 +54,7 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', upload.any(), async (req, res) => {
-  const type = supportRequests.typeByKey(req.body.requestType);
+  const type = memberTypes().find((t) => t.key === req.body.requestType) || null;
   const subject = (req.body.subject || '').trim();
   const message = (req.body.message || '').trim();
   const back = (error) => renderForm(res, { typeKey: req.body.requestType, subject, message, error });
