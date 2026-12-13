@@ -9,6 +9,20 @@ const path = require('path');
 const ejs = require('ejs');
 const { THEME_BANNERS } = require('../utils/formThemes');
 
+// The width and height in a JPEG's start-of-frame marker.
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  throw new Error('no size');
+}
+
 const css = fs.readFileSync(path.join(__dirname, '../public/css/styles.css'), 'utf8');
 
 test('the Halloween pictures are 533 x 196', () => {
@@ -32,9 +46,11 @@ test('the picker gives every theme the same size thumbnail (no extra-wide cards)
   assert.equal((html.match(/class="cfe-theme-img"/g) || []).length, THEME_BANNERS.length);
 });
 
-test('the apple pictures show their apples (the left end), not the plain middle', () => {
-  for (const k of ['apple_harvest', 'apple_orchard']) {
-    assert.match(css, new RegExp(`\\.cf-hero-img\\[src\\$="/${k}\\.jpg"\\][^{]*\\{ object-position: left center; \\}`));
-    assert.match(css, new RegExp(`\\.cfe-theme-img\\[src\\$="/${k}\\.jpg"\\]`));
+test('every theme picture is the Halloween shape, so no pumpkins, apples or art supplies are cut off', () => {
+  for (const b of THEME_BANNERS) {
+    const file = path.join(__dirname, '../public', b.image);
+    const { width, height } = jpegSize(fs.readFileSync(file));
+    assert.deepEqual([width, height], [b.width, b.height], b.key);
+    assert.ok(Math.abs(width / height - 533 / 196) < 0.04, `${b.key} is ${width}x${height}`);
   }
 });

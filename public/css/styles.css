@@ -19558,13 +19558,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
    should all match the image." Every header is the Halloween pictures'
    shape (533 x 196) with the picture filling it edge to edge. */
 .cf-hero.has-banner .cf-hero-img { aspect-ratio: 533 / 196; object-fit: cover; object-position: center; }
-/* A real request: "Fix the apple orchard ones. You can't see any apples."
-   The two apple pictures are very wide with the apples at the left end,
-   so their headers and thumbnails show that end. */
-.cf-hero.has-banner .cf-hero-img[src$="/apple_harvest.jpg"],
-.cf-hero.has-banner .cf-hero-img[src$="/apple_orchard.jpg"],
-.cfe-theme-img[src$="/apple_harvest.jpg"],
-.cfe-theme-img[src$="/apple_orchard.jpg"] { object-position: left center; }
 .cf-hero.has-banner .cf-title,
 .admin-main .cf-hero.has-banner h1.cf-title,
 .admin-main .cf-hero.has-banner h2.cf-title,
