@@ -264,6 +264,28 @@ test('deleting a cover set from a gallery photo keeps that gallery photo', async
   assert.equal(view.status, 200, 'the gallery photo still opens');
 });
 
+// A real request: "Parent portal. Photos, when you click add photos it
+// should say that you can only upload 20 at a time."
+test('Add Photo says you can upload up to 20 at a time, and 21 photos get that message instead of an error page', async () => {
+  const admin = await loginAsMainAdmin();
+  const albumId = await createAlbum(admin, 'members');
+  await db.prepare('UPDATE photo_albums SET allow_member_uploads = 1 WHERE id = ?').run(albumId);
+  const member = await createParentAccount();
+  const addPage = await request(app).get('/photos/add').set('Cookie', member.cookie);
+  assert.match(addPage.text, /You can upload up to 20 photos at a time\./);
+  assert.match(addPage.text, /data-max-files="20"/);
+  assert.match(addPage.text, /photo-upload-limit\.js/);
+  const albumPage = await request(app).get(`/photos/${albumId}`).set('Cookie', member.cookie);
+  assert.match(albumPage.text, /you can upload up to 20 photos at a time/);
+
+  let req = request(app).post(`/photos/${albumId}/upload?_csrf=${encodeURIComponent(member.csrfToken)}`).set('Cookie', member.cookie);
+  for (let i = 0; i < 21; i += 1) req = req.attach('images', Buffer.from(`bytes ${i}`), { filename: `p${i}.jpg`, contentType: 'image/jpeg' });
+  const res = await req;
+  assert.equal(res.status, 302);
+  assert.match(decodeURIComponent(res.headers.location), /You can upload up to 20 photos at a time/);
+  assert.equal(Number((await db.prepare('SELECT COUNT(*) AS c FROM photo_album_photos WHERE album_id = ?').get(albumId)).c), 0);
+});
+
 // A real request: "add archive subpage under photos tab."
 test('Archive/Restore moves an album between the Photos and Archive tabs, hiding it from members while archived', async () => {
   const admin = await loginAsMainAdmin();

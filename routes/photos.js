@@ -152,7 +152,23 @@ router.get('/:albumId/image/:photoId', async (req, res) => {
 // on parent and student portals." allow_member_uploads is off by
 // default - canView passing just means the member can see the album,
 // not that they can add to it.
-router.post('/:id/upload', requirePortalAuth, upload.array('images', 20), async (req, res) => {
+// More than 20 photos in one upload gets a clear message instead of an
+// error page (a real request: "it should say that you can only upload 20
+// at a time").
+const MAX_PHOTOS_PER_UPLOAD = 20;
+function uploadPhotos(req, res, next) {
+  upload.array('images', MAX_PHOTOS_PER_UPLOAD)(req, res, (err) => {
+    if (!err) return next();
+    const message = err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT'
+      ? `You can upload up to ${MAX_PHOTOS_PER_UPLOAD} photos at a time. Please choose fewer and try again.`
+      : err.code === 'LIMIT_FILE_SIZE'
+        ? 'One of those photos is too large. Please choose a smaller photo.'
+        : 'Those photos could not be uploaded. Please try again.';
+    res.redirect(`/photos/${encodeURIComponent(req.params.id)}?error=` + encodeURIComponent(message));
+  });
+}
+
+router.post('/:id/upload', requirePortalAuth, uploadPhotos, async (req, res) => {
   const album = await photos.getAlbum(req.params.id);
   if (!(await canView(req, album))) return res.status(404).render('404', { title: 'Not Found' });
   if (!album.allow_member_uploads) return res.status(404).render('404', { title: 'Not Found' });

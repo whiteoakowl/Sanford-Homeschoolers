@@ -18899,3 +18899,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 /* Album cover photo with its Delete button (views/admin-photos-edit.ejs). */
 .album-cover-current { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .album-cover-preview { width: 160px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); }
+
+/* "You can upload up to 20 photos at a time." (views/photos-add.ejs) */
+.photo-upload-limit-note { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.photo-upload-limit-note .icon { width: 18px; height: 18px; flex-shrink: 0; }

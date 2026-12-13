@@ -54,9 +54,13 @@
                 <% albums.forEach(function(a) { %><option value="<%= a.id %>"><%= a.title %></option><% }); %>
               </select>
             </label>
-            <label class="member-form-full">Photo(s)
-              <input type="file" name="images" accept="image/*" multiple required />
+            <%# A real request: "when you click add photos it should say that
+                you can only upload 20 at a time." %>
+            <p class="member-form-full alert alert-info photo-upload-limit-note"><svg class="icon"><use href="#icon-info-circle"/></svg> You can upload up to 20 photos at a time.</p>
+            <label class="member-form-full">Photo(s) <span class="hint">(up to 20 at a time)</span>
+              <input type="file" name="images" accept="image/*" multiple required data-max-files="20" />
             </label>
+            <p class="member-form-full alert alert-error" data-max-files-error hidden></p>
             <label class="member-form-full">Caption <span class="hint">(optional, applies to all photos in this upload)</span>
               <input type="text" name="caption" placeholder="e.g. Field trip day" />
             </label>
@@ -68,5 +72,6 @@
       </div>
     </section>
   </main>
+  <script src="/js/photo-upload-limit.js"></script>
 </body>
 </html>

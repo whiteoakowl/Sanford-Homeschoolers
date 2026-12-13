@@ -61,9 +61,10 @@
             view only on parent and student portals." %>
         <% if (typeof portalAccount !== 'undefined' && portalAccount && album.allow_member_uploads) { %>
           <form method="POST" action="/photos/<%= album.id %>/upload" enctype="multipart/form-data" class="member-form-grid">
-            <label class="member-form-full">Add Photos <span class="hint">(select as many as you like, up to 20 at a time)</span>
-              <input type="file" name="images" accept="image/*" multiple required />
+            <label class="member-form-full">Add Photos <span class="hint">(you can upload up to 20 photos at a time)</span>
+              <input type="file" name="images" accept="image/*" multiple required data-max-files="20" />
             </label>
+            <p class="member-form-full alert alert-error" data-max-files-error hidden></p>
             <label class="member-form-full">Caption <span class="hint">(optional, applies to all photos in this upload)</span>
               <input type="text" name="caption" placeholder="e.g. Field trip day" />
             </label>
@@ -94,5 +95,6 @@
       </div>
     </section>
   </main>
+  <script src="/js/photo-upload-limit.js"></script>
 </body>
 </html>
