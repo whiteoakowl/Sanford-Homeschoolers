@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { CLASS_DAY_LABELS_FULL: DAY_LABELS, isValidClassDay, listActiveClassDays } = require('../utils/classSchedule');
+const { CLASS_DAY_LABELS_FULL: DAY_LABELS, isValidClassDay, listKioskClassDays } = require('../utils/classSchedule');
 const { closestUpcomingDate, formatDateLabel } = require('../utils/dates');
 const { teamsForDay, membersForTeam, datesForDay } = require('../utils/setup');
 
@@ -25,7 +25,7 @@ function isFromKiosk(req) {
 }
 
 router.get('/setup', async (req, res) => {
-  const days = (await listActiveClassDays()).map((d) => ({ value: d, label: DAY_LABELS[d] }));
+  const days = (await listKioskClassDays()).map((d) => ({ value: d, label: DAY_LABELS[d] }));
   const fromKiosk = isFromKiosk(req);
   res.render('kiosk-day-picker', {
     title: 'Setup/Cleanup Teams',

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { closestUpcomingDate, formatDateLabel } = require('../utils/dates');
 const { getListByDay, datesForList } = require('../utils/volunteers');
-const { CLASS_DAY_LABELS_FULL: DAY_LABELS, isValidClassDay, listActiveClassDays } = require('../utils/classSchedule');
+const { CLASS_DAY_LABELS_FULL: DAY_LABELS, isValidClassDay, listKioskClassDays } = require('../utils/classSchedule');
 const { publicFloaterCardsForDate } = require('../utils/substitutes');
 
 // A real request: the kiosk homepage's Floater Assignments button used to
@@ -32,7 +32,7 @@ function isFromKiosk(req) {
 }
 
 router.get('/volunteers', async (req, res) => {
-  const days = (await listActiveClassDays()).map((d) => ({ value: d, label: DAY_LABELS[d] }));
+  const days = (await listKioskClassDays()).map((d) => ({ value: d, label: DAY_LABELS[d] }));
   const fromKiosk = isFromKiosk(req);
   res.render('kiosk-day-picker', {
     title: 'Floater Assignments',

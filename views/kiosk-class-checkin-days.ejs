@@ -18,6 +18,9 @@
     <%# A real request: "Full 7 day expansion..." - these cards used to be
         a hardcoded Monday/Wednesday pair; days is every day activated on
         Settings > Day Settings. %>
+    <% if (days.length === 0) { %>
+      <p class="hint">No class days are set up for the kiosk's semester yet. Add a day to that semester's schedule, or pick the kiosk's semester under Settings &gt; Kiosk.</p>
+    <% } %>
     <div class="landing-grid landing-grid-two">
       <% days.forEach(function(d) { %>
         <a class="landing-card landing-card-purple" href="/kiosk/class-checkin/classes/<%= d.value %>">

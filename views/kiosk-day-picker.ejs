@@ -27,6 +27,9 @@
         Monday/Wednesday pair - days is every day of the week activated on
         Settings > Day Settings (utils/classSchedule.js's own
         listActiveClassDays), same catalog the Classes grid's own tabs use. %>
+    <% if (days.length === 0) { %>
+      <p class="hint">No class days are set up for the kiosk's semester yet. Add a day to that semester's schedule, or pick the kiosk's semester under Settings &gt; Kiosk.</p>
+    <% } %>
     <div class="landing-grid landing-grid-two">
       <% days.forEach(function(d) { %>
         <a class="landing-card landing-card-purple" href="<%= basePath %>/<%= d.value %><%= fromKiosk ? '?kiosk=1' : '' %>">

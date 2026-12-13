@@ -22,7 +22,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { todayISO, formatDateLong } = require('../utils/dates');
-const { allClassesList, ensureDayRoster, HOUR_POSITIONS, CLASS_DAY_LABELS_FULL, isValidClassDay, listActiveClassDays } = require('../utils/classSchedule');
+const { allClassesList, ensureDayRoster, HOUR_POSITIONS, CLASS_DAY_LABELS_FULL, isValidClassDay, listKioskClassDays } = require('../utils/classSchedule');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { buildRosterGridData, rosterDates } = require('../utils/rosterGrid');
 const { verifyClassCheckinPin } = require('../utils/classCheckinPin');
@@ -194,7 +194,7 @@ router.post('/orientation/:kind/scan', requireUnlocked, async (req, res) => {
 // from a hardcoded Monday/Wednesday pair to every day activated on
 // Settings > Day Settings.
 router.get('/classes', requireUnlocked, async (req, res) => {
-  const days = (await listActiveClassDays()).map((d) => ({ value: d, label: CLASS_DAY_LABELS_FULL[d] }));
+  const days = (await listKioskClassDays()).map((d) => ({ value: d, label: CLASS_DAY_LABELS_FULL[d] }));
   res.render('kiosk-class-checkin-days', { title: 'Class Check-In', days });
 });
 
@@ -484,7 +484,7 @@ function requirePlaygroundHour(req, res, next) {
 }
 
 router.get('/playground', requireUnlocked, async (req, res) => {
-  const days = (await listActiveClassDays()).map((d) => ({ value: d, label: CLASS_DAY_LABELS_FULL[d] }));
+  const days = (await listKioskClassDays()).map((d) => ({ value: d, label: CLASS_DAY_LABELS_FULL[d] }));
   res.render('kiosk-playground-days', { title: 'Playground Check-In', days });
 });
 

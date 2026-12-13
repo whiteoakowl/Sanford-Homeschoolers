@@ -1367,6 +1367,30 @@ async function listActiveClassDays() {
   return rows.map((r) => r.day_of_week).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
 }
 
+// The days the kiosk screens offer as day buttons (Class Check-In,
+// Playground, Setup/Cleanup Teams, Floaters). A real request: "Remove
+// Monday buttons from kiosk pages. It will now simply show a day button for
+// whatever is created in the schedule and then the selected settings for
+// which semesters the kiosk screen is showing." listActiveClassDays counts
+// every grid ever made in any semester, so a Monday grid from another
+// semester kept a Monday button on the kiosk. Now only the days with a grid
+// in the kiosk's own semester (Settings > Kiosk) count; with no kiosk
+// semester picked yet, grids in any semester that isn't archived (plus
+// grids with no semester).
+async function listKioskClassDays() {
+  const semesterId = await getActiveKioskSemesterId();
+  const rows = semesterId
+    ? await db.prepare('SELECT DISTINCT day_of_week FROM class_schedules WHERE semester_id = ?').all(semesterId)
+    : await db
+        .prepare(
+          `SELECT DISTINCT cs.day_of_week FROM class_schedules cs
+           LEFT JOIN semesters s ON s.id = cs.semester_id
+           WHERE cs.semester_id IS NULL OR s.archived_at IS NULL`
+        )
+        .all();
+  return rows.map((r) => r.day_of_week).filter((d) => d in CLASS_DAY_ORDER).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+}
+
 // The days a MEMBER should see as day buttons (a real bug report: Parent
 // Portal Class Registration "is still showing a pill toggle for Monday
 // spring 2026 semester even though I delete [Monday] under the semester
@@ -3082,6 +3106,7 @@ module.exports = {
   classScheduleIdsForClass,
   listActiveClassDays,
   listMemberClassDays,
+  listKioskClassDays,
   listScheduleCombos,
   createClassSchedule,
   updateClassSchedule,
