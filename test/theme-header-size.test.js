@@ -46,7 +46,7 @@ test('the picker gives every theme the same size thumbnail (no extra-wide cards)
   assert.equal((html.match(/class="cfe-theme-img"/g) || []).length, THEME_BANNERS.length);
 });
 
-test('every theme picture is the Halloween shape, so no pumpkins, apples or art supplies are cut off', () => {
+test('every theme picture is the Halloween shape, so whole pictures show, unstretched', () => {
   for (const b of THEME_BANNERS) {
     const file = path.join(__dirname, '../public', b.image);
     const { width, height } = jpegSize(fs.readFileSync(file));
