@@ -97,16 +97,104 @@ const SPINNER_RANGE = { min: 0, max: 100, step: 1 };
 // sync). "None" is the default for every form created before this
 // existed, and renders exactly as it always has - no emoji, whatever
 // primary color was already set.
+// 30 themes (a real request with a reference sheet: "30 Beautiful Form
+// Themes"). Each one paints the form's page: a soft gradient
+// background (bg), a big "hero" picture in the corner plus a few
+// smaller sprinkles around the edges (art), a script title font, and a
+// matching button color (primaryColor - still freely editable after
+// picking one). dark: the background is dark, so text drawn straight
+// on it (outside the white form card) turns light.
+const T = (key, label, emoji, art, primaryColor, bg, dark = false) => ({ key, label, emoji, art, primaryColor, bg, dark });
 const THEME_PRESETS = [
-  { key: 'none', label: 'None (custom)', emoji: '', primaryColor: '#2e6da4' },
-  { key: 'halloween', label: 'Halloween', emoji: '\u{1F383}', primaryColor: '#d2691e' },
-  { key: 'christmas', label: 'Christmas', emoji: '\u{1F384}', primaryColor: '#b42318' },
-  { key: 'valentines', label: "Valentine's Day", emoji: '\u{1F49D}', primaryColor: '#d6336c' },
-  { key: 'back_to_school', label: 'Back to School', emoji: '\u{1F34E}', primaryColor: '#b4281f' },
-  { key: 'sports', label: 'Sports Day', emoji: '\u{1F3C6}', primaryColor: '#1d6f42' },
-  { key: 'summer', label: 'Summer', emoji: '\u{2600}\u{FE0F}', primaryColor: '#f39c12' },
-  { key: 'spring', label: 'Spring', emoji: '\u{1F338}', primaryColor: '#d6336c' },
+  { key: 'none', label: 'None (custom)', emoji: '', art: [], primaryColor: '#2e6da4', bg: null, dark: false },
+  T('mystical_moon', 'Mystical Moon', '\u{1F319}', ['\u{2728}', '\u{2B50}', '\u{1F31F}'], '#4338ca', ['#1e1b4b', '#4c1d95', '#7c3aed'], true),
+  T('forest_woodland', 'Forest Woodland', '\u{1F98C}', ['\u{1F332}', '\u{1F333}', '\u{1F343}'], '#2f6b3a', ['#f7fee7', '#d9f99d', '#86efac']),
+  T('botanical_herbs', 'Botanical Herbs', '\u{1F33F}', ['\u{1F490}', '\u{1F343}', '\u{1F338}'], '#7c4dbd', ['#faf5ff', '#e9d5ff', '#c4b5fd']),
+  T('sunflower_fields', 'Sunflower Fields', '\u{1F33B}', ['\u{1F33B}', '\u{1F33C}', '\u{1F41D}'], '#ca8a04', ['#fefce8', '#fef08a', '#fcd34d']),
+  T('pumpkin_spice', 'Pumpkin Spice', '\u{1F341}', ['\u{1F383}', '\u{1F342}', '\u{2615}'], '#c2410c', ['#fff7ed', '#fed7aa', '#fdba74']),
+  T('christmas', 'Christmas Cheer', '\u{1F384}', ['\u{1F381}', '\u{2744}\u{FE0F}', '\u{2B50}'], '#c81e1e', ['#fff1f2', '#fecaca', '#f87171']),
+  T('winter_wonderland', 'Winter Wonderland', '\u{2603}\u{FE0F}', ['\u{2744}\u{FE0F}', '\u{1F332}', '\u{1F328}\u{FE0F}'], '#1e4e8c', ['#f8fafc', '#dbeafe', '#93c5fd']),
+  T('halloween', 'Happy Halloween', '\u{1F383}', ['\u{1F987}', '\u{1F47B}', '\u{1F578}\u{FE0F}'], '#ea580c', ['#2e1065', '#6b21a8', '#f97316'], true),
+  T('thanksgiving', 'Thanksgiving Blessings', '\u{1F983}', ['\u{1F342}', '\u{1F341}', '\u{1F33D}'], '#9a3412', ['#fffbeb', '#fde68a', '#fb923c']),
+  T('easter_joy', 'Easter Joy', '\u{1F430}', ['\u{1F95A}', '\u{1F337}', '\u{1F423}'], '#d946ef', ['#fdf4ff', '#f5d0fe', '#e9d5ff']),
+  T('valentines', "Valentine's Day", '\u{1F49D}', ['\u{1F495}', '\u{1F497}', '\u{1F339}'], '#e11d48', ['#fff1f2', '#fecdd3', '#fda4af']),
+  T('st_patricks', "St. Patrick's Day", '\u{1F340}', ['\u{2618}\u{FE0F}', '\u{1F308}', '\u{1F4B0}'], '#15803d', ['#f0fdf4', '#bbf7d0', '#4ade80']),
+  T('fourth_of_july', '4th of July', '\u{1F1FA}\u{1F1F8}', ['\u{1F386}', '\u{1F387}', '\u{2B50}'], '#c81e1e', ['#eff6ff', '#e0e7ff', '#fecaca']),
+  T('birthday_party', 'Birthday Party', '\u{1F388}', ['\u{1F389}', '\u{1F382}', '\u{1F381}'], '#7c3aed', ['#faf5ff', '#e0e7ff', '#fbcfe8']),
+  T('princess', 'Princess', '\u{1F451}', ['\u{1F3F0}', '\u{1F496}', '\u{2728}'], '#db2777', ['#fdf2f8', '#fbcfe8', '#f9a8d4']),
+  T('superhero', 'Superhero', '\u{1F9B8}', ['\u{1F4A5}', '\u{1F3D9}\u{FE0F}', '\u{26A1}'], '#1d4ed8', ['#eff6ff', '#bfdbfe', '#60a5fa']),
+  T('space_adventure', 'Space Adventure', '\u{1F9D1}\u{200D}\u{1F680}', ['\u{1FA90}', '\u{1F680}', '\u{2B50}'], '#1e40af', ['#0f172a', '#1e3a8a', '#3730a3'], true),
+  T('dinosaur_roar', 'Dinosaur Roar', '\u{1F996}', ['\u{1F995}', '\u{1F334}', '\u{1F33F}'], '#166534', ['#f0fdf4', '#d9f99d', '#a3e635']),
+  T('mermaid_dreams', 'Mermaid Dreams', '\u{1F9DC}\u{200D}\u{2640}\u{FE0F}', ['\u{1F41A}', '\u{1F420}', '\u{1F30A}'], '#0e9aa7', ['#ecfeff', '#a5f3fc', '#67e8f9']),
+  T('unicorn_magic', 'Unicorn Magic', '\u{1F984}', ['\u{1F308}', '\u{2728}', '\u{1F49C}'], '#9333ea', ['#fdf4ff', '#e9d5ff', '#bae6fd']),
+  T('summer', 'Beach Vacation', '\u{1F334}', ['\u{1F576}\u{FE0F}', '\u{1F30A}', '\u{1F41A}'], '#0891b2', ['#e0f2fe', '#bae6fd', '#fde68a']),
+  T('tropical_luau', 'Tropical Luau', '\u{1F33A}', ['\u{1F34D}', '\u{1F334}', '\u{1F965}'], '#ea580c', ['#fff7ed', '#fecaca', '#fde68a']),
+  T('candy_land', 'Candy Land', '\u{1F36D}', ['\u{1F36C}', '\u{1F9C1}', '\u{1F308}'], '#ec4899', ['#fdf2f8', '#fce7f3', '#bae6fd']),
+  T('spa_self_care', 'Spa & Self Care', '\u{1F9D8}', ['\u{1F38B}', '\u{1F338}', '\u{1F56F}\u{FE0F}'], '#4d7c0f', ['#f7fee7', '#ecfccb', '#d9f99d']),
+  T('sports', 'Sports Fan', '\u{1F3C0}', ['\u{26BD}', '\u{1F3C8}', '\u{26BE}'], '#1d4ed8', ['#eff6ff', '#dbeafe', '#93c5fd']),
+  T('music_festival', 'Music Festival', '\u{1F3B8}', ['\u{1F3B5}', '\u{1F3B6}', '\u{1F3A4}'], '#6d28d9', ['#312e81', '#6d28d9', '#a855f7'], true),
+  T('movie_night', 'Movie Night', '\u{1F37F}', ['\u{1F3AC}', '\u{2B50}', '\u{1F39F}\u{FE0F}'], '#dc2626', ['#0f172a', '#1e293b', '#7f1d1d'], true),
+  T('spring', 'Garden Party', '\u{1F337}', ['\u{1FAB4}', '\u{1F98B}', '\u{1F338}'], '#3f7d20', ['#f7fee7', '#ecfccb', '#bbf7d0']),
+  T('masquerade_ball', 'Masquerade Ball', '\u{1F3AD}', ['\u{2728}', '\u{1F3B6}', '\u{1F49C}'], '#6b21a8', ['#2e1065', '#581c87', '#a21caf'], true),
+  T('fiesta', 'Fiesta Celebration', '\u{1F335}', ['\u{1F38A}', '\u{1F336}\u{FE0F}', '\u{1F389}'], '#ea580c', ['#fff7ed', '#fef08a', '#fdba74']),
+  T('back_to_school', 'Back to School', '\u{1F34E}', ['\u{270F}\u{FE0F}', '\u{1F4DA}', '\u{1F58D}\u{FE0F}'], '#b4281f', ['#fefce8', '#fef3c7', '#fecaca']),
 ];
+// Per-form design choices (Design tab) and per-field appearance
+// (Field Properties > Advanced).
+const FORM_STYLES = [
+  { key: 'card', label: 'Card with Shadow' },
+  { key: 'bordered', label: 'Bordered Card' },
+  { key: 'flat', label: 'Flat (no card)' },
+];
+const TITLE_FONTS = [
+  { key: 'theme', label: 'Match Theme' },
+  { key: 'script', label: 'Script' },
+  { key: 'serif', label: 'Serif' },
+  { key: 'sans', label: 'Plain' },
+];
+const FIELD_WIDTHS = [
+  { key: 'full', label: 'Full Width' },
+  { key: 'half', label: 'Half Width' },
+];
+const FIELD_STYLES = [
+  { key: 'rounded', label: 'Rounded' },
+  { key: 'square', label: 'Square' },
+  { key: 'pill', label: 'Pill' },
+  { key: 'underline', label: 'Underline' },
+];
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+function hexOrNull(value) {
+  return HEX_COLOR.test(value || '') ? value : null;
+}
+function keyOr(list, value, fallback) {
+  return list.some((o) => o.key === value) ? value : fallback;
+}
+const BUTTON_RADIUS = { rounded: '10px', square: '4px', pill: '999px' };
+
+// Everything the themed page needs to draw one form (public fill page,
+// the editor canvas, Preview, Design tab) from its stored columns - one
+// place, so all four always match.
+function themeView(form) {
+  const preset = themePresetByKey(form.theme_preset);
+  const showArt = preset.key !== 'none' && Number(form.show_theme_art ?? 1) === 1;
+  const backgroundColor = hexOrNull(form.background_color);
+  const style = [`--cf-primary: ${form.theme_primary_color || '#2e6da4'}`, `--cf-radius: ${BUTTON_RADIUS[form.theme_button_style] || BUTTON_RADIUS.rounded}`];
+  if (showArt) style.push(`--cf-bg: linear-gradient(160deg, ${preset.bg.join(', ')})`);
+  else if (backgroundColor) style.push(`--cf-bg: ${backgroundColor}`);
+  const font = form.title_font && form.title_font !== 'theme' ? form.title_font : preset.key === 'none' ? 'sans' : 'script';
+  return {
+    preset,
+    showArt,
+    hasBackground: showArt || !!backgroundColor,
+    dark: showArt && preset.dark,
+    formStyle: keyOr(FORM_STYLES, form.form_style, 'card'),
+    font,
+    style: style.join('; '),
+    // Hero picture first, then the sprinkles (drawn at fixed spots
+    // around the edges - see .cf-art-* in styles.css).
+    art: showArt ? [preset.emoji, ...preset.art, preset.art[0], preset.art[1]].filter(Boolean) : [],
+  };
+}
 const THEME_PRESET_KEYS = new Set(THEME_PRESETS.map((p) => p.key));
 function themePresetByKey(key) {
   return THEME_PRESETS.find((p) => p.key === key) || THEME_PRESETS[0];
@@ -157,14 +245,28 @@ async function createForm(title, accountId) {
 }
 
 async function updateForm(id, data) {
-  const buttonStyle = THEME_BUTTON_STYLES.includes(data.themeButtonStyle) ? data.themeButtonStyle : 'rounded';
-  const primaryColor = /^#[0-9a-f]{6}$/i.test(data.themePrimaryColor || '') ? data.themePrimaryColor : '#2e6da4';
-  const preset = THEME_PRESET_KEYS.has(data.themePreset) ? data.themePreset : 'none';
+  const existing = await getForm(id);
+  if (!existing) return;
+  // Only the fields actually sent change (the Design tab, the title
+  // pencil and the old Settings & Theme form each send a different
+  // subset).
+  const has = (k) => data[k] !== undefined;
+  const title = has('title') && String(data.title).trim() ? String(data.title).trim() : existing.title;
+  const description = has('description') ? data.description || null : existing.description;
+  const subtitle = has('subtitle') ? data.subtitle || null : existing.subtitle;
+  const buttonStyle = has('themeButtonStyle') ? (THEME_BUTTON_STYLES.includes(data.themeButtonStyle) ? data.themeButtonStyle : 'rounded') : existing.theme_button_style;
+  const primaryColor = has('themePrimaryColor') ? hexOrNull(data.themePrimaryColor) || '#2e6da4' : existing.theme_primary_color;
+  const preset = has('themePreset') ? (THEME_PRESET_KEYS.has(data.themePreset) ? data.themePreset : 'none') : existing.theme_preset;
+  const formStyle = has('formStyle') ? keyOr(FORM_STYLES, data.formStyle, 'card') : existing.form_style || 'card';
+  const titleFont = has('titleFont') ? keyOr(TITLE_FONTS, data.titleFont, 'theme') : existing.title_font || 'theme';
+  const showThemeArt = has('showThemeArt') ? (data.showThemeArt ? 1 : 0) : existing.show_theme_art ?? 1;
+  const backgroundColor = has('backgroundColor') ? hexOrNull(data.backgroundColor) : existing.background_color;
   await db
     .prepare(
-      `UPDATE custom_forms SET title = ?, description = ?, theme_primary_color = ?, theme_button_style = ?, theme_preset = ?, updated_at = now_text() WHERE id = ?`
+      `UPDATE custom_forms SET title = ?, description = ?, subtitle = ?, theme_primary_color = ?, theme_button_style = ?, theme_preset = ?,
+         form_style = ?, title_font = ?, show_theme_art = ?, background_color = ?, updated_at = now_text() WHERE id = ?`
     )
-    .run(data.title, data.description || null, primaryColor, buttonStyle, preset, id);
+    .run(title, description, subtitle, primaryColor, buttonStyle, preset, formStyle, titleFont, showThemeArt, backgroundColor, id);
 }
 
 async function setFormStatus(id, status) {
@@ -291,8 +393,9 @@ async function addField(formId, data, optionLabels) {
   const position = Number((await db.prepare('SELECT COALESCE(MAX(position), -1) AS p FROM custom_form_fields WHERE form_id = ? AND page_id = ?').get(formId, pageId)).p) + 1;
   const info = await db
     .prepare(
-      `INSERT INTO custom_form_fields (form_id, page_id, field_type, label, help_text, placeholder, default_value, is_required, position, conditional_logic, image_path, matrix_columns)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO custom_form_fields (form_id, page_id, field_type, label, help_text, placeholder, default_value, is_required, position, conditional_logic, image_path, matrix_columns,
+         field_width, field_style, text_color, bg_color)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       formId,
@@ -306,7 +409,11 @@ async function addField(formId, data, optionLabels) {
       position,
       data.conditionalLogic || null,
       data.imagePath || null,
-      data.matrixColumns || null
+      data.matrixColumns || null,
+      keyOr(FIELD_WIDTHS, data.fieldWidth, 'full'),
+      keyOr(FIELD_STYLES, data.fieldStyle, 'rounded'),
+      hexOrNull(data.textColor),
+      hexOrNull(data.bgColor)
     );
   const fieldId = info.lastInsertRowid;
   // input_table's own rows reuse the exact same options table/UI
@@ -345,7 +452,8 @@ async function updateField(id, data, optionLabels) {
   const imagePath = data.imagePath !== undefined ? data.imagePath : field.image_path;
   await db
     .prepare(
-      `UPDATE custom_form_fields SET label = ?, help_text = ?, placeholder = ?, default_value = ?, is_required = ?, page_id = ?, position = ?, conditional_logic = ?, image_path = ?, matrix_columns = ? WHERE id = ?`
+      `UPDATE custom_form_fields SET label = ?, help_text = ?, placeholder = ?, default_value = ?, is_required = ?, page_id = ?, position = ?, conditional_logic = ?, image_path = ?, matrix_columns = ?,
+         field_width = ?, field_style = ?, text_color = ?, bg_color = ? WHERE id = ?`
     )
     .run(
       data.label,
@@ -358,6 +466,10 @@ async function updateField(id, data, optionLabels) {
       data.conditionalLogic || null,
       imagePath,
       data.matrixColumns !== undefined ? data.matrixColumns || null : field.matrix_columns,
+      data.fieldWidth !== undefined ? keyOr(FIELD_WIDTHS, data.fieldWidth, 'full') : field.field_width || 'full',
+      data.fieldStyle !== undefined ? keyOr(FIELD_STYLES, data.fieldStyle, 'rounded') : field.field_style || 'rounded',
+      data.textColor !== undefined ? hexOrNull(data.textColor) : field.text_color,
+      data.bgColor !== undefined ? hexOrNull(data.bgColor) : field.bg_color,
       id
     );
   if (CHOICE_TYPES.has(field.field_type) || field.field_type === 'input_table') await setFieldOptions(id, optionLabels);
@@ -387,6 +499,29 @@ async function setFieldOptions(fieldId, optionLabels) {
     await db.prepare('INSERT INTO custom_form_field_options (field_id, label, position) VALUES (?, ?, ?)').run(fieldId, trimmed, position);
     position += 1;
   }
+}
+
+// Duplicate (the floating toolbar's copy button): an exact copy, options
+// included, placed right below the original on the same page.
+async function duplicateField(id) {
+  const field = await getField(id);
+  if (!field) return null;
+  await db.prepare('UPDATE custom_form_fields SET position = position + 1 WHERE form_id = ? AND page_id = ? AND position > ?').run(field.form_id, field.page_id, field.position);
+  const info = await db
+    .prepare(
+      `INSERT INTO custom_form_fields (form_id, page_id, field_type, label, help_text, placeholder, default_value, is_required, position, conditional_logic, image_path, matrix_columns,
+         field_width, field_style, text_color, bg_color)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      field.form_id, field.page_id, field.field_type, `${field.label} (copy)`, field.help_text, field.placeholder, field.default_value, field.is_required,
+      Number(field.position) + 1, field.conditional_logic, field.image_path, field.matrix_columns,
+      field.field_width || 'full', field.field_style || 'rounded', field.text_color, field.bg_color
+    );
+  const newId = info.lastInsertRowid;
+  const options = await db.prepare('SELECT label FROM custom_form_field_options WHERE field_id = ? ORDER BY position, id').all(id);
+  if (options.length) await setFieldOptions(newId, options.map((o) => o.label));
+  return newId;
 }
 
 async function deleteField(id) {
@@ -617,6 +752,12 @@ module.exports = {
   SPINNER_RANGE,
   THEME_PRESETS,
   themePresetByKey,
+  FORM_STYLES,
+  TITLE_FONTS,
+  themeView,
+  FIELD_WIDTHS,
+  FIELD_STYLES,
+  duplicateField,
   CUSTOM_FORM_IMAGES_BUCKET,
   customFormImageUrl,
   parseFillBlankAnswer,

@@ -132,6 +132,13 @@ async function loadBuilder(req, res) {
     conditionOperators: customForms.CONDITION_OPERATORS,
     themeButtonStyles: customForms.THEME_BUTTON_STYLES,
     themePresets: customForms.THEME_PRESETS,
+    formStyles: customForms.FORM_STYLES,
+    titleFonts: customForms.TITLE_FONTS,
+    fieldWidths: customForms.FIELD_WIDTHS,
+    fieldStyles: customForms.FIELD_STYLES,
+    theme: customForms.themeView(form),
+    selectedFieldId: allFields.some((f) => String(f.id) === String(req.query.field)) ? Number(req.query.field) : null,
+    saved: req.query.saved === '1',
     ratingMax: customForms.RATING_MAX,
     spinnerRange: customForms.SPINNER_RANGE,
     customFormImageUrl: customForms.customFormImageUrl,
@@ -145,7 +152,8 @@ async function loadBuilder(req, res) {
     // (see the routes below, each redirect already appends ?tab=... to
     // its own notice/error query string - only loadBuilder's own
     // GET needs to read it).
-    activeTab: req.query.tab === 'settings' && !form.system_key ? 'settings' : 'details',
+    // Build (default) / Design / Settings; Submissions is its own page.
+    activeTab: form.system_key ? 'details' : ['design', 'settings'].includes(req.query.tab) ? req.query.tab : 'details',
     // A Main Admin > Support type's own backing form (custom_forms.
     // system_key) - the view swaps its back link to that Support page
     // and drops the Submissions/Settings tabs, since its answers land in
@@ -157,17 +165,57 @@ async function loadBuilder(req, res) {
 }
 router.get('/:id/builder', loadBuilder);
 
+// Saves whichever form-level settings were sent: the Design tab (theme,
+// colors, background, style, fonts, subtitle), the title pencil, or the
+// old full Settings & Theme set. returnTab sends you back where you were.
 router.post('/:id', async (req, res) => {
-  const title = (req.body.title || '').trim();
-  if (!title) return res.redirect(`/main-admin/forms/${req.params.id}/builder?error=` + encodeURIComponent('Title is required.'));
-  await customForms.updateForm(req.params.id, {
-    title,
-    description: (req.body.description || '').trim(),
-    themePrimaryColor: req.body.themePrimaryColor,
-    themeButtonStyle: req.body.themeButtonStyle,
-    themePreset: req.body.themePreset,
+  const b = req.body;
+  const returnTab = ['details', 'design', 'settings'].includes(b.returnTab) ? b.returnTab : 'settings';
+  const tabQuery = returnTab === 'details' ? '' : `tab=${returnTab}&`;
+  if (b.title !== undefined && !String(b.title).trim()) {
+    return res.redirect(`/main-admin/forms/${req.params.id}/builder?${tabQuery}error=` + encodeURIComponent('Title is required.'));
+  }
+  const data = {};
+  if (b.title !== undefined) data.title = String(b.title).trim();
+  if (b.description !== undefined) data.description = String(b.description).trim();
+  if (b.subtitle !== undefined) data.subtitle = String(b.subtitle).trim();
+  for (const key of ['themePrimaryColor', 'themeButtonStyle', 'themePreset', 'formStyle', 'titleFont', 'backgroundColor']) {
+    if (b[key] !== undefined) data[key] = b[key];
+  }
+  // Checkbox: only meaningful when the Design form (which always sends
+  // designForm=1) was the one submitted.
+  if (b.designForm) data.showThemeArt = !!b.showThemeArt;
+  await customForms.updateForm(req.params.id, data);
+  res.redirect(`/main-admin/forms/${req.params.id}/builder?${tabQuery}saved=1&notice=` + encodeURIComponent('Saved.'));
+});
+
+// Preview: the real fill-out page, themed exactly as members will see
+// it, with Submit turned off.
+router.get('/:id/preview', async (req, res) => {
+  const form = await customForms.getForm(req.params.id);
+  if (!form) return res.status(404).render('404', { title: 'Not Found' });
+  const pages = await customForms.pagesWithFields(form.id);
+  for (const page of pages) {
+    page.conditionalLogicParsed = customForms.parseConditionalLogic(page.conditional_logic);
+    for (const field of page.fields) {
+      field.conditionalLogicParsed = customForms.parseConditionalLogic(field.conditional_logic);
+      field.matrixColumnsParsed = customForms.parseMatrixColumns(field.matrix_columns);
+    }
+  }
+  res.render('custom-forms-fill', {
+    title: `Preview - ${form.title}`,
+    form,
+    pages,
+    preview: true,
+    ratingMax: customForms.RATING_MAX,
+    spinnerRange: customForms.SPINNER_RANGE,
+    displayOnlyTypes: [...customForms.DISPLAY_ONLY_TYPES],
+    themePreset: customForms.themePresetByKey(form.theme_preset),
+    theme: customForms.themeView(form),
+    customFormImageUrl: customForms.customFormImageUrl,
+    family: [{ id: 0, name: 'Family member' }],
+    error: null,
   });
-  res.redirect(`/main-admin/forms/${req.params.id}/builder?tab=settings&notice=` + encodeURIComponent('Saved.'));
 });
 
 router.post('/:id/status', async (req, res) => {
@@ -176,7 +224,10 @@ router.post('/:id/status', async (req, res) => {
   const status = req.body.status;
   if (!['draft', 'published', 'closed'].includes(status)) return res.redirect(`/main-admin/forms/${req.params.id}/builder?tab=settings`);
   await customForms.setFormStatus(req.params.id, status);
-  res.redirect(`/main-admin/forms/${req.params.id}/builder?tab=settings&notice=` + encodeURIComponent(`Marked ${status}.`));
+  // The editor's top bar (Publish / More) sends returnTab so you stay on
+  // the tab you were on.
+  const tabQuery = req.body.returnTab === 'details' ? '' : `tab=${['design', 'settings'].includes(req.body.returnTab) ? req.body.returnTab : 'settings'}&`;
+  res.redirect(`/main-admin/forms/${req.params.id}/builder?${tabQuery}notice=` + encodeURIComponent(`Marked ${status}.`));
 });
 
 router.post('/:id/delete', async (req, res) => {
@@ -236,27 +287,52 @@ function fieldDataFromBody(body) {
     pageId: body.pageId,
     conditionalLogic: customForms.conditionalLogicFromBody(body),
     matrixColumns: (body.matrixColumns || '').trim(),
+    fieldWidth: body.fieldWidth,
+    fieldStyle: body.fieldStyle,
+    textColor: body.textColor,
+    bgColor: body.bgColor,
   };
 }
 
+// Adding from the editor's "Add a Field" palette sends only a type (and
+// page) - the label starts as the type's own name and the new field opens
+// selected in Field Properties, ready to rename.
 router.post('/:id/fields', uploadFieldImage, async (req, res) => {
-  const label = (req.body.label || '').trim();
   const fieldType = req.body.fieldType;
-  if (!label || !customForms.FIELD_TYPES.some((f) => f.key === fieldType)) {
+  const typeDef = customForms.FIELD_TYPES.find((f) => f.key === fieldType);
+  const label = (req.body.label || '').trim() || (typeDef ? typeDef.label : '');
+  if (!label || !typeDef) {
     return res.redirect(`/main-admin/forms/${req.params.id}/builder?error=` + encodeURIComponent('Label and a valid element type are required.'));
   }
-  const imagePath = fieldType === 'image' ? await saveFieldImageIfProvided(req.file, null) : null;
-  await customForms.addField(req.params.id, { fieldType, label, imagePath, ...fieldDataFromBody(req.body) }, parseOptionLabels(req.body.options));
-  res.redirect(`/main-admin/forms/${req.params.id}/builder?notice=` + encodeURIComponent('Element added.'));
+  let optionLabels = parseOptionLabels(req.body.options);
+  if (!optionLabels.length && (customForms.CHOICE_TYPES.has(fieldType) || fieldType === 'input_table')) optionLabels = ['Option 1', 'Option 2', 'Option 3'];
+  const data = { fieldType, label, ...fieldDataFromBody(req.body) };
+  if (fieldType === 'input_table' && !data.matrixColumns) data.matrixColumns = 'Column 1\nColumn 2';
+  data.imagePath = fieldType === 'image' ? await saveFieldImageIfProvided(req.file, null) : null;
+  const newId = await customForms.addField(req.params.id, data, optionLabels);
+  res.redirect(`/main-admin/forms/${req.params.id}/builder?field=${newId}&notice=` + encodeURIComponent('Element added.'));
 });
 
 router.post('/:id/fields/:fieldId/update', uploadFieldImage, async (req, res) => {
   const label = (req.body.label || '').trim();
-  if (!label) return res.redirect(`/main-admin/forms/${req.params.id}/builder?error=` + encodeURIComponent('Label is required.'));
+  if (!label) return res.redirect(`/main-admin/forms/${req.params.id}/builder?field=${req.params.fieldId}&error=` + encodeURIComponent('Label is required.'));
   const existing = await customForms.getField(req.params.fieldId);
-  const imagePath = existing && existing.field_type === 'image' ? await saveFieldImageIfProvided(req.file, existing.image_path) : undefined;
+  let imagePath;
+  if (existing && existing.field_type === 'image' && req.file) {
+    // A duplicated Image field shares its picture with the original -
+    // only remove the old file once nothing else points at it.
+    const shared = existing.image_path && (await db.prepare('SELECT COUNT(*) AS n FROM custom_form_fields WHERE image_path = ? AND id <> ?').get(existing.image_path, existing.id));
+    imagePath = await saveFieldImageIfProvided(req.file, shared && Number(shared.n) > 0 ? null : existing.image_path);
+  }
   await customForms.updateField(req.params.fieldId, { label, imagePath, ...fieldDataFromBody(req.body) }, parseOptionLabels(req.body.options));
-  res.redirect(`/main-admin/forms/${req.params.id}/builder?notice=` + encodeURIComponent('Element updated.'));
+  res.redirect(`/main-admin/forms/${req.params.id}/builder?field=${req.params.fieldId}&saved=1&notice=` + encodeURIComponent('Element updated.'));
+});
+
+router.post('/:id/fields/:fieldId/duplicate', async (req, res) => {
+  const field = await customForms.getField(req.params.fieldId);
+  if (!field || String(field.form_id) !== String(req.params.id)) return res.redirect(`/main-admin/forms/${req.params.id}/builder`);
+  const newId = await customForms.duplicateField(field.id);
+  res.redirect(`/main-admin/forms/${req.params.id}/builder?field=${newId}&notice=` + encodeURIComponent('Element duplicated.'));
 });
 
 router.post('/:id/fields/:fieldId/delete', async (req, res) => {

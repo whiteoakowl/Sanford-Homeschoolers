@@ -2,17 +2,15 @@
 <html lang="en">
 <head>
   <%- include('partials/head', { title }) %>
+  <%- include('partials/custom-form-fonts') %>
 </head>
 <%
-// Per-form theme (a real request: "full editing features and view just
-// like jotform, exactly" - Jotform's own Theme tab, scoped to what this
-// app needs: a primary color + a button shape). Applied as CSS custom
-// properties scoped to this one page, so it never leaks into the rest
-// of the portal - see public/css/styles.css's own .cf-* rules for what
-// reads --cf-primary/--cf-radius.
-var buttonRadius = form.theme_button_style === 'pill' ? '999px' : form.theme_button_style === 'square' ? '4px' : '10px';
+// Theme (colors, background artwork, card style, title font) comes from
+// utils/customForms.js themeView - the same one the editor draws with.
+var theme = typeof theme !== 'undefined' && theme ? theme : null;
+var isPreview = typeof preview !== 'undefined' && preview;
 %>
-<body style="--cf-primary: <%= form.theme_primary_color %>; --cf-radius: <%= buttonRadius %>;">
+<body class="cf-fill-body">
   <%- include('partials/portal-nav', {
     portalTitle: 'Forms',
     navLinks: [
@@ -21,12 +19,16 @@ var buttonRadius = form.theme_button_style === 'pill' ? '999px' : form.theme_but
     ],
   }) %>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
-    <h1><% if (themePreset && themePreset.emoji) { %><span aria-hidden="true"><%= themePreset.emoji %></span> <% } %><%= form.title %></h1>
-    <p><a href="/forms">&larr; All Forms</a></p>
-    <% if (form.description) { %><p class="hint"><%= form.description %></p><% } %>
+  <main id="main-content" tabindex="-1" class="admin-main cf-fill-main">
+    <% if (isPreview) { %>
+      <div class="alert cf-preview-banner no-print">Preview &mdash; this is how members see the form. Submitting is turned off. <a href="/main-admin/forms/<%= form.id %>/builder">Back to editor</a></div>
+    <% } else { %>
+      <p class="no-print"><a href="/forms">&larr; All Forms</a></p>
+    <% } %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <%- include('partials/custom-form-stage-top', { form: form, theme: theme }) %>
 
     <% if (pages.length > 1) { %>
       <%# Multi-page progress indicator - a real request: "multi-page/
@@ -73,12 +75,14 @@ var buttonRadius = form.theme_button_style === 'pill' ? '999px' : form.theme_but
             <% if (pageIndex < pages.length - 1) { %>
               <button type="button" class="primary-btn cf-btn" data-cf-next>Next &rarr;</button>
             <% } else { %>
-              <button type="submit" class="primary-btn cf-btn">Submit</button>
+              <button type="submit" class="primary-btn cf-btn"<%- isPreview ? ' disabled title="Preview only"' : '' %>>Submit</button>
             <% } %>
           </div>
         </section>
       <% }); %>
     </form>
+      </div>
+    </div>
   </main>
   <script src="/js/custom-form-runtime.js"></script>
   <script src="/js/custom-form-signature-pad.js"></script>

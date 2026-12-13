@@ -2,53 +2,121 @@
 <html lang="en">
 <head>
   <%- include('partials/head', { title }) %>
+  <%- include('partials/custom-form-fonts') %>
 </head>
-<body>
+<body class="cfe-body">
   <%- include('partials/portal-nav', {
     portalTitle: 'Main Admin',
   }) %>
 <%
-var buttonRadius = form.theme_button_style === 'pill' ? '999px' : form.theme_button_style === 'square' ? '4px' : '10px';
-var currentThemePreset = themePresets.find(function(p) { return p.key === form.theme_preset; });
+// Main Admin > Forms editor (a real request, with a reference design):
+// top bar (title + pencil, saved indicator, Preview / Publish / More),
+// then Build / Design / Settings / Submissions tabs.
+//   Build    - left "Add a Field" palette (search + type grid, then
+//              collapsible Layout / Logic / Themes), center canvas drawn
+//              exactly like the real form (click a field to select it;
+//              floating toolbar to move / duplicate / delete), right
+//              "Field Properties" (General / Logic / Advanced).
+//   Design   - 30 themes, colors, background, form style, fonts, with
+//              a live preview of the real form.
+//   Settings - status + Assign To.
 var isSettingsTab = activeTab === 'settings';
+var isDesignTab = activeTab === 'design';
+var isBuildTab = !isSettingsTab && !isDesignTab;
+var typeByKey = {};
+fieldTypes.forEach(function(t) { typeByKey[t.key] = t; });
+// Palette order: the everyday fields first (same order as the reference
+// design), then everything else.
+var paletteFirst = ['short_text', 'heading', 'long_text', 'paragraph', 'email', 'divider', 'phone', 'address', 'dropdown', 'signature', 'single_choice', 'multiple_choice', 'date', 'file'];
+var paletteTypes = paletteFirst.map(function(k) { return typeByKey[k]; }).filter(Boolean).concat(fieldTypes.filter(function(t) { return paletteFirst.indexOf(t.key) === -1; }));
+var paletteLabel = { long_text: 'Long Text', paragraph: 'Paragraph', single_choice: 'Multiple Choice', multiple_choice: 'Checkboxes', checkbox: 'Yes/No Checkbox', phone: 'Phone', url: 'Website', input_table: 'Table / Matrix', rating: 'Star Rating', scale: 'Opinion Scale' };
+var selectedField = selectedFieldId ? allFields.find(function(f) { return f.id === selectedFieldId; }) : null;
+var addToPageId = selectedField ? selectedField.page_id : (pages[0] && pages[0].id);
+var isSupportForm = typeof supportType !== 'undefined' && supportType;
+var statusLabel = form.status.charAt(0).toUpperCase() + form.status.slice(1);
+var returnTab = isDesignTab ? 'design' : isSettingsTab ? 'settings' : 'details';
+function conditionSummary(rule) {
+  if (!rule) return '';
+  var target = allFields.find(function(f) { return String(f.id) === String(rule.fieldId); });
+  var op = conditionOperators.find(function(o) { return o.key === rule.operator; });
+  var needsValue = rule.operator !== 'is_answered' && rule.operator !== 'is_blank';
+  return 'Shown when "' + (target ? target.label : 'a removed field') + '" ' + (op ? op.label : rule.operator) + (needsValue ? ' "' + (rule.value || '') + '"' : '');
+}
 %>
   <%# Every field in the form, flat, for the conditional-logic rule
       builder's own "depends on" dropdown and its value-type lookup
-      (public/js/custom-form-builder.js reads this to swap in a real
-      <select> of a choice field's own options once one is picked as
-      the condition's target). %>
+      (public/js/custom-form-builder.js). %>
   <script type="application/json" id="cf-field-meta"><%- jsonScriptSafe(Object.fromEntries(allFields.map(function(f) { return [f.id, { type: f.field_type, options: f.options.map(function(o){ return o.label; }) }]; }))) %></script>
+  <script type="application/json" id="cf-theme-presets"><%- jsonScriptSafe(themePresets) %></script>
 
-  <main id="main-content" tabindex="-1" class="admin-main">
-    <div class="grid-box-header">
-      <h1><%= form.title %></h1>
-      <span class="badge-pill badge-pill-<%= form.status === 'published' ? 'green' : form.status === 'closed' ? 'gray' : 'orange' %>"><%= form.status.charAt(0).toUpperCase() + form.status.slice(1) %></span>
+  <main id="main-content" tabindex="-1" class="admin-main cfe-main">
+    <% if (isSupportForm) { %>
+      <p class="cfe-back"><a href="<%= supportType.adminHref %>">&larr; Back to <%= supportType.label %></a></p>
+    <% } else { %>
+      <p class="cfe-back"><a href="/main-admin/forms">&larr; All Forms</a></p>
+    <% } %>
+
+    <%# Top bar %>
+    <div class="cfe-topbar">
+      <div class="cfe-topbar-title">
+        <h1><%= form.title %></h1>
+        <button type="button" class="icon-btn cfe-title-edit" onclick="document.getElementById('title-dialog').showModal()" aria-label="Edit form title" title="Edit title"><svg class="icon"><use href="#icon-edit"/></svg></button>
+        <span class="badge-pill badge-pill-<%= form.status === 'published' ? 'green' : form.status === 'closed' ? 'gray' : 'orange' %>"><%= statusLabel %></span>
+        <% if (saved) { %><span class="cfe-saved" data-cfe-saved><svg class="icon"><use href="#icon-check-circle"/></svg> Saved just now</span><% } %>
+      </div>
+      <% if (!isSupportForm) { %>
+        <div class="cfe-topbar-actions">
+          <a class="btn-secondary cfe-top-btn" href="/main-admin/forms/<%= form.id %>/preview" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-monitor"/></svg> Preview</a>
+          <% if (form.status !== 'published') { %>
+            <form method="POST" action="/main-admin/forms/<%= form.id %>/status" class="inline-block-form">
+              <input type="hidden" name="status" value="published" />
+              <input type="hidden" name="returnTab" value="<%= returnTab %>" />
+              <button type="submit" class="primary-btn cfe-top-btn"><svg class="icon"><use href="#icon-send"/></svg> Publish</button>
+            </form>
+          <% } else { %>
+            <span class="primary-btn cfe-top-btn cfe-published" aria-disabled="true"><svg class="icon"><use href="#icon-check"/></svg> Published</span>
+          <% } %>
+          <details class="cfe-more">
+            <summary class="btn-secondary cfe-top-btn">More <svg class="icon"><use href="#icon-chevron-down"/></svg></summary>
+            <div class="cfe-more-menu">
+              <% if (form.status !== 'closed') { %>
+                <form method="POST" action="/main-admin/forms/<%= form.id %>/status">
+                  <input type="hidden" name="status" value="closed" />
+                  <input type="hidden" name="returnTab" value="<%= returnTab %>" />
+                  <button type="submit">Close Form</button>
+                </form>
+              <% } %>
+              <% if (form.status !== 'draft') { %>
+                <form method="POST" action="/main-admin/forms/<%= form.id %>/status">
+                  <input type="hidden" name="status" value="draft" />
+                  <input type="hidden" name="returnTab" value="<%= returnTab %>" />
+                  <button type="submit">Move to Draft</button>
+                </form>
+              <% } %>
+              <a href="/main-admin/forms/<%= form.id %>/submissions/export">Export Submissions (CSV)</a>
+              <form method="POST" action="/main-admin/forms/<%= form.id %>/delete" data-confirm="Delete &quot;<%= form.title %>&quot;? This removes every page, element, assignment, and submission. This cannot be undone.">
+                <button type="submit" class="cfe-more-danger">Delete Form</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      <% } %>
     </div>
-    <% if (typeof supportType !== 'undefined' && supportType) { %>
-      <p><a href="<%= supportType.adminHref %>">&larr; Back to <%= supportType.label %></a></p>
+
+    <% if (isSupportForm) { %>
       <p class="hint">These fields are added to Parent Portal's Website Feedback and Support form whenever <strong><%= supportType.key === 'feedback' ? 'Feedback' : 'Support' %></strong> is selected, below its own Subject and Message. Answers show in the <%= supportType.label %> log.</p>
     <% } else { %>
-      <p><a href="/main-admin/forms">&larr; All Forms</a></p>
-
       <%- include('partials/custom-form-tabs', { form: form, activeTab: activeTab }) %>
     <% } %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
-    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (notice && !saved) { %><div class="alert alert-success cfe-notice"><%= notice %></div><% } %>
 
     <% if (isSettingsTab) { %>
-      <%# Settings tab - a real request: "Move assigned to and
-          draft/publish under the settings tab" - status controls, Delete,
-          and Assign To live here now, off the Details tab. Settings &
-          Theme (title/description/color/fonts) stays ON the Details tab
-          instead (below) - "Details tab is the form edition and view,"
-          and moving Settings & Theme off onto a separate page would
-          break the live preview sitting right next to it (public/js/
-          custom-form-live-preview.js needs both on the same page to
-          update it with no Save first). %>
-      <div class="cf-builder-sidebar">
+      <div class="cfe-settings">
         <div class="manage-section">
           <div class="grid-box-header"><h2>Status</h2></div>
+          <p class="hint">This form is <strong><%= statusLabel %></strong>. Members can only fill out a published form.</p>
           <div class="roster-btn-row">
             <% if (form.status !== 'published') { %>
               <form method="POST" action="/main-admin/forms/<%= form.id %>/status" class="inline-block-form">
@@ -106,165 +174,44 @@ var isSettingsTab = activeTab === 'settings';
           </form>
         </div>
       </div>
-    <% } else { %>
-      <%# Details tab - a real request: "Add page and add element button
-          top of page, side by side on the same row shrink to fit." One
-          global Add Element dialog now (with its own Page picker,
-          defaulting to the first page) instead of a separate dialog/
-          button per page. %>
-      <div class="cf-builder-toolbar roster-btn-row no-print">
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('add-page-dialog').showModal()">+ Add Page</button>
-        <button type="button" class="roster-action-btn" onclick="document.getElementById('add-element-dialog').showModal()">+ Add Element</button>
-      </div>
 
-      <div class="cf-builder-layout">
-        <div class="cf-builder-sidebar">
-          <div class="manage-section">
-            <div class="grid-box-header"><h2>Settings &amp; Theme</h2></div>
-            <form method="POST" action="/main-admin/forms/<%= form.id %>" class="member-form-grid" data-cf-settings-form>
-              <label class="member-form-full">Title
-                <input type="text" name="title" value="<%= form.title %>" required data-cf-theme-field />
+    <% } else if (isDesignTab) { %>
+      <%# ===== Design tab ===== %>
+      <form method="POST" action="/main-admin/forms/<%= form.id %>" class="cfe-layout cfe-layout-design" data-cf-settings-form data-cfe-design-form>
+        <input type="hidden" name="returnTab" value="design" />
+        <input type="hidden" name="designForm" value="1" />
+        <aside class="cfe-panel cfe-left">
+          <h2 class="cfe-panel-title">Themes</h2>
+          <p class="hint">Pick a theme - colors, artwork, and fonts update instantly. Save when you like it.</p>
+          <div class="cfe-theme-grid" role="radiogroup" aria-label="Themes">
+            <% themePresets.forEach(function(p) { %>
+              <label class="cfe-theme-card<%= form.theme_preset === p.key ? ' is-selected' : '' %>" style="--t-bg: <%= p.bg ? 'linear-gradient(160deg, ' + p.bg.join(', ') + ')' : '#f5f5f2' %>; --t-primary: <%= p.primaryColor %>;">
+                <input type="radio" name="themePreset" value="<%= p.key %>" data-primary-color="<%= p.primaryColor %>" data-emoji="<%= p.emoji %>" data-cf-theme-field data-cfe-theme-radio <%= form.theme_preset === p.key ? 'checked' : '' %> />
+                <span class="cfe-theme-thumb" aria-hidden="true">
+                  <span class="cfe-theme-hero"><%= p.emoji || 'Aa' %></span>
+                  <span class="cfe-theme-mini"><i></i><i></i><b></b></span>
+                </span>
+                <span class="cfe-theme-name"><%= p.key === 'none' ? 'Plain' : p.label %></span>
               </label>
-              <label class="member-form-full">Description
-                <textarea name="description" rows="2" data-cf-theme-field><%= form.description || '' %></textarea>
-              </label>
-              <%# Per-form appearance - a real request: "full editing
-                  features and view just like jotform, exactly" (Jotform's
-                  own Theme tab, scoped to primary color + button shape).
-                  Applied live on the preview panel just to the right
-                  (public/js/custom-form-live-preview.js), and on the
-                  public fill-out page (custom-forms-fill.ejs) once
-                  saved. A later real request: "Be able to add fun
-                  visual themes to custom forms, holidays, activities,
-                  sports etc." - a preset just pre-fills Primary Color
-                  (public/js/custom-form-builder.js) and adds its own
-                  decorative emoji next to the form's title; Primary
-                  Color stays freely editable after picking one, so it's
-                  never a second, conflicting source of truth for color
-                  (utils/customForms.js's own THEME_PRESETS). %>
-              <label class="member-form-full">Fun Theme
-                <select name="themePreset" data-cf-theme-preset-select data-cf-theme-field>
-                  <% themePresets.forEach(function(p) { %>
-                    <option value="<%= p.key %>" data-primary-color="<%= p.primaryColor %>" data-emoji="<%= p.emoji %>" <%= form.theme_preset === p.key ? 'selected' : '' %>><%= p.emoji ? p.emoji + ' ' : '' %><%= p.label %></option>
-                  <% }); %>
-                </select>
-              </label>
-              <label>Primary Color
-                <input type="color" name="themePrimaryColor" value="<%= form.theme_primary_color %>" data-cf-primary-color-input data-cf-theme-field />
-              </label>
-              <label>Button Style
-                <select name="themeButtonStyle" data-cf-theme-field>
-                  <% themeButtonStyles.forEach(function(s) { %>
-                    <option value="<%= s %>" <%= form.theme_button_style === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option>
-                  <% }); %>
-                </select>
-              </label>
-              <div class="member-form-full">
-                <button type="submit" class="primary-btn">Save</button>
-              </div>
-            </form>
+            <% }); %>
           </div>
-          <div class="homepage-builder-canvas cf-pages-canvas" data-homepage-blocks-container data-reorder-url="/main-admin/forms/<%= form.id %>/pages/reorder">
-          <% pages.forEach(function(page, pageIndex) { %>
-            <div class="cf-page-card" data-homepage-block-row="<%= page.id %>">
-              <div class="cf-page-card-header">
-                <span data-homepage-block-drag-handle class="lesson-drag-handle" title="Drag to reorder">&#9776;</span>
-                <h3>Page <%= pageIndex + 1 %><%= page.title ? ': ' + page.title : '' %></h3>
-                <% if (page.conditionalLogicParsed) { %><span class="cf-condition-badge">Conditional</span><% } %>
-                <div class="training-lesson-actions">
-                  <button type="button" class="icon-btn" onclick="document.getElementById('edit-page-dialog-<%= page.id %>').showModal()" aria-label="Edit page" title="Edit Page"><svg class="icon"><use href="#icon-edit"/></svg></button>
-                  <% if (pages.length > 1) { %>
-                    <form method="POST" action="/main-admin/forms/<%= form.id %>/pages/<%= page.id %>/delete" class="inline-block-form" data-confirm="Remove this page? Its elements will move to the remaining page.">
-                      <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete page" title="Delete Page"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                    </form>
-                  <% } %>
-                </div>
-              </div>
-              <% if (page.description) { %><p class="hint"><%= page.description %></p><% } %>
+        </aside>
 
-              <% if (page.fields.length === 0) { %>
-                <p class="roster-empty">No elements on this page yet.</p>
-              <% } else { %>
-                <div class="cf-elements-canvas" data-homepage-blocks-container data-reorder-url="/main-admin/forms/<%= form.id %>/fields/reorder" data-reorder-extra='<%- jsonScriptSafe({ pageId: page.id }) %>'>
-                  <% page.fields.forEach(function(field) { %>
-                    <div class="cf-element-row" data-homepage-block-row="<%= field.id %>">
-                      <span data-homepage-block-drag-handle class="lesson-drag-handle" title="Drag to reorder">&#9776;</span>
-                      <span class="badge-pill badge-pill-gray cf-element-row-type"><%= fieldTypes.find(function(t) { return t.key === field.field_type; }).label %></span>
-                      <strong class="cf-element-row-title"><%= field.label %></strong>
-                      <% if (field.is_required == 1) { %><span class="badge-pill badge-pill-orange cf-element-row-badge">Required</span><% } %>
-                      <% if (field.conditionalLogicParsed) { %><span class="cf-condition-badge cf-element-row-badge">Conditional</span><% } %>
-                      <div class="cf-element-row-actions">
-                        <button type="button" class="icon-btn" onclick="document.getElementById('edit-field-dialog-<%= field.id %>').showModal()" aria-label="Edit <%= field.label %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></button>
-                        <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/delete" class="inline-block-form" data-confirm="Remove element &quot;<%= field.label %>&quot;?">
-                          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= field.label %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                        </form>
-                      </div>
-                    </div>
-                  <% }); %>
-                </div>
-              <% } %>
-            </div>
-          <% }); %>
-          </div>
-        </div>
-
-        <%# Live preview - a real request: "Live preview while editing in
-            the builder itself, so an admin sees roughly what the public
-            form will look like as they build it," and later: "Custom
-            forms should have a live preview as you design like the
-            website design page (public homepage)" (the Settings &
-            Theme panel just to the left updates this instantly as you
-            type/pick - public/js/custom-form-live-preview.js - which is
-            also why that panel stayed on this same Details tab rather
-            than moving to Settings with Assign To/Status: it needs to
-            sit next to this preview, not on a separate page) and "Be
-            able to click through the live preview when editing" - fields here are
-            never disabled (no `disabled: true` passed to partials/
-            custom-form-field.ejs) and public/js/custom-form-runtime.js
-            runs the real Next/Back multi-page navigation and
-            conditional-logic hide/show over this panel exactly like it
-            does the real fill-out page - only the Submit button itself
-            is inert (title="Preview only"). Pages/elements themselves
-            still need a real Save to appear here (same as the Homepage
-            editor's own content blocks, which aren't instant there
-            either) - rendered from the same partial the public fill-out
-            page itself uses, over the last-saved pages/fields, so it
-            can never drift from what custom-forms-fill.ejs actually
-            renders. %>
-        <div class="cf-preview-panel no-print">
-          <div class="grid-box-header"><h2>Live Preview</h2></div>
-          <div class="cf-form" data-cf-form style="--cf-primary: <%= form.theme_primary_color %>; --cf-radius: <%= buttonRadius %>;">
-            <h1 style="margin-top:0;" data-cf-preview-title><span data-cf-preview-emoji aria-hidden="true"<%- (currentThemePreset && currentThemePreset.emoji) ? '' : ' style="display:none"' %>><%= currentThemePreset ? currentThemePreset.emoji : '' %></span><span data-cf-preview-emoji-space><%= (currentThemePreset && currentThemePreset.emoji) ? ' ' : '' %></span><span data-cf-preview-title-text><%= form.title %></span></h1>
-            <p class="hint" data-cf-preview-description<%- form.description ? '' : ' style="display:none"' %>><%= form.description || '' %></p>
-            <% if (pages.length > 1) { %>
-              <nav class="cf-progress" aria-label="Form progress" data-cf-progress>
-                <% pages.forEach(function(page, i) { %>
-                  <span class="cf-progress-step<%= i === 0 ? ' cf-progress-step-active' : '' %>" data-cf-progress-step="<%= page.id %>">
-                    <span class="cf-progress-dot"><%= i + 1 %></span>
-                    <span class="cf-progress-label"><%= page.title || ('Page ' + (i + 1)) %></span>
-                  </span>
-                <% }); %>
-              </nav>
-            <% } %>
-            <div class="member-form-grid">
+        <section class="cfe-canvas-wrap" aria-label="Live preview">
+          <%- include('partials/custom-form-stage-top', { form: form, theme: theme, titleTag: 'h2' }) %>
+            <div class="member-form-grid cf-form" data-cf-form>
               <% pages.forEach(function(page, pageIndex) { %>
-                <section
-                  class="cf-page<%= pageIndex === 0 ? ' cf-page-active' : '' %>"
-                  data-cf-page="<%= page.id %>"
-                  data-cf-page-index="<%= pageIndex %>"
-                  <% if (page.conditionalLogicParsed) { %>data-cf-condition='<%- jsonScriptSafe(page.conditionalLogicParsed) %>'<% } %>
-                >
+                <section class="cf-page<%= pageIndex === 0 ? ' cf-page-active' : '' %>" data-cf-page="<%= page.id %>" data-cf-page-index="<%= pageIndex %>"<% if (page.conditionalLogicParsed) { %> data-cf-condition='<%- jsonScriptSafe(page.conditionalLogicParsed) %>'<% } %>>
                   <% if (pages.length > 1 && (page.title || page.description)) { %>
                     <div class="member-form-full cf-page-heading">
-                      <% if (page.title) { %><h2><%= page.title %></h2><% } %>
+                      <% if (page.title) { %><h3><%= page.title %></h3><% } %>
                       <% if (page.description) { %><p class="hint"><%= page.description %></p><% } %>
                     </div>
                   <% } %>
-                  <% if (page.fields.length === 0) { %>
-                    <p class="roster-empty member-form-full">No elements on this page yet.</p>
-                  <% } %>
+                  <%# disabled: these sit inside the Design form, so they must
+                      never submit or block Save with required checks. %>
                   <% page.fields.forEach(function(field) { %>
-                    <%- include('partials/custom-form-field', { field: field, ratingMax: ratingMax || { rating: 5, scale: 10 } }) %>
+                    <%- include('partials/custom-form-field', { field: field, ratingMax: ratingMax || { rating: 5, scale: 10 }, disabled: true }) %>
                   <% }); %>
                   <div class="member-form-full cf-page-nav">
                     <% if (pageIndex > 0) { %><button type="button" class="btn-secondary" data-cf-prev>&larr; Back</button><% } %>
@@ -277,10 +224,326 @@ var isSettingsTab = activeTab === 'settings';
                 </section>
               <% }); %>
             </div>
+          </div></div>
+        </section>
+
+        <aside class="cfe-panel cfe-right">
+          <h2 class="cfe-panel-title">Design</h2>
+          <div class="cfe-prop-group">
+            <label>Title
+              <input type="text" name="title" value="<%= form.title %>" required data-cf-theme-field />
+            </label>
+            <label>Subtitle
+              <input type="text" name="subtitle" value="<%= form.subtitle || '' %>" placeholder="A short line under the title" data-cf-theme-field />
+            </label>
+            <label>Description
+              <textarea name="description" rows="2" data-cf-theme-field><%= form.description || '' %></textarea>
+            </label>
           </div>
-        </div>
+          <div class="cfe-prop-group">
+            <h3>Color Palette</h3>
+            <div class="cfe-color-row">
+              <input type="color" name="themePrimaryColor" value="<%= form.theme_primary_color %>" data-cf-primary-color-input data-cf-theme-field aria-label="Button and accent color" />
+              <span>Buttons &amp; accents</span>
+            </div>
+            <div class="cfe-swatches" data-cfe-swatches>
+              <% ['#2e6da4', '#1d4ed8', '#4338ca', '#7c3aed', '#db2777', '#e11d48', '#c81e1e', '#ea580c', '#ca8a04', '#15803d', '#0e9aa7', '#1f2937'].forEach(function(c) { %>
+                <button type="button" class="cfe-swatch" style="background: <%= c %>;" data-cfe-swatch="<%= c %>" aria-label="Use color <%= c %>"></button>
+              <% }); %>
+            </div>
+          </div>
+          <div class="cfe-prop-group">
+            <h3>Background</h3>
+            <label class="cfe-switch-row"><span>Show theme artwork</span>
+              <input type="checkbox" class="cfe-switch" name="showThemeArt" value="1" data-cf-theme-field <%= Number(form.show_theme_art ?? 1) === 1 ? 'checked' : '' %> />
+            </label>
+            <div class="cfe-color-row">
+              <input type="color" value="<%= form.background_color || '#f5f5f2' %>" data-cfe-color-swatch="backgroundColor" aria-label="Background color" />
+              <input type="text" name="backgroundColor" value="<%= form.background_color || '' %>" placeholder="None" maxlength="7" data-cf-theme-field data-cfe-color-text="backgroundColor" />
+              <button type="button" class="cfe-link-btn" data-cfe-color-clear="backgroundColor">Clear</button>
+            </div>
+            <p class="hint">Background color shows when there's no theme artwork.</p>
+          </div>
+          <div class="cfe-prop-group">
+            <h3>Form Style</h3>
+            <label>Form Style
+              <select name="formStyle" data-cf-theme-field>
+                <% formStyles.forEach(function(s) { %><option value="<%= s.key %>" <%= (form.form_style || 'card') === s.key ? 'selected' : '' %>><%= s.label %></option><% }); %>
+              </select>
+            </label>
+            <label>Button Style
+              <select name="themeButtonStyle" data-cf-theme-field>
+                <% themeButtonStyles.forEach(function(s) { %>
+                  <option value="<%= s %>" <%= form.theme_button_style === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label>Title Font
+              <select name="titleFont" data-cf-theme-field>
+                <% titleFonts.forEach(function(f) { %><option value="<%= f.key %>" <%= (form.title_font || 'theme') === f.key ? 'selected' : '' %>><%= f.label %></option><% }); %>
+              </select>
+            </label>
+          </div>
+          <div class="cfe-panel-footer">
+            <button type="submit" class="primary-btn cfe-save-btn"><svg class="icon"><use href="#icon-save"/></svg> Save Design</button>
+          </div>
+        </aside>
+      </form>
+
+    <% } else { %>
+      <%# ===== Build tab ===== %>
+      <div class="cfe-layout">
+        <aside class="cfe-panel cfe-left" aria-label="Add a field">
+          <h2 class="cfe-panel-title">Add a Field</h2>
+          <div class="cfe-search">
+            <svg class="icon"><use href="#icon-search"/></svg>
+            <input type="search" placeholder="Search fields..." aria-label="Search fields" data-cfe-field-search />
+          </div>
+          <form method="POST" action="/main-admin/forms/<%= form.id %>/fields" enctype="multipart/form-data" class="cfe-add-form">
+            <% if (pages.length > 1) { %>
+              <label class="cfe-add-page">Add to
+                <select name="pageId">
+                  <% pages.forEach(function(p, i) { %>
+                    <option value="<%= p.id %>" <%= p.id === addToPageId ? 'selected' : '' %>><%= 'Page ' + (i + 1) + (p.title ? ': ' + p.title : '') %></option>
+                  <% }); %>
+                </select>
+              </label>
+            <% } else if (pages[0]) { %>
+              <input type="hidden" name="pageId" value="<%= pages[0].id %>" />
+            <% } %>
+            <div class="cfe-type-grid">
+              <% paletteTypes.forEach(function(t) { %>
+                <button type="submit" name="fieldType" value="<%= t.key %>" class="cfe-type-btn" data-cfe-type-label="<%= (paletteLabel[t.key] || t.label).toLowerCase() %> <%= t.label.toLowerCase() %>" title="Add <%= t.label %>">
+                  <svg class="icon"><use href="#icon-<%= t.icon %>"/></svg>
+                  <span><%= paletteLabel[t.key] || t.label %></span>
+                </button>
+              <% }); %>
+            </div>
+            <p class="hint cfe-search-empty" data-cfe-search-empty hidden>No fields match.</p>
+          </form>
+
+          <details class="cfe-section" open>
+            <summary><svg class="icon"><use href="#icon-file-text"/></svg> Layout <span class="cfe-count"><%= pages.length %> page<%= pages.length === 1 ? '' : 's' %></span></summary>
+            <div class="cfe-section-body">
+              <div class="cfe-page-list" data-homepage-blocks-container data-reorder-url="/main-admin/forms/<%= form.id %>/pages/reorder">
+                <% pages.forEach(function(page, pageIndex) { %>
+                  <div class="cfe-page-row" data-homepage-block-row="<%= page.id %>">
+                    <span data-homepage-block-drag-handle class="lesson-drag-handle" title="Drag to reorder">&#9776;</span>
+                    <a href="#cfe-page-<%= page.id %>" class="cfe-page-row-title">Page <%= pageIndex + 1 %><%= page.title ? ': ' + page.title : '' %></a>
+                    <% if (page.conditionalLogicParsed) { %><span class="cf-condition-badge">Conditional</span><% } %>
+                    <button type="button" class="icon-btn" onclick="document.getElementById('edit-page-dialog-<%= page.id %>').showModal()" aria-label="Edit page <%= pageIndex + 1 %>" title="Edit Page"><svg class="icon"><use href="#icon-edit"/></svg></button>
+                    <% if (pages.length > 1) { %>
+                      <form method="POST" action="/main-admin/forms/<%= form.id %>/pages/<%= page.id %>/delete" class="inline-block-form" data-confirm="Remove this page? Its elements will move to the remaining page.">
+                        <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete page <%= pageIndex + 1 %>" title="Delete Page"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                      </form>
+                    <% } %>
+                  </div>
+                <% }); %>
+              </div>
+              <button type="button" class="btn-secondary cfe-small-btn" onclick="document.getElementById('add-page-dialog').showModal()">+ Add Page</button>
+            </div>
+          </details>
+
+          <details class="cfe-section">
+            <summary><svg class="icon"><use href="#icon-shuffle"/></svg> Logic</summary>
+            <div class="cfe-section-body">
+              <% var logicFields = allFields.filter(function(f) { return f.conditionalLogicParsed; }); %>
+              <% var logicPages = pages.filter(function(p) { return p.conditionalLogicParsed; }); %>
+              <% if (!logicFields.length && !logicPages.length) { %>
+                <p class="hint">No show/hide rules yet. Select a field, then open its <strong>Logic</strong> tab to show it only when another answer matches.</p>
+              <% } %>
+              <% logicFields.forEach(function(f) { %>
+                <a class="cfe-logic-row" href="?field=<%= f.id %>"><strong><%= f.label %></strong><span class="hint"><%= conditionSummary(f.conditionalLogicParsed) %></span></a>
+              <% }); %>
+              <% logicPages.forEach(function(p) { %>
+                <button type="button" class="cfe-logic-row" onclick="document.getElementById('edit-page-dialog-<%= p.id %>').showModal()"><strong>Page: <%= p.title || ('Page ' + (pages.indexOf(p) + 1)) %></strong><span class="hint"><%= conditionSummary(p.conditionalLogicParsed) %></span></button>
+              <% }); %>
+            </div>
+          </details>
+
+          <details class="cfe-section">
+            <summary><svg class="icon"><use href="#icon-palette"/></svg> Themes</summary>
+            <div class="cfe-section-body">
+              <p class="hint">Current: <strong><%= theme.preset.key === 'none' ? 'Plain' : theme.preset.label %></strong></p>
+              <div class="cfe-theme-chips">
+                <% themePresets.slice(1, 13).forEach(function(p) { %>
+                  <span class="cfe-theme-chip" style="background: linear-gradient(160deg, <%= p.bg.join(', ') %>);" title="<%= p.label %>"><%= p.emoji %></span>
+                <% }); %>
+              </div>
+              <a class="btn-secondary cfe-small-btn" href="/main-admin/forms/<%= form.id %>/builder?tab=design">Browse all 30 themes</a>
+            </div>
+          </details>
+        </aside>
+
+        <section class="cfe-canvas-wrap" aria-label="Form canvas">
+          <%- include('partials/custom-form-stage-top', { form: form, theme: theme, titleTag: 'h2' }) %>
+            <div class="cf-form cfe-canvas" data-cfe-canvas>
+              <% pages.forEach(function(page, pageIndex) { %>
+                <section class="cfe-canvas-page" id="cfe-page-<%= page.id %>">
+                  <% if (pages.length > 1) { %>
+                    <div class="cfe-page-divider"><span>Page <%= pageIndex + 1 %><%= page.title ? ': ' + page.title : '' %></span></div>
+                  <% } %>
+                  <% if (page.fields.length === 0) { %>
+                    <p class="cfe-empty">Nothing here yet &mdash; pick a field from <strong>Add a Field</strong> to start.</p>
+                  <% } %>
+                  <div class="member-form-grid cfe-field-grid" data-homepage-blocks-container data-reorder-url="/main-admin/forms/<%= form.id %>/fields/reorder" data-reorder-extra='<%- jsonScriptSafe({ pageId: page.id }) %>'>
+                    <% page.fields.forEach(function(field) { %>
+                      <div class="cfe-field<%= field.field_width === 'half' ? ' cfe-field-half' : ' member-form-full' %><%= field.id === selectedFieldId ? ' is-selected' : '' %>" data-homepage-block-row="<%= field.id %>" data-cfe-field="<%= field.id %>" tabindex="0" role="button" aria-label="Edit <%= field.label %>"<%- field.id === selectedFieldId ? ' aria-pressed="true"' : '' %>>
+                        <div class="cfe-field-toolbar">
+                          <span data-homepage-block-drag-handle class="cfe-tool cfe-tool-drag" title="Drag to move" aria-label="Drag to move"><svg class="icon"><use href="#icon-grid"/></svg></span>
+                          <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/duplicate" class="inline-block-form">
+                            <button type="submit" class="cfe-tool" title="Duplicate" aria-label="Duplicate <%= field.label %>"><svg class="icon"><use href="#icon-copy"/></svg></button>
+                          </form>
+                          <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/delete" class="inline-block-form" data-confirm="Remove element &quot;<%= field.label %>&quot;?">
+                            <button type="submit" class="cfe-tool cfe-tool-danger" title="Delete" aria-label="Delete <%= field.label %>"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                          </form>
+                          <button type="button" class="cfe-tool" data-cfe-select="<%= field.id %>" title="Properties" aria-label="Edit <%= field.label %> properties"><svg class="icon"><use href="#icon-more"/></svg></button>
+                        </div>
+                        <% if (field.conditionalLogicParsed) { %><span class="cf-condition-badge cfe-field-badge" title="<%= conditionSummary(field.conditionalLogicParsed) %>">Conditional</span><% } %>
+                        <div class="cfe-field-body" inert>
+                          <%- include('partials/custom-form-field', { field: field, ratingMax: ratingMax || { rating: 5, scale: 10 } }) %>
+                        </div>
+                      </div>
+                    <% }); %>
+                  </div>
+                </section>
+              <% }); %>
+              <div class="cf-page-nav cfe-canvas-submit">
+                <button type="button" class="primary-btn cf-btn" disabled title="Preview only">Submit</button>
+              </div>
+            </div>
+          </div></div>
+        </section>
+
+        <aside class="cfe-panel cfe-right" aria-label="Field properties" data-cfe-props-panel>
+          <div class="cfe-props-empty" data-cfe-props-empty<%- selectedField ? ' hidden' : '' %>>
+            <h2 class="cfe-panel-title">Field Properties</h2>
+            <p class="hint">Click any field on the form to edit its label, placeholder, required setting, logic, width, style, and colors.</p>
+          </div>
+          <% allFields.forEach(function(field) { %>
+            <%
+              var t = typeByKey[field.field_type] || { label: field.field_type, icon: 'type' };
+              var isDisplay = displayOnlyTypes.indexOf(field.field_type) !== -1;
+              var isComposite = ['full_name', 'address', 'appointment', 'signature', 'fill_blank', 'input_table'].indexOf(field.field_type) !== -1;
+              var hasPlaceholder = (!isDisplay || field.field_type === 'video') && !isComposite;
+              var hasOptions = choiceTypes.indexOf(field.field_type) !== -1 || field.field_type === 'input_table';
+            %>
+            <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/update" enctype="multipart/form-data" class="cfe-props" data-cfe-props="<%= field.id %>" data-cf-field-type="<%= field.field_type %>"<%- field.id === selectedFieldId ? '' : ' hidden' %>>
+              <div class="cfe-props-head">
+                <h2 class="cfe-panel-title">Field Properties</h2>
+                <a href="/main-admin/forms/<%= form.id %>/builder" class="icon-btn" data-cfe-close aria-label="Close field properties" title="Close"><svg class="icon"><use href="#icon-x-circle"/></svg></a>
+              </div>
+              <p class="cfe-props-type"><svg class="icon"><use href="#icon-<%= t.icon %>"/></svg> <%= t.label %></p>
+              <div class="cfe-props-tabs" role="tablist">
+                <button type="button" role="tab" class="is-active" data-cfe-props-tab="general" aria-selected="true">General</button>
+                <button type="button" role="tab" data-cfe-props-tab="logic" aria-selected="false">Logic</button>
+                <button type="button" role="tab" data-cfe-props-tab="advanced" aria-selected="false">Advanced</button>
+              </div>
+
+              <div class="cfe-props-pane" data-cfe-props-pane="general">
+                <label><%= field.field_type === 'paragraph' ? 'Name (only you see this)' : 'Label' %>
+                  <input type="text" name="label" value="<%= field.label %>" required data-cfe-live="label" />
+                </label>
+                <% if (hasPlaceholder) { %>
+                  <label><%= field.field_type === 'video' ? 'Video URL (YouTube or Vimeo link)' : 'Placeholder Text' %>
+                    <input type="text" name="placeholder" value="<%= field.placeholder || '' %>" data-cfe-live="placeholder" />
+                  </label>
+                <% } %>
+                <% if (!isDisplay) { %>
+                  <label class="cfe-switch-row"><span>Required</span>
+                    <input type="checkbox" class="cfe-switch" name="isRequired" <%= field.is_required == 1 ? 'checked' : '' %> />
+                  </label>
+                <% } %>
+                <label><%= field.field_type === 'paragraph' ? 'Paragraph Text' : 'Help Text' %>
+                  <textarea name="helpText" rows="<%= field.field_type === 'paragraph' ? 5 : 2 %>" data-cfe-live="help"><%= field.help_text || '' %></textarea>
+                </label>
+                <% if (field.field_type === 'fill_blank') { %>
+                  <p class="hint">Write the sentence in the Label, with each blank marked by three or more underscores - e.g. "The capital of France is ___."</p>
+                <% } %>
+                <% if (field.field_type === 'image') { %>
+                  <label>
+                    <% if (field.image_path) { %><span class="hint">Current image:</span> <img src="<%= customFormImageUrl(field.image_path) %>" alt="" class="homepage-theme-logo-preview" /><% } %>
+                    Image <span class="hint">(leave blank to keep the current one)</span>
+                    <input type="file" name="image" accept="image/*" />
+                  </label>
+                <% } %>
+                <% if (field.field_type === 'input_table') { %>
+                  <label>Columns (one per line)
+                    <textarea name="matrixColumns" rows="3"><%= field.matrixColumnsParsed.join('\n') %></textarea>
+                  </label>
+                <% } %>
+                <% if (hasOptions) { %>
+                  <label><%= field.field_type === 'input_table' ? 'Rows (one per line)' : 'Options (one per line)' %>
+                    <textarea name="options" rows="4"><%= field.options.map(function(o) { return o.label; }).join('\n') %></textarea>
+                  </label>
+                <% } %>
+              </div>
+
+              <div class="cfe-props-pane" data-cfe-props-pane="logic" hidden>
+                <%- include('partials/custom-form-condition-builder', { allFields: allFields, currentRule: field.conditionalLogicParsed, conditionOperators: conditionOperators, choiceTypes: choiceTypes, excludeFieldId: field.id }) %>
+              </div>
+
+              <div class="cfe-props-pane" data-cfe-props-pane="advanced" hidden>
+                <% if (pages.length > 1) { %>
+                  <label>Page
+                    <select name="pageId">
+                      <% pages.forEach(function(p, i) { %>
+                        <option value="<%= p.id %>" <%= field.page_id === p.id ? 'selected' : '' %>>Page <%= i + 1 %><%= p.title ? ': ' + p.title : '' %></option>
+                      <% }); %>
+                    </select>
+                  </label>
+                <% } else { %>
+                  <input type="hidden" name="pageId" value="<%= field.page_id %>" />
+                <% } %>
+                <label>Field Width
+                  <select name="fieldWidth">
+                    <% fieldWidths.forEach(function(w) { %><option value="<%= w.key %>" <%= (field.field_width || 'full') === w.key ? 'selected' : '' %>><%= w.label %></option><% }); %>
+                  </select>
+                </label>
+                <label>Field Style
+                  <select name="fieldStyle">
+                    <% fieldStyles.forEach(function(st) { %><option value="<%= st.key %>" <%= (field.field_style || 'rounded') === st.key ? 'selected' : '' %>><%= st.label %></option><% }); %>
+                  </select>
+                </label>
+                <% [['textColor', 'Text Color', field.text_color, '#1f2937'], ['bgColor', 'Background', field.bg_color, '#ffffff']].forEach(function(c) { %>
+                  <div class="cfe-color-field">
+                    <span class="cfe-color-label"><%= c[1] %></span>
+                    <div class="cfe-color-row">
+                      <input type="color" value="<%= c[2] || c[3] %>" data-cfe-color-swatch="<%= c[0] %>" aria-label="<%= c[1] %>" />
+                      <input type="text" name="<%= c[0] %>" value="<%= c[2] || '' %>" placeholder="Default" maxlength="7" data-cfe-color-text="<%= c[0] %>" aria-label="<%= c[1] %> hex code" />
+                      <button type="button" class="cfe-link-btn" data-cfe-color-clear="<%= c[0] %>">Reset</button>
+                    </div>
+                  </div>
+                <% }); %>
+                <% if (!isDisplay && !isComposite) { %>
+                  <label>Default Value
+                    <input type="text" name="defaultValue" value="<%= field.default_value || '' %>" />
+                  </label>
+                <% } %>
+              </div>
+
+              <div class="cfe-panel-footer">
+                <button type="submit" class="primary-btn cfe-save-btn"><svg class="icon"><use href="#icon-save"/></svg> Save Field</button>
+              </div>
+            </form>
+          <% }); %>
+        </aside>
       </div>
     <% } %>
+
+    <dialog id="title-dialog" class="member-picker-dialog">
+      <form method="POST" action="/main-admin/forms/<%= form.id %>">
+        <input type="hidden" name="returnTab" value="<%= returnTab %>" />
+        <h3>Form Title</h3>
+        <label>Title
+          <input type="text" name="title" value="<%= form.title %>" required />
+        </label>
+        <div class="notes-dialog-actions">
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+          <button type="submit" class="primary-btn">Save</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="add-page-dialog" class="member-picker-dialog">
       <form method="POST" action="/main-admin/forms/<%= form.id %>/pages">
@@ -317,127 +580,15 @@ var isSettingsTab = activeTab === 'settings';
         </form>
       </dialog>
     <% }); %>
-
-    <%# A real request: "Add page and add element button top of page,
-        side by side on the same row" - one global Add Element dialog
-        now instead of one per page, so it needs its own Page picker
-        (defaulting to the first page) in place of the old per-page
-        hidden pageId input. %>
-    <dialog id="add-element-dialog" class="member-picker-dialog">
-      <form method="POST" action="/main-admin/forms/<%= form.id %>/fields" enctype="multipart/form-data">
-        <h3>Add Element</h3>
-        <label>Page
-          <select name="pageId">
-            <% pages.forEach(function(p, i) { %>
-              <option value="<%= p.id %>"><%= 'Page ' + (i + 1) + (p.title ? ': ' + p.title : '') %></option>
-            <% }); %>
-          </select>
-        </label>
-        <%# A real request, with a screenshot of Jotform's own "Form
-            Elements" flyout: "Add element should be a dropdown menu of
-            options and should include all of jotform's basic options
-            and widget options. However the widgets won't be called
-            widgets it will just be one grand list of options." Every
-            entry in utils/customForms.js's own FIELD_TYPES, in that
-            same order, flat - no Basic/Widgets/Payments split (this app
-            has no payment-element type at all). %>
-        <label>Element Type
-          <select name="fieldType" data-cf-field-type-select required>
-            <% fieldTypes.forEach(function(t, i) { %>
-              <option value="<%= t.key %>" <%= i === 0 ? 'selected' : '' %>><%= t.label %></option>
-            <% }); %>
-          </select>
-        </label>
-        <label>Label
-          <input type="text" name="label" required />
-        </label>
-        <label>Help Text
-          <input type="text" name="helpText" />
-        </label>
-        <p class="hint" data-cf-row="fillblank-hint" style="display: none;">Write one sentence, with each blank marked by three or more underscores - e.g. "The capital of France is ___ and 2 + 2 = ___."</p>
-        <label data-cf-row="image">Image
-          <input type="file" name="image" accept="image/*" />
-        </label>
-        <label data-cf-row="matrix-columns">Columns (one per line)
-          <textarea name="matrixColumns" rows="3"></textarea>
-        </label>
-        <p class="hint" data-cf-row="matrix-columns-hint" style="display: none;">Rows go in the Options box below - each becomes one question respondents answer across these columns.</p>
-        <label data-cf-row="placeholder" data-cf-placeholder-label>Placeholder
-          <input type="text" name="placeholder" />
-        </label>
-        <label data-cf-row="default">Default Value
-          <input type="text" name="defaultValue" />
-        </label>
-        <label data-cf-row="options" style="display: none;">Options (one per line)
-          <textarea name="options" rows="4"></textarea>
-        </label>
-        <label class="grade-pill" data-cf-row="required"><input type="checkbox" name="isRequired" /> Required</label>
-        <%- include('partials/custom-form-condition-builder', { allFields: allFields, currentRule: null, conditionOperators: conditionOperators, choiceTypes: choiceTypes, excludeFieldId: null }) %>
-        <div class="notes-dialog-actions">
-          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
-          <button type="submit" class="primary-btn">Add</button>
-        </div>
-      </form>
-    </dialog>
-
-    <% allFields.forEach(function(field) { %>
-      <dialog id="edit-field-dialog-<%= field.id %>" class="member-picker-dialog" data-cf-field-type="<%= field.field_type %>">
-        <form method="POST" action="/main-admin/forms/<%= form.id %>/fields/<%= field.id %>/update" enctype="multipart/form-data">
-          <h3>Edit Element</h3>
-          <p class="hint">Element Type: <%= fieldTypes.find(function(t) { return t.key === field.field_type; }).label %></p>
-          <label>Page
-            <select name="pageId">
-              <% pages.forEach(function(p, i) { %>
-                <option value="<%= p.id %>" <%= field.page_id === p.id ? 'selected' : '' %>>Page <%= i + 1 %><%= p.title ? ': ' + p.title : '' %></option>
-              <% }); %>
-            </select>
-          </label>
-          <label>Label
-            <input type="text" name="label" value="<%= field.label %>" required />
-          </label>
-          <label>Help Text
-            <input type="text" name="helpText" value="<%= field.help_text || '' %>" />
-          </label>
-          <p class="hint" data-cf-row="fillblank-hint" style="display: none;">Write one sentence, with each blank marked by three or more underscores - e.g. "The capital of France is ___ and 2 + 2 = ___."</p>
-          <% if (field.field_type === 'image') { %>
-            <label data-cf-row="image">
-              <% if (field.image_path && typeof customFormImageUrl === 'function') { %><p class="hint">Current image: <img src="<%= customFormImageUrl(field.image_path) %>" alt="" class="homepage-theme-logo-preview" /></p><% } %>
-              Image <span class="hint">(leave blank to keep the current one)</span>
-              <input type="file" name="image" accept="image/*" />
-            </label>
-          <% } %>
-          <% if (field.field_type === 'input_table') { %>
-            <label data-cf-row="matrix-columns">Columns (one per line)
-              <textarea name="matrixColumns" rows="3"><%= field.matrixColumnsParsed.join('\n') %></textarea>
-            </label>
-            <p class="hint">Rows are set in the Options box below - each becomes one question respondents answer across these columns.</p>
-          <% } %>
-          <label data-cf-row="placeholder" data-cf-placeholder-label>Placeholder
-            <input type="text" name="placeholder" value="<%= field.placeholder || '' %>" />
-          </label>
-          <label data-cf-row="default">Default Value
-            <input type="text" name="defaultValue" value="<%= field.default_value || '' %>" />
-          </label>
-          <% if (choiceTypes.indexOf(field.field_type) !== -1 || field.field_type === 'input_table') { %>
-            <label data-cf-row="options"><%= field.field_type === 'input_table' ? 'Rows (one per line)' : 'Options (one per line)' %>
-              <textarea name="options" rows="4"><%= field.options.map(function(o) { return o.label; }).join('\n') %></textarea>
-            </label>
-          <% } %>
-          <label class="grade-pill" data-cf-row="required"><input type="checkbox" name="isRequired" <%= field.is_required == 1 ? 'checked' : '' %> /> Required</label>
-          <%- include('partials/custom-form-condition-builder', { allFields: allFields, currentRule: field.conditionalLogicParsed, conditionOperators: conditionOperators, choiceTypes: choiceTypes, excludeFieldId: field.id }) %>
-          <div class="notes-dialog-actions">
-            <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
-            <button type="submit" class="primary-btn">Save</button>
-          </div>
-        </form>
-      </dialog>
-    <% }); %>
   </main>
 
   <script src="/js/homepage-block-reorder.js"></script>
-  <script src="/js/custom-form-runtime.js"></script>
-  <script src="/js/custom-form-signature-pad.js"></script>
+  <% if (isDesignTab) { %>
+    <script src="/js/custom-form-runtime.js"></script>
+    <script src="/js/custom-form-signature-pad.js"></script>
+  <% } %>
   <script src="/js/custom-form-builder.js"></script>
   <script src="/js/custom-form-live-preview.js"></script>
+  <script src="/js/custom-form-editor.js"></script>
 </body>
 </html>

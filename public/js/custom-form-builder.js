@@ -136,8 +136,10 @@
 
   document.addEventListener('change', function (e) {
     if (e.target.matches('[data-cf-condition-field]')) {
-      syncConditionRows(e.target.closest('dialog'));
-      syncConditionValueInput(e.target.closest('dialog'));
+      // A page dialog, or a field's Properties panel form in the editor.
+      var scope = e.target.closest('dialog, form');
+      syncConditionRows(scope);
+      syncConditionValueInput(scope);
     }
   });
 
@@ -147,7 +149,7 @@
   // already has a condition set, opens already in the right state
   // rather than flashing the wrong rows for a moment.
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('dialog').forEach(function (dialog) {
+    document.querySelectorAll('dialog, form[data-cfe-props]').forEach(function (dialog) {
       var type = fieldTypeOf(dialog) || dialog.getAttribute('data-cf-field-type');
       if (type) syncDialogForType(dialog, type);
       syncConditionRows(dialog);

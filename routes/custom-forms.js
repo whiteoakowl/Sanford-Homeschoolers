@@ -91,6 +91,7 @@ router.get('/:id', async (req, res) => {
     spinnerRange: customForms.SPINNER_RANGE,
     displayOnlyTypes: [...customForms.DISPLAY_ONLY_TYPES],
     themePreset: customForms.themePresetByKey(form.theme_preset),
+    theme: customForms.themeView(form),
     customFormImageUrl: customForms.customFormImageUrl,
     family,
     error: req.query.error || null,

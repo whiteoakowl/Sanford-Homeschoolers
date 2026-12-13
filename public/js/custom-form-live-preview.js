@@ -1,68 +1,112 @@
-// Main Admin Forms builder - a real request: "Custom forms should have
-// a live preview as you design like the website design page (public
-// homepage)." The Settings & Theme panel's own Title/Description/
-// Primary Color/Button Style/Fun Theme fields (views/admin-custom-
-// forms-builder.ejs's own [data-cf-settings-form]) now update the Live
-// Preview panel on every keystroke/pick, with no Save needed first -
-// same "no page reload to see it" feel as the Public Homepage theme
-// editor's own color/font pickers (public/js/homepage-theme-editor.js's
-// scheduleReload), just via direct DOM updates here instead of that
-// editor's iframe+query-string round trip: this preview already renders
-// inline on the same page (views/partials/custom-form-field.ejs, same
-// partial the public fill-out page itself uses), not through a separate
-// /preview route, so there's nothing to re-fetch.
-//
-// Pages/fields themselves still need a real Save to show up here - same
-// as the Homepage editor's own content blocks, which aren't instant
-// there either (only its theme fields are). Conditional logic/multi-
-// page navigation on whatever's already in the preview stays driven by
-// public/js/custom-form-runtime.js, untouched by this file.
+// Main Admin > Forms editor, Design tab: every theme / color / background
+// / style / font / title change redraws the preview form right away, no
+// Save needed first. Mirrors utils/customForms.js themeView (the server
+// draws the saved version the same way) - change one, change the other.
 (function () {
   if (window.__customFormLivePreviewInstalled) return;
   window.__customFormLivePreviewInstalled = true;
 
   var BUTTON_RADIUS = { rounded: '10px', square: '4px', pill: '999px' };
+  var HEX = /^#[0-9a-f]{6}$/i;
 
-  function syncPreview(settingsForm) {
-    var previewForm = document.querySelector('[data-cf-form]');
-    if (!previewForm) return;
+  var presets = [];
+  try {
+    var el = document.getElementById('cf-theme-presets');
+    if (el) presets = JSON.parse(el.textContent);
+  } catch (err) {
+    presets = [];
+  }
+  function presetByKey(key) {
+    for (var i = 0; i < presets.length; i += 1) if (presets[i].key === key) return presets[i];
+    return presets[0] || { key: 'none', emoji: '', art: [], bg: null, dark: false };
+  }
 
-    var titleInput = settingsForm.querySelector('[name="title"]');
-    var titleEl = previewForm.querySelector('[data-cf-preview-title-text]');
-    if (titleInput && titleEl) titleEl.textContent = titleInput.value || '';
+  function val(form, name) {
+    var input = form.querySelector('[name="' + name + '"]');
+    if (!input) return null;
+    if (input.type === 'radio') {
+      var checked = form.querySelector('[name="' + name + '"]:checked');
+      return checked ? checked.value : null;
+    }
+    if (input.type === 'checkbox') return input.checked;
+    return input.value;
+  }
 
-    var descInput = settingsForm.querySelector('[name="description"]');
-    var descEl = previewForm.querySelector('[data-cf-preview-description]');
-    if (descInput && descEl) {
-      var text = descInput.value.trim();
-      descEl.textContent = text;
-      descEl.style.display = text ? '' : 'none';
+  function setText(stage, selector, text) {
+    var node = stage.querySelector(selector);
+    if (!node) return;
+    node.textContent = text || '';
+    node.hidden = !text;
+  }
+
+  function syncPreview(form) {
+    var stage = document.querySelector('[data-cf-stage]');
+    if (!stage) return;
+    var preset = presetByKey(val(form, 'themePreset'));
+    var showArtInput = form.querySelector('[name="showThemeArt"]');
+    var showArt = preset.key !== 'none' && (!showArtInput || showArtInput.checked);
+    var bgColor = val(form, 'backgroundColor');
+    bgColor = HEX.test(bgColor || '') ? bgColor : null;
+    var formStyle = val(form, 'formStyle') || 'card';
+    var titleFont = val(form, 'titleFont') || 'theme';
+    var font = titleFont !== 'theme' ? titleFont : preset.key === 'none' ? 'sans' : 'script';
+
+    stage.style.setProperty('--cf-primary', val(form, 'themePrimaryColor') || '#2e6da4');
+    stage.style.setProperty('--cf-radius', BUTTON_RADIUS[val(form, 'themeButtonStyle')] || BUTTON_RADIUS.rounded);
+    if (showArt && preset.bg) stage.style.setProperty('--cf-bg', 'linear-gradient(160deg, ' + preset.bg.join(', ') + ')');
+    else if (bgColor) stage.style.setProperty('--cf-bg', bgColor);
+    else stage.style.removeProperty('--cf-bg');
+
+    stage.className = 'cf-stage cf-stage-' + formStyle + ' cf-font-' + font +
+      (showArt || bgColor ? ' cf-stage-bg' : '') + (showArt ? ' cf-stage-art' : '') + (showArt && preset.dark ? ' cf-stage-dark' : '');
+
+    var art = stage.querySelector('[data-cf-art]');
+    if (art) {
+      var items = showArt ? [preset.emoji].concat(preset.art || [], (preset.art || []).slice(0, 2)).filter(Boolean) : [];
+      art.innerHTML = '';
+      items.forEach(function (emoji, i) {
+        var span = document.createElement('span');
+        span.className = 'cf-art-item cf-art-' + i;
+        span.textContent = emoji;
+        art.appendChild(span);
+      });
     }
 
-    var colorInput = settingsForm.querySelector('[data-cf-primary-color-input]');
-    if (colorInput) previewForm.style.setProperty('--cf-primary', colorInput.value);
-
-    var buttonStyleSelect = settingsForm.querySelector('[name="themeButtonStyle"]');
-    if (buttonStyleSelect) previewForm.style.setProperty('--cf-radius', BUTTON_RADIUS[buttonStyleSelect.value] || BUTTON_RADIUS.rounded);
-
-    var presetSelect = settingsForm.querySelector('[data-cf-theme-preset-select]');
-    var emojiEl = previewForm.querySelector('[data-cf-preview-emoji]');
-    var emojiSpaceEl = previewForm.querySelector('[data-cf-preview-emoji-space]');
-    if (presetSelect && emojiEl && emojiSpaceEl) {
-      var option = presetSelect.options[presetSelect.selectedIndex];
-      var emoji = (option && option.getAttribute('data-emoji')) || '';
-      emojiEl.textContent = emoji;
-      emojiEl.style.display = emoji ? '' : 'none';
-      emojiSpaceEl.textContent = emoji ? ' ' : '';
+    var emojiEl = stage.querySelector('[data-cf-preview-emoji]');
+    if (emojiEl) {
+      emojiEl.textContent = preset.emoji || '';
+      emojiEl.hidden = !(preset.emoji && !showArt);
     }
+    var titleEl = stage.querySelector('[data-cf-preview-title-text]');
+    if (titleEl && val(form, 'title') !== null) titleEl.textContent = val(form, 'title');
+    if (val(form, 'subtitle') !== null) setText(stage, '[data-cf-preview-subtitle]', val(form, 'subtitle').trim());
+    if (val(form, 'description') !== null) setText(stage, '[data-cf-preview-description]', val(form, 'description').trim());
+
+    form.querySelectorAll('[data-cfe-theme-radio]').forEach(function (radio) {
+      var card = radio.closest('.cfe-theme-card');
+      if (card) card.classList.toggle('is-selected', radio.checked);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var settingsForm = document.querySelector('[data-cf-settings-form]');
-    if (!settingsForm) return;
-    settingsForm.querySelectorAll('[data-cf-theme-field]').forEach(function (field) {
-      field.addEventListener('input', function () { syncPreview(settingsForm); });
-      field.addEventListener('change', function () { syncPreview(settingsForm); });
+    var form = document.querySelector('[data-cf-settings-form]');
+    if (!form) return;
+    form.addEventListener('input', function () { syncPreview(form); });
+    form.addEventListener('change', function (e) {
+      // Picking a theme also picks its button color (still changeable).
+      if (e.target.matches('[data-cfe-theme-radio]')) {
+        var color = e.target.getAttribute('data-primary-color');
+        var colorInput = form.querySelector('[data-cf-primary-color-input]');
+        if (color && colorInput) colorInput.value = color;
+      }
+      syncPreview(form);
+    });
+    form.addEventListener('click', function (e) {
+      var swatch = e.target.closest('[data-cfe-swatch]');
+      if (!swatch) return;
+      var colorInput = form.querySelector('[data-cf-primary-color-input]');
+      if (colorInput) colorInput.value = swatch.getAttribute('data-cfe-swatch');
+      syncPreview(form);
     });
   });
 })();

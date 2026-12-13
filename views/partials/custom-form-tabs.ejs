@@ -1,18 +1,16 @@
 <%
-// A real request: "Make each form have tabs called details, submissions,
-// settings." Shared by the builder (views/admin-custom-forms-builder.ejs,
-// Details/Settings - both the same route, toggled by ?tab=) and the
-// Submissions list (views/admin-custom-forms-submissions.ejs, its own
-// existing separate route/feature - sortable/filterable table, CSV
-// export - kept as its own page rather than rebuilt inline, just styled
-// into this same tab strip for a consistent feel). Same .view-tabs/
-// .view-tab per-record sub-tab convention this app already uses for
-// Member Profile's own Profile/Class Schedule/Attendance tabs and an
-// Event's own builder tabs.
+// Per-form tabs: Build (fields, the default), Design (themes, colors,
+// fonts), Settings (status, Assign To), Submissions (its own page).
 var cfActiveTab = typeof activeTab !== 'undefined' ? activeTab : 'details';
+var cfTabs = [
+  { key: 'details', label: 'Build', icon: 'wrench', href: '/main-admin/forms/' + form.id + '/builder' },
+  { key: 'design', label: 'Design', icon: 'palette', href: '/main-admin/forms/' + form.id + '/builder?tab=design' },
+  { key: 'settings', label: 'Settings', icon: 'gear', href: '/main-admin/forms/' + form.id + '/builder?tab=settings' },
+  { key: 'submissions', label: 'Submissions', icon: 'clipboard-list', href: '/main-admin/forms/' + form.id + '/submissions' },
+];
 %>
-<nav class="view-tabs no-print">
-  <a class="view-tab<%= cfActiveTab === 'details' ? ' active' : '' %>" href="/main-admin/forms/<%= form.id %>/builder">Details</a>
-  <a class="view-tab<%= cfActiveTab === 'submissions' ? ' active' : '' %>" href="/main-admin/forms/<%= form.id %>/submissions">Submissions</a>
-  <a class="view-tab<%= cfActiveTab === 'settings' ? ' active' : '' %>" href="/main-admin/forms/<%= form.id %>/builder?tab=settings">Settings</a>
+<nav class="view-tabs cfe-tabs no-print">
+  <% cfTabs.forEach(function(t) { %>
+    <a class="view-tab<%= cfActiveTab === t.key ? ' active' : '' %>" href="<%= t.href %>"<%- cfActiveTab === t.key ? ' aria-current="page"' : '' %>><svg class="icon" aria-hidden="true"><use href="#icon-<%= t.icon %>"/></svg> <%= t.label %></a>
+  <% }); %>
 </nav>

@@ -1,0 +1,18 @@
+<%
+// Opens a custom form's themed "stage": theme background + artwork
+// around the edges, then the form card with its header (title,
+// subtitle, accent rule, description). The page that includes this
+// closes it with two </div>s (card, stage). Locals: form, theme
+// (utils/customForms.js themeView(form)), titleTag (optional, default h1).
+var cfTitleTag = typeof titleTag !== 'undefined' && titleTag ? titleTag : 'h1';
+var cfShowEmoji = theme.preset.emoji && !theme.showArt;
+%>
+<div class="cf-stage cf-stage-<%= theme.formStyle %> cf-font-<%= theme.font %><%= theme.hasBackground ? ' cf-stage-bg' : '' %><%= theme.showArt ? ' cf-stage-art' : '' %><%= theme.dark ? ' cf-stage-dark' : '' %>" style="<%= theme.style %>" data-cf-stage>
+  <div class="cf-art" aria-hidden="true" data-cf-art><% theme.art.forEach(function(e, i) { %><span class="cf-art-item cf-art-<%= i %>"><%= e %></span><% }); %></div>
+  <div class="cf-card" data-cf-card>
+    <header class="cf-form-header">
+      <<%= cfTitleTag %> class="cf-title" data-cf-preview-title><span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true"<%- cfShowEmoji ? '' : ' hidden' %>><%= theme.preset.emoji %></span><span data-cf-preview-title-text><%= form.title %></span></<%= cfTitleTag %>>
+      <p class="cf-subtitle" data-cf-preview-subtitle<%- form.subtitle ? '' : ' hidden' %>><%= form.subtitle || '' %></p>
+      <hr class="cf-title-rule" />
+      <p class="cf-description" data-cf-preview-description<%- form.description ? '' : ' hidden' %>><%= form.description || '' %></p>
+    </header>

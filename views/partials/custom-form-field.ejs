@@ -10,6 +10,12 @@
 // builder preview, where nothing is ever actually submitted).
 var isDisabled = typeof disabled !== 'undefined' && disabled;
 var req = field.is_required == 1;
+// Per-field appearance (editor > Field Properties > Advanced): Half
+// Width sits two to a row on wider screens; the input style and custom
+// text/background colors ride on the wrapper as a class + CSS variables.
+var cfWrapClass = (field.field_width === 'half' ? 'cf-field cf-field-half' : 'member-form-full cf-field') + ' cf-fs-' + (field.field_style || 'rounded');
+var cfVars = (field.text_color ? '--cf-field-text: ' + field.text_color + ';' : '') + (field.bg_color ? '--cf-field-bg: ' + field.bg_color + ';' : '');
+var cfStyleAttr = cfVars ? ' style="' + cfVars + '"' : '';
 var conditionAttr = field.conditionalLogicParsed ? ` data-cf-condition='${JSON.stringify(field.conditionalLogicParsed)}'` : '';
 // Video's own URL lives in `placeholder` (a plain YouTube/Vimeo watch
 // link, not necessarily already an embeddable one) - normalized here,
@@ -26,20 +32,20 @@ function cfVideoEmbedUrl(raw) {
 }
 %>
 <% if (field.field_type === 'heading') { %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <h2 class="cf-heading"><%= field.label %></h2>
     <% if (field.help_text) { %><p class="hint"><%= field.help_text %></p><% } %>
   </div>
 <% } else if (field.field_type === 'paragraph') { %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <p class="cf-paragraph"><%= field.help_text || field.label %></p>
   </div>
 <% } else if (field.field_type === 'divider') { %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <hr class="cf-divider" />
   </div>
 <% } else if (field.field_type === 'image') { %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <% if (field.image_path && typeof customFormImageUrl === 'function') { %>
       <img src="<%= customFormImageUrl(field.image_path) %>" alt="<%= field.label %>" class="cf-image-block" />
     <% } else { %>
@@ -51,7 +57,7 @@ function cfVideoEmbedUrl(raw) {
   <%
     var videoEmbedUrl = cfVideoEmbedUrl(field.placeholder);
   %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <% if (videoEmbedUrl) { %>
       <div class="cf-video-wrap"><iframe src="<%= videoEmbedUrl %>" title="<%= field.label %>" allowfullscreen loading="lazy"></iframe></div>
     <% } else { %>
@@ -68,7 +74,7 @@ function cfVideoEmbedUrl(raw) {
       Each row posts as field_<id>[<row label>] = <selected column
       label> - combined server-side into one JSON-object answer
       (utils/customFormAnswers.js's own combinedMatrixValue). %>
-  <div class="member-form-full cf-field cf-matrix-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %> cf-matrix-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <label><%= field.label %><% if (req) { %> <span class="cf-required-star">*</span><% } %></label>
     <% if (field.help_text) { %><p class="hint"><%= field.help_text %></p><% } %>
     <% if (field.options.length === 0 || field.matrixColumnsParsed.length === 0) { %>
@@ -109,14 +115,14 @@ function cfVideoEmbedUrl(raw) {
       first edit) still renders as one single blank, same as a one-
       sentence template with no surrounding text would. %>
   <% var blankSegments = (field.help_text || '___').split(/_{3,}/); %>
-  <div class="member-form-full cf-field cf-fill-blank" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %> cf-fill-blank" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <label><%= field.label %><% if (req) { %> <span class="cf-required-star">*</span><% } %></label>
     <p class="cf-fill-blank-template">
       <% blankSegments.forEach(function(segment, i) { %><%= segment %><% if (i < blankSegments.length - 1) { %><input type="text" class="cf-fill-blank-input" name="field_<%= field.id %>[]" <%= req ? 'required' : '' %> <%= isDisabled ? 'disabled' : '' %> size="8" /><% } %><% }); %>
     </p>
   </div>
 <% } else { %>
-  <div class="member-form-full cf-field" data-cf-field-id="<%= field.id %>"<%- conditionAttr %>>
+  <div class="<%= cfWrapClass %>" data-cf-field-id="<%= field.id %>"<%- conditionAttr %><%- cfStyleAttr %>>
     <label><%= field.label %><% if (req) { %> <span class="cf-required-star">*</span><% } %></label>
     <% if (field.help_text) { %><p class="hint"><%= field.help_text %></p><% } %>
 

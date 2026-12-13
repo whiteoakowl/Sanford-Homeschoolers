@@ -398,38 +398,125 @@ test('every new field type (email/phone/url/rating/scale) stores a plain text an
 // actually there: the settings fields carry data-cf-theme-field, and
 // the preview panel carries the data-cf-preview-* targets that script
 // reads/writes.
-test('the Settings & Theme fields and the Live Preview panel both carry the data attributes the live-preview script wires together', async () => {
+test('the Design tab form fields and the themed preview carry the data attributes the live-preview script wires together', async () => {
   const admin = await loginAsMainAdmin();
   const formId = await createForm(admin, 'Live Preview Markup Form');
-  const builderHtml = await request(app).get(`/main-admin/forms/${formId}/builder`).set('Cookie', admin.cookie);
-  assert.equal(builderHtml.status, 200);
-  assert.match(builderHtml.text, /<script src="\/js\/custom-form-live-preview\.js"><\/script>/);
+  const designHtml = await request(app).get(`/main-admin/forms/${formId}/builder?tab=design`).set('Cookie', admin.cookie);
+  assert.equal(designHtml.status, 200);
+  assert.match(designHtml.text, /<script src="\/js\/custom-form-live-preview\.js"><\/script>/);
 
-  const settingsFormMatch = /<form method="POST" action="\/main-admin\/forms\/\d+" class="member-form-grid" data-cf-settings-form>([\s\S]*?)<\/form>/.exec(builderHtml.text);
-  assert.ok(settingsFormMatch, 'expected to find the Settings & Theme form');
-  const settingsFormHtml = settingsFormMatch[1];
-  assert.match(settingsFormHtml, /name="title"[^]*?data-cf-theme-field/);
-  assert.match(settingsFormHtml, /name="description"[^]*?data-cf-theme-field/);
-  assert.match(settingsFormHtml, /data-cf-theme-preset-select data-cf-theme-field/);
-  assert.match(settingsFormHtml, /data-cf-primary-color-input data-cf-theme-field/);
-  assert.match(settingsFormHtml, /name="themeButtonStyle" data-cf-theme-field/);
+  const designFormMatch = /<form method="POST" action="\/main-admin\/forms\/\d+" class="cfe-layout cfe-layout-design" data-cf-settings-form data-cfe-design-form>([\s\S]*?)<\/form>\s*<% /.exec(designHtml.text) || /data-cfe-design-form>([\s\S]*)<dialog id="title-dialog"/.exec(designHtml.text);
+  assert.ok(designFormMatch, 'expected to find the Design form');
+  const designFormHtml = designFormMatch[1];
+  assert.match(designFormHtml, /name="title"[^>]*data-cf-theme-field/);
+  assert.match(designFormHtml, /name="subtitle"[^>]*data-cf-theme-field/);
+  assert.match(designFormHtml, /name="description"[^>]*data-cf-theme-field/);
+  assert.match(designFormHtml, /name="themePreset" value="mystical_moon"[^>]*data-cf-theme-field data-cfe-theme-radio/);
+  assert.match(designFormHtml, /data-cf-primary-color-input data-cf-theme-field/);
+  assert.match(designFormHtml, /<select name="themeButtonStyle" data-cf-theme-field>/);
+  assert.match(designFormHtml, /<select name="formStyle" data-cf-theme-field>/);
+  assert.match(designFormHtml, /<select name="titleFont" data-cf-theme-field>/);
+  assert.match(designFormHtml, /name="showThemeArt" value="1" data-cf-theme-field/);
 
-  assert.match(builderHtml.text, /<span data-cf-preview-emoji /);
-  assert.match(builderHtml.text, /<span data-cf-preview-emoji-space>/);
-  assert.match(builderHtml.text, /<span data-cf-preview-title-text>Live Preview Markup Form<\/span>/);
-  assert.match(builderHtml.text, /<p class="hint" data-cf-preview-description style="display:none">/);
+  assert.match(designHtml.text, /data-cf-stage/);
+  assert.match(designHtml.text, /<span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true" hidden>/);
+  assert.match(designHtml.text, /<span data-cf-preview-title-text>Live Preview Markup Form<\/span>/);
+  assert.match(designHtml.text, /<p class="cf-description" data-cf-preview-description hidden>/);
+  // Every one of the 30 themes (plus Plain and Back to School) is offered.
+  assert.equal((designHtml.text.match(/data-cfe-theme-radio/g) || []).length, customForms.THEME_PRESETS.length);
+  assert.ok(customForms.THEME_PRESETS.length >= 31);
 });
 
-test('the Add Field dropdown lists every field type flat, in one list - no Basic/Widgets grouping, and the five new types are in it', async () => {
+test('the Add a Field palette offers every field type as one button each, with a search box', async () => {
   const admin = await loginAsMainAdmin();
-  const formId = await createForm(admin, 'Dropdown Form');
+  const formId = await createForm(admin, 'Palette Form');
   const builderHtml = await request(app).get(`/main-admin/forms/${formId}/builder`).set('Cookie', admin.cookie);
   assert.equal(builderHtml.status, 200);
-  assert.match(builderHtml.text, /<select name="fieldType" data-cf-field-type-select required>/);
-  assert.doesNotMatch(builderHtml.text, /cf-type-palette|cf-type-btn|cf-type-palette-group-label/, 'the old grouped icon-button palette should be gone');
-  for (const label of ['Full Name', 'Address', 'Appointment', 'Signature', 'Fill in the Blank']) {
-    assert.match(builderHtml.text, new RegExp(`<option value="[a-z_]+" ?[^>]*>${label}</option>`));
+  assert.match(builderHtml.text, /data-cfe-field-search/);
+  for (const t of customForms.FIELD_TYPES) {
+    assert.match(builderHtml.text, new RegExp(`<button type="submit" name="fieldType" value="${t.key}" class="cfe-type-btn"`), `missing palette button for ${t.key}`);
   }
+  assert.doesNotMatch(builderHtml.text, /<select name="fieldType"/, 'the old Add Element dropdown dialog is gone');
+});
+
+test('clicking a palette button adds the field with its type name as the label and opens it selected; duplicate copies it right below', async () => {
+  const admin = await loginAsMainAdmin();
+  const formId = await createForm(admin, 'Quick Add Form');
+  const addRes = await request(app).post(`/main-admin/forms/${formId}/fields`).set('Cookie', admin.cookie).type('form').send({ fieldType: 'dropdown', _csrf: admin.csrfToken });
+  const added = await db.prepare('SELECT * FROM custom_form_fields WHERE form_id = ? ORDER BY id DESC LIMIT 1').get(formId);
+  assert.equal(added.label, 'Dropdown');
+  assert.match(addRes.headers.location, new RegExp(`builder\\?field=${added.id}`));
+  const options = await db.prepare('SELECT label FROM custom_form_field_options WHERE field_id = ? ORDER BY position').all(added.id);
+  assert.deepEqual(options.map((o) => o.label), ['Option 1', 'Option 2', 'Option 3'], 'a new choice field starts with sample options');
+
+  const builderHtml = await request(app).get(addRes.headers.location).set('Cookie', admin.cookie);
+  assert.match(builderHtml.text, new RegExp(`class="cfe-field member-form-full is-selected" data-homepage-block-row="${added.id}"`));
+  assert.match(builderHtml.text, new RegExp(`data-cfe-props="${added.id}" data-cf-field-type="dropdown">`), 'its Field Properties panel is the open one');
+
+  const second = await addField(admin, formId, { fieldType: 'short_text', label: 'After' });
+  const dupRes = await request(app).post(`/main-admin/forms/${formId}/fields/${added.id}/duplicate`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  const copy = await db.prepare('SELECT * FROM custom_form_fields WHERE form_id = ? ORDER BY id DESC LIMIT 1').get(formId);
+  assert.equal(copy.label, 'Dropdown (copy)');
+  assert.match(dupRes.headers.location, new RegExp(`field=${copy.id}`));
+  const order = (await db.prepare('SELECT id FROM custom_form_fields WHERE form_id = ? ORDER BY position, id').all(formId)).map((r) => r.id);
+  assert.deepEqual(order, [added.id, copy.id, second.id]);
+  const copyOptions = await db.prepare('SELECT label FROM custom_form_field_options WHERE field_id = ? ORDER BY position').all(copy.id);
+  assert.equal(copyOptions.length, 3);
+});
+
+test('Field Properties > Advanced: width, style, and colors save and show on the fill-out page; bad colors are ignored', async () => {
+  const admin = await loginAsMainAdmin();
+  const formId = await createForm(admin, 'Appearance Form');
+  const field = await addField(admin, formId, { fieldType: 'short_text', label: 'First Name' });
+  await request(app)
+    .post(`/main-admin/forms/${formId}/fields/${field.id}/update`)
+    .set('Cookie', admin.cookie)
+    .type('form')
+    .send({ label: 'First Name', fieldWidth: 'half', fieldStyle: 'underline', textColor: '#1f2937', bgColor: 'javascript:alert(1)', pageId: field.page_id, _csrf: admin.csrfToken });
+  const saved = await db.prepare('SELECT * FROM custom_form_fields WHERE id = ?').get(field.id);
+  assert.equal(saved.field_width, 'half');
+  assert.equal(saved.field_style, 'underline');
+  assert.equal(saved.text_color, '#1f2937');
+  assert.equal(saved.bg_color, null);
+
+  await publish(admin, formId);
+  const parent = await createParentAccount();
+  const fillPage = await request(app).get(`/forms/${formId}`).set('Cookie', parent.cookie);
+  assert.match(fillPage.text, new RegExp(`class="cf-field cf-field-half cf-fs-underline" data-cf-field-id="${field.id}" style="--cf-field-text: #1f2937;"`));
+});
+
+test('Design tab saves form style, title font, subtitle, artwork, and background; Preview shows the themed form with Submit off', async () => {
+  const admin = await loginAsMainAdmin();
+  const formId = await createForm(admin, 'Design Form');
+  const res = await request(app)
+    .post(`/main-admin/forms/${formId}`)
+    .set('Cookie', admin.cookie)
+    .type('form')
+    .send({ returnTab: 'design', designForm: '1', title: 'Design Form', subtitle: 'See you there', themePreset: 'dinosaur_roar', themePrimaryColor: '#166534', themeButtonStyle: 'pill', formStyle: 'bordered', titleFont: 'serif', backgroundColor: '#fefce8', _csrf: admin.csrfToken });
+  assert.match(res.headers.location, /tab=design&saved=1/);
+  const form = await db.prepare('SELECT * FROM custom_forms WHERE id = ?').get(formId);
+  assert.equal(form.theme_preset, 'dinosaur_roar');
+  assert.equal(form.form_style, 'bordered');
+  assert.equal(form.title_font, 'serif');
+  assert.equal(form.subtitle, 'See you there');
+  assert.equal(Number(form.show_theme_art), 0, 'unchecked artwork box turns artwork off');
+  assert.equal(form.background_color, '#fefce8');
+
+  const preview = await request(app).get(`/main-admin/forms/${formId}/preview`).set('Cookie', admin.cookie);
+  assert.equal(preview.status, 200);
+  assert.match(preview.text, /cf-preview-banner/);
+  assert.match(preview.text, /class="cf-stage cf-stage-bordered cf-font-serif cf-stage-bg"/);
+  assert.match(preview.text, /--cf-bg: #fefce8/);
+  assert.match(preview.text, /<p class="cf-subtitle" data-cf-preview-subtitle>See you there<\/p>/);
+  assert.match(preview.text, /<button type="submit" class="primary-btn cf-btn" disabled title="Preview only">Submit<\/button>/);
+
+  // The title pencil only sends a title - nothing else changes.
+  await request(app).post(`/main-admin/forms/${formId}`).set('Cookie', admin.cookie).type('form').send({ returnTab: 'details', title: 'Renamed', _csrf: admin.csrfToken });
+  const after = await db.prepare('SELECT * FROM custom_forms WHERE id = ?').get(formId);
+  assert.equal(after.title, 'Renamed');
+  assert.equal(after.theme_preset, 'dinosaur_roar');
+  assert.equal(after.form_style, 'bordered');
+  assert.equal(after.subtitle, 'See you there');
 });
 
 test('full_name/address/appointment combine their sub-inputs into one stored answer, and required blocks submission when any required sub-part is blank', async () => {
@@ -547,15 +634,6 @@ test('Signature stores its drawn image, required blocks an empty signature, and 
 // a web search confirmed Jotform's "Widgets" are an open-ended 300+
 // item marketplace with no fixed list: "Basics + a few generic layout
 // widgets" - Image, Input Table/Matrix, Divider, Video, Spinner). ---
-
-test('the Add Field dropdown includes the five newest field types too', async () => {
-  const admin = await loginAsMainAdmin();
-  const formId = await createForm(admin, 'More Types Dropdown Form');
-  const builderHtml = await request(app).get(`/main-admin/forms/${formId}/builder`).set('Cookie', admin.cookie);
-  for (const label of ['Image', 'Input Table / Matrix', 'Divider', 'Video', 'Spinner']) {
-    assert.match(builderHtml.text, new RegExp(`<option value="[a-z_]+" ?[^>]*>${label}</option>`));
-  }
-});
 
 test('Divider/Video are display-only (never an answer, never required, never in the CSV export)', async () => {
   const admin = await loginAsMainAdmin();
@@ -707,13 +785,17 @@ test('picking a theme preset saves it and shows its emoji on the fill-out page, 
   await publish(admin, formId);
   const parent = await createParentAccount();
   const fillPage = await request(app).get(`/forms/${formId}`).set('Cookie', parent.cookie);
-  assert.match(fillPage.text, /<h1><span aria-hidden="true">\u{1F383}<\/span> Themed Form<\/h1>/u);
+  // Halloween artwork (pumpkin hero + bats/ghosts) is drawn around the card.
+  assert.match(fillPage.text, /<span class="cf-art-item cf-art-0">\u{1F383}<\/span>/u);
+  assert.match(fillPage.text, /cf-stage-art cf-stage-dark/);
+  assert.match(fillPage.text, /<span data-cf-preview-title-text>Themed Form<\/span>/);
 
   // An unthemed form (the default "none" preset) shows no emoji at all.
   const plainFormId = await createForm(admin, 'Plain Form');
   await publish(admin, plainFormId);
   const plainFillPage = await request(app).get(`/forms/${plainFormId}`).set('Cookie', parent.cookie);
-  assert.match(plainFillPage.text, /<h1>Plain Form<\/h1>/);
+  assert.match(plainFillPage.text, /<h1 class="cf-title" data-cf-preview-title><span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true" hidden><\/span><span data-cf-preview-title-text>Plain Form<\/span><\/h1>/);
+  assert.doesNotMatch(plainFillPage.text, /cf-art-item/);
 });
 
 // --- Submissions list: sort, filter, CSV export ---
