@@ -81,6 +81,7 @@ module.exports = {
           'On **Create New Event**, fill in **Event Title**, **Event URL**, **Event Category**, **Event Type** and **Short Description**, plus **Date & Time**, **Registration**, **Location & Capacity** (**Capacity (blank = no limit)**, counted by **Person** or **Family**), **Visibility** (**Members only** or **Public**), **Organized By**, the **Event Description** and an **Event Image**.',
           'Select **Create Draft**.',
           'In the builder, add **Ticket Types** (**Price ($)**, **Charged per** person or family, **Include physical ticket**), **Volunteer Roles**, **Donation Items**, **Food Items** and **Extra Fields** (questions on the registration form). Set **Payment Instructions** and an **Accounting Category** if it has a fee.',
+          'Optional: on the **Settings** tab, pick an **Event Theme** (the same themes as custom forms, like **Happy Halloween** or **Sunflower Fields**) and a **Title Font**, then select **Save Theme**. The event page shows a themed banner. **Plain** keeps the standard look.',
           'Set **Registration Settings**, such as **Allow registration cancellations?**, **Allow refunds when a member cancels their registration?**, and locking registration by age, grade or section.',
           'Select **Save Event Details**, then **Publish**.',
         ] },

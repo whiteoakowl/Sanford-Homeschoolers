@@ -195,6 +195,14 @@ function themeView(form) {
     art: showArt ? [preset.emoji, ...preset.art, preset.art[0], preset.art[1]].filter(Boolean) : [],
   };
 }
+// Events use the same themes (events.theme_preset / theme_title_font,
+// picked on the event's Settings tab) - shown as a themed banner at the
+// top of the event's own page.
+function eventThemeView(event) {
+  const preset = themePresetByKey(event && event.theme_preset);
+  if (preset.key === 'none') return null;
+  return themeView({ theme_preset: preset.key, theme_primary_color: preset.primaryColor, title_font: event.theme_title_font || 'theme', show_theme_art: 1 });
+}
 const THEME_PRESET_KEYS = new Set(THEME_PRESETS.map((p) => p.key));
 function themePresetByKey(key) {
   return THEME_PRESETS.find((p) => p.key === key) || THEME_PRESETS[0];
@@ -755,6 +763,8 @@ module.exports = {
   FORM_STYLES,
   TITLE_FONTS,
   themeView,
+  eventThemeView,
+  isThemePresetKey: (key) => THEME_PRESET_KEYS.has(key),
   FIELD_WIDTHS,
   FIELD_STYLES,
   duplicateField,

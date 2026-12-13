@@ -676,6 +676,8 @@ async function duplicateEvent(id, accountId) {
     { status: 'draft' }
   );
 
+  // Event theme (Settings tab) carries over to the copy too.
+  await db.prepare('UPDATE events SET theme_preset = ?, theme_title_font = ? WHERE id = ?').run(event.theme_preset || 'none', event.theme_title_font || 'theme', newId);
   if (event.image_key) await setEventImage(newId, event.image_key);
   await setEventSections(newId, event.sectionIds);
   await setEventOrganizers(

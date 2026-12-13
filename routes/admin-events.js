@@ -19,6 +19,7 @@ const { createStorageClient, uploadFile, deleteFile, generateKey } = require('..
 const { formatFriendlyTimestamp, formatFriendlyDateAndTime, formatDateLabel } = require('../utils/dates');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
 const db = require('../db');
+const customForms = require('../utils/customForms');
 const events = require('../utils/events');
 const { activeParentOptionsWithEmail } = require('../utils/members');
 const {
@@ -863,6 +864,9 @@ async function loadBuilder(req, res) {
     activeTab,
     activeSection,
     extraFieldTypes: events.EXTRA_FIELD_TYPES,
+    // Event theme picker (Settings tab) - the same 30 themes custom forms use.
+    themePresets: customForms.THEME_PRESETS,
+    titleFonts: customForms.TITLE_FONTS,
     imageUrl: events.eventImageUrl(event.image_key),
     categories: await events.listCategories(),
     locations: await events.listLocations(),
@@ -1077,6 +1081,19 @@ router.post('/:id/permissions', async (req, res) => {
   // had one keeps it enforced (utils/events.js) - there's just no UI
   // left to set a new one or change it.
   res.redirect(`/main-admin/events/${id}/builder?tab=settings&notice=` + encodeURIComponent('Settings saved.'));
+});
+
+// Event theme (Settings tab): one of the custom form themes, shown as a
+// themed banner on the event's own page. Its own small form so saving a
+// theme never touches the registration settings above.
+router.post('/:id/theme', async (req, res) => {
+  const id = req.params.id;
+  const event = await events.getEvent(id);
+  if (!event) return res.status(404).render('404', { title: 'Not Found' });
+  const preset = customForms.isThemePresetKey(req.body.themePreset) ? req.body.themePreset : 'none';
+  const font = customForms.TITLE_FONTS.some((f) => f.key === req.body.titleFont) ? req.body.titleFont : 'theme';
+  await db.prepare('UPDATE events SET theme_preset = ?, theme_title_font = ? WHERE id = ?').run(preset, font, id);
+  res.redirect(`/main-admin/events/${id}/builder?tab=settings&notice=` + encodeURIComponent('Theme saved.'));
 });
 
 // Volunteers/Donations/Food tabs' own "include this section?" + "how many

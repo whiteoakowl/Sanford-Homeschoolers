@@ -87,7 +87,7 @@ test('Library/Logs/Classes each have a bare (no ?tab=) default subpage, matching
   assert.match(res.text, /<a href="\/admin\/library">Check In<\/a>/, 'Library\'s own default subpage must be bare - routes/admin-library.js renders Check In at the bare URL');
   assert.doesNotMatch(res.text, /<a href="\/admin\/library\?tab=checkin">/, 'no subpage link should still point at the old, never-matchable ?tab=checkin form');
 
-  assert.match(res.text, /<a href="\/admin\/logs">Absence\/Late Log<\/a>/, 'Logs\' own default subpage must be bare - routes/admin-logs.js renders Absence/Late at the bare URL');
+  assert.match(res.text, /<a href="\/admin\/logs">Absence\/Late Form Log<\/a>/, 'Logs\' own default subpage must be bare - routes/admin-logs.js renders Absence/Late at the bare URL');
   assert.doesNotMatch(res.text, /<a href="\/admin\/logs\?tab=absence">/);
 
   assert.match(res.text, /<a href="\/admin\/schedule">Class Schedules<\/a>/, 'Classes\' own default subpage must be bare - routes/admin-schedule.js renders Monday at the bare URL');

@@ -879,6 +879,37 @@
       // uses (a real "register another family in your group" feature
       // doesn't exist yet either).
       %>
+      <%# Event theme - the same themes custom forms use. Shown as a themed
+          banner (background + artwork) at the top of the event's page. %>
+      <div class="manage-section event-theme-section" id="event-theme">
+        <h2 class="event-theme-heading">Event Theme</h2>
+        <p class="hint">Pick a look for this event's page. Plain keeps the standard look.</p>
+        <form method="POST" action="/main-admin/events/<%= event.id %>/theme" class="event-theme-form">
+          <div class="cfe-theme-grid" role="radiogroup" aria-label="Event themes">
+            <% themePresets.forEach(function(p) { var on = (event.theme_preset || 'none') === p.key; %>
+              <label class="cfe-theme-card" style="--t-bg: <%= p.bg ? 'linear-gradient(160deg, ' + p.bg.join(', ') + ')' : '#f5f5f2' %>; --t-primary: <%= p.primaryColor %>;">
+                <input type="radio" name="themePreset" value="<%= p.key %>" data-event-theme-radio <%= on ? 'checked' : '' %> />
+                <span class="cfe-theme-thumb" aria-hidden="true">
+                  <span class="cfe-theme-hero"><%= p.emoji || 'Aa' %></span>
+                  <span class="cfe-theme-mini"><i></i><i></i><b></b></span>
+                </span>
+                <span class="cfe-theme-name"><%= p.key === 'none' ? 'Plain' : p.label %></span>
+              </label>
+            <% }); %>
+          </div>
+          <div class="event-theme-actions">
+            <label>Title Font
+              <select name="titleFont">
+                <% titleFonts.forEach(function(f) { %>
+                  <option value="<%= f.key %>" <%= (event.theme_title_font || 'theme') === f.key ? 'selected' : '' %>><%= f.label %></option>
+                <% }); %>
+              </select>
+            </label>
+            <button type="submit" class="primary-btn">Save Theme</button>
+            <% if (event.status === 'published') { %><a class="btn-secondary" href="/events/<%= event.id %>" target="_blank" rel="noopener">View Event Page</a><% } %>
+          </div>
+        </form>
+      </div>
       <div class="manage-section">
         <form method="POST" action="/main-admin/events/<%= event.id %>/permissions" class="member-form-grid event-settings-form">
           <%# A real request: "is this a public event check box should be
@@ -1027,6 +1058,7 @@
           </div>
         </form>
       </div>
+
     <% } %>
 
     <dialog id="add-ticket-type-dialog" class="member-picker-dialog">

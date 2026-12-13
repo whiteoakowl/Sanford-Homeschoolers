@@ -8,6 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const customForms = require('../utils/customForms');
 const { requirePortalAuth, blockTeacherOnlyAccounts, requireAnyPortalPermission } = require('../middleware/portalAuth');
 const { familyForAccount } = require('../utils/portalAuth');
 const { formatFriendlyTimestamp, formatFriendlyDateAndTime } = require('../utils/dates');
@@ -394,6 +395,7 @@ router.get('/:id', async (req, res) => {
     organizers,
     isOrganizer,
     event: withImageUrl(event),
+    eventTheme: customForms.eventThemeView(event),
     // A real request: "Add icons at the bottom for adding event to
     // google or apple calendars or other calendar services." Google
     // Calendar's own add-event URL needs no server round trip at all
