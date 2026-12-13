@@ -44,7 +44,14 @@ async function boot() {
   mountPanels(rail, panel);
   mountCanvas(workspace);
   mountInspector(inspector);
+  // Phones: edit the Mobile layout by default and zoom the canvas to fit
+  // the screen (the desktop layout is still one tap away in the top bar).
+  if (isPhone()) {
+    S.device = 'mobile';
+    document.body.classList.add('wxe-is-phone');
+  }
   renderCanvas();
+  if (isPhone()) requestAnimationFrame(() => fitZoom());
   on((reason, extra) => {
     if (reason === 'save-state') {
       paintSaveState(extra);
@@ -152,10 +159,13 @@ function setZoom(z) {
   S.zoom = Math.round(Math.min(2, Math.max(0.3, z)) * 100) / 100;
   emit('device');
 }
+function isPhone() {
+  return window.matchMedia('(max-width: 767px)').matches;
+}
 function fitZoom(onlyShrink) {
   const ws = document.querySelector('.wxe-workspace');
   const W = { desktop: 980, tablet: 768, mobile: 320 }[S.device];
-  const fit = Math.min(1, (ws.clientWidth - 64) / W);
+  const fit = Math.min(1, (ws.clientWidth - (isPhone() ? 20 : 64)) / W);
   if (!onlyShrink || fit < S.zoom || S.zoom < 1) setZoom(fit);
   else setZoom(S.zoom);
 }

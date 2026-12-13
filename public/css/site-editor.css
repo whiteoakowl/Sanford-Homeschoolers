@@ -85,10 +85,6 @@
   }
 }
 
-.wxe-phone-notice {
-  display: none;
-}
-
 /* ---------- top bar ---------- */
 .wxe-topbar {
   display: flex;
@@ -2188,29 +2184,90 @@ textarea.wxe-input {
   }
 }
 
-/* Phones: Wix's editor is desktop-only - show a friendly notice. */
+/* Phones: the full editor, rearranged for a small screen - a scrolling
+   top bar, the tool rail as a bottom bar, and tool panels / the
+   inspector as bottom sheets over the canvas. */
 @media (max-width: 767px) {
-  .wxe-root,
-  .wxe-toasts {
-    display: none;
+  .wxe-root { height: 100dvh; }
+  .wxe-topbar {
+    height: 50px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    gap: 2px;
+    padding: 0 6px;
   }
+  .wxe-topbar::-webkit-scrollbar { display: none; }
+  .wxe-topbar > * { flex-shrink: 0; }
+  .wxe-site-name,
+  .wxe-top-sep,
+  .wxe-top-spacer,
+  .wxe-zoom-val { display: none; }
+  .wxe-page-select { max-width: 130px; }
+  .wxe-save-status { margin: 0 4px; font-size: 12px; }
 
-  .wxe-phone-notice {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 48px 24px;
-    text-align: center;
-    height: 100vh;
-    overflow: auto;
-    background: var(--wxe-surface);
-  }
+  .wxe-body { flex-direction: column; }
+  .wxe-workspace { padding: 10px 10px 90px; }
 
-  .wxe-phone-notice h1 {
-    margin: 0;
-    font-size: 20px;
+  .wxe-rail {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    flex-direction: row;
+    justify-content: space-around;
+    width: auto;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--wxe-line);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
   }
+  .wxe-rail-btn { flex: 1; min-width: 0; padding: 4px 2px; }
+  .wxe-rail .wxe-rail-label { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  .wxe-panel,
+  .wxe-inspector {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    max-height: 58dvh;
+    border: 0;
+    border-top: 1px solid var(--wxe-line);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
+  }
+  .wxe-panel { z-index: 36; height: 58dvh; }
+  .wxe-inspector { z-index: 35; height: 46dvh; }
+  .wxe-inspector.is-empty { display: none; }
+  .wxe-panel::before,
+  .wxe-inspector::before {
+    content: '';
+    display: block;
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: var(--wxe-line);
+  }
+  .wxe-panel-body,
+  .wxe-insp-body { padding-bottom: 24px; }
+  .wxe-input,
+  .wxe-page-select,
+  .wxe-panel input,
+  .wxe-panel select,
+  .wxe-panel textarea,
+  .wxe-inspector input,
+  .wxe-inspector select,
+  .wxe-inspector textarea { font-size: 16px; }
+  .wxe-toasts { bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .wxe-modal,
+  dialog.wxe-dialog { max-width: calc(100vw - 16px); }
 }
 
 /* Freeform header strip on the canvas: always laid out in flow while
@@ -2249,4 +2306,22 @@ textarea.wxe-input {
   height: 14px;
   background: var(--wxe-blue);
   content: "";
+}
+
+/* Phones: keep Publish in view while the top bar scrolls, drop the
+   desktop-only zoom/grid/help controls (the canvas fits itself), and
+   let long element toolbars wrap onto two rows. */
+@media (max-width: 767px) {
+  .wxe-topbar .wxe-top-btn.is-primary {
+    position: sticky;
+    right: 0;
+    margin-left: 4px;
+    box-shadow: -10px 0 10px var(--wxe-surface);
+  }
+  .wxe-topbar .wxe-top-btn[aria-label="Zoom out"],
+  .wxe-topbar .wxe-top-btn[aria-label="Zoom in"],
+  .wxe-topbar .wxe-top-btn[aria-label="Gridlines & snap to grid"],
+  .wxe-topbar .wxe-top-btn[aria-label="Help & shortcuts (?)"],
+  .wxe-topbar .wxe-top-btn[aria-label="Site settings"] { display: none; }
+  .wxe-toolbar { flex-wrap: wrap; max-width: calc(100vw - 16px); white-space: normal; }
 }

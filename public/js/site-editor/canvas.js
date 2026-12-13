@@ -258,6 +258,16 @@ function placeToolbar(bar, box) {
   bar.style.left = box.x + 'px';
   bar.style.top = (above ? box.y : box.y + box.h) + 'px';
   bar.classList.add(above ? 'is-above' : 'is-below');
+  // Keep the whole bar on screen (phones, or an element near the right
+  // edge): nudge it left by however much it would hang off.
+  requestAnimationFrame(() => {
+    if (!bar.isConnected) return;
+    const r = bar.getBoundingClientRect();
+    const over = r.right - (window.innerWidth - 8);
+    const under = 8 - r.left;
+    const shift = over > 0 ? -over : under > 0 ? under : 0;
+    if (shift) bar.style.left = box.x + shift / (S.zoom || 1) + 'px';
+  });
   return bar;
 }
 const PRIMARY = {
