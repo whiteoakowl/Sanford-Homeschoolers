@@ -464,7 +464,8 @@ app.use(
 // Completely independent of the single shared Admin session below.
 app.use(loadPortalSession);
 
-// Opportunistic dispatch for "Schedule Later" text broadcasts (see
+// Opportunistic dispatch for "Schedule Later" texts, emails and
+// announcements (see
 // utils/scheduledCampaigns.js's own header comment for why this runs
 // here, on every request, instead of a real cron job). Fire-and-forget -
 // never delays or fails the actual request it rides along with.

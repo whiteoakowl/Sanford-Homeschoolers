@@ -46,14 +46,18 @@ async function createScheduled({ body, recipientAccountIds, mediaUrl, scheduledA
 // Called both by the admin's own manual Send button (POST /text/:id/send)
 // and by utils/scheduledCampaigns.js's automatic dispatcher once
 // scheduled_at is actually due.
+// Claims the row (marks it sent) first, so two callers at the same moment
+// can't both send it.
 async function sendScheduled(id) {
+  const claimed = await db
+    .prepare("UPDATE text_campaigns SET status = 'sent', sent_at = now_text() WHERE id = ? AND status = 'scheduled' RETURNING id")
+    .get(id);
+  if (!claimed) return null;
   const campaign = await db.prepare('SELECT * FROM text_campaigns WHERE id = ?').get(id);
-  if (!campaign || campaign.status === 'sent') return null;
   const recipients = JSON.parse(campaign.recipient_account_ids || '[]');
   for (const accountId of recipients) {
     await notify(accountId, 'text_message', { title: 'Text Message', body: campaign.body, mediaUrl: campaign.media_url || null });
   }
-  await db.prepare("UPDATE text_campaigns SET status = 'sent', sent_at = now_text() WHERE id = ?").run(id);
   return campaign;
 }
 

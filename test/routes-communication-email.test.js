@@ -185,6 +185,30 @@ test('Main Admin Email: Create Email renders the compose screen with hidden reci
   assert.ok(notif, 'expected the recipient to get an in-app notification for the email');
 });
 
+test('a past-due scheduled email is sent automatically with no admin action; a future one waits', async () => {
+  const scheduledCampaigns = require('../utils/scheduledCampaigns');
+  const { cookie, csrfToken } = await loginAsMainAdmin();
+  const { accountId } = await seedStudentAccount('autoEmail');
+
+  for (const [subject, scheduledAt] of [['Auto past email', '2020-01-01T09:00'], ['Auto future email', '2099-01-01T09:00']]) {
+    await request(app)
+      .post('/main-admin/announcements/email/send')
+      .type('form')
+      .set('Cookie', cookie)
+      .send({ _csrf: csrfToken, recipientIds: [String(accountId)], subject, body: '<p>auto</p>', sendOption: 'schedule', scheduledAt });
+  }
+
+  await Promise.all([scheduledCampaigns.dispatchAllDue(), scheduledCampaigns.dispatchAllDue()]);
+
+  const past = await db.prepare("SELECT * FROM email_campaigns WHERE subject = 'Auto past email'").get();
+  const future = await db.prepare("SELECT * FROM email_campaigns WHERE subject = 'Auto future email'").get();
+  assert.equal(past.status, 'sent');
+  assert.ok(past.sent_at);
+  assert.equal(future.status, 'scheduled');
+  const notes = await db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE type_key = 'email_campaign' AND member_account_id = ? AND title = 'Auto past email'").get(accountId);
+  assert.equal(Number(notes.n), 1, 'two dispatchers running at once must not send it twice');
+});
+
 test('Main Admin Email: scheduling saves a scheduled campaign without notifying yet, and Send Now on it dispatches and flips it to sent', async () => {
   const { cookie, csrfToken } = await loginAsMainAdmin();
   const { accountId } = await seedStudentAccount('mainC');

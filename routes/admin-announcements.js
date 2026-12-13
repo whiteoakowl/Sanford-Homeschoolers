@@ -20,11 +20,11 @@ const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const announcements = require('../utils/announcements');
+const { formatFriendlyTimestamp, easternInputToUtcText } = require('../utils/dates');
 const announcementPolls = require('../utils/announcementPolls');
 const emailComposer = require('../utils/emailComposer');
 const textComposer = require('../utils/textComposer');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
-const { formatFriendlyTimestamp } = require('../utils/dates');
 const { imageFileFilter } = require('../utils/uploads');
 const { createStorageClient } = require('../utils/storage');
 const { saveUpload, urlForUpload } = require('../utils/uploadBackend');
@@ -102,7 +102,7 @@ router.post('/announcements', requireAdmin, async (req, res) => {
   const scheduledAt = (req.body.scheduledAt || '').trim();
   if (scheduledAt) {
     await announcements.scheduleAnnouncement({ title, body, targets, scheduledAt, sentByAccountId: null, sentByPortal: 'coop_admin', poll });
-    return res.redirect('/admin/announcements?notice=' + encodeURIComponent(`Scheduled for ${scheduledAt}.`));
+    return res.redirect('/admin/announcements?notice=' + encodeURIComponent(`Scheduled for ${formatFriendlyTimestamp(easternInputToUtcText(scheduledAt))}. It will send automatically then.`));
   }
 
   const { recipientCount } = await announcements.sendAnnouncement({
@@ -189,7 +189,7 @@ router.post('/announcements/email/send', requireAdmin, async (req, res) => {
 
   if (sendOption === 'schedule') {
     await emailComposer.createScheduled({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, scheduledAt, sentByAccountId: null, sentByPortal: 'coop_admin' });
-    return res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Scheduled for ${scheduledAt}.`));
+    return res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Scheduled for ${formatFriendlyTimestamp(easternInputToUtcText(scheduledAt))}. It will send automatically then.`));
   }
 
   const { recipientCount } = await emailComposer.createAndSend({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, sentByAccountId: null, sentByPortal: 'coop_admin' });
@@ -280,7 +280,7 @@ router.post('/announcements/text/send', requireAdmin, textCampaignImageUpload.si
 
   if (sendOption === 'schedule') {
     await textComposer.createScheduled({ body, recipientAccountIds: recipientIds, mediaUrl, scheduledAt, sentByAccountId: null, sentByPortal: 'coop_admin' });
-    return res.redirect('/admin/announcements/text?notice=' + encodeURIComponent(`Scheduled for ${scheduledAt}.`));
+    return res.redirect('/admin/announcements/text?notice=' + encodeURIComponent(`Scheduled for ${formatFriendlyTimestamp(easternInputToUtcText(scheduledAt))}. It will send automatically then.`));
   }
 
   const { recipientCount } = await textComposer.createAndSend({ body, recipientAccountIds: recipientIds, mediaUrl, sentByAccountId: null, sentByPortal: 'coop_admin' });

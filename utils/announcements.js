@@ -13,6 +13,7 @@ const db = require('../db');
 const { notify } = require('./notifications');
 const { mapWithConcurrency } = require('./concurrency');
 const announcementPolls = require('./announcementPolls');
+const { easternInputToUtcText, formatFriendlyTimestamp } = require('./dates');
 
 const ROLE_KEYS = ['parent', 'student', 'teacher', 'coop_admin', 'main_admin'];
 
@@ -109,7 +110,9 @@ async function scheduleAnnouncement({ title, body, targets, scheduledAt, sentByP
     .prepare(
       "INSERT INTO announcement_log (title, body, targets, recipient_count, sent_by_portal, status, scheduled_at) VALUES (?, ?, ?, ?, ?, 'scheduled', ?) RETURNING id"
     )
-    .get(title, body, JSON.stringify(normalizedTargets), estimatedCount, sentByPortal, scheduledAt);
+    // Stored in UTC like now_text(), so it can be sent automatically when
+    // due (utils/scheduledCampaigns.js).
+    .get(title, body, JSON.stringify(normalizedTargets), estimatedCount, sentByPortal, scheduledAt.includes('T') ? easternInputToUtcText(scheduledAt) : scheduledAt);
   if (poll) await announcementPolls.createPoll(info.id, poll);
   return { id: info.id, recipientCount: estimatedCount, targets: normalizedTargets };
 }
@@ -117,9 +120,14 @@ async function scheduleAnnouncement({ title, body, targets, scheduledAt, sentByP
 // Manually dispatches an already-scheduled announcement - recomputes
 // recipients fresh (role membership may have changed since it was
 // scheduled), same as an immediate send.
+// Claims the row (marks it sent) first, so two callers at the same moment
+// can't both send it.
 async function sendScheduledAnnouncement(id) {
+  const claimed = await db
+    .prepare("UPDATE announcement_log SET status = 'sent', sent_at = now_text() WHERE id = ? AND status = 'scheduled' RETURNING id")
+    .get(id);
+  if (!claimed) return null;
   const row = await db.prepare('SELECT * FROM announcement_log WHERE id = ?').get(id);
-  if (!row || row.status !== 'scheduled') return null;
   const normalizedTargets = JSON.parse(row.targets || '[]');
   const accountIds = await accountIdsForTargets(normalizedTargets);
 
@@ -130,7 +138,7 @@ async function sendScheduledAnnouncement(id) {
     await db.prepare('INSERT INTO announcements (title, body, is_public, created_by_account_id) VALUES (?, ?, 1, NULL)').run(row.title, row.body);
   }
 
-  await db.prepare("UPDATE announcement_log SET status = 'sent', recipient_count = ?, sent_at = now_text() WHERE id = ?").run(accountIds.size, id);
+  await db.prepare("UPDATE announcement_log SET recipient_count = ? WHERE id = ?").run(accountIds.size, id);
   return { recipientCount: accountIds.size, title: row.title };
 }
 
@@ -156,7 +164,13 @@ async function listAnnouncementLog(limit = 25) {
   const rows = hasLimit ? await db.prepare(sql).all(limit) : await db.prepare(sql).all();
   // Poll results show in the Past Announcements list.
   const polls = await announcementPolls.pollsForLogIds(rows.map((r) => r.id), null);
-  return rows.map((r) => ({ ...r, targets: JSON.parse(r.targets || '[]'), poll: polls[r.id] || null }));
+  return rows.map((r) => ({
+    ...r,
+    targets: JSON.parse(r.targets || '[]'),
+    poll: polls[r.id] || null,
+    scheduledLabel: r.scheduled_at ? formatFriendlyTimestamp(r.scheduled_at.includes('T') ? easternInputToUtcText(r.scheduled_at) : r.scheduled_at) : null,
+    sentLabel: formatFriendlyTimestamp(r.sent_at || r.created_at),
+  }));
 }
 
 module.exports = { normalizeTargets, sendAnnouncement, scheduleAnnouncement, sendScheduledAnnouncement, targetLabels, listAnnouncementLog };

@@ -191,13 +191,16 @@ async function createScheduled({ subject, bodyHtml, replyTo, sendTo, recipientAc
   return { id: info.id, recipientCount: recipients.length };
 }
 
-// Manually dispatches an already-scheduled campaign - the same "Schedule
-// saves it, an admin still has to press Send" pattern utils/newsletter.js's
-// own markSent() already established, since nothing in this app actually
-// wakes up and sends things on a timer (see the migration's own comment).
+// Sends an already-scheduled campaign. utils/scheduledCampaigns.js calls
+// this automatically once its time comes; an admin can still press Send.
+// The row is claimed (marked sent) first, so two callers at the same
+// moment can't both send it.
 async function sendScheduled(id) {
+  const claimed = await db
+    .prepare("UPDATE email_campaigns SET status = 'sent', sent_at = now_text() WHERE id = ? AND status = 'scheduled' RETURNING id")
+    .get(id);
+  if (!claimed) return null;
   const campaign = await db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(id);
-  if (!campaign || campaign.status === 'sent') return null;
   const recipients = JSON.parse(campaign.recipient_account_ids || '[]');
   for (const accountId of recipients) {
     await notify(accountId, 'email_campaign', { title: campaign.subject, body: campaign.body_html });
@@ -205,7 +208,6 @@ async function sendScheduled(id) {
   if (campaign.send_to) {
     await emailProvider.send(campaign.send_to, campaign.subject, campaign.body_html);
   }
-  await db.prepare("UPDATE email_campaigns SET status = 'sent', sent_at = now_text() WHERE id = ?").run(id);
   return campaign;
 }
 

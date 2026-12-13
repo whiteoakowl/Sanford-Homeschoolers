@@ -113,14 +113,14 @@
                 <td><%= targetLabels(s.targets).join(', ') %></td>
                 <td><%= s.recipient_count %></td>
                 <% if (s.status === 'scheduled') { %>
-                  <td><span class="badge-pill badge-pill-orange">Scheduled for <%= s.scheduled_at %></span></td>
+                  <td><span class="badge-pill badge-pill-orange">Scheduled for <%= s.scheduledLabel %></span></td>
                   <td>
                     <form method="POST" action="/main-admin/announcements/<%= s.id %>/send" class="inline-block-form">
                       <button type="submit" class="roster-action-btn">Send Now</button>
                     </form>
                   </td>
                 <% } else { %>
-                  <td><%= s.sent_at || s.created_at %></td>
+                  <td><%= s.sentLabel %></td>
                   <td></td>
                 <% } %>
               </tr>

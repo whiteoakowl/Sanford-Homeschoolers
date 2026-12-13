@@ -238,17 +238,19 @@ test('Main Admin: scheduling an announcement saves it without notifying yet, and
     .set('Cookie', cookie)
     .send({ _csrf: csrfToken, title: 'Scheduled Announcement', body: '<p>later</p>', targets: ['parent'], scheduledAt: '2027-01-01T09:00' });
   assert.equal(scheduleRes.status, 302);
-  assert.match(decodeURIComponent(scheduleRes.headers.location), /Scheduled for 2027-01-01T09:00/);
+  assert.match(decodeURIComponent(scheduleRes.headers.location), /Scheduled for 1-1-2027 .*It will send automatically then\./);
 
   const scheduled = await db.prepare("SELECT * FROM announcement_log WHERE title = 'Scheduled Announcement'").get();
   assert.equal(scheduled.status, 'scheduled');
-  assert.equal(scheduled.scheduled_at, '2027-01-01T09:00');
+  // Stored as UTC (9:00am Eastern in January = 14:00 UTC), the same way
+  // scheduled emails and texts are, so the automatic sender can compare it.
+  assert.equal(scheduled.scheduled_at, '2027-01-01 14:00:00');
 
   const notifiedYet = await db.prepare("SELECT * FROM notifications WHERE type_key = 'announcement' AND member_account_id = ? AND title = 'Scheduled Announcement'").get(parentAccountId);
   assert.equal(notifiedYet, undefined, 'nothing should be notified until Send Now is actually pressed');
 
   const listPage = await request(app).get('/main-admin/announcements').set('Cookie', cookie);
-  assert.match(listPage.text, /Scheduled for 2027-01-01T09:00/);
+  assert.match(listPage.text, /Scheduled for 1-1-2027/);
   assert.match(listPage.text, new RegExp(`action="/main-admin/announcements/${scheduled.id}/send"`));
 
   const sendRes = await request(app).post(`/main-admin/announcements/${scheduled.id}/send`).set('Cookie', cookie).type('form').send({ _csrf: csrfToken });
@@ -261,6 +263,35 @@ test('Main Admin: scheduling an announcement saves it without notifying yet, and
 
   const notifiedNow = await db.prepare("SELECT * FROM notifications WHERE type_key = 'announcement' AND member_account_id = ? AND title = 'Scheduled Announcement'").get(parentAccountId);
   assert.ok(notifiedNow);
+});
+
+// "Do all of the work ... for it to be 100%": scheduled announcements now
+// send themselves once their time comes (utils/scheduledCampaigns.js,
+// run by every request and by netlify/functions/scheduled-sends.js).
+test('a past-due scheduled announcement is sent automatically, only once, and a future one is left alone', async () => {
+  const scheduledCampaigns = require('../utils/scheduledCampaigns');
+  const { cookie, csrfToken } = await loginAsMainAdmin();
+  const parentAccountId = await activeParentAccount('autoAnn');
+
+  for (const [title, scheduledAt] of [['Auto Past Announcement', '2020-01-01T09:00'], ['Auto Future Announcement', '2099-01-01T09:00']]) {
+    await request(app)
+      .post('/main-admin/announcements')
+      .type('form')
+      .set('Cookie', cookie)
+      .send({ _csrf: csrfToken, title, body: '<p>auto</p>', targets: ['parent'], scheduledAt });
+  }
+  // An older row still holding the raw picker value is handled too.
+  await db.prepare("INSERT INTO announcement_log (title, body, targets, sent_by_portal, status, scheduled_at) VALUES ('Auto Legacy Announcement', '<p>x</p>', '[\"parent\"]', 'main_admin', 'scheduled', '2020-01-01T09:00')").run();
+
+  await Promise.all([scheduledCampaigns.dispatchAllDue(), scheduledCampaigns.dispatchAllDue()]);
+
+  const row = (title) => db.prepare('SELECT * FROM announcement_log WHERE title = ?').get(title);
+  assert.equal((await row('Auto Past Announcement')).status, 'sent');
+  assert.equal((await row('Auto Legacy Announcement')).status, 'sent');
+  assert.equal((await row('Auto Future Announcement')).status, 'scheduled');
+
+  const notes = await db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE type_key = 'announcement' AND member_account_id = ? AND title = 'Auto Past Announcement'").get(parentAccountId);
+  assert.equal(Number(notes.n), 1, 'two dispatchers running at once must not send it twice');
 });
 
 test('Main Admin: sending an already-sent/nonexistent scheduled announcement again errors instead of double-sending', async () => {
