@@ -271,6 +271,8 @@ test('Archive/Restore moves an album between the Photos and Archive tabs, hiding
 
   const photosTab = await request(app).get('/main-admin/photos').set('Cookie', admin.cookie);
   assert.match(photosTab.text, new RegExp(`/main-admin/photos/${albumId}/edit`));
+  // A real request: "there should be an archive icon on all photo albums."
+  assert.match(photosTab.text, new RegExp(`action="/main-admin/photos/${albumId}/archive"[^>]*>\\s*<button type="submit" class="icon-btn" aria-label="Archive [^"]*" title="Archive"><svg class="icon"><use href="#icon-archive"/>`));
 
   await request(app).post(`/main-admin/photos/${albumId}/archive`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
   const archived = await db.prepare('SELECT status FROM photo_albums WHERE id = ?').get(albumId);
@@ -282,6 +284,7 @@ test('Archive/Restore moves an album between the Photos and Archive tabs, hiding
   const archiveTab = await request(app).get('/main-admin/photos?tab=archive').set('Cookie', admin.cookie);
   assert.match(archiveTab.text, new RegExp(`/main-admin/photos/${albumId}/edit`));
   assert.match(archiveTab.text, /Restore/);
+  assert.doesNotMatch(archiveTab.text, new RegExp(`/main-admin/photos/${albumId}/archive"`), 'an archived album shows Restore, not Archive');
 
   const member = await createParentAccount();
   const memberListing = await request(app).get('/photos').set('Cookie', member.cookie);

@@ -130,9 +130,17 @@
               column-count calc (which only counts those) sees zero items
               and never sets an explicit column count, leaving the row's
               mobile `display: grid` (styles.css) at one implicit column. %>
-          <div class="roster-btn-row photo-album-card-icons" data-fixed-columns="3">
+          <%# A real request: "On main admin side there should be an archive
+              icon on all photo albums." Archived albums get Restore above
+              instead. %>
+          <div class="roster-btn-row photo-album-card-icons" data-fixed-columns="<%= activeTab === 'archive' ? 3 : 4 %>">
             <a class="icon-btn" href="/main-admin/photos/<%= a.id %>/edit" aria-label="Edit <%= a.title %>" title="Edit"><svg class="icon"><use href="#icon-edit"/></svg></a>
             <a class="icon-btn" href="/photos/<%= a.id %>/export?from=admin" aria-label="Export <%= a.title %>" title="Export"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <% if (activeTab !== 'archive') { %>
+              <form method="POST" action="/main-admin/photos/<%= a.id %>/archive" class="inline-block-form" data-confirm="Archive &quot;<%= a.title %>&quot;? Members will no longer be able to view or add to it. You can restore it from Archive." data-confirm-icon="icon-archive" data-confirm-yes-label="Archive">
+                <button type="submit" class="icon-btn" aria-label="Archive <%= a.title %>" title="Archive"><svg class="icon"><use href="#icon-archive"/></svg></button>
+              </form>
+            <% } %>
             <form method="POST" action="/main-admin/photos/<%= a.id %>/delete" class="inline-block-form" data-confirm="Delete &quot;<%= a.title %>&quot; and all its photos? This cannot be undone.">
               <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= a.title %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
             </form>
