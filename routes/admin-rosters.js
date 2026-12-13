@@ -22,7 +22,8 @@ router.post(/^\/rosters\/[a-z]+-(parent|student)\//, async (req, res, next) => {
 });
 const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
-const { isValidISODate, formatDateLabel, formatDateLong, todayISO, weekdayOf } = require('../utils/dates');
+const { isValidISODate, formatDateLabel, formatDateLong, todayISO, weekdayOf, formatFriendlyTimestamp, formatTime, easternISODateOf } = require('../utils/dates');
+const { guestCheckLog } = require('../utils/guestPasses');
 const { byLastName } = require('../utils/members');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const {
@@ -247,6 +248,29 @@ router.get('/rosters', requireAdmin, async (req, res) => {
   // day's own 4 fixed hour slots. Each links to its own tab key
   // ("playground-monday-1", mirroring "class-<id>" above), which the
   // regex just below matches against.
+  if (requestedTab === 'guests') {
+    // A real request: "Guest check log is a tab on the attendance page" -
+    // every guest name tag printed (utils/guestPasses.js), and when its
+    // one-time barcode checked in and out at the kiosk.
+    const date = isValidISODate(req.query.date) ? req.query.date : '';
+    const { rows, dates } = await guestCheckLog({ date });
+    return res.render('admin-guest-log', {
+      title: 'Guest Check Log',
+      passes: rows.map((r) => ({
+        guestName: r.guest_name,
+        familyName: r.family_name,
+        code: r.code,
+        scheduleFromName: r.scheduleFromName || '',
+        printed: formatFriendlyTimestamp(r.created_at),
+        checkedIn: r.checked_in_at ? formatTime(r.checked_in_at) : '',
+        checkedOut: r.checked_out_at ? formatTime(r.checked_out_at) : '',
+        checkedInDate: r.checked_in_at ? formatDateLabel(easternISODateOf(new Date(Number(r.checked_in_at)))) : '',
+      })),
+      dates: dates.map((d) => ({ value: d, label: formatDateLabel(d) })),
+      date,
+    });
+  }
+
   if (requestedTab === 'playground') {
     // A real request: "This sub page should be called Playground roster...
     // a filter button that filters by semester, the day, then date. Page

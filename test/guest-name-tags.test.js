@@ -89,10 +89,13 @@ for (const [page, action] of [['/main-admin/name-tags?tab=print', '/main-admin/n
     assert.match(res.text, />Grandma<\/span>/);
     assert.match(res.text, /Rose Guestly/);
     assert.match(res.text, /Monday - Chairs Crew/, "the family's setup/cleanup job copies over");
-    assert.match(res.text, />Guest</, 'labelled as a guest');
+    const code = /data-barcode-value="(\d{6})"/.exec(res.text);
+    assert.ok(code, 'the guest tag has its own 6-digit barcode, like a member tag');
+    assert.match(res.text, new RegExp(`>ID#${code[1]}<`), 'and the matching ID#, like a member tag');
+    assert.doesNotMatch(res.text, />Guest</);
     assert.match(res.text, /Pottery Basics/, "the primary parent's schedule copies over");
     assert.doesNotMatch(res.text, /Chess Club/);
-    assert.doesNotMatch(res.text, /data-barcode-value="[^"]+"/, 'a guest tag never carries a check-in barcode');
+    assert.doesNotMatch(res.text, /data-barcode-value="guestly-/, "never a parent's own barcode");
   });
 }
 
@@ -139,4 +142,51 @@ test('missing family or name sends you back to the form with a message', async (
   assert.equal(noName.status, 302);
   assert.match(noName.headers.location, /\/admin\/design\?tab=print&print=guestNameTags&error=/);
   assert.deepEqual(cleanGuestNames('  Ann   Lee \n\n Bo '), ['Ann Lee', 'Bo']);
+});
+
+test('a guest barcode checks in once and out once at the kiosk, and shows on the Guest Check Log', async () => {
+  const cookie = await login();
+  const page = await request(app).get('/main-admin/name-tags?tab=print').set('Cookie', cookie);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  const printed = await request(app)
+    .post('/main-admin/name-tags/print-guest')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ familyId: String(familyId), guestNames: 'Cousin Kit', what: 'nameTag', _csrf: csrf });
+  const code = /data-barcode-value="(\d{6})"/.exec(printed.text)[1];
+  assert.equal((await db.prepare('SELECT COUNT(*)::int AS n FROM members WHERE barcode = ? OR member_code = ?').get(code, code)).n, 0, 'no member shares the code');
+
+  const unlock = await request(app).post('/kiosk/unlock').type('form').send({ pin: '0000', next: '/kiosk' });
+  const kiosk = unlock.headers['set-cookie'].map((c) => c.split(';')[0]).join('; ');
+  const scan = (url) => request(app).post(url).set('Cookie', kiosk).type('form').send({ barcode: code });
+
+  const outFirst = await scan('/kiosk/checkout/scan');
+  assert.equal(outFirst.body.ok, false);
+  assert.match(outFirst.body.message, /hasn't checked in yet/);
+
+  const inRes = await scan('/kiosk/checkin/scan');
+  assert.equal(inRes.body.ok, true);
+  assert.match(inRes.body.message, /Welcome, Cousin Kit/);
+  assert.equal((await scan('/kiosk/checkin/scan')).body.alreadyChecked, true);
+
+  const outRes = await scan('/kiosk/checkout/scan');
+  assert.equal(outRes.body.ok, true);
+  assert.equal(outRes.body.memberType, 'guest');
+  assert.match(outRes.body.message, /Thanks for visiting, Cousin Kit/);
+
+  for (const url of ['/kiosk/checkin/scan', '/kiosk/checkout/scan']) {
+    const again = await scan(url);
+    assert.equal(again.body.ok, false, url);
+    assert.match(again.body.message, /already been used/, url);
+  }
+
+  const log = await request(app).get('/admin/rosters?tab=guests').set('Cookie', cookie);
+  assert.equal(log.status, 200);
+  assert.match(log.text, /<h1>Guest Check Log<\/h1>/);
+  assert.match(log.text, /Cousin Kit/);
+  assert.match(log.text, new RegExp(`>${code}<`));
+  assert.match(log.text, /Guestly Family/);
+  const row = log.text.slice(log.text.indexOf('Cousin Kit'));
+  assert.doesNotMatch(row.slice(0, row.indexOf('</tr>')), /<td data-label="Checked out">—<\/td>/, 'check-out time is logged');
+  assert.match(log.text, /href="\/admin\/rosters\?tab=guests"/, 'the Attendance menu links to it');
 });

@@ -282,7 +282,7 @@
       // instead of leaving the page, so the next person can scan
       // immediately. doneBtn below is the deliberate way to end the
       // session.
-      if (data.memberType === 'student' || data.memberType === 'parent-already-logged' || data.memberType === 'parent-no-badge') {
+      if (data.memberType === 'student' || data.memberType === 'guest' || data.memberType === 'parent-already-logged' || data.memberType === 'parent-no-badge') {
         setState('success', data.message, 'check-circle');
         setTimeout(() => {
           result.hidden = true;

@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { findGuestPass, scanGuestPass } = require('../utils/guestPasses');
 const db = require('../db');
 const { todayISO, formatDateLong } = require('../utils/dates');
 const { getMemberRostersForDate, ensureMemberOnTodayRoster } = require('../utils/rosters');
@@ -61,6 +62,10 @@ router.post('/checkout/scan', async (req, res) => {
 
   const member = await db.prepare('SELECT * FROM members WHERE barcode = ? AND active = 1').get(barcode);
   if (!member) {
+    // A guest name tag's one-time pass (utils/guestPasses.js) - logged on
+    // Attendance > Guest Check Log, never on a member roster.
+    const guestPass = await findGuestPass(barcode);
+    if (guestPass) return res.json(await scanGuestPass(guestPass, 'out'));
     return res.json({ ok: false, message: 'Barcode not recognized. Please see an attendant.' });
   }
 

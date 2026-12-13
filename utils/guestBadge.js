@@ -4,18 +4,21 @@
 // assignment for family and parent schedule copies over to the guest name
 // tag as well."
 //
-// A guest isn't a member, so nothing is saved: the tag is built on the fly
-// from the parent name tag design, with the family's setup/cleanup jobs
+// A guest isn't a member, so no member record is made: the tag is built
+// on the fly from the parent name tag design, with the family's setup/cleanup jobs
 // (the same family-wide list every parent tag in that family shows) and a
-// schedule card holding one of the family's parents' class schedule. The
-// tag says "Guest" where a member ID would go and has no barcode, so it
-// can never check a real member in or out.
+// schedule card holding one of the family's parents' class schedule. Each
+// printed tag gets its own one-time guest pass (utils/guestPasses.js): a
+// 6-digit code shown as the tag's ID# and barcode, so the front looks
+// exactly like a member's tag. The kiosk checks a pass in once and out
+// once, and logs it on Attendance > Guest Check Log.
 const db = require('../db');
 const NameTagRenderCore = require('../public/js/name-tag-render-core');
 const { getTemplate, badgeDataForMembers } = require('./nameTagData');
 const { getScheduleCardTemplate, scheduleCardDataForMembers } = require('./scheduleCardData');
 const { schedulesForMembers } = require('./schedule');
 const { byLastName } = require('./members');
+const { createGuestPass } = require('./guestPasses');
 
 const MAX_GUEST_NAME = 80;
 
@@ -80,15 +83,18 @@ async function buildGuestCardPairs(body) {
   const nameTagBg = NameTagRenderCore.backgroundCss(nameTagTemplate.background, nameTagTemplate.backgroundOpacity, nameTagTemplate.backgroundGradient);
   const cardBg = NameTagRenderCore.backgroundCss(cardTemplate.background, cardTemplate.backgroundOpacity, cardTemplate.backgroundGradient);
 
-  const pairs = guests.map((g) => {
-    const data = { ...badgeData[g.id], memberCode: 'Guest', barcodeValue: '' };
+  const passes = [];
+  for (const g of guests) passes.push(await createGuestPass({ guestName: g.name, familyId: family.id, familyName: family.name, scheduleFromId: scheduleFrom && scheduleFrom.id }));
+
+  const pairs = guests.map((g, i) => {
+    const data = { ...badgeData[g.id], memberCode: `ID#${passes[i].code}`, barcodeValue: passes[i].code };
     return {
       name: g.name,
       nameTag: { html: NameTagRenderCore.renderBadgeElements(nameTagTemplate.elements, data), bgCss: nameTagBg },
       scheduleCard: { html: NameTagRenderCore.renderBadgeElements(cardTemplate.elements, cardData[g.id]), bgCss: cardBg },
     };
   });
-  return { family, scheduleFrom, pairs };
+  return { family, scheduleFrom, pairs, passes };
 }
 
 module.exports = { buildGuestCardPairs, guestFamilyParents, cleanGuestNames };

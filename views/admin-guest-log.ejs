@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body class="admin-page roster-view-page">
+  <%- include('partials/admin-nav') %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Guest Check Log</h1>
+    <p class="hint">Every guest name tag printed from Design &gt; Print &gt; Guest Name Tags. Each tag's barcode works once: one check-in and one check-out at the kiosk.</p>
+
+    <div class="roster-toolbar no-print">
+      <div class="category-filter" style="margin: 0;">
+        <label for="guest-log-date">Date printed</label>
+        <select id="guest-log-date" onchange="window.fullscreenNavigate('/admin/rosters?tab=guests' + (this.value ? '&date=' + encodeURIComponent(this.value) : ''))">
+          <option value="" <%= !date ? 'selected' : '' %>>All dates</option>
+          <% dates.forEach(function (d) { %>
+            <option value="<%= d.value %>" <%= date === d.value ? 'selected' : '' %>><%= d.label %></option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+
+    <div class="roster-scroll">
+      <table class="roster-table members-table guest-log-table">
+        <thead>
+          <tr>
+            <th>Guest</th>
+            <th>With family</th>
+            <th>ID#</th>
+            <th>Printed</th>
+            <th>Checked in</th>
+            <th>Checked out</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (passes.length === 0) { %>
+            <tr><td colspan="6" class="roster-empty">No guest name tags <%= date ? 'printed that day' : 'printed yet' %>.</td></tr>
+          <% } %>
+          <% passes.forEach(function (p) { %>
+            <tr>
+              <td data-label="Guest"><strong><%= p.guestName %></strong></td>
+              <td data-label="With family"><%= p.familyName || '—' %><% if (p.scheduleFromName) { %><br /><span class="hint">Schedule from <%= p.scheduleFromName %></span><% } %></td>
+              <td data-label="ID#"><%= p.code %></td>
+              <td data-label="Printed"><%= p.printed %></td>
+              <td data-label="Checked in"><%= p.checkedIn ? p.checkedInDate + ' ' + p.checkedIn : '—' %></td>
+              <td data-label="Checked out"><%= p.checkedOut || '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>
