@@ -19338,7 +19338,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
 .cfe-swatch { aspect-ratio: 1; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
 .cfe-swatch:hover { transform: scale(1.08); }
-.cfe-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.cfe-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
 .cfe-theme-card {
   position: relative; display: flex !important; flex-direction: column; margin: 0 !important;
   border-radius: 12px; overflow: hidden; cursor: pointer;
@@ -19349,14 +19349,14 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-theme-card input { position: absolute; opacity: 0; pointer-events: none; }
 .cfe-theme-card:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 2px; }
 .cfe-theme-card:has(input:checked) { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
-.cfe-theme-img { display: block; width: 100%; height: auto; background: #f5f5f2; }
+.cfe-theme-img { display: block; width: 100%; height: auto; aspect-ratio: 3.4; object-fit: cover; background: #f5f5f2; } /* same shape for every thumbnail so rows line up; the header itself shows the whole picture */
 .cfe-theme-plain {
-  display: grid; place-items: center; aspect-ratio: 3.6;
+  display: grid; place-items: center; aspect-ratio: 3.4;
   background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #eef2f7 8px 16px);
   color: var(--muted-dark); font-size: 0.75rem; font-weight: 600;
 }
 .cfe-theme-name { display: block; padding: 0.28rem 0.4rem; border-top: 1px solid var(--border); background: #fff; color: #1f2937; font-size: 0.72rem; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cfe-theme-cat { margin: 1rem 0 0.45rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-dark); }
+.cfe-theme-cat { margin: 1.75rem 0 0.85rem; padding-top: 1.1rem; border-top: 1px solid var(--border); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-dark); }
 .cfe-theme-current { display: block; width: 100%; height: auto; margin: 0 0 0.6rem; border-radius: 8px; }
 
 .cfe-settings { max-width: 900px; margin-top: 1rem; }
@@ -19529,8 +19529,8 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 /* Event themes (event Settings tab > Event Theme; header picture on /events/:id) */
 .event-theme-section { margin-bottom: 1.25rem; }
 .event-theme-heading { margin: 0 0 0.25rem; font-size: 1.15rem; }
-.event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
-.event-theme-form .cfe-theme-picker { margin: 0.6rem 0 1rem; }
+.event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem 1rem; }
+.event-theme-form .cfe-theme-picker { margin: 0.85rem 0 1.75rem; }
 .event-theme-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
 .event-theme-actions label { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; min-width: 180px; }
 
