@@ -20,7 +20,6 @@ const { substituteBoard } = require('../utils/substitutes');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { membersWithMedicalNotes, lastNameOf } = require('../utils/members');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
-const { scannedTasksForMemberDate } = require('../utils/setup');
 
 const { easternStamp, classRegistrationLogRows, classRegistrationLogCounts } = require('../utils/classRegistration');
 
@@ -329,39 +328,8 @@ async function nameTagSubmissions(showArchived, dateFilter) {
 // A later real request: "Should only count that day and the previous
 // dates. Should not count nothing being marked for upcoming dates." Both
 // look at today and earlier only - never an upcoming co-op date.
-async function missedSetupCleanupRows() {
-  const assignmentRows = await db
-    .prepare(
-      `SELECT sta.member_id AS "memberId", sta.session_date AS date, m.name AS "memberName",
-              m.family_id AS "familyId", f.name AS "familyName"
-       FROM setup_task_assignments sta
-       JOIN members m ON m.id = sta.member_id
-       LEFT JOIN families f ON f.id = m.family_id
-       WHERE (sta.task_item_id IS NOT NULL OR sta.task_item_id_2 IS NOT NULL OR sta.task_item_id_3 IS NOT NULL)
-         AND sta.session_date <= ?
-       ORDER BY sta.session_date ASC`
-    )
-    .all(todayISO());
 
-  // Grouped by date so scannedTasksForMemberDate (one query per date) only
-  // runs once per distinct date, not once per assignment row.
-  const byDate = new Map();
-  for (const r of assignmentRows) {
-    if (!byDate.has(r.date)) byDate.set(r.date, []);
-    byDate.get(r.date).push(r);
-  }
-
-  const missed = [];
-  for (const [date, rows] of byDate) {
-    const scanned = await scannedTasksForMemberDate(date);
-    for (const r of rows) {
-      if (!scanned[r.memberId]) missed.push(r);
-    }
-  }
-  return missed;
-}
-
-const { noShowRows } = require('../utils/missedDutyWarnings');
+const { noShowRows, missedSetupCleanupRows } = require('../utils/missedDutyWarnings');
 
 // Merges the two miss lists above into one row per (date, member),
 // stamping each row with BOTH counters' running totals as of that date -
@@ -949,7 +917,7 @@ router.get('/logs/missedduty/warning-settings', requireAdmin, async (req, res) =
   res.render('admin-missedduty-warning-settings', {
     title: 'Warning Email Settings',
     settings,
-    previewValues: { family_name: 'Smith Family', no_show_count: settings.noShowThreshold || 2, personal_absence_count: settings.personalAbsenceThreshold || 3, date: formatDateShort(todayISO()) },
+    previewValues: { family_name: 'Smith Family', no_show_count: settings.noShowThreshold || 2, personal_absence_count: settings.personalAbsenceThreshold || 3, missed_setup_count: settings.missedSetupThreshold || 1, date: formatDateShort(todayISO()) },
     notice: req.query.notice || null,
   });
 });
@@ -960,6 +928,7 @@ router.post('/logs/missedduty/warning-settings', requireAdmin, async (req, res) 
     enabled: req.body.enabled === '1',
     noShowThreshold: req.body.noShowThreshold,
     personalAbsenceThreshold: req.body.personalAbsenceThreshold,
+    missedSetupThreshold: req.body.missedSetupThreshold,
     subject: req.body.subject,
     bodyHtml: req.body.body,
   });

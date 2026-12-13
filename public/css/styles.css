@@ -18986,14 +18986,28 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .logs-page .absence-family-count { font-size: 0.64rem; padding: 0.12rem 0.4rem; }
 }
 .logs-page .logs-date-row .roster-action-btn { width: auto; flex: 0 0 auto; }
-/* Name Tag Request Form Log: fits the phone width - fixed columns, the
-   text wraps inside its own cell instead of pushing the table wide. */
+/* Name Tag Request Form Log: names and column titles stay on one line
+   and the table's text shrinks to fit (script in views/admin-logs.ejs);
+   only the description wraps. */
+.logs-page .nametag-log-table { width: 100%; }
+.logs-page .nametag-log-table th,
+.logs-page .nametag-log-table td { white-space: nowrap; vertical-align: middle; }
+.logs-page .nametag-log-table td.nametag-log-desc { white-space: normal; overflow-wrap: anywhere; min-width: 6em; }
+.logs-page .nametag-log-table th:first-child,
+.logs-page .nametag-log-table td:first-child { width: 1%; padding-right: 0.25rem; }
+.logs-page .nametag-log-table th, .logs-page .nametag-log-table td { font-size: inherit; }
+.logs-page .nametag-archive-btn { width: 2em; height: 2em; min-width: 0; padding: 0; }
+.logs-page .nametag-archive-btn .icon { width: 1.1em; height: 1.1em; }
+.logs-page .nametag-desc-row { display: none; }
 @media (max-width: 640px) {
-  .logs-page .nametag-log-table { table-layout: fixed; width: 100%; font-size: 0.74rem; }
-  .logs-page .nametag-log-table th, .logs-page .nametag-log-table td { padding: 0.35rem 0.3rem; white-space: normal; overflow-wrap: break-word; vertical-align: middle; }
-  .logs-page .nametag-log-table th { font-size: 0.7rem; }
-  .logs-page .nametag-log-table th:first-child, .logs-page .nametag-log-table td:first-child { width: 4.6rem; }
-  .logs-page .nametag-log-table .condensed-btn { font-size: 0.68rem; padding: 0.3rem 0.45rem; }
+  .logs-page .nametag-log-table { font-size: 0.8rem; table-layout: auto; }
+  .logs-page .nametag-log-table th, .logs-page .nametag-log-table td { padding: 0.35rem 0.25rem; }
+  .logs-page .nametag-log-table .nametag-log-desc, .logs-page .nametag-log-table .nametag-log-when { display: none; }
+  .logs-page .nametag-log-table .nametag-log-name { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .logs-page .nametag-desc-row { display: table-row; }
+  .logs-page .nametag-desc-row td { padding-top: 0; font-size: 0.9em; color: var(--muted); white-space: normal; border-top: none; }
+  .logs-page .nametag-log-table tr:has(+ .nametag-desc-row) td { border-bottom: none; padding-bottom: 0.1rem; }
+  .logs-page .nametag-archive-btn { width: 1.9em; height: 1.9em; }
 }
 
 /* Co-op Enrollment Fee and Policies form (views/accounting-enrollment-policies.ejs). */
@@ -19029,3 +19043,5 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .orientation-fee-check.is-done { background: var(--green); border-color: var(--green); color: #fff; }
 .orientation-fee-check .icon { width: 0.95rem; height: 0.95rem; stroke-width: 3; }
 @media (max-width: 640px) { .orientation-table .orientation-fee-check { width: 0.9rem; height: 0.9rem; } .orientation-table .orientation-fee-check .icon { width: 0.6rem; height: 0.6rem; } }
+.missedduty-warning-form .enrollment-fee-grid { grid-template-columns: repeat(3, 1fr); align-items: end; }
+@media (max-width: 640px) { .missedduty-warning-form .enrollment-fee-grid { grid-template-columns: 1fr; } }

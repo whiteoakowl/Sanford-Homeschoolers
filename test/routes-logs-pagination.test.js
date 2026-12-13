@@ -86,7 +86,7 @@ test('Logs page pagination', async (t) => {
     // Its print table shows the name twice per row (Family column falls
     // back to the member's own name, then Name) - 120 for 60 rows.
     { tab: 'checkinout', printTableCols: 6, screenNeedle: 'class="absence-family-name">Log Test Kid', printNeedle: '<td>Log Test Kid', printCount: 120 }, // Date/Family/Name/Check-In/Check-Out/Roster
-    { tab: 'nametag', printTableCols: 4, screenNeedle: '<td>Log Test Kid', printNeedle: '<td>Log Test Kid' }, // Name/Request/Date/Time/Description - no Archive column in print
+    { tab: 'nametag', printTableCols: 4, screenNeedle: 'class="nametag-log-name" title="Log Test Kid', printNeedle: '<td>Log Test Kid' }, // Name/Request/Date/Time/Description - no Archive column in print; on-screen name cell carries its own class
   ];
 
   for (const { tab, printTableCols, screenNeedle, printNeedle, printCount = 60 } of cases) {

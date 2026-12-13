@@ -44,15 +44,15 @@ test('Name Tag Request Form Log columns are: archive, Name, Request, Date/Time, 
   const res = await request(app).get('/admin/logs?tab=nametag').set('Cookie', cookie);
   assert.equal(res.status, 200);
 
-  assert.match(res.text, /<tr><th class="no-print"><\/th><th>Name<\/th><th>Request<\/th><th>Date\/Time<\/th><th>Description<\/th><\/tr>/);
+  assert.match(res.text, /<tr><th class="no-print"><\/th><th>Name<\/th><th>Request<\/th><th class="nametag-log-when">Date\/Time<\/th><th class="nametag-log-desc">Description<\/th><\/tr>/);
 
-  const rowMatch = /<tr>\s*<td class="no-print">[\s\S]*?<\/td>\s*<td>Column Order Member<\/td>[\s\S]*?<\/tr>/.exec(res.text);
+  const rowMatch = /<tr>\s*<td class="no-print">[\s\S]*?<\/td>\s*<td class="nametag-log-name"[^>]*>Column Order Member<\/td>[\s\S]*?<\/tr>/.exec(res.text);
   assert.ok(rowMatch, 'expected to find the request row');
   const rowHtml = rowMatch[0];
 
   const cells = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].trim());
   assert.equal(cells.length, 5);
-  assert.match(cells[0], /Archive/, 'first column should be the archive action');
+  assert.match(cells[0], /icon-archive/, 'first column should be the archive icon button');
   assert.equal(cells[1], 'Column Order Member');
   assert.equal(cells[2], 'New Name Tag');
   assert.match(cells[3], /\d{1,2}-\d{1,2}-\d{4} \d{1,2}:\d{2}/, 'Date/Time column should be a date and time');

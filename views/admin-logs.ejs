@@ -368,12 +368,12 @@
           </div>
         </div>
 
-        <div class="roster-scroll">
+        <div class="roster-scroll nametag-log-scroll">
           <table class="roster-table members-table condensed-table logs-screen-table nametag-log-table">
             <thead>
               <%# Same columns as Main Admin's Name Tag Requests: Archive
                   first, then Name, Request, Date/Time, Description. %>
-              <tr><th class="no-print"></th><th>Name</th><th>Request</th><th>Date/Time</th><th>Description</th></tr>
+              <tr><th class="no-print"></th><th>Name</th><th>Request</th><th class="nametag-log-when">Date/Time</th><th class="nametag-log-desc">Description</th></tr>
             </thead>
             <tbody>
               <% if (submissions.length === 0) { %>
@@ -383,14 +383,17 @@
                 <tr>
                   <td class="no-print">
                     <form method="POST" action="/admin/logs/nametag/<%= s.id %>/<%= showArchived ? 'unarchive' : 'archive' %>">
-                      <button type="submit" class="btn-secondary condensed-btn"><%= showArchived ? 'Unarchive' : 'Archive' %></button>
+                      <button type="submit" class="icon-btn nametag-archive-btn" aria-label="<%= showArchived ? 'Unarchive' : 'Archive' %> <%= s.memberName %>'s request" title="<%= showArchived ? 'Unarchive' : 'Archive' %>"><svg class="icon"><use href="#icon-<%= showArchived ? 'undo' : 'archive' %>"/></svg></button>
                     </form>
                   </td>
-                  <td><%= s.memberName %></td>
+                  <td class="nametag-log-name" title="<%= s.memberName %>"><%= s.memberName %></td>
                   <td><%= s.requestTypeLabel %></td>
-                  <td><%= s.dateLabel %> <%= s.timeLabel %></td>
-                  <td><%= s.description %></td>
+                  <td class="nametag-log-when"><%= s.dateLabel %> <%= s.timeLabel %></td>
+                  <td class="nametag-log-desc"><%= s.description %></td>
                 </tr>
+                <%# Phones: date/time and description sit on their own small
+                    line under the entry so the name row fits on one line. %>
+                <tr class="nametag-desc-row" aria-hidden="true"><td></td><td colspan="2"><%= s.dateLabel %> <%= s.timeLabel %><% if (s.description) { %> &middot; <%= s.description %><% } %></td></tr>
               <% }); %>
             </tbody>
           </table>
@@ -597,6 +600,30 @@
       <% } %>
     </div>
   </main>
+  <% if (tab === 'nametag') { %>
+    <script>
+      // A real request: "Name tag request log name and column titles are
+      // going on a 2nd line. Shrink to fit." Names and headers stay on one
+      // line; the whole table's text shrinks until it fits the page.
+      (function () {
+        var wrap = document.querySelector('.nametag-log-scroll');
+        var table = wrap && wrap.querySelector('table');
+        if (!table) return;
+        function fit() {
+          table.style.fontSize = '';
+          var size = parseFloat(getComputedStyle(table).fontSize);
+          var names = Array.prototype.slice.call(table.querySelectorAll('.nametag-log-name'));
+          var clipped = function () { return names.some(function (n) { return n.scrollWidth > n.clientWidth + 1; }); };
+          while ((table.scrollWidth > wrap.clientWidth + 1 || clipped()) && size > 10) {
+            size -= 0.5;
+            table.style.fontSize = size + 'px';
+          }
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
+        window.addEventListener('resize', fit);
+      })();
+    </script>
+  <% } %>
   <% if (tab === 'absence' || tab === 'checkinout' || tab === 'classcheckinout' || tab === 'classregistration' || tab === 'missedduty' || tab === 'classrisk' || tab === 'substitutes') { %>
     <script src="/js/absence-log-accordion.js"></script>
     <script>

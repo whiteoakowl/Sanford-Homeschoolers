@@ -88,3 +88,28 @@ test('emails a registered family once they reach the no-show number, only once p
   // A non-co-op day sends nothing.
   assert.equal((await warnings.sendForSessionDate('2026-11-10')).sent, 0);
 });
+
+// A real request: "Warning email for missed duty should also include
+// missed setup/cleanup assignment."
+test('a missed setup/cleanup assignment can trigger the warning, with its own count', async () => {
+  await warnings.saveSettings({ enabled: true, noShowThreshold: 0, personalAbsenceThreshold: 0, missedSetupThreshold: 1, subject: 'Setup reminder', bodyHtml: '<p>{missed_setup_count} missed setup/cleanup</p>' });
+  const page = await request(app).get('/admin/logs/missedduty/warning-settings').set('Cookie', await loginAsAdmin());
+  assert.match(page.text, /Send email after how many missed setup\/cleanup assignments\?/);
+
+  const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Setup Warn Family') RETURNING id").get()).id;
+  const parent = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, active) VALUES ('Setup Warn Parent', 'setup-warn-p', 'parent', ?, 1) RETURNING id").get(fam)).id;
+  await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, 'setupwarn@example.com', ?, 'active')").run(parent, hashPassword('x-password-123'));
+  const rosterId = (await ensureDayMemberRosters()).monday.parent;
+  await db.prepare('INSERT INTO roster_members (roster_id, member_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(rosterId, parent);
+  const section = (await db.prepare("INSERT INTO task_list_sections (day, title) VALUES ('monday', 'Setup Team') RETURNING id").get()).id;
+  const item = (await db.prepare("INSERT INTO task_list_items (section_id, description) VALUES (?, 'Set up chairs') RETURNING id").get(section)).id;
+  // Assigned a setup job on 11-23, checked in for the day but never scanned the badge.
+  await db.prepare("INSERT INTO setup_task_assignments (day, member_id, session_date, task_item_id) VALUES ('monday', ?, '2026-11-23', ?)").run(parent, item);
+  await db.prepare("INSERT INTO attendance (member_id, roster_id, session_date, status, check_in_time) VALUES (?, ?, '2026-11-23', 'present', 1)").run(parent, rosterId);
+
+  sent.length = 0;
+  assert.equal((await warnings.sendForSessionDate('2026-11-23')).sent, 1);
+  const mine = sent.find((m) => m.to === 'setupwarn@example.com');
+  assert.ok(mine);
+  assert.match(mine.body, /1 missed setup\/cleanup/);
+});

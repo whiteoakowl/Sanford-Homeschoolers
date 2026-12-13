@@ -9,13 +9,16 @@
     <p class="no-print"><a href="/admin/logs?tab=missedduty">&larr; Back to Missed Duty / No-Show Log</a></p>
     <h1>Warning Email Settings</h1>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
-    <p class="hint">Sent once a week, the day after each co-op day a family is registered for, to families who reach either number below this semester. A family only gets another warning after a new no-show or personal absence.</p>
+    <p class="hint">Sent once a week, the day after each co-op day a family is registered for, to families who reach any number below this semester. A family only gets another warning after a new no-show, missed setup/cleanup or personal absence.</p>
 
     <form method="POST" action="/admin/logs/missedduty/warning-settings" class="stack-form missedduty-warning-form">
       <label class="checkbox-option"><input type="checkbox" name="enabled" value="1" <%= settings.enabled ? 'checked' : '' %> /> Send warning emails automatically</label>
       <div class="enrollment-fee-grid">
         <label>Send email after how many no-shows?
           <input type="number" name="noShowThreshold" min="0" max="99" step="1" value="<%= settings.noShowThreshold || '' %>" placeholder="Off" />
+        </label>
+        <label>Send email after how many missed setup/cleanup assignments?
+          <input type="number" name="missedSetupThreshold" min="0" max="99" step="1" value="<%= settings.missedSetupThreshold || '' %>" placeholder="Off" />
         </label>
         <label>Send email after how many personal absences?
           <input type="number" name="personalAbsenceThreshold" min="0" max="99" step="1" value="<%= settings.personalAbsenceThreshold || '' %>" placeholder="Off" />
@@ -30,7 +33,7 @@
         <div class="forum-editable" data-forum-editable contenteditable="true"><%- settings.bodyHtml %></div>
         <input type="hidden" name="body" data-forum-body-input />
       </div>
-      <p class="hint">You can use {family_name}, {no_show_count}, {personal_absence_count} and {date} (the co-op day) - each family's own details fill in.</p>
+      <p class="hint">You can use {family_name}, {no_show_count}, {missed_setup_count}, {personal_absence_count} and {date} (the co-op day) - each family's own details fill in.</p>
 
       <h2>Email Preview</h2>
       <iframe class="missedduty-warning-preview" title="Email preview" data-preview-frame></iframe>
@@ -47,7 +50,7 @@
       var editorRoot = document.querySelector('[data-forum-editor]');
       function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function fill(t, html) {
-        return String(t || '').replace(/\{(family_name|no_show_count|personal_absence_count|date)\}/g, function (m, k) { return html ? esc(sample[k]) : String(sample[k]); });
+        return String(t || '').replace(/\{(family_name|no_show_count|personal_absence_count|missed_setup_count|date)\}/g, function (m, k) { return html ? esc(sample[k]) : String(sample[k]); });
       }
       function bodyHtml() {
         var pm = editorRoot.querySelector('.ProseMirror') || editorRoot.querySelector('[data-forum-editable]');
