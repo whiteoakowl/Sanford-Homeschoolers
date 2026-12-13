@@ -19724,8 +19724,8 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 }
 
 /* ===== Portal top bar ("Header 4" - views/partials/portal-top-header.ejs)
-   One orange bar: logo + name | main pages | icons (Contact, Settings,
-   Help, social media, My Portals, profile). Desktop
+   One orange bar: logo + name | icons (Contact, Settings, Help, social
+   media, My Portals, profile). Desktop
    only - phones keep .admin-mobile-topbar's icon row. */
 .admin-page-corner-actions.phdr {
   display: block;
@@ -19739,12 +19739,9 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   background: #f2b37e;
   color: #1b2a4a;
 }
-.phdr-brand { display: inline-flex; align-items: center; gap: 0.75rem; padding-right: 1.5rem; border-right: 2px solid rgba(27, 42, 74, 0.6); color: inherit; text-decoration: none; }
+.phdr-brand { display: inline-flex; align-items: center; gap: 0.75rem; color: inherit; text-decoration: none; }
 .phdr-brand img { width: 46px; height: 46px; border-radius: 50%; background: #fff; object-fit: contain; box-shadow: 0 1px 4px rgba(27, 42, 74, 0.2); }
 .phdr-brand span { font-family: Georgia, 'Playfair Display', 'Times New Roman', serif; font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
-.phdr-nav { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; min-width: 0; }
-.phdr-nav a { color: #1b2a4a; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.phdr-nav a:hover { text-decoration: underline; }
 .phdr-icons { display: flex; align-items: center; gap: 0.3rem; margin-left: auto; padding-left: 1.5rem; border-left: 2px solid rgba(27, 42, 74, 0.6); }
 .phdr .phdr-icons .admin-corner-link {
   display: inline-flex; align-items: center; justify-content: center;
@@ -19754,10 +19751,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .phdr .phdr-icons .admin-corner-link:hover { background: rgba(255, 255, 255, 0.45); color: #1b2a4a; filter: none; }
 .phdr .phdr-icons .admin-corner-link .icon { width: 1.55rem; height: 1.55rem; }
 .phdr .phdr-icons .phdr-social-link .icon { width: 1.3rem; height: 1.3rem; }
-@media (max-width: 1180px) {
-  .phdr-brand span { display: none; }
-  .phdr-nav { gap: 1.1rem; }
-}
 /* Phones keep their own icon row - the desktop bar stays hidden there. */
 @media (max-width: 860px) {
   .admin-page-corner-actions.phdr { display: none; }
