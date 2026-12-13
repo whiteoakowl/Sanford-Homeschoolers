@@ -15395,6 +15395,36 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
   .accounting-accounts-table-fit th, .accounting-accounts-table-fit td { padding: 0.45rem 0.9rem; }
 }
 
+/* A real request (Accounts, phone): "The print, export and pdf icons
+   should all be side to side on the same row. On the member list the
+   lines are uneven. Shrink to fit member names on one row. Shrink the
+   icons. Shrink the whole grid." The icons now live in a div inside
+   their cell (a display:flex td stops being a table cell, so its border
+   never lined up with the row's), member names stay on one line and the
+   table, icons and badges are all smaller on phones. */
+.accounting-icon-row { display: flex; flex-wrap: nowrap; gap: 0.5rem; justify-content: flex-start; }
+.accounting-accounts-table-fit td.accounting-row-icons-cell { vertical-align: middle; }
+.accounting-accounts-table-fit .accounting-row-icons { display: flex; flex-wrap: nowrap; gap: 0.3rem; align-items: center; }
+.accounting-accounts-table-fit .roster-name-col { white-space: nowrap; }
+@media (max-width: 640px) {
+  .accounting-accounts-table-fit { font-size: 0.7rem; }
+  .accounting-accounts-table-fit th, .accounting-accounts-table-fit td { padding: 0.28rem 0.3rem; vertical-align: middle; }
+  .accounting-accounts-table-fit .roster-name-col { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .accounting-accounts-table-fit .roster-name-col a { font-size: 0.76rem; }
+  .accounting-accounts-table-fit .accounting-row-icons { gap: 0.2rem; width: auto; }
+  .accounting-accounts-table-fit .icon-btn { width: 1.35rem; height: 1.35rem; min-width: 0; min-height: 0; padding: 0; border-radius: 6px; }
+  .accounting-accounts-table-fit .icon-btn .icon { width: 12px; height: 12px; }
+  .accounting-accounts-table-fit th:nth-child(2),
+  .accounting-accounts-table-fit td.accounting-row-icons-cell { width: 4.6rem; }
+  .accounting-accounts-table-fit th:nth-child(3),
+  .accounting-accounts-table-fit td:nth-child(3) { width: 3.9rem; }
+  .accounting-accounts-table-fit th:nth-child(4),
+  .accounting-accounts-table-fit td:nth-child(4) { width: 3.9rem; }
+  .accounting-accounts-table-fit .badge-pill { font-size: 0.6rem; padding: 0.12rem 0.3rem; }
+  .accounting-icon-row .icon-btn { width: 2rem; height: 2rem; min-width: 0; min-height: 0; }
+  .accounting-icon-row .icon-btn .icon { width: 16px; height: 16px; }
+}
+
 /* New/Edit Invoice (views/admin-accounting-invoice-form.ejs) - a real
    request: "Creating an invoice should look exactly like the screenshot."
    A full page (not a dialog, given how many fields the reference carries)

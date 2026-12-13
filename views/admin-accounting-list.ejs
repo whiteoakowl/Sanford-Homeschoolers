@@ -61,8 +61,11 @@
       </div>
 
       <%# A real request: "print and export icons should be to the left and
-          on the same row next to each other." %>
-      <div class="roster-btn-row accounting-accounts-toolbar-3 no-print" data-fixed-columns="2">
+          on the same row next to each other", then "The print, export and
+          pdf icons should all be side to side on the same row" - a plain
+          flex row (not .roster-btn-row's mobile grid, which wrapped the
+          third icon onto a row of its own). %>
+      <div class="accounting-accounts-toolbar-3 accounting-icon-row no-print">
         <a class="icon-btn" href="/main-admin/accounting/print<%= q ? '?q=' + encodeURIComponent(q) : '' %>" target="_blank" aria-label="Print Preview" title="Print Preview"><svg class="icon"><use href="#icon-printer"/></svg></a>
         <a class="icon-btn" href="/main-admin/accounting/download.pdf<%= q ? '?q=' + encodeURIComponent(q) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
         <a class="icon-btn" href="/main-admin/accounting/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
@@ -94,7 +97,9 @@
                   <% if (m.parked) { %> <span class="badge-pill badge-pill-gray" title="Auto-parked: an auto-park invoice is overdue and unpaid">Parked</span><% } %>
                   <% if (m.archived) { %> <span class="badge-pill badge-pill-gray" title="Archived or deleted member - accounting is kept">Archived</span><% } %>
                 </td>
-                <td class="roster-btn-row accounting-row-icons">
+                <%# The icons sit in their own flex div so the cell stays a
+                    real table cell and every row's lines run straight. %>
+                <td class="accounting-row-icons-cell"><div class="accounting-row-icons">
                   <a class="icon-btn" href="/main-admin/accounting/members/<%= m.id %>?print=1" target="_blank" aria-label="Print statement for <%= m.name %>" title="Print statement"><svg class="icon"><use href="#icon-printer"/></svg></a>
                   <% if (m.email) { %>
                     <a class="icon-btn" href="mailto:<%= m.email %>" aria-label="Email <%= m.name %>" title="Email <%= m.name %>"><svg class="icon"><use href="#icon-mail"/></svg></a>
@@ -102,7 +107,7 @@
                     <span class="icon-btn icon-btn-disabled" aria-hidden="true" title="No email on file"><svg class="icon"><use href="#icon-mail"/></svg></span>
                   <% } %>
                   <a class="icon-btn" href="/main-admin/accounting/members/<%= m.id %>" aria-label="View account for <%= m.name %>" title="View account"><svg class="icon"><use href="#icon-file-text"/></svg></a>
-                </td>
+                </div></td>
                 <td><span class="badge-pill badge-pill-<%= m.balanceCents > 0 ? 'orange' : 'green' %>"><%= formatCents(m.balanceCents) %></span></td>
                 <td><% if (m.balanceCents > 0) { %><span class="badge-pill badge-pill-orange">Past Due</span><% } else { %>&mdash;<% } %></td>
               </tr>
@@ -110,6 +115,24 @@
           </tbody>
         </table>
       </div>
+
+      <%# "Shrink to fit member names on one row": a name too long for its
+          column shrinks (down to a floor) instead of wrapping; past the
+          floor the column's ellipsis takes over. %>
+      <script>
+        (function () {
+          function fit() {
+            document.querySelectorAll('.accounting-accounts-table-fit .roster-name-col a').forEach(function (a) {
+              a.style.fontSize = '';
+              var cell = a.parentElement;
+              var size = parseFloat(getComputedStyle(a).fontSize);
+              while (cell.scrollWidth > cell.clientWidth && size > 9) { size -= 0.5; a.style.fontSize = size + 'px'; }
+            });
+          }
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
+          window.addEventListener('resize', fit);
+        })();
+      </script>
 
       <%- include('partials/pagination-controls', { pagination, baseHref, viewingAll }) %>
     <% } %>
