@@ -31,11 +31,11 @@ async function buildCardPairs(members) {
     return {
       name: m.name,
       nameTag: {
-        html: NameTagRenderCore.renderBadgeElements(nameTagLayout.elements, nameTagDataByMember[m.id]),
+        html: NameTagRenderCore.renderBadgeLayout(nameTagLayout, nameTagDataByMember[m.id]),
         bgCss: NameTagRenderCore.backgroundCss(nameTagLayout.background, nameTagLayout.backgroundOpacity, nameTagLayout.backgroundGradient),
       },
       scheduleCard: {
-        html: NameTagRenderCore.renderBadgeElements(scheduleCardTemplate.elements, scheduleCardDataByMember[m.id]),
+        html: NameTagRenderCore.renderBadgeLayout(scheduleCardTemplate, scheduleCardDataByMember[m.id]),
         bgCss: scheduleCardBgCss,
       },
     };

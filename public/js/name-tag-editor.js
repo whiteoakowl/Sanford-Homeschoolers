@@ -187,7 +187,7 @@
   function renderCanvas() {
     const tpl = currentTemplate();
     canvas.style.background = Render.backgroundCss(tpl.background, tpl.backgroundOpacity, tpl.backgroundGradient);
-    canvas.innerHTML = Render.renderBadgeElements(tpl.elements, PLACEHOLDER_DATA[currentType]);
+    canvas.innerHTML = Render.renderBadgeLayout(tpl, PLACEHOLDER_DATA[currentType]);
 
     canvas.querySelectorAll('.badge-el').forEach((node) => {
       const el = findEl(node.dataset.id);

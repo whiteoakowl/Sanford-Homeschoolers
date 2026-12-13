@@ -429,7 +429,7 @@ router.post('/find-parent/scan', async (req, res) => {
   const parentData = await Promise.all(
     parents.map(async (p) => ({
       name: p.name,
-      html: NameTagRenderCore.renderBadgeElements(template.elements, await scheduleCardDataForMember(p)),
+      html: NameTagRenderCore.renderBadgeLayout(template, await scheduleCardDataForMember(p)),
       bgCss,
     }))
   );

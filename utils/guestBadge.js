@@ -90,8 +90,8 @@ async function buildGuestCardPairs(body) {
     const data = { ...badgeData[g.id], memberCode: `ID#${passes[i].code}`, barcodeValue: passes[i].code };
     return {
       name: g.name,
-      nameTag: { html: NameTagRenderCore.renderBadgeElements(nameTagTemplate.elements, data), bgCss: nameTagBg },
-      scheduleCard: { html: NameTagRenderCore.renderBadgeElements(cardTemplate.elements, cardData[g.id]), bgCss: cardBg },
+      nameTag: { html: NameTagRenderCore.renderBadgeLayout(nameTagTemplate, data), bgCss: nameTagBg },
+      scheduleCard: { html: NameTagRenderCore.renderBadgeLayout(cardTemplate, cardData[g.id]), bgCss: cardBg },
     };
   });
   return { family, scheduleFrom, pairs, passes };

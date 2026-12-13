@@ -131,7 +131,7 @@ function renderPersonalTag(themeKey, member, { schoolName, logoUrl, today } = {}
     initials: initialsOf(member.name),
     barcodeValue: member.barcode || '',
   };
-  return { html: NameTagRenderCore.renderBadgeElements(layout.elements, data), bgCss: NameTagRenderCore.backgroundCss(layout.background, 1) };
+  return { html: NameTagRenderCore.renderBadgeLayout(layout, data), bgCss: NameTagRenderCore.backgroundCss(layout.background, 1) };
 }
 
-module.exports = { COOP_STYLE, THEMES, THEME_KEYS, renderPersonalTag, schoolNameFor, schoolYearLabel, schoolLines };
+module.exports = { COOP_STYLE, THEMES, THEME_KEYS, renderPersonalTag, schoolNameFor, schoolYearLabel, schoolLines, photoUrl };

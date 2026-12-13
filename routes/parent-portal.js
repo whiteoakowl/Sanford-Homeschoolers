@@ -1750,7 +1750,7 @@ router.get('/name-tags', requirePortalPermission('view_parent_name_tags'), async
     const templates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
     const layout = templates[self.member_type] || templates.parent;
     const data = (await badgeDataForMembers([self]))[self.id];
-    previews[COOP_STYLE] = { html: NameTagRenderCore.renderBadgeElements(layout.elements, data), bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient) };
+    previews[COOP_STYLE] = { html: NameTagRenderCore.renderBadgeLayout(layout, data), bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient) };
     for (const t of PERSONAL_THEMES) previews[t.key] = renderPersonalTag(t.key, self, context);
   }
   res.render('parent-name-tags', {
@@ -1834,7 +1834,7 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
   const badges = members.map((m) => {
     const layout = templates[m.member_type] || templates.student;
     return {
-      html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
+      html: NameTagRenderCore.renderBadgeLayout(layout, dataByMember[m.id]),
       bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });

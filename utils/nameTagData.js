@@ -5,6 +5,19 @@ const db = require('../db');
 const { DEFAULT_LAYOUTS } = require('./nameTagBadge');
 const { adminPositionTitlesForMember, adminPositionTitlesForMembers } = require('./adminPositions');
 
+// Fields every member tag offers: the name on one line, the school year
+// ("2026 – 2027") and the member's photo (for image elements bound to
+// 'photo', e.g. the Co-op ID templates in public/js/coop-id-templates.js).
+function commonBadgeFields(member) {
+  const { schoolYearLabel, photoUrl } = require('./personalNameTags');
+  return {
+    fullName: (member.name || '').trim(),
+    gradeLine: [].concat(gradeLevelLabel(member.grade_level)).join(' '),
+    schoolYear: schoolYearLabel().replace('–', ' – '),
+    photo: photoUrl(member.photo_path) || '',
+  };
+}
+
 // Every setup_team a parent belongs to, in { day, title } shape - the
 // single source both cleanupTeamsForParent's flat "both days" list and
 // setupCleanupJobLabels' per-day labels (below) are derived from, so
@@ -190,17 +203,21 @@ async function badgeDataForMember(member) {
       ...setupCleanupJobLabels(teamRows),
       memberCode,
       barcodeValue: member.barcode,
+      ...commonBadgeFields(member),
     };
   }
   // A real request: "an admin name tag... logo, name, barcode, id number
   // and the admin position" - co-op staff/leaders (member_type === 'admin'),
   // no grade/allergies (those are student-only concepts).
   if (member.member_type === 'admin') {
+    const adminPosition = await adminPositionTitlesForMember(member.id);
     return {
       name: splitNameLines(member.name),
-      adminPosition: await adminPositionTitlesForMember(member.id),
+      adminPosition,
+      positionLine: adminPosition.join(' • '),
       memberCode,
       barcodeValue: member.barcode,
+      ...commonBadgeFields(member),
     };
   }
   return {
@@ -209,6 +226,7 @@ async function badgeDataForMember(member) {
     allergies: member.medical_notes || '',
     memberCode,
     barcodeValue: member.barcode,
+    ...commonBadgeFields(member),
   };
 }
 
@@ -247,12 +265,14 @@ async function badgeDataForMembers(members) {
       result[member.id] = {
         name: splitNameLines(member.name),
         adminPosition: positionTitlesByMember[member.id] || [],
+        positionLine: (positionTitlesByMember[member.id] || []).join(' • '),
         memberCode,
         barcodeValue: member.barcode,
       };
     } else {
       result[member.id] = { name: splitNameLines(member.name), gradeLevel: gradeLevelLabel(member.grade_level), allergies: member.medical_notes || '', memberCode, barcodeValue: member.barcode };
     }
+    Object.assign(result[member.id], commonBadgeFields(member));
   }
   return result;
 }

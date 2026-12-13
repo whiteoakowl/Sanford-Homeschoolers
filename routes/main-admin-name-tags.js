@@ -466,7 +466,7 @@ router.post('/print', async (req, res) => {
   const badges = members.map((m) => {
     const layout = templates[m.member_type] || templates.student;
     return {
-      html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
+      html: NameTagRenderCore.renderBadgeLayout(layout, dataByMember[m.id]),
       bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
@@ -493,7 +493,7 @@ router.post('/print/download.pdf', async (req, res) => {
   const badges = members.map((m) => {
     const layout = templates[m.member_type] || templates.student;
     return {
-      html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
+      html: NameTagRenderCore.renderBadgeLayout(layout, dataByMember[m.id]),
       bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
@@ -523,7 +523,7 @@ router.post('/print-plain-parent', async (req, res) => {
   const plainElements = template.elements.filter((el) => el.field !== 'setupCleanupDays');
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
-    html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
+    html: NameTagRenderCore.renderBadgeLayout({ ...template, elements: plainElements }, dataByMember[m.id]),
     bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
@@ -551,7 +551,7 @@ router.post('/print-plain-parent/download.pdf', async (req, res) => {
   const plainElements = template.elements.filter((el) => el.field !== 'setupCleanupDays');
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
-    html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
+    html: NameTagRenderCore.renderBadgeLayout({ ...template, elements: plainElements }, dataByMember[m.id]),
     bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
@@ -664,7 +664,7 @@ async function scheduleCardPrintLocals(body) {
   const scheduleByMember = await schedulesForMembers(members.map((m) => m.id));
   const cardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember);
   const cards = members.map((m) => ({
-    html: NameTagRenderCore.renderBadgeElements(template.elements, cardDataByMember[m.id]),
+    html: NameTagRenderCore.renderBadgeLayout(template, cardDataByMember[m.id]),
     bgCss,
   }));
 
@@ -867,7 +867,7 @@ router.post('/badges/bypass/print', async (req, res) => {
 
   const template = await getMiscTemplate('setupCleanup');
   const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
-  const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
+  const html = NameTagRenderCore.renderBadgeLayout(template, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
   res.render('main-admin-misc-badges-print', {
@@ -887,7 +887,7 @@ router.post('/badges/bypass/download.pdf', async (req, res) => {
 
   const template = await getMiscTemplate('setupCleanup');
   const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
-  const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
+  const html = NameTagRenderCore.renderBadgeLayout(template, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
   const pdf = await renderViewToPdf(req, 'main-admin-misc-badges-print', {
@@ -915,7 +915,7 @@ router.post('/badges/:type/print', requireMiscBadgeType, async (req, res) => {
   const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
-    html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
+    html: NameTagRenderCore.renderBadgeLayout(template, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
     bgCss,
   }));
 
@@ -941,7 +941,7 @@ router.post('/badges/:type/download.pdf', requireMiscBadgeType, async (req, res)
   const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
-    html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
+    html: NameTagRenderCore.renderBadgeLayout(template, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
     bgCss,
   }));
 

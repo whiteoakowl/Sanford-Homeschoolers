@@ -337,9 +337,9 @@ router.get('/members/:id/cards-fragment', async (req, res) => {
   const scheduleCardTemplate = await getScheduleCardTemplate();
   res.render('member-cards-fragment', {
     member,
-    badgeHtml: NameTagRenderCore.renderBadgeElements(badgeLayout.elements, await badgeDataForMember(member)),
+    badgeHtml: NameTagRenderCore.renderBadgeLayout(badgeLayout, await badgeDataForMember(member)),
     badgeBgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity, badgeLayout.backgroundGradient),
-    scheduleCardHtml: NameTagRenderCore.renderBadgeElements(scheduleCardTemplate.elements, await scheduleCardDataForMember(member)),
+    scheduleCardHtml: NameTagRenderCore.renderBadgeLayout(scheduleCardTemplate, await scheduleCardDataForMember(member)),
     scheduleCardBgCss: NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity, scheduleCardTemplate.backgroundGradient),
     badgeWidth: BADGE_WIDTH,
     badgeHeight: BADGE_HEIGHT,
@@ -1016,7 +1016,7 @@ async function cardsPrintView(member, layout) {
     const badgeLayout = await getTemplate(member.member_type);
     cards.push({
       heading: 'Name Tag',
-      html: NameTagRenderCore.renderBadgeElements(badgeLayout.elements, await badgeDataForMember(member)),
+      html: NameTagRenderCore.renderBadgeLayout(badgeLayout, await badgeDataForMember(member)),
       bgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity, badgeLayout.backgroundGradient),
       width: BADGE_WIDTH,
       height: BADGE_HEIGHT,
@@ -1025,7 +1025,7 @@ async function cardsPrintView(member, layout) {
     const template = await getScheduleCardTemplate();
     cards.push({
       heading: 'Schedule Card',
-      html: NameTagRenderCore.renderBadgeElements(template.elements, await scheduleCardDataForMember(member)),
+      html: NameTagRenderCore.renderBadgeLayout(template, await scheduleCardDataForMember(member)),
       bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
       width: CARD_WIDTH,
       height: CARD_HEIGHT,

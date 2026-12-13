@@ -322,7 +322,7 @@
     // browser height correction (already proven for 2+ actual stacked
     // positions) is what keeps however many lines any of this wraps to
     // inside the box, shrinking the font until they fit.
-    var NEVER_WRAP_FIELDS = { name: true, gradeLevel: true };
+    var NEVER_WRAP_FIELDS = { name: true, gradeLevel: true, fullName: true, gradeLine: true, positionLine: true, schoolYear: true };
     var autoFitWrap = (isBoundField && !NEVER_WRAP_FIELDS[el.field]) || (autoFit && !!el.autoFitWrap);
     // autoFitText's whole point (outside of autoFitWrap) is "stay on one
     // line, never clip" - a wrapped second line would just get cut off by
@@ -391,7 +391,10 @@
     );
   }
 
-  function renderImageEl(el) {
+  // An image element with a field (e.g. 'photo') shows that member's own
+  // picture from the badge data, and nothing when they have none.
+  function renderImageEl(el, data) {
+    if (el.field) el = Object.assign({}, el, { src: (data && data[el.field]) || '' });
     var style = elementBaseStyle(el) + ' overflow:hidden;';
     if (el.borderRadius) style += ' border-radius:' + (el.borderRadius >= 999 ? '50%' : clampNum(el.borderRadius, 0, 500, 0) + 'px') + ';';
     if (el.borderWidth) style += ' box-sizing:border-box; border:' + clampNum(el.borderWidth, 0, 20, 0) + 'px solid ' + safeColor(el.borderColor, '#1c2530') + ';';
@@ -514,7 +517,7 @@
     if (!el || el.hidden) return '';
     if (el.type === 'text') return renderTextEl(el, data);
     if (el.type === 'shape') return renderShapeEl(el);
-    if (el.type === 'image') return renderImageEl(el);
+    if (el.type === 'image') return renderImageEl(el, data);
     if (el.type === 'barcode') return renderBarcodeEl(el, data);
     if (el.type === 'table') return renderTableEl(el, data);
     return '';
@@ -526,9 +529,25 @@
     return (elements || []).map(function (el) { return renderElement(el, data); }).join('');
   }
 
+  // A whole layout. A portrait layout (layout.orientation === 'portrait')
+  // is designed upright at height x width, and printed turned a quarter
+  // turn inside the usual landscape badge box - the same 3.5 x 2.25 in
+  // piece of card stock, so every print sheet and front/back pairing
+  // stays exactly as it is.
+  function renderBadgeLayout(layout, data, size) {
+    layout = layout || {};
+    var html = renderBadgeElements(layout.elements, data);
+    if (layout.orientation !== 'portrait') return html;
+    var w = (size && size.width) || 336;
+    var h = (size && size.height) || 216;
+    var bg = backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient);
+    return '<div class="badge-portrait" style="position:absolute; left:' + (w - h) / 2 + 'px; top:' + (h - w) / 2 + 'px; width:' + h + 'px; height:' + w + 'px; transform:rotate(-90deg); background:' + bg + '; overflow:hidden;">' + html + '</div>';
+  }
+
   return {
     renderElement: renderElement,
     renderBadgeElements: renderBadgeElements,
+    renderBadgeLayout: renderBadgeLayout,
     backgroundCss: backgroundCss,
     gradientCss: gradientCss,
     safeColor: safeColor,

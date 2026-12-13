@@ -27,16 +27,18 @@
   }
 
   const NAME_TAG_PLACEHOLDERS = {
-    student: { name: 'Alex Student', gradeLevel: '5th Grade', allergies: 'Peanut allergy', memberCode: 'ID#012345', barcodeValue: '0123456789' },
+    student: { name: 'Alex Student', fullName: 'Alex Student', schoolYear: '2026 – 2027', gradeLine: '5th Grade', gradeLevel: '5th Grade', allergies: 'Peanut allergy', memberCode: 'ID#012345', barcodeValue: '0123456789' },
     parent: {
       name: 'Jordan Parent',
+      fullName: 'Jordan Parent',
+      schoolYear: '2026 – 2027',
       mondaySetupCleanup: 'Monday - Chairs & Tables',
       wednesdaySetupCleanup: 'Wednesday - Snack Table',
       setupCleanupDays: ['Monday - Chairs & Tables', 'Wednesday - Snack Table'],
       memberCode: 'ID#012345',
       barcodeValue: '0123456789',
     },
-    admin: { name: 'Sam Admin', adminPosition: ['President', 'Fundraising Coordinator'], memberCode: 'ID#012345', barcodeValue: '0123456789' },
+    admin: { name: 'Sam Admin', fullName: 'Sam Admin', schoolYear: '2026 – 2027', positionLine: 'President • Fundraising Coordinator', adminPosition: ['President', 'Fundraising Coordinator'], memberCode: 'ID#012345', barcodeValue: '0123456789' },
     setupCleanup: { day: 'Monday', title: 'Snack Table', leaderLabel: 'Leader: Jordan Parent', description: 'Set up the snack table and chairs before 9am.', barcodeValue: '012345', taskNumber: '3' },
     custom: { badgeNumber: '', title: 'Sample Badge', description: 'Custom badge text goes here.' },
   };
@@ -97,6 +99,15 @@
   }
   Object.values(docs).forEach((d) => {
     d.layout.elements = Array.isArray(d.layout.elements) ? d.layout.elements : [];
+    // A portrait layout (layout.orientation === 'portrait') is designed
+    // upright: the canvas swaps width and height. Prints turn it to fit the
+    // usual badge (NameTagRenderCore.renderBadgeLayout).
+    const baseWidth = d.width;
+    const baseHeight = d.height;
+    d.baseWidth = baseWidth;
+    d.baseHeight = baseHeight;
+    Object.defineProperty(d, 'width', { get: () => (d.layout && d.layout.orientation === 'portrait' ? baseHeight : baseWidth) });
+    Object.defineProperty(d, 'height', { get: () => (d.layout && d.layout.orientation === 'portrait' ? baseWidth : baseHeight) });
     d.history = [clone(d.layout)];
     d.historyIndex = 0;
     d.dirty = false;
@@ -769,6 +780,8 @@
   }
 
   function addBarcode() { addElement({ type: 'barcode', width: 250, height: 55 }); }
+  // Each member's own photo when printed (blank for members without one).
+  function addPhoto() { addElement({ type: 'image', field: 'photo', width: 90, height: 110, fit: 'cover', borderRadius: 8 }); }
   function addTable(field) { addElement({ type: 'table', field, width: 154, height: 145, fontSize: 8, borderColor: '#000000', headerColor: '#eaf4fd' }); }
 
   function addImage(src, natural) {
@@ -1079,7 +1092,7 @@
   // styled to match, then the tables underneath on a light background so
   // the table text stays readable.
   function scheduleStarter(base, t) {
-    if (doc.key !== 'scheduleCard') return base.build(t, doc.width, doc.height);
+    if (doc.key !== 'scheduleCard') return base.build(t, doc.baseWidth, doc.baseHeight);
     const W = doc.width;
     const H = doc.height;
     const dark = base.name === 'Hello' || base.name === 'Banner' || base.name === 'Bold';
@@ -1107,19 +1120,27 @@
 
   function applyLayout(layout) {
     if (elements().length && !confirm('Replace the current design with this one? You can undo this.')) return;
+    const turned = (doc.layout.orientation === 'portrait') !== (layout.orientation === 'portrait');
     doc.layout = Object.assign({ background: '#ffffff', backgroundOpacity: 1, backgroundGradient: null }, clone(layout));
     selection = [];
     commit();
+    if (turned) fitZoom();
     if (isPhone()) closePanel();
   }
 
   function thumb(layout, width) {
-    const scale = width / doc.width;
-    const wrap = h('div', { class: 'ds-thumb', style: 'width:' + width + 'px;height:' + doc.height * scale + 'px' });
-    const inner = h('div', { class: 'badge-canvas ds-thumb-canvas', style: 'width:' + doc.width + 'px;height:' + doc.height + 'px;transform:scale(' + scale + ');background:' + Render.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient) });
+    const portrait = layout.orientation === 'portrait';
+    const lw = portrait ? doc.baseHeight : doc.baseWidth;
+    const lh = portrait ? doc.baseWidth : doc.baseHeight;
+    const scale = width / lw;
+    const wrap = h('div', { class: 'ds-thumb', style: 'width:' + width + 'px;height:' + lh * scale + 'px' });
+    const inner = h('div', { class: 'badge-canvas ds-thumb-canvas', style: 'width:' + lw + 'px;height:' + lh + 'px;transform:scale(' + scale + ');background:' + Render.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient) });
     inner.innerHTML = Render.renderBadgeElements(layout.elements, doc.placeholder);
     wrap.appendChild(inner);
-    if (window.renderNameTagBarcodes) setTimeout(() => window.renderNameTagBarcodes(inner), 0);
+    setTimeout(() => {
+      if (window.renderNameTagBarcodes) window.renderNameTagBarcodes(inner);
+      if (window.runBadgeAutoFit) window.runBadgeAutoFit(inner);
+    }, 0);
     return wrap;
   }
 
@@ -1222,12 +1243,22 @@
       onclick: () => { themeIndex = i; renderPanel(); },
     }))));
     const grid = h('div', { class: 'ds-template-grid' });
+    body.appendChild(grid);
     STARTERS.forEach((s) => {
       const layout = scheduleStarter(s, THEMES[themeIndex]);
       grid.appendChild(h('button', { type: 'button', class: 'ds-template', 'aria-label': s.name + ' template', onclick: () => applyLayout(scheduleStarter(s, THEMES[themeIndex])) }, [thumb(layout, 128), h('span', { text: s.name })]));
     });
     grid.appendChild(h('button', { type: 'button', class: 'ds-template', 'aria-label': 'Original design', onclick: () => applyLayout(doc.defaultLayout) }, [thumb(doc.defaultLayout, 128), h('span', { text: 'Original' })]));
-    body.appendChild(grid);
+    // Co-op ID designs in the co-op's orange and blue (public/js/coop-id-templates.js).
+    if (window.CoopIdTemplates && MEMBER_TAGS.includes(doc.key)) {
+      body.appendChild(h('p', { class: 'ds-mini-label', text: 'Co-op ID' }));
+      const ids = h('div', { class: 'ds-template-grid' });
+      window.CoopIdTemplates.DESIGNS.forEach((d) => {
+        const layout = window.CoopIdTemplates.build(d.key, doc.key);
+        ids.appendChild(h('button', { type: 'button', class: 'ds-template' + (d.portrait ? ' ds-template-portrait' : ''), 'aria-label': d.name + ' template', onclick: () => applyLayout(window.CoopIdTemplates.build(d.key, doc.key)) }, [thumb(layout, d.portrait ? 82 : 128), h('span', { text: d.name + (d.portrait ? ' (upright)' : '') })]));
+      });
+      body.appendChild(ids);
+    }
   }
 
   const TEXT_STYLES = [
@@ -1269,6 +1300,7 @@
     }))));
     if (doc.barcode || doc.tableFields.length) body.appendChild(h('p', { class: 'ds-mini-label', text: 'Member info' }));
     if (doc.barcode) body.appendChild(btn('Barcode', addBarcode, { icon: 'barcode', cls: 'ds-btn-wide' }));
+    if (MEMBER_TAGS.includes(doc.key)) body.appendChild(btn('Member photo', addPhoto, { icon: 'image', cls: 'ds-btn-wide' }));
     doc.tableFields.forEach((f) => body.appendChild(btn(f.label + ' table', () => addTable(f.field), { icon: 'grid', cls: 'ds-btn-wide' })));
   }
 

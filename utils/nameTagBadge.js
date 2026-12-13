@@ -20,12 +20,17 @@ const BADGE_HEIGHT = 216;
 const FIELDS_BY_TYPE = {
   student: [
     { field: 'name', label: 'Name' },
+    { field: 'fullName', label: 'Name (one line)' },
+    { field: 'schoolYear', label: 'School Year' },
     { field: 'gradeLevel', label: 'Grade Level' },
+    { field: 'gradeLine', label: 'Grade Level (one line)' },
     { field: 'allergies', label: 'Allergies' },
     { field: 'memberCode', label: 'Member ID' },
   ],
   parent: [
     { field: 'name', label: 'Name' },
+    { field: 'fullName', label: 'Name (one line)' },
+    { field: 'schoolYear', label: 'School Year' },
     // One shared field/element for both days (utils/nameTagData.js's
     // setupCleanupJobLabels hands back the two lines as an array) - a
     // real request: Monday's and Wednesday's jobs should "share a text
@@ -57,7 +62,10 @@ const FIELDS_BY_TYPE = {
   // optionally chosen on the member form.
   admin: [
     { field: 'name', label: 'Name' },
+    { field: 'fullName', label: 'Name (one line)' },
+    { field: 'schoolYear', label: 'School Year' },
     { field: 'adminPosition', label: 'Admin Position' },
+    { field: 'positionLine', label: 'Admin Position (one line)' },
     { field: 'memberCode', label: 'Member ID' },
   ],
   // A real bug report: "Setup/cleanup task cards are a mess... The only

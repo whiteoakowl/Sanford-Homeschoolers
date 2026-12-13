@@ -980,7 +980,7 @@ async function scheduleCardPrintLocals(body) {
   // scheduleCardDataForMembers' own comment).
   const cardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember);
   const cards = members.map((m) => ({
-    html: NameTagRenderCore.renderBadgeElements(template.elements, cardDataByMember[m.id]),
+    html: NameTagRenderCore.renderBadgeLayout(template, cardDataByMember[m.id]),
     bgCss,
   }));
 
