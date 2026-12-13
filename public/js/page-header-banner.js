@@ -135,6 +135,7 @@
     var link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = 'https://fonts.googleapis.com/css2?family=Pacifico&display=swap';
+    link.onload = function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); else fitAll(); };
     document.head.appendChild(link);
   }
 
@@ -142,7 +143,7 @@
     var all = main.querySelectorAll('h1');
     for (var i = 0; i < all.length; i++) {
       var h = all[i];
-      if (h.closest('[data-no-page-banner], dialog, template, .print-only, .print-header, .ph-banner, .cf-stage, .event-theme-hero, .cfe-topbar, [hidden]')) continue;
+      if (h.closest('[data-no-page-banner], dialog, template, .print-only, .print-header, .ph-banner, .cf-stage, .cf-hero, .cfe-topbar, [hidden]')) continue;
       return h;
     }
     return null;
@@ -240,6 +241,47 @@
     });
   }
 
+  // Shrink to fit (a real request: "Shrink to fit... make it to where
+  // the titles are well centered and mostly on 1 line, maybe 2 if really
+  // needed"). Back and Menu get the same width so the title sits in the
+  // true middle; then the title shrinks until it fits on one line, and
+  // only drops to two lines when one line would be too small to read.
+  // Words never split mid-word.
+  function fit(banner) {
+    if (!banner || !banner.isConnected) return;
+    var back = banner.querySelector('.ph-back');
+    var menu = banner.querySelector('.ph-menu-btn');
+    var center = banner.querySelector('.ph-center');
+    var h1 = banner.querySelector('.ph-title');
+    if (!back || !menu || !center || !h1) return;
+    banner.style.removeProperty('--ph-side');
+    banner.style.setProperty('--ph-side', Math.max(back.offsetWidth, menu.offsetWidth) + 'px');
+    h1.style.fontSize = '';
+    h1.style.whiteSpace = '';
+    h1.classList.remove('is-two-line');
+    var base = Math.round(parseFloat(window.getComputedStyle(h1).fontSize) || 24);
+    var phone = window.innerWidth <= 860;
+    // Does the title fit in `lines` lines at this size? (measured, not
+    // guessed - the browser lays it out each try)
+    function fits(size, lines) {
+      h1.style.fontSize = size + 'px';
+      var lh = parseFloat(window.getComputedStyle(h1).lineHeight) || size * 1.15;
+      return h1.scrollWidth <= h1.clientWidth + 1 && h1.scrollHeight <= lh * lines + 2;
+    }
+    var size;
+    // One line, as big as fits, down to a readable floor.
+    h1.style.whiteSpace = 'nowrap';
+    for (size = base; size >= (phone ? 16 : 22); size -= 1) if (fits(size, 1)) return;
+    // Otherwise two lines.
+    h1.style.whiteSpace = '';
+    h1.classList.add('is-two-line');
+    for (size = base; size > 12; size -= 1) if (fits(size, 2)) return;
+    h1.style.fontSize = '12px';
+  }
+  function fitAll() {
+    document.querySelectorAll('.ph-banner').forEach(fit);
+  }
+
   function build() {
     var main = document.getElementById('main-content');
     if (!main) return;
@@ -331,6 +373,7 @@
     banner.appendChild(menuBtn);
     banner.appendChild(pop);
     document.body.classList.add('has-page-banner');
+    fit(banner);
   }
 
   document.addEventListener('click', function (e) {
@@ -344,4 +387,12 @@
   // Saving a form swaps the page's <main> in place (background-save.js),
   // which puts the plain title back - rebuild the banner after that.
   document.addEventListener('background-save:updated', function () { setTimeout(build, 0); });
+  // Refit when the screen size changes or the title fonts finish loading.
+  var fitTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitAll, 80);
+  });
+  window.addEventListener('load', fitAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
 })();

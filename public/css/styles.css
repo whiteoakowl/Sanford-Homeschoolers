@@ -19582,7 +19582,9 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   --ph-sea: #2f5f9e;
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* --ph-side: the wider of Back / Menu, set by page-header-banner.js
+     fit() on both sides so the title sits in the true middle. */
+  grid-template-columns: var(--ph-side, auto) minmax(0, 1fr) var(--ph-side, auto);
   align-items: center;
   gap: 1rem;
   min-height: 150px;
@@ -19637,13 +19639,17 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .ph-back.is-home { visibility: hidden; }
 
 .ph-center { display: flex; align-items: center; justify-content: center; gap: 1rem; min-width: 0; }
-.ph-art { flex: none; font-size: 3.6rem; line-height: 1; filter: drop-shadow(0 3px 4px rgba(15, 30, 60, 0.25)); }
+.ph-back { justify-self: start; }
+.ph-menu-btn { justify-self: end; }
+.ph-art { flex: none; font-size: 3rem; line-height: 1; filter: drop-shadow(0 3px 4px rgba(15, 30, 60, 0.25)); }
 .ph-banner h1.ph-title {
   margin: 0 !important; padding: 0 !important; min-width: 0; border: 0 !important;
   font-family: Georgia, 'Playfair Display', 'Times New Roman', serif;
-  font-size: clamp(1.6rem, 3.2vw, 2.6rem); font-weight: 700; line-height: 1.15;
-  color: inherit; text-align: center; overflow-wrap: anywhere;
+  font-size: clamp(1.6rem, 3.2vw, 2.5rem); font-weight: 700; line-height: 1.15;
+  color: inherit; text-align: center;
+  overflow-wrap: normal; word-break: normal; hyphens: manual; text-wrap: balance;
 }
+.ph-banner h1.ph-title.is-two-line { line-height: 1.12; }
 .ph-banner.is-dark h1.ph-title { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 
 .ph-menu-btn {
@@ -19696,26 +19702,28 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .ph-hidden-back, .has-page-banner .portal-back-link { display: none !important; }
 
 @media (max-width: 860px) {
-  .ph-banner { gap: 0.6rem; min-height: 118px; padding: 0.85rem 0.9rem 2.2rem; border-radius: 16px; }
-  .ph-wave { height: 34%; min-height: 34px; }
-  .ph-branch { height: 100px; }
-  .ph-branch-l { left: -12px; }
-  .ph-branch-r { height: 86px; right: -10px; }
+  .ph-banner { gap: 0.5rem; min-height: 96px; padding: 0.65rem 0.7rem 1.8rem; border-radius: 16px; }
+  .ph-wave { height: 30%; min-height: 28px; }
+  .ph-branch { height: 72px; }
+  .ph-branch-l { left: -14px; }
+  .ph-branch-r { height: 62px; right: -12px; }
   .ph-branch-tr, .ph-branch-tl { display: none; }
   .ph-spark { display: none; }
-  .ph-back { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
-  .ph-art { font-size: 2.6rem; }
-  .ph-center { gap: 0.55rem; }
-  .ph-banner h1.ph-title { font-size: clamp(1.25rem, 5.4vw, 1.7rem); }
-  .ph-menu-btn { padding: 0; width: 3rem; height: 3rem; justify-content: center; }
+  /* Back is a round icon button on phones, the same size as Menu, so
+     the title gets the room. */
+  .ph-back { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; }
+  .ph-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ph-art { font-size: 1.7rem; }
+  .ph-center { gap: 0.4rem; }
+  .ph-banner h1.ph-title { font-size: 1.55rem; }
+  .ph-menu-btn { padding: 0; width: 2.4rem; height: 2.4rem; justify-content: center; }
   .ph-menu-label { display: none; }
-  .ph-burger { width: 20px; }
+  .ph-burger { width: 17px; }
 }
 @media (max-width: 420px) {
-  .ph-back { padding: 0.4rem 0.6rem; }
-  .ph-back span { font-size: 0.82rem; }
-  .ph-art { font-size: 2.1rem; }
-  .ph-menu-btn { width: 2.6rem; height: 2.6rem; }
+  .ph-back { width: 2.2rem; height: 2.2rem; }
+  .ph-art { font-size: 1.45rem; }
+  .ph-menu-btn { width: 2.2rem; height: 2.2rem; }
 }
 @media print {
   .ph-banner { display: block; min-height: 0; padding: 0; margin: 0 0 0.75rem; border: 0; box-shadow: none; background: none !important; color: #000; }
