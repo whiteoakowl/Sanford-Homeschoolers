@@ -503,6 +503,44 @@
     var m = /^([a-z]+)Schedule$/.exec(el.field || '');
     return m ? m[1] : '';
   }
+  // Font size (px) that lets text fit a cell `width` px wide on up to
+  // `lines` lines (words never split), never above `base` - a measured-
+  // free estimate with a generous per-character width so it errs small.
+  var CHAR_W = 0.55;
+  function fitCellText(text, width, lines, base, rowH) {
+    text = String(text || '');
+    if (!text || width <= 0) return base;
+    var size = base;
+    var words = text.split(/\s+/);
+    var longest = Math.max.apply(null, words.map(function (w) { return w.length; }));
+    size = Math.min(size, width / (longest * CHAR_W));
+    if (lines <= 1) {
+      size = Math.min(size, width / (text.length * CHAR_W));
+    } else {
+      // Fits on one line at this size? Otherwise make sure two lines hold
+      // it (greedy wrap at the size, shrinking until it does).
+      for (var guard = 0; guard < 40; guard++) {
+        var perLine = Math.floor(width / (size * CHAR_W));
+        var used = 1;
+        var len = 0;
+        words.forEach(function (w) {
+          if (!len) { len = w.length; return; }
+          if (len + 1 + w.length <= perLine) len += 1 + w.length;
+          else { used += 1; len = w.length; }
+        });
+        if (used <= lines && used * size * 1.08 <= rowH - 1) break;
+        size *= 0.94;
+      }
+    }
+    return Math.max(3, Math.round(size * 10) / 10);
+  }
+  function rgbaOf(hex, alpha) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return 'rgba(0,0,0,' + alpha + ')';
+    var n = parseInt(m[1], 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
   function renderCardsTableEl(el, data) {
     var rows = (data && data[el.field]) || [];
     var fs = num(el.fontSize, 7);
@@ -516,28 +554,62 @@
       '<div style="flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:' + (fs * 0.6) + 'px; padding:' + (fs * 0.15) + 'px 0 ' + (fs * 0.1) + 'px;">' +
       '<span style="flex:none; width:' + badge + 'px; height:' + badge + 'px; border-radius:50%; background:' + accent + '; display:flex; align-items:center; justify-content:center;">' + CALENDAR_ICON + '</span>' +
       '<span style="font-size:' + (fs * 1.6) + 'px; font-weight:800; letter-spacing:0.02em; text-transform:uppercase; color:' + accent + '; white-space:nowrap; line-height:1;">' + esc(dayLabelFor(el)) + '</span></div>';
-    var cols = ['44%', '28%', '28%'];
+    // A real request: "Time column should be first." Each row: the
+    // numbered circle and the time, then the class, then the location.
+    // A real request: "Add lines for columns. Make sure the full time is
+    // always able to be seen and the class name. Shrink all to fit." Thin
+    // lines split each row's columns, and nothing is cut off: the time and
+    // location shrink until they fit, and the class name wraps onto at
+    // most two lines and shrinks until every word fits.
+    var COLS = [0.33, 0.43, 0.24];
+    var cols = COLS.map(function (c) { return c * 100 + '%'; });
+    var line = rgbaOf(accent, 0.35);
+    var cellPad = fs * 0.35;
+    var rowPad = fs * 0.4;
+    var innerW = num(el.width, 159) - 2 * fs * 0.55 - 2 * rowPad;
+    var rowH = (num(el.height, 160) - fs * 0.55 - fs * 0.6 - fs * 2.9 - fs * 1.1 - 5 * fs * 0.3) / 4;
+    var dot = Math.round(Math.min(fs * 1.7, rowH * 0.7));
+    var colW = [
+      innerW * COLS[0] - cellPad - dot - fs * 0.35,
+      innerW * COLS[1] - 2 * cellPad,
+      innerW * COLS[2] - 2 * cellPad,
+    ];
     function cell(i, extra) {
-      return 'width:' + cols[i] + '; min-width:0; overflow:hidden; text-align:' + (i === 0 ? 'left' : 'center') + ';' + (extra || '');
+      return 'width:' + cols[i] + '; min-width:0; box-sizing:border-box; align-self:stretch; display:flex; align-items:center;' +
+        ' justify-content:' + (i === 2 ? 'center' : 'flex-start') + '; text-align:' + (i === 2 ? 'center' : 'left') + ';' +
+        ' padding:0 ' + cellPad + 'px;' + (i > 0 ? ' border-left:1px solid ' + line + ';' : '') + (extra || '');
     }
     var titleStyle = 'font-size:' + (fs * 0.85) + 'px; font-weight:800; letter-spacing:0.03em; color:' + accent + '; white-space:nowrap;';
+    function title(i, text) {
+      return '<span style="width:' + cols[i] + '; box-sizing:border-box; padding:0 ' + cellPad + 'px; text-align:' + (i === 2 ? 'center' : 'left') + '; ' + titleStyle + '">' + text + '</span>';
+    }
     var titles =
-      '<div style="flex:0 0 auto; display:flex; align-items:center; padding:0 ' + (fs * 0.4) + 'px;">' +
-      '<span style="' + cell(0, ' padding-left:' + (fs * 0.4) + 'px; ' + titleStyle) + '">CLASS</span>' +
-      '<span style="' + cell(1, titleStyle) + '">TIME</span>' +
-      '<span style="' + cell(2, titleStyle) + '">LOCATION</span></div>';
-    var dot = Math.round(fs * 1.7);
+      '<div style="flex:0 0 auto; display:flex; align-items:center; padding:0 ' + rowPad + 'px;">' +
+      title(0, 'TIME') + title(1, 'CLASS') + title(2, 'LOCATION') + '</div>';
+    var oneLine = ' white-space:nowrap; line-height:1.05;';
+    var twoLines = ' white-space:normal; overflow-wrap:normal; word-break:normal; line-height:1.08;';
     var body = '';
     for (var i = 0; i < 4; i++) {
       var r = rows[i] || {};
-      var clamp = ' display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.08; max-height:2.16em; overflow:hidden; overflow-wrap:anywhere;';
+      var time = String(r.time || '—');
+      var cls = String(r.className || '—');
+      var room = String(r.room || '—');
+      var timeSize = fitCellText(time, colW[0], 1, fs, rowH);
+      // Class and location stay on one line when that only needs a small
+      // shrink; otherwise they wrap onto two.
+      var classOne = fitCellText(cls, colW[1], 1, fs, rowH);
+      var roomOne = fitCellText(room, colW[2], 1, fs, rowH);
+      var classWrap = classOne < fs * 0.8;
+      var roomWrap = roomOne < fs * 0.8;
+      var classSize = classWrap ? fitCellText(cls, colW[1], 2, fs, rowH) : classOne;
+      var roomSize = roomWrap ? fitCellText(room, colW[2], 2, fs, rowH) : roomOne;
       body +=
-        '<div style="flex:1 1 0; min-height:0; display:flex; align-items:center; gap:0; padding:0 ' + (fs * 0.4) + 'px; background:rgba(255,255,255,0.9); border-radius:' + (fs * 0.5) + 'px; font-size:' + fs + 'px;">' +
-        '<span style="' + cell(0, ' display:flex; align-items:center; gap:' + (fs * 0.4) + 'px;') + '">' +
-        '<span style="flex:none; width:' + dot + 'px; height:' + dot + 'px; border-radius:50%; background:' + accent + '; color:#ffffff; font-weight:800; font-size:' + (fs * 0.95) + 'px; line-height:1; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;">' + (i + 1) + '</span>' +
-        '<span style="min-width:0;' + clamp + '">' + esc(r.className || '—') + '</span></span>' +
-        '<span style="' + cell(1, ' white-space:nowrap; text-overflow:ellipsis;') + '">' + esc(r.time || '—') + '</span>' +
-        '<span style="' + cell(2, clamp) + '">' + esc(r.room || '—') + '</span></div>';
+        '<div style="flex:1 1 0; min-height:0; display:flex; align-items:center; padding:0 ' + rowPad + 'px; background:rgba(255,255,255,0.9); border-radius:' + (fs * 0.5) + 'px;">' +
+        '<span style="' + cell(0, ' gap:' + (fs * 0.35) + 'px;') + '">' +
+        '<span style="flex:none; width:' + dot + 'px; height:' + dot + 'px; border-radius:50%; background:' + accent + '; color:#ffffff; font-weight:800; font-size:' + (dot * 0.56) + 'px; line-height:1; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;">' + (i + 1) + '</span>' +
+        '<span style="font-size:' + timeSize + 'px;' + oneLine + '">' + esc(time) + '</span></span>' +
+        '<span style="' + cell(1) + '"><span style="font-size:' + classSize + 'px;' + (classWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span></span>' +
+        '<span style="' + cell(2) + '"><span style="font-size:' + roomSize + 'px;' + (roomWrap ? twoLines : oneLine) + '">' + esc(room) + '</span></span></div>';
     }
     return '<div class="badge-el badge-el-table badge-el-table-cards" data-id="' + esc(el.id) + '" data-type="table" style="' + style + '">' + head + titles + body + '</div>';
   }
@@ -605,9 +677,47 @@
   // turn inside the usual landscape badge box - the same 3.5 x 2.25 in
   // piece of card stock, so every print sheet and front/back pairing
   // stays exactly as it is.
+  // The schedule card follows the semester's own class days (a real
+  // request: "Show me an example if there is only one day that semester.
+  // Not two"). When the card's data lists the days (data.scheduleDays,
+  // with data.daySchedules[day] = that day's rows), the day panels
+  // (tableStyle 'cards', left to right) show those days in order: one
+  // day fills the whole width the panels share, two days sit side by
+  // side, and a panel with no day left over isn't drawn.
+  var DAY_NAMES = { monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday', thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday', sunday: 'Sunday' };
+  function followScheduleDays(elements, data) {
+    var days = data && data.scheduleDays;
+    if (!Array.isArray(days) || !days.length || !elements) return elements;
+    var panels = elements.filter(function (el) { return el && el.type === 'table' && el.tableStyle === 'cards' && !el.hidden; })
+      .sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+    if (!panels.length) return elements;
+    var left = Math.min.apply(null, panels.map(function (el) { return el.x; }));
+    var right = Math.max.apply(null, panels.map(function (el) { return el.x + el.width; }));
+    var shown = Math.min(days.length, panels.length);
+    var swap = {};
+    panels.forEach(function (el, i) {
+      if (i >= shown) { swap[el.id] = null; return; }
+      var day = days[i];
+      var field = '__day_' + day;
+      var next = Object.assign({}, el, { field: field, dayLabel: DAY_NAMES[day] || day });
+      if (shown === 1) next = Object.assign(next, { x: left, width: right - left });
+      swap[el.id] = next;
+    });
+    return elements.map(function (el) {
+      if (!el || !(el.id in swap)) return el;
+      return swap[el.id] ? swap[el.id] : Object.assign({}, el, { hidden: true });
+    });
+  }
+  function withDayRows(data) {
+    if (!data || !data.daySchedules) return data;
+    var out = Object.assign({}, data);
+    Object.keys(data.daySchedules).forEach(function (day) { out['__day_' + day] = data.daySchedules[day]; });
+    return out;
+  }
+
   function renderBadgeLayout(layout, data, size) {
     layout = layout || {};
-    var html = renderBadgeElements(layout.elements, data);
+    var html = renderBadgeElements(followScheduleDays(layout.elements, data), withDayRows(data));
     if (layout.orientation !== 'portrait') return html;
     var w = (size && size.width) || 336;
     var h = (size && size.height) || 216;

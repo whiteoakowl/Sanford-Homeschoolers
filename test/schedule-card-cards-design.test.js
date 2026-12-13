@@ -46,3 +46,45 @@ test('a plain table (older designs) still draws the old grid', () => {
   assert.match(html, /<table/);
   assert.match(html, />Class Name<\/th>/);
 });
+
+// A real request: "Time column should be first."
+test('each day panel lists Time first, then Class, then Location', () => {
+  const html = core.renderBadgeLayout(DEFAULT_LAYOUT, data);
+  const panel = html.slice(html.indexOf('badge-el-table-cards'));
+  assert.ok(panel.indexOf('>TIME<') < panel.indexOf('>CLASS<') && panel.indexOf('>CLASS<') < panel.indexOf('>LOCATION<'));
+  assert.ok(panel.indexOf('>8:30am<') < panel.indexOf('>Pottery<'), 'the time comes before the class in each row');
+});
+
+// A real request: "Show me an example if there is only one day that
+// semester. Not two." The panels follow the semester's own days.
+test('a one-day semester gets one full-width panel for that day; two days sit side by side', () => {
+  const rows = [{ time: '9:00am', className: 'Drama', room: 'Hall' }];
+  const one = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['wednesday'], daySchedules: { wednesday: rows } });
+  assert.equal((one.match(/badge-el-table-cards/g) || []).length, 1, 'only one panel is drawn');
+  assert.match(one, />Wednesday<\/span>/);
+  assert.doesNotMatch(one, />Monday<\/span>/);
+  assert.match(one, />Drama</);
+  const mon = DEFAULT_LAYOUT.elements.find((el) => el.id === 'mon-table');
+  const wed = DEFAULT_LAYOUT.elements.find((el) => el.id === 'wed-table');
+  assert.match(one, new RegExp(`left:${mon.x}px; top:${mon.y}px; width:${wed.x + wed.width - mon.x}px;`), 'it spans both panels\' width');
+
+  const two = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['tuesday', 'thursday'], daySchedules: { tuesday: rows, thursday: [] } });
+  assert.equal((two.match(/badge-el-table-cards/g) || []).length, 2);
+  assert.match(two, />Tuesday<\/span>/);
+  assert.match(two, />Thursday<\/span>/);
+});
+
+// A real request: "Add lines for columns. Make sure the full time is
+// always able to be seen and the class name. Shrink all to fit."
+test('rows have column lines, and long times and class names shrink instead of being cut off', () => {
+  const long = { time: '12:30pm-1:45pm', className: 'Advanced Environmental Science Laboratory', room: 'Playground Pavilion B' };
+  const html = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['monday', 'wednesday'], daySchedules: { monday: [long], wednesday: [] } });
+  assert.match(html, /border-left:1px solid rgba\(31,95,168,0\.35\)/, 'thin lines between the columns');
+  assert.doesNotMatch(html, /text-overflow:ellipsis|line-clamp/, 'nothing is cut off with "..."');
+  assert.match(html, />12:30pm-1:45pm</);
+  assert.match(html, />Advanced Environmental Science Laboratory</);
+  const size = (text) => parseFloat(new RegExp(`font-size:([0-9.]+)px;[^"]*">${text}<`).exec(html)[1]);
+  assert.ok(size('12:30pm-1:45pm') < 7, 'a long time shrinks');
+  assert.ok(size('Advanced Environmental Science Laboratory') < 7, 'a long class name shrinks');
+  assert.equal(size('—'), 7, 'short text keeps the normal size');
+});

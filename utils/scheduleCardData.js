@@ -6,6 +6,19 @@ const db = require('../db');
 const { DEFAULT_LAYOUT } = require('./scheduleCardBadge');
 const { getMemberSchedule } = require('./schedule');
 const { familyOf, byLastName } = require('./members');
+const { listKioskClassDays } = require('./classSchedule');
+
+// A real request: "Show me an example if there is only one day that
+// semester. Not two." The card's day panels follow the class days of the
+// semester the kiosk is set to (Settings > Kiosk - the same semester the
+// name tags are scanned for): scheduleDays lists them in week order and
+// daySchedules holds each day's rows (see followScheduleDays in
+// public/js/name-tag-render-core.js).
+function dayScheduleData(days, byDay) {
+  const daySchedules = {};
+  for (const d of days) daySchedules[d] = toTableRows(byDay[d] || []);
+  return { scheduleDays: days, daySchedules };
+}
 
 // Converts a day's 4 { class_number, time, class_name, room, teacher }
 // rows (the schedule module's shape) into the { time, className, room }
@@ -103,7 +116,9 @@ function allergyLabel(medicalNotes) {
 async function scheduleCardDataForMember(member, precomputedSchedule) {
   const byDay = precomputedSchedule || (await getMemberSchedule(member.id)).byDay;
   const primaryParent = member.member_type === 'student' ? await primaryParentFor(member) : null;
+  const days = await listKioskClassDays();
   return {
+    ...dayScheduleData(days, byDay),
     name: member.name,
     allergy: allergyLabel(member.medical_notes),
     primaryParentPhone: primaryParent ? `Parent Phone: ${primaryParent.phone || 'Not on file'}` : '',
@@ -121,11 +136,13 @@ async function scheduleCardDataForMember(member, precomputedSchedule) {
 // { [memberId]: <same shape scheduleCardDataForMember returns> }.
 async function scheduleCardDataForMembers(members, scheduleByMember) {
   const primaryParentByMember = await primaryParentsFor(members);
+  const days = await listKioskClassDays();
   const result = {};
   for (const member of members) {
     const schedule = scheduleByMember[member.id] || {};
     const primaryParent = primaryParentByMember[member.id] || null;
     result[member.id] = {
+      ...dayScheduleData(days, schedule),
       name: member.name,
       allergy: allergyLabel(member.medical_notes),
       primaryParentPhone: primaryParent ? `Parent Phone: ${primaryParent.phone || 'Not on file'}` : '',
