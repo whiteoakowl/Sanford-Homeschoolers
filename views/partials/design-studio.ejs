@@ -1,0 +1,113 @@
+<%# The Canva-style Design Studio (public/js/design-studio.js) for name
+    tags, Setup/Cleanup and Custom badges, and schedule cards. Locals:
+      docOptions - [{ value, label }] in the order the picker shows them
+      initialType - which design opens first
+    The designs themselves come from the #name-tag-data and
+    #schedule-card-data JSON blocks the page already renders. %>
+<div class="ds" id="design-studio" data-initial="<%= initialType || 'student' %>"<%= (typeof explicitType !== 'undefined' && explicitType) ? ' data-explicit=1' : '' %>>
+  <div class="ds-launch" id="ds-launch">
+    <div class="ds-launch-preview" id="ds-launch-preview"></div>
+    <button type="button" class="primary-btn ds-launch-btn" id="ds-launch-btn"><svg class="icon"><use href="#icon-edit"/></svg> Open Designer</button>
+  </div>
+
+  <div class="ds-shell" id="ds-shell">
+    <header class="ds-topbar">
+      <button type="button" class="ds-icon-btn ds-exit-btn" id="ds-exit-btn" aria-label="Close designer" title="Close designer"><svg class="icon"><use href="#icon-x-circle"/></svg></button>
+      <label class="ds-visually-hidden" for="ds-doc-select">Design</label>
+      <select class="ds-doc-select" id="ds-doc-select">
+        <% docOptions.forEach(function (o) { %>
+          <option value="<%= o.value %>" <%= o.value === initialType ? 'selected' : '' %>><%= o.label %></option>
+        <% }); %>
+      </select>
+      <span class="ds-size-label" id="ds-size-label">3.5 × 2.25 in</span>
+      <div class="ds-topbar-group">
+        <button type="button" class="ds-icon-btn" id="ds-undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="icon"><use href="#icon-undo"/></svg></button>
+        <button type="button" class="ds-icon-btn" id="ds-redo" aria-label="Redo" title="Redo (Ctrl+Y)"><svg class="icon"><use href="#icon-redo"/></svg></button>
+      </div>
+      <span class="ds-status" id="ds-status" role="status" aria-live="polite"></span>
+      <div class="ds-topbar-right">
+        <div class="ds-menu-wrap">
+          <button type="button" class="ds-icon-btn" id="ds-more-btn" aria-haspopup="true" aria-expanded="false" aria-label="More options" title="More options"><svg class="icon"><use href="#icon-more"/></svg></button>
+          <div class="ds-menu" id="ds-more-menu" hidden>
+            <button type="button" data-action="toggle-grid"><svg class="icon"><use href="#icon-grid"/></svg> <span>Show grid</span></button>
+            <button type="button" data-action="toggle-snap"><svg class="icon"><use href="#icon-magnet"/></svg> <span>Snap to grid</span></button>
+            <button type="button" data-action="copy-all" id="ds-copy-all"><svg class="icon"><use href="#icon-duplicate"/></svg> <span>Copy design to all name tags</span></button>
+            <button type="button" data-action="reset"><svg class="icon"><use href="#icon-refresh"/></svg> <span>Reset to default design</span></button>
+            <button type="button" data-action="shortcuts"><svg class="icon"><use href="#icon-help-circle"/></svg> <span>Keyboard shortcuts</span></button>
+          </div>
+        </div>
+        <button type="button" class="primary-btn ds-save-btn" id="ds-save-btn"><svg class="icon"><use href="#icon-save"/></svg> <span>Save</span></button>
+      </div>
+    </header>
+
+    <div class="ds-body">
+      <nav class="ds-rail" id="ds-rail" aria-label="Design tools">
+        <button type="button" data-panel="templates"><svg class="icon"><use href="#icon-grid"/></svg><span>Templates</span></button>
+        <button type="button" data-panel="text"><svg class="icon"><use href="#icon-type"/></svg><span>Text</span></button>
+        <button type="button" data-panel="elements"><svg class="icon"><use href="#icon-square"/></svg><span>Elements</span></button>
+        <button type="button" data-panel="uploads"><svg class="icon"><use href="#icon-upload"/></svg><span>Uploads</span></button>
+        <button type="button" data-panel="background"><svg class="icon"><use href="#icon-palette"/></svg><span>Background</span></button>
+        <button type="button" data-panel="layers"><svg class="icon"><use href="#icon-list-bullet"/></svg><span>Layers</span></button>
+      </nav>
+
+      <aside class="ds-panel ds-sheet" id="ds-panel" hidden>
+        <div class="ds-sheet-head">
+          <span class="ds-sheet-grip" aria-hidden="true"></span>
+          <h2 class="ds-sheet-title" id="ds-panel-title"></h2>
+          <button type="button" class="ds-icon-btn" data-close="panel" aria-label="Close panel"><svg class="icon"><use href="#icon-x-circle"/></svg></button>
+        </div>
+        <div class="ds-sheet-body" id="ds-panel-body"></div>
+      </aside>
+
+      <section class="ds-workspace" id="ds-workspace">
+        <div class="ds-context" id="ds-context" role="toolbar" aria-label="Selected element"></div>
+        <div class="ds-stage" id="ds-stage">
+          <div class="ds-page" id="ds-page">
+            <div class="badge-canvas ds-canvas" id="ds-canvas"></div>
+            <div class="ds-grid" id="ds-grid" hidden></div>
+            <div class="ds-guides" id="ds-guides"></div>
+            <div class="ds-overlay" id="ds-overlay"></div>
+          </div>
+          <div class="ds-marquee" id="ds-marquee" hidden></div>
+        </div>
+        <div class="ds-zoombar">
+          <button type="button" class="ds-icon-btn" id="ds-zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="icon"><use href="#icon-minus"/></svg></button>
+          <input type="range" id="ds-zoom-range" min="25" max="400" step="5" aria-label="Zoom" />
+          <button type="button" class="ds-icon-btn" id="ds-zoom-in" aria-label="Zoom in" title="Zoom in"><svg class="icon"><use href="#icon-plus"/></svg></button>
+          <button type="button" class="ds-zoom-label" id="ds-zoom-fit" title="Fit to screen">100%</button>
+        </div>
+      </section>
+
+      <aside class="ds-inspector ds-sheet" id="ds-inspector" hidden>
+        <div class="ds-sheet-head">
+          <span class="ds-sheet-grip" aria-hidden="true"></span>
+          <h2 class="ds-sheet-title" id="ds-inspector-title"></h2>
+          <button type="button" class="ds-icon-btn" data-close="inspector" aria-label="Close"><svg class="icon"><use href="#icon-x-circle"/></svg></button>
+        </div>
+        <div class="ds-sheet-body" id="ds-inspector-body"></div>
+      </aside>
+    </div>
+
+    <nav class="ds-mobile-bar" id="ds-mobile-bar" aria-label="Design tools"></nav>
+  </div>
+
+  <dialog class="ds-dialog" id="ds-shortcuts">
+    <h2>Keyboard shortcuts</h2>
+    <dl class="ds-shortcut-list">
+      <dt>Ctrl + Z / Ctrl + Y</dt><dd>Undo / Redo</dd>
+      <dt>Ctrl + C / X / V</dt><dd>Copy / Cut / Paste</dd>
+      <dt>Ctrl + D</dt><dd>Duplicate</dd>
+      <dt>Ctrl + A</dt><dd>Select everything</dd>
+      <dt>Ctrl + G / Ctrl + Shift + G</dt><dd>Group / Ungroup</dd>
+      <dt>Arrow keys</dt><dd>Nudge (hold Shift for 10)</dd>
+      <dt>Delete</dt><dd>Delete</dd>
+      <dt>Shift + click</dt><dd>Select more than one</dd>
+      <dt>Ctrl + ] / Ctrl + [</dt><dd>Bring forward / Send backward</dd>
+      <dt>Ctrl + S</dt><dd>Save now</dd>
+      <dt>Ctrl + + / Ctrl + - / Ctrl + 0</dt><dd>Zoom in / out / fit</dd>
+      <dt>Double-click text</dt><dd>Edit it on the badge</dd>
+      <dt>Esc</dt><dd>Deselect</dd>
+    </dl>
+    <form method="dialog"><button class="primary-btn">Close</button></form>
+  </dialog>
+</div>

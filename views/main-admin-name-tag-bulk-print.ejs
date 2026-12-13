@@ -9,6 +9,7 @@
   <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
   <%- include('partials/head', { title }) %>
   <style>@page { size: letter; margin: 0; }</style>
+  <%- include('partials/badge-fonts') %>
 </head>
 <body class="admin-page">
   <% if (typeof portalTitle !== 'undefined' && portalTitle) { %><%- include('partials/portal-nav', { portalTitle: portalTitle }) %><% } %>

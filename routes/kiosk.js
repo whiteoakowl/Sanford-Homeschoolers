@@ -417,7 +417,7 @@ router.post('/find-parent/scan', async (req, res) => {
   // looks exactly like their printed Schedule Card because it IS that
   // card, not a separate hand-built view.
   const template = await getScheduleCardTemplate();
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   // scheduleCardDataForMember(p) is its own independent set of DB reads
   // per parent - run them concurrently instead of one parent at a time
   // (Promise.all preserves `parents`' own order, same as the loop did).

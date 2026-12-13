@@ -41,7 +41,7 @@
 //      already resized it to.
 //
 // Runs on both the design editor's live canvas (public/js/name-tag-
-// editor.js and schedule-card-editor.js call window.runBadgeAutoFit after
+// editor.js and design-studio.js call window.runBadgeAutoFit after
 // every re-render) and every print/preview page that includes this
 // script - the same shared rendering module backs both, so this keeps
 // "what you design is what prints" true for real instead of only true by

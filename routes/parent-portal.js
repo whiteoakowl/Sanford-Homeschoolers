@@ -1773,7 +1773,7 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
     const layout = templates[m.member_type] || templates.student;
     return {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
 

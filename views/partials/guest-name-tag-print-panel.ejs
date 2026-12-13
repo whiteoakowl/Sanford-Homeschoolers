@@ -1,0 +1,39 @@
+<%# Design > Print > Guest Name Tags (utils/guestBadge.js). Locals:
+      action - the print route (its /download.pdf sibling is the PDF)
+      families - allFamilies()
+      guestFamilyParentsJson - { [familyId]: [{ id, name, primary }] } %>
+<div id="print-guestNameTags-section" class="manage-section" hidden>
+  <form method="POST" action="<%= action %>" target="_blank" class="guest-tag-form" id="guest-tag-form">
+    <p class="hint">For a visitor who isn't a member. Pick the family they're with and type their name. The tag uses the Parent Name Tag design, lists that family's setup/cleanup jobs, and the schedule card copies a parent's class schedule. Guest tags have no barcode, so they can't be used to check anyone in or out.</p>
+    <div class="guest-tag-fields">
+      <label class="guest-tag-field">
+        <span>Family</span>
+        <select name="familyId" id="guest-tag-family" required>
+          <option value="">Choose a family…</option>
+          <% families.forEach(function (f) { %>
+            <option value="<%= f.id %>"><%= f.name %></option>
+          <% }); %>
+        </select>
+      </label>
+      <label class="guest-tag-field">
+        <span>Guest name</span>
+        <textarea name="guestNames" id="guest-tag-names" rows="2" required maxlength="2000" placeholder="First and last name&#10;(more than one guest? one name per line)"></textarea>
+      </label>
+      <label class="guest-tag-field" id="guest-tag-schedule-wrap" hidden>
+        <span>Copy schedule from</span>
+        <select name="scheduleFromId" id="guest-tag-schedule-from"></select>
+      </label>
+      <p class="hint" id="guest-tag-no-parent" hidden>This family has no parent on file, so the schedule card will be blank.</p>
+      <fieldset class="guest-tag-field guest-tag-what">
+        <legend>Print</legend>
+        <label class="checkbox-option"><input type="radio" name="what" value="both" checked /> Name tag + schedule card (front &amp; back)</label>
+        <label class="checkbox-option"><input type="radio" name="what" value="nameTag" /> Name tag only</label>
+      </fieldset>
+    </div>
+    <div class="print-action-row">
+      <button type="submit" class="primary-btn">Print</button>
+      <button type="submit" formaction="<%= action %>/download.pdf" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+    </div>
+  </form>
+  <script id="guest-family-parents" type="application/json"><%- guestFamilyParentsJson %></script>
+</div>

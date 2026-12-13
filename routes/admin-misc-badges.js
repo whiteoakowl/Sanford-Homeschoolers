@@ -127,7 +127,7 @@ router.post('/design/badges/bypass/print', async (req, res) => {
   const quantity = Math.min(50, Math.max(1, parseInt(req.body.quantity, 10) || 1));
 
   const template = await getMiscTemplate('setupCleanup');
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
@@ -154,7 +154,7 @@ router.post('/design/badges/bypass/download.pdf', async (req, res) => {
   const quantity = Math.min(50, Math.max(1, parseInt(req.body.quantity, 10) || 1));
 
   const template = await getMiscTemplate('setupCleanup');
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
@@ -179,7 +179,7 @@ router.post('/design/badges/:type/print', requireMiscBadgeType, async (req, res)
   }
 
   const template = await getMiscTemplate(type);
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
     html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
@@ -208,7 +208,7 @@ router.post('/design/badges/:type/download.pdf', requireMiscBadgeType, async (re
   }
 
   const template = await getMiscTemplate(type);
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
     html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),

@@ -338,9 +338,9 @@ router.get('/members/:id/cards-fragment', async (req, res) => {
   res.render('member-cards-fragment', {
     member,
     badgeHtml: NameTagRenderCore.renderBadgeElements(badgeLayout.elements, await badgeDataForMember(member)),
-    badgeBgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity),
+    badgeBgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity, badgeLayout.backgroundGradient),
     scheduleCardHtml: NameTagRenderCore.renderBadgeElements(scheduleCardTemplate.elements, await scheduleCardDataForMember(member)),
-    scheduleCardBgCss: NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity),
+    scheduleCardBgCss: NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity, scheduleCardTemplate.backgroundGradient),
     badgeWidth: BADGE_WIDTH,
     badgeHeight: BADGE_HEIGHT,
     cardWidth: CARD_WIDTH,
@@ -1017,7 +1017,7 @@ async function cardsPrintView(member, layout) {
     cards.push({
       heading: 'Name Tag',
       html: NameTagRenderCore.renderBadgeElements(badgeLayout.elements, await badgeDataForMember(member)),
-      bgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(badgeLayout.background, badgeLayout.backgroundOpacity, badgeLayout.backgroundGradient),
       width: BADGE_WIDTH,
       height: BADGE_HEIGHT,
     });
@@ -1026,7 +1026,7 @@ async function cardsPrintView(member, layout) {
     cards.push({
       heading: 'Schedule Card',
       html: NameTagRenderCore.renderBadgeElements(template.elements, await scheduleCardDataForMember(member)),
-      bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
       width: CARD_WIDTH,
       height: CARD_HEIGHT,
     });

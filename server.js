@@ -275,6 +275,7 @@ const PORT = process.env.PORT || 3000;
 
 app.set('view engine', 'ejs');
 // Class times saved in 24-hour form print as "11:00 AM" - see utils/dates.js.
+app.locals.BADGE_FONTS_URL = require('./utils/nameTagBadge').BADGE_FONTS_URL;
 app.locals.formatClockTime = require('./utils/dates').formatClockTime;
 app.locals.formatDateDashed = require('./utils/dates').formatDateDashed;
 app.locals.formatDateMDY = require('./utils/dates').formatDateMDY;

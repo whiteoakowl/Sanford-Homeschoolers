@@ -838,7 +838,7 @@ router.post('/name-tag/print', async (req, res) => {
   const badges = [
     {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[member.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     },
   ];
 

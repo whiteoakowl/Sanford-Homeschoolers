@@ -114,12 +114,44 @@ const FONT_FAMILIES = [
   'Open Sans',
   'Montserrat',
   'Lilita One',
+  'Poppins',
+  'Lato',
+  'Roboto',
+  'Raleway',
+  'Nunito',
+  'Quicksand',
+  'Josefin Sans',
+  'Oswald',
+  'Bebas Neue',
+  'Righteous',
+  'Fredoka',
+  'Baloo 2',
+  'Comfortaa',
+  'Playfair Display',
+  'Merriweather',
+  'Abril Fatface',
+  'Lobster',
+  'Pacifico',
+  'Dancing Script',
+  'Caveat',
+  'Patrick Hand',
+  'Permanent Marker',
+  'Amatic SC',
   'Arial',
   'Georgia',
   'Times New Roman',
   'Courier New',
   'Verdana',
 ];
+
+// The web fonts above, as one Google Fonts stylesheet URL - loaded by
+// views/partials/badge-fonts.ejs on the designer and every page that
+// shows or prints a badge, so designs look the same everywhere.
+const SYSTEM_FONTS = new Set(['Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana']);
+const BADGE_FONTS_URL = 'https://fonts.googleapis.com/css2?' + FONT_FAMILIES
+  .filter((f) => !SYSTEM_FONTS.has(f))
+  .map((f) => 'family=' + f.replace(/ /g, '+') + (['Lilita One', 'Bebas Neue', 'Righteous', 'Abril Fatface', 'Lobster', 'Pacifico', 'Permanent Marker', 'Patrick Hand'].includes(f) ? '' : ':wght@400;700'))
+  .join('&') + '&display=swap';
 
 // Each template is { background, backgroundOpacity, elements: [...] }.
 // Elements share a base shape of { id, type, x, y, width, height, rotation,
@@ -276,4 +308,5 @@ const DEFAULT_LAYOUTS = {
   },
 };
 
-module.exports = { BADGE_WIDTH, BADGE_HEIGHT, FIELDS_BY_TYPE, SHAPE_TYPES, FONT_FAMILIES, DEFAULT_LAYOUTS };
+module.exports = {
+  BADGE_FONTS_URL, BADGE_WIDTH, BADGE_HEIGHT, FIELDS_BY_TYPE, SHAPE_TYPES, FONT_FAMILIES, DEFAULT_LAYOUTS };

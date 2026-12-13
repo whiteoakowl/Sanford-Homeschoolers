@@ -13,7 +13,7 @@ const NameTagRenderCore = require('../public/js/name-tag-render-core');
 async function buildCardPairs(members) {
   const nameTagTemplates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
   const scheduleCardTemplate = await getScheduleCardTemplate();
-  const scheduleCardBgCss = NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity);
+  const scheduleCardBgCss = NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity, scheduleCardTemplate.backgroundGradient);
 
   // All computed once for this whole batch, not once per member - a real
   // bug report: printing ~800 cards timed out, the same severe N+1 shape
@@ -32,7 +32,7 @@ async function buildCardPairs(members) {
       name: m.name,
       nameTag: {
         html: NameTagRenderCore.renderBadgeElements(nameTagLayout.elements, nameTagDataByMember[m.id]),
-        bgCss: NameTagRenderCore.backgroundCss(nameTagLayout.background, nameTagLayout.backgroundOpacity),
+        bgCss: NameTagRenderCore.backgroundCss(nameTagLayout.background, nameTagLayout.backgroundOpacity, nameTagLayout.backgroundGradient),
       },
       scheduleCard: {
         html: NameTagRenderCore.renderBadgeElements(scheduleCardTemplate.elements, scheduleCardDataByMember[m.id]),

@@ -280,7 +280,7 @@ router.post('/name-tag/print', async (req, res) => {
     const layout = templates[m.member_type] || templates.student;
     return {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
 
@@ -310,7 +310,7 @@ router.post('/name-tag/download.pdf', async (req, res) => {
     const layout = templates[m.member_type] || templates.student;
     return {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
 
@@ -351,7 +351,7 @@ router.post('/name-tag/print-plain-parent', async (req, res) => {
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
-    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity),
+    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
   res.render('admin-name-tag-bulk-print', {
@@ -382,7 +382,7 @@ router.post('/name-tag/download-plain-parent.pdf', async (req, res) => {
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
-    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity),
+    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
   const pdf = await renderViewToPdf(req, 'admin-name-tag-bulk-print', {

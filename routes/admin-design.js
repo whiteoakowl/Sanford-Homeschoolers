@@ -13,6 +13,7 @@ const { getMiscTemplate, listMiscBadges, getSetupCleanupBypassBadge } = require(
 const { jsonScriptSafe } = require('../utils/json');
 const { membersWithDetails, byLastName, allFamilies } = require('../utils/members');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
+const { buildGuestCardPairs, guestFamilyParents } = require('../utils/guestBadge');
 const { buildCardPairs } = require('../utils/cardPairs');
 const { formatDateLabel, formatTimestamp } = require('../utils/dates');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
@@ -70,7 +71,7 @@ async function nameTagSubmissions(showArchived, dateFilter) {
 // Name Tag, or Schedule Card) instead of separate Name Tag and Schedule
 // Card design pages. Both canvas editors render into the same page and
 // toggle with plain show/hide - each keeps its own untouched engine
-// (name-tag-editor.js / schedule-card-editor.js), so switching types never
+// (design-studio.js), so switching types never
 // reloads the page. Print has a dropdown of what to print (schedule cards,
 // name tags, schedules, logs), reusing the existing print flows for each.
 router.get('/design', async (req, res) => {
@@ -158,19 +159,21 @@ router.get('/design', async (req, res) => {
     title: 'Design / Print',
     tab,
     initialType,
+    explicitType: DESIGN_TYPES.includes(req.query.type),
     members,
     // A real request: "all bulk printing should have filter by family
     // name" - every member-based Print tab panel below gets its own
     // Family Name filter select (views/partials/family-filter-select.ejs)
     // built from this same list.
     families: await allFamilies(),
+    guestFamilyParentsJson: jsonScriptSafe(await guestFamilyParents()),
     classesForQr,
     qrFilterOptions: qrPickerFilterOptions(classesForQr, await listSemesters()),
     qrRoomOptions,
     libraryItems: await allLibraryItems(),
     libraryTypes: await allLibraryTypes(),
     error: req.query.error || null,
-    initialPrintPanel: ['setupCleanupBadges', 'customBadges', 'bypassBadge'].includes(req.query.print) ? req.query.print : null,
+    initialPrintPanel: ['setupCleanupBadges', 'customBadges', 'bypassBadge', 'guestNameTags'].includes(req.query.print) ? req.query.print : null,
     notice: req.query.notice || null,
     // A real request: "make bypass setup/cleanup cards it's own selection
     // for bulk printing in the dropdown menu" - it gets its own dedicated
@@ -365,6 +368,49 @@ router.post('/design/download-duplex.pdf', async (req, res) => {
     isFullAdmin: true,
   });
   sendPdf(res, 'name-tags-and-schedule-cards.pdf', pdf);
+});
+
+// Guest name tags (utils/guestBadge.js): pick the family the guest is with,
+// type their name, and print the parent name tag (with the family's
+// setup/cleanup jobs) plus a schedule card copied from one of the family's
+// parents - front & back, or just the name tag.
+async function guestPrintView(req) {
+  const built = await buildGuestCardPairs(req.body);
+  if (built.error) return { error: built.error };
+  if (req.body.what === 'nameTag') {
+    return {
+      view: 'admin-name-tag-bulk-print',
+      filename: 'guest-name-tags.pdf',
+      locals: { title: 'Print Guest Name Tags', badges: built.pairs.map((p) => p.nameTag), badgeWidth: BADGE_WIDTH, badgeHeight: BADGE_HEIGHT },
+    };
+  }
+  const { frontPages, backPages } = buildDuplexPages(built.pairs);
+  return {
+    view: 'admin-cards-duplex-print',
+    filename: 'guest-name-tags-and-schedule-cards.pdf',
+    locals: {
+      title: 'Print Guest Name Tags + Schedule Cards (Front & Back)',
+      frontPages,
+      backPages,
+      badgeWidth: BADGE_WIDTH,
+      badgeHeight: BADGE_HEIGHT,
+      cardWidth: CARD_WIDTH,
+      cardHeight: CARD_HEIGHT,
+      SCHEDULE_CARD_SAFE_INSET,
+    },
+  };
+}
+
+router.post('/design/print-guest', async (req, res) => {
+  const out = await guestPrintView(req);
+  if (out.error) return res.redirect('/admin/design?tab=print&print=guestNameTags&error=' + encodeURIComponent(out.error));
+  res.render(out.view, out.locals);
+});
+
+router.post('/design/print-guest/download.pdf', async (req, res) => {
+  const out = await guestPrintView(req);
+  if (out.error) return res.redirect('/admin/design?tab=print&print=guestNameTags&error=' + encodeURIComponent(out.error));
+  sendPdf(res, out.filename, await renderViewToPdf(req, out.view, { ...out.locals, isFullAdmin: true }));
 });
 
 // Class Check-In QR Codes: a real request - "add printing QR sheets to

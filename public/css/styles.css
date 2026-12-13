@@ -6773,7 +6773,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 }
 /* touch-action: none stops a mobile browser from starting its own
    scroll/pan gesture on drag - without it, the pointerdown/pointermove
-   drag handlers in name-tag-editor.js/schedule-card-editor.js never get
+   drag handlers in design-studio.js never get
    a clean drag on a touchscreen, since the page scrolls out from under
    the finger before those handlers see the movement. */
 .name-tag-canvas .badge-el { cursor: move; touch-action: none; }
@@ -18908,3 +18908,11 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .setup-check-list { display: grid; gap: 12px; max-width: 820px; }
 .setup-check-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.1rem; margin: 0 0 6px; }
 .setup-check-item p { margin: 0 0 10px; }
+
+/* Design > Print > Guest Name Tags (views/partials/guest-name-tag-print-panel.ejs) */
+.guest-tag-fields { display: grid; gap: 14px; max-width: 520px; margin: 12px 0 16px; }
+.guest-tag-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.guest-tag-field > span, .guest-tag-what legend { font-weight: 700; font-size: 0.9rem; }
+.guest-tag-field select, .guest-tag-field textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.guest-tag-what { border: 0; padding: 0; }
+.guest-tag-what .checkbox-option { margin: 4px 0; }

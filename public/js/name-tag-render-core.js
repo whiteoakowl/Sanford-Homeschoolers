@@ -36,7 +36,31 @@
   // Turns { background, backgroundOpacity } into a CSS background-color -
   // opacity 0 renders fully transparent (the editor's checkerboard shows
   // through), used both for the live canvas and the printed badge.
-  function backgroundCss(background, backgroundOpacity) {
+  // Only plain color values are ever written into style attributes from a
+  // saved layout - anything else falls back.
+  function safeColor(value, fallback) {
+    var v = String(value == null ? '' : value).trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*(,\s*[\d.]+\s*)?\)$/i.test(v) || v === 'transparent') return v;
+    return fallback;
+  }
+
+  function clampNum(n, min, max, fallback) {
+    var v = typeof n === 'number' && !isNaN(n) ? n : fallback;
+    return Math.max(min, Math.min(max, v));
+  }
+
+  // { from, to, angle } -> a CSS linear-gradient, or null when unset.
+  function gradientCss(g) {
+    if (!g || !g.from || !g.to) return null;
+    return 'linear-gradient(' + clampNum(g.angle, 0, 360, 135) + 'deg, ' + safeColor(g.from, '#ffffff') + ' 0%, ' + safeColor(g.to, '#ffffff') + ' 100%)';
+  }
+
+  // A design's own background: a gradient (backgroundGradient) wins over
+  // the plain color when set.
+  function backgroundCss(background, backgroundOpacity, backgroundGradient) {
+    var gradient = gradientCss(backgroundGradient);
+    if (gradient) return gradient;
+    background = safeColor(background, '#ffffff');
     var opacity = backgroundOpacity == null ? 1 : backgroundOpacity;
     if (opacity >= 1) return background || '#ffffff';
     var rgb = hexToRgb(background || '#ffffff');
@@ -48,8 +72,33 @@
     var opacity = el.opacity == null ? 1 : el.opacity;
     var style =
       'left:' + el.x + 'px; top:' + el.y + 'px; width:' + el.width + 'px; height:' + el.height + 'px; opacity:' + opacity + ';';
-    if (rotation) style += ' transform: rotate(' + rotation + 'deg);';
+    var transforms = [];
+    if (rotation) transforms.push('rotate(' + rotation + 'deg)');
+    if (el.flipH) transforms.push('scaleX(-1)');
+    if (el.flipV) transforms.push('scaleY(-1)');
+    if (transforms.length) style += ' transform: ' + transforms.join(' ') + ';';
+    // Text gets text-shadow instead (see renderTextEl).
+    if (el.shadow && el.type !== 'text') style += ' filter: drop-shadow(' + shadowParts(el.shadow) + ');';
     return style;
+  }
+
+  function shadowParts(sh) {
+    return clampNum(sh.x, -50, 50, 2) + 'px ' + clampNum(sh.y, -50, 50, 2) + 'px ' + clampNum(sh.blur, 0, 50, 4) + 'px ' + safeColor(sh.color, 'rgba(0,0,0,0.35)');
+  }
+
+  // SVG gradient for a shape's fill, as a <defs> block plus the fill
+  // attribute that points at it.
+  function svgGradient(el) {
+    var g = el.fillGradient;
+    if (!g || !g.from || !g.to) return null;
+    var id = 'grad-' + String(el.id || 'x').replace(/[^a-z0-9_-]/gi, '');
+    var a = (clampNum(g.angle, 0, 360, 135) - 90) * Math.PI / 180;
+    var x1 = 50 - Math.cos(a) * 50, y1 = 50 - Math.sin(a) * 50, x2 = 50 + Math.cos(a) * 50, y2 = 50 + Math.sin(a) * 50;
+    return {
+      defs: '<defs><linearGradient id="' + id + '" x1="' + x1.toFixed(1) + '%" y1="' + y1.toFixed(1) + '%" x2="' + x2.toFixed(1) + '%" y2="' + y2.toFixed(1) + '%">' +
+        '<stop offset="0%" stop-color="' + safeColor(g.from, '#ffffff') + '"/><stop offset="100%" stop-color="' + safeColor(g.to, '#ffffff') + '"/></linearGradient></defs>',
+      fill: 'url(#' + id + ')',
+    };
   }
 
   function pointsToStr(points) {
@@ -100,8 +149,9 @@
     var w = el.width, h = el.height;
     var shapeType = el.shapeType || (el.borderRadius >= 999 ? 'circle' : h <= 6 ? 'line' : 'rectangle');
     var borderWidth = num(el.borderWidth, 0);
-    var fill = el.fill && el.fill !== 'transparent' ? el.fill : 'none';
-    var fillAttr = 'fill="' + esc(fill) + '"';
+    var fill = el.fill && el.fill !== 'transparent' ? safeColor(el.fill, 'none') : 'none';
+    var gradient = shapeType !== 'line' ? svgGradient(el) : null;
+    var fillAttr = 'fill="' + esc(gradient ? gradient.fill : fill) + '"';
     var strokeAttr = borderWidth > 0 ? 'stroke="' + esc(el.borderColor || '#1c2530') + '" stroke-width="' + borderWidth + '"' : 'stroke="none"';
     var dashAttr = dashArrayFor(el.dash, borderWidth);
     var inset = borderWidth / 2;
@@ -201,7 +251,9 @@
     // gap) as ground truth and shrinks further if the gap ever pushes a
     // tight box past its own height, so a fixed value can't cause an
     // otherwise-avoidable clip.
+    var highlight = el.highlight ? safeColor(el.highlight, null) : null;
     var style = elementBaseStyle(el) + ' display:flex; font-family:' + fontFamily + ';' +
+      (highlight ? ' background:' + highlight + '; border-radius:' + clampNum(el.highlightRadius, 0, 200, 6) + 'px; padding:0 4px; box-sizing:border-box;' : '') +
       (multiline ? ' flex-direction:column; justify-content:' + valign + '; gap:4px;' : ' align-items:' + valign + ';');
     // A real request: "can we not update the template so these features
     // of wrap text and shrink to fit will always work no matter what we
@@ -296,7 +348,9 @@
       // one.
       var fontSize = autoFit && !autoFitWrap ? fitFontSize(lineText, el) : num(el.fontSize, 14);
       var spanStyle =
-        'display:block; width:100%; font-size:' + fontSize + 'px; color:' + (el.color || '#1c2530') + ';' +
+        'display:block; width:100%; font-size:' + fontSize + 'px; color:' + safeColor(el.color, '#1c2530') + ';' +
+        (el.shadow ? ' text-shadow:' + shadowParts(el.shadow) + ';' : '') +
+        (el.outline && el.outline.width ? ' -webkit-text-stroke:' + clampNum(el.outline.width, 0, 10, 1) + 'px ' + safeColor(el.outline.color, '#000000') + '; paint-order: stroke fill;' : '') +
         ' font-weight:' + (el.bold ? 700 : 400) + ';' +
         ' font-style:' + (el.italic ? 'italic' : 'normal') + ';' +
         ' text-decoration:' + (deco.length ? deco.join(' ') : 'none') + ';' +
@@ -331,6 +385,7 @@
     var style = elementBaseStyle(el);
     return (
       '<svg class="badge-el badge-el-shape" data-id="' + esc(el.id) + '" data-type="shape" data-shape-type="' + esc(shapeType) + '" style="' + style + '" viewBox="0 0 ' + el.width + ' ' + el.height + '" preserveAspectRatio="none">' +
+      ((svgGradient(el) || {}).defs || '') +
       shapeMarkup(el) +
       '</svg>'
     );
@@ -338,6 +393,17 @@
 
   function renderImageEl(el) {
     var style = elementBaseStyle(el) + ' overflow:hidden;';
+    if (el.borderRadius) style += ' border-radius:' + (el.borderRadius >= 999 ? '50%' : clampNum(el.borderRadius, 0, 500, 0) + 'px') + ';';
+    if (el.borderWidth) style += ' box-sizing:border-box; border:' + clampNum(el.borderWidth, 0, 20, 0) + 'px solid ' + safeColor(el.borderColor, '#1c2530') + ';';
+    var f = el.filters || {};
+    var filterParts = [];
+    if (f.brightness != null && f.brightness !== 100) filterParts.push('brightness(' + clampNum(f.brightness, 0, 200, 100) + '%)');
+    if (f.contrast != null && f.contrast !== 100) filterParts.push('contrast(' + clampNum(f.contrast, 0, 200, 100) + '%)');
+    if (f.saturate != null && f.saturate !== 100) filterParts.push('saturate(' + clampNum(f.saturate, 0, 200, 100) + '%)');
+    if (f.grayscale) filterParts.push('grayscale(' + clampNum(f.grayscale, 0, 100, 0) + '%)');
+    if (f.sepia) filterParts.push('sepia(' + clampNum(f.sepia, 0, 100, 0) + '%)');
+    if (f.blur) filterParts.push('blur(' + clampNum(f.blur, 0, 10, 0) + 'px)');
+    var imgFilter = filterParts.length ? ' filter:' + filterParts.join(' ') + ';' : '';
     if (!el.src) return '<div class="badge-el badge-el-image" data-id="' + esc(el.id) + '" data-type="image" style="' + style + '"></div>';
     var inner;
     if (el.cropW && el.naturalWidth) {
@@ -346,9 +412,9 @@
       var imgH = el.naturalHeight * scale;
       var offX = -(el.cropX || 0) * scale;
       var offY = -(el.cropY || 0) * scale;
-      inner = '<img src="' + esc(el.src) + '" alt="" style="position:absolute; left:' + offX + 'px; top:' + offY + 'px; width:' + imgW + 'px; height:' + imgH + 'px; max-width:none; max-height:none;" />';
+      inner = '<img src="' + esc(el.src) + '" alt="" style="position:absolute; left:' + offX + 'px; top:' + offY + 'px; width:' + imgW + 'px; height:' + imgH + 'px; max-width:none; max-height:none;' + imgFilter + '" />';
     } else {
-      inner = '<img src="' + esc(el.src) + '" alt="" style="width:100%; height:100%; object-fit:contain;" />';
+      inner = '<img src="' + esc(el.src) + '" alt="" style="width:100%; height:100%; object-fit:' + (el.fit === 'cover' ? 'cover' : 'contain') + ';' + imgFilter + '" />';
     }
     return '<div class="badge-el badge-el-image" data-id="' + esc(el.id) + '" data-type="image" style="' + style + '">' + inner + '</div>';
   }
@@ -410,7 +476,7 @@
     // A real request: "make the lines on the table of the schedule cards
     // black... make the font black." Neither is admin-configurable (the
     // table properties panel only ever offered Grid line color/Header
-    // background - see schedule-card-editor.js), so the font color is
+    // background - see design-studio.js), so the font color is
     // set unconditionally here rather than reading an el.color field that
     // doesn't exist; el.borderColor's own default only matters for a
     // template saved before the shared DEFAULT_LAYOUT default changed.
@@ -445,6 +511,7 @@
   }
 
   function renderElement(el, data) {
+    if (!el || el.hidden) return '';
     if (el.type === 'text') return renderTextEl(el, data);
     if (el.type === 'shape') return renderShapeEl(el);
     if (el.type === 'image') return renderImageEl(el);
@@ -463,6 +530,8 @@
     renderElement: renderElement,
     renderBadgeElements: renderBadgeElements,
     backgroundCss: backgroundCss,
+    gradientCss: gradientCss,
+    safeColor: safeColor,
     shapeMarkup: shapeMarkup,
     esc: esc,
   };

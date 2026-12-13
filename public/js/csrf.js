@@ -2,7 +2,7 @@
 // (middleware/csrfProtection.js) to every POST form automatically, and
 // exposes it as window.CSRF_TOKEN for the app's admin fetch()-based POST
 // routes (attendance-grid.js, library-checkout.js, name-tag-editor.js,
-// schedule-card-editor.js) to send as an X-CSRF-Token header themselves.
+// design-studio.js) to send as an X-CSRF-Token header themselves.
 //
 // No-ops entirely on a public/kiosk page - the meta tag's content is
 // empty there (no admin session to hold a token for, and those routes

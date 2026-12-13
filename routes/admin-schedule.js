@@ -966,7 +966,7 @@ async function scheduleCardPrintLocals(body) {
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
   const template = await getScheduleCardTemplate();
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   // Both days' live schedule rows computed once for this whole batch, not
   // once per member - see scheduleList's own comment on why the
   // per-member version is a severe N+1 (this route already had a

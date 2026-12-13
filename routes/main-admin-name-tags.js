@@ -77,6 +77,7 @@ const { saveUpload } = require('../utils/uploadBackend');
 const { jsonScriptSafe } = require('../utils/json');
 const { byLastName, membersWithDetails, allFamilies } = require('../utils/members');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
+const { buildGuestCardPairs, guestFamilyParents } = require('../utils/guestBadge');
 const { buildCardPairs } = require('../utils/cardPairs');
 const { formatDateLabel, formatTimestamp } = require('../utils/dates');
 const { toCsvRow, sendCsv, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
@@ -122,7 +123,7 @@ if (!storageClient && !fs.existsSync(DESIGN_IMAGE_DIR)) {
 
 // Schedule Card design images get their own bucket/dir (same split as
 // Co-op Admin's own admin-schedule.js vs admin-name-tag.js), but since
-// this page's schedule-card-editor.js is parameterized with its own
+// this page's design-studio.js is parameterized with its own
 // basePath under a '/schedule-card' sub-path (see the scheduleCardDataJson
 // seed below) rather than a whole separate mount the way Co-op Admin has
 // it, its two routes live down at the bottom of this file instead of a
@@ -210,19 +211,21 @@ router.get('/', async (req, res) => {
     title: 'Name Tags',
     tab,
     initialType,
+    explicitType: DESIGN_TYPES.includes(req.query.type),
     members,
     // A real request: "all bulk printing should have filter by family
     // name" - every member-based Print tab panel below gets its own
     // Family Name filter select (views/partials/family-filter-select.ejs)
     // built from this same list.
     families: await allFamilies(),
+    guestFamilyParentsJson: jsonScriptSafe(await guestFamilyParents()),
     classesForQr,
     qrFilterOptions: qrPickerFilterOptions(classesForQr, await listSemesters()),
     qrRoomOptions,
     libraryItems: await allLibraryItems(),
     libraryTypes: await allLibraryTypes(),
     error: req.query.error || null,
-    initialPrintPanel: ['setupCleanupBadges', 'customBadges', 'bypassBadge'].includes(req.query.print) ? req.query.print : null,
+    initialPrintPanel: ['setupCleanupBadges', 'customBadges', 'bypassBadge', 'guestNameTags'].includes(req.query.print) ? req.query.print : null,
     notice: req.query.notice || null,
     // A real request: "make bypass setup/cleanup cards it's own selection
     // for bulk printing in the dropdown menu" - it gets its own dedicated
@@ -405,7 +408,7 @@ router.post('/design-image', uploadDesignImage.single('image'), async (req, res)
 });
 
 // ---------------------------------------------------------------------
-// Schedule Card design (public/js/schedule-card-editor.js, basePath
+// Schedule Card design (public/js/design-studio.js, basePath
 // '/main-admin/name-tags/schedule-card' - see this file's own top comment)
 // ---------------------------------------------------------------------
 
@@ -464,7 +467,7 @@ router.post('/print', async (req, res) => {
     const layout = templates[m.member_type] || templates.student;
     return {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
 
@@ -491,7 +494,7 @@ router.post('/print/download.pdf', async (req, res) => {
     const layout = templates[m.member_type] || templates.student;
     return {
       html: NameTagRenderCore.renderBadgeElements(layout.elements, dataByMember[m.id]),
-      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity),
+      bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient),
     };
   });
 
@@ -521,7 +524,7 @@ router.post('/print-plain-parent', async (req, res) => {
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
-    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity),
+    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
   res.render('main-admin-name-tag-bulk-print', {
@@ -549,7 +552,7 @@ router.post('/print-plain-parent/download.pdf', async (req, res) => {
   const dataByMember = await badgeDataForMembers(members);
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeElements(plainElements, dataByMember[m.id]),
-    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity),
+    bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
   }));
 
   const pdf = await renderViewToPdf(req, 'main-admin-name-tag-bulk-print', {
@@ -657,7 +660,7 @@ async function scheduleCardPrintLocals(body) {
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
   const template = await getScheduleCardTemplate();
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const scheduleByMember = await schedulesForMembers(members.map((m) => m.id));
   const cardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember);
   const cards = members.map((m) => ({
@@ -733,6 +736,49 @@ router.post('/print-duplex/download.pdf', async (req, res) => {
     isFullAdmin: false,
   });
   sendPdf(res, 'name-tags-schedule-cards-duplex.pdf', pdf);
+});
+
+// Guest name tags (utils/guestBadge.js): pick the family the guest is with,
+// type their name, and print the parent name tag (with the family's
+// setup/cleanup jobs) plus a schedule card copied from one of the family's
+// parents - front & back, or just the name tag.
+async function guestPrintView(req) {
+  const built = await buildGuestCardPairs(req.body);
+  if (built.error) return { error: built.error };
+  if (req.body.what === 'nameTag') {
+    return {
+      view: 'main-admin-name-tag-bulk-print',
+      filename: 'guest-name-tags.pdf',
+      locals: { title: 'Print Guest Name Tags', badges: built.pairs.map((p) => p.nameTag), badgeWidth: BADGE_WIDTH, badgeHeight: BADGE_HEIGHT },
+    };
+  }
+  const { frontPages, backPages } = buildDuplexPages(built.pairs);
+  return {
+    view: 'main-admin-cards-duplex-print',
+    filename: 'guest-name-tags-and-schedule-cards.pdf',
+    locals: {
+      title: 'Print Guest Name Tags + Schedule Cards (Front & Back)',
+      frontPages,
+      backPages,
+      badgeWidth: BADGE_WIDTH,
+      badgeHeight: BADGE_HEIGHT,
+      cardWidth: CARD_WIDTH,
+      cardHeight: CARD_HEIGHT,
+      SCHEDULE_CARD_SAFE_INSET,
+    },
+  };
+}
+
+router.post('/print-guest', async (req, res) => {
+  const out = await guestPrintView(req);
+  if (out.error) return res.redirect('/main-admin/name-tags?tab=print&print=guestNameTags&error=' + encodeURIComponent(out.error));
+  res.render(out.view, out.locals);
+});
+
+router.post('/print-guest/download.pdf', async (req, res) => {
+  const out = await guestPrintView(req);
+  if (out.error) return res.redirect('/main-admin/name-tags?tab=print&print=guestNameTags&error=' + encodeURIComponent(out.error));
+  sendPdf(res, out.filename, await renderViewToPdf(req, out.view, { ...out.locals, isFullAdmin: false }));
 });
 
 // ---------------------------------------------------------------------
@@ -820,7 +866,7 @@ router.post('/badges/bypass/print', async (req, res) => {
   const quantity = Math.min(50, Math.max(1, parseInt(req.body.quantity, 10) || 1));
 
   const template = await getMiscTemplate('setupCleanup');
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
@@ -840,7 +886,7 @@ router.post('/badges/bypass/download.pdf', async (req, res) => {
   const quantity = Math.min(50, Math.max(1, parseInt(req.body.quantity, 10) || 1));
 
   const template = await getMiscTemplate('setupCleanup');
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const html = NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(bypass));
   const cards = Array.from({ length: quantity }, () => ({ html, bgCss }));
 
@@ -866,7 +912,7 @@ router.post('/badges/:type/print', requireMiscBadgeType, async (req, res) => {
   }
 
   const template = await getMiscTemplate(type);
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
     html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),
@@ -892,7 +938,7 @@ router.post('/badges/:type/download.pdf', requireMiscBadgeType, async (req, res)
   }
 
   const template = await getMiscTemplate(type);
-  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity);
+  const bgCss = NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient);
   const taskNumbers = type === 'setupCleanup' ? await taskNumbersByItemId(rows.map((r) => r.task_item_id)) : {};
   const cards = rows.map((row) => ({
     html: NameTagRenderCore.renderBadgeElements(template.elements, miscBadgeRowData(row, taskNumbers[row.task_item_id])),

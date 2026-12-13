@@ -1,34 +1,32 @@
-// Design tab: one dropdown picks Student/Parent/Admin Name Tag or Schedule
-// Card. Both canvas engines (name-tag-editor.js, schedule-card-editor.js)
-// are already initialized on the page - this only shows/hides their
-// sections and, for the three name-tag types, forwards the choice into the
-// editor's own hidden #name-tag-type-select so its existing switchType
-// logic runs unmodified.
+// The Design tab is the Design Studio (public/js/design-studio.js).
+
+// Guest Name Tags (views/partials/guest-name-tag-print-panel.ejs): once a
+// family is picked, offer that family's parents for "Copy schedule from",
+// primary parent first. Hidden when there's only one parent to pick.
 (function () {
-  const typeSelect = document.getElementById('design-type-select');
-  if (!typeSelect) return;
+  const family = document.getElementById('guest-tag-family');
+  const from = document.getElementById('guest-tag-schedule-from');
+  const wrap = document.getElementById('guest-tag-schedule-wrap');
+  const noParent = document.getElementById('guest-tag-no-parent');
+  const dataEl = document.getElementById('guest-family-parents');
+  if (!family || !from || !dataEl) return;
+  let parentsByFamily = {};
+  try { parentsByFamily = JSON.parse(dataEl.textContent) || {}; } catch (err) { /* keep empty */ }
 
-  const nameTagSection = document.getElementById('design-name-tag-section');
-  const scheduleCardSection = document.getElementById('design-schedule-card-section');
-  const nameTagToolbar = document.getElementById('design-name-tag-toolbar-controls');
-  const scheduleCardToolbar = document.getElementById('design-schedule-card-toolbar-controls');
-  const hiddenNameTagSelect = document.getElementById('name-tag-type-select');
-
-  function apply(value) {
-    const isScheduleCard = value === 'scheduleCard';
-    if (nameTagSection) nameTagSection.hidden = isScheduleCard;
-    if (nameTagToolbar) nameTagToolbar.hidden = isScheduleCard;
-    if (scheduleCardSection) scheduleCardSection.hidden = !isScheduleCard;
-    if (scheduleCardToolbar) scheduleCardToolbar.hidden = !isScheduleCard;
-
-    if (!isScheduleCard && hiddenNameTagSelect && hiddenNameTagSelect.value !== value) {
-      hiddenNameTagSelect.value = value;
-      hiddenNameTagSelect.dispatchEvent(new Event('change'));
-    }
+  function update() {
+    const parents = parentsByFamily[family.value] || [];
+    from.innerHTML = '';
+    parents.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + (p.primary ? ' (primary parent)' : '');
+      from.appendChild(opt);
+    });
+    wrap.hidden = parents.length < 2;
+    noParent.hidden = !family.value || parents.length > 0;
   }
-
-  typeSelect.addEventListener('change', () => apply(typeSelect.value));
-  apply(typeSelect.value);
+  family.addEventListener('change', update);
+  update();
 })();
 
 // Print tab: one dropdown picks which existing print flow to show
@@ -40,6 +38,7 @@
   const sections = {
     scheduleCards: document.getElementById('print-schedule-cards-section'),
     nameTags: document.getElementById('print-name-tags-section'),
+    guestNameTags: document.getElementById('print-guestNameTags-section'),
     nameTagRequests: document.getElementById('print-nameTagRequests-section'),
     cardsDuplex: document.getElementById('print-cardsDuplex-section'),
     barcodes: document.getElementById('print-barcodes-section'),
