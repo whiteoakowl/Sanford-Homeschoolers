@@ -19347,8 +19347,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-swatch { aspect-ratio: 1; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
 .cfe-swatch:hover { transform: scale(1.08); }
 .cfe-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; grid-auto-flow: row dense; }
-.cfe-theme-card.is-wide { grid-column: span 2; }
-.cfe-theme-card.is-wide .cfe-theme-img { aspect-ratio: auto; object-fit: fill; }
 .cfe-theme-card {
   position: relative; display: flex !important; flex-direction: column; margin: 0 !important;
   border-radius: 12px; overflow: hidden; cursor: pointer;
@@ -19359,9 +19357,11 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-theme-card input { position: absolute; opacity: 0; pointer-events: none; }
 .cfe-theme-card:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 2px; }
 .cfe-theme-card:has(input:checked) { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
-.cfe-theme-img { display: block; width: 100%; height: auto; aspect-ratio: 3.4; object-fit: cover; background: #f5f5f2; } /* same shape for every thumbnail so rows line up; the header itself shows the whole picture */
+/* Every thumbnail is the header's own shape (the Halloween pictures'
+   533 x 196), the picture filling it. */
+.cfe-theme-img { display: block; width: 100%; height: auto; aspect-ratio: 533 / 196; object-fit: cover; background: #f5f5f2; }
 .cfe-theme-plain {
-  display: grid; place-items: center; aspect-ratio: 3.4;
+  display: grid; place-items: center; aspect-ratio: 533 / 196;
   background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #eef2f7 8px 16px);
   color: var(--muted-dark); font-size: 0.75rem; font-weight: 600;
 }
@@ -19553,6 +19553,18 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
 }
 .cf-hero-img { display: block; width: 100%; height: auto; }
+/* A real request: "All of the event and custom form themes should be the
+   same size as the Halloween themes" - "No blurred wash filling. It
+   should all match the image." Every header is the Halloween pictures'
+   shape (533 x 196) with the picture filling it edge to edge. */
+.cf-hero.has-banner .cf-hero-img { aspect-ratio: 533 / 196; object-fit: cover; object-position: center; }
+/* A real request: "Fix the apple orchard ones. You can't see any apples."
+   The two apple pictures are very wide with the apples at the left end,
+   so their headers and thumbnails show that end. */
+.cf-hero.has-banner .cf-hero-img[src$="/apple_harvest.jpg"],
+.cf-hero.has-banner .cf-hero-img[src$="/apple_orchard.jpg"],
+.cfe-theme-img[src$="/apple_harvest.jpg"],
+.cfe-theme-img[src$="/apple_orchard.jpg"] { object-position: left center; }
 .cf-hero.has-banner .cf-title,
 .admin-main .cf-hero.has-banner h1.cf-title,
 .admin-main .cf-hero.has-banner h2.cf-title,
