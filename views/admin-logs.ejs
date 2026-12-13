@@ -11,7 +11,7 @@
       <img src="/img/logo.png" alt="" />
       <div>
         <p class="print-header-title">Sanford Homeschoolers</p>
-        <p class="print-header-sub"><%= tab === 'absence' ? 'Absence/Late Log' : tab === 'checkinout' ? 'Co-op Check-In/Out Log' : tab === 'classcheckinout' ? 'Class Check-In/Out Log' : tab === 'classrisk' ? 'Class Cancellation Risk' : tab === 'substitutes' ? 'Substitutes Needed' : tab === 'allergies' ? 'Allergies/Medical Log' : tab === 'classregistration' ? 'Class Registration Log' : tab === 'missedduty' ? 'Missed Duty / No-Show Log' : 'Name Tag Requests' %></p>
+        <p class="print-header-sub"><%= tab === 'absence' ? 'Absence/Late Form Log' : tab === 'checkinout' ? 'Co-op Check-In/Out Log' : tab === 'classcheckinout' ? 'Class Check-In/Out Log' : tab === 'classrisk' ? 'Class Cancellation Risk' : tab === 'substitutes' ? 'Substitutes Needed' : tab === 'allergies' ? 'Allergies/Medical Log' : tab === 'classregistration' ? 'Class Registration Log' : tab === 'missedduty' ? 'Missed Duty / No-Show Log' : 'Name Tag Request Form Log' %></p>
       </div>
     </div>
     <%# Class Registration carries its own picture banner title and
@@ -116,12 +116,16 @@
           </tbody>
         </table>
       <% } else if (tab === 'absence') { %>
-        <div class="roster-toolbar no-print">
+        <div class="roster-toolbar logs-toolbar-stack no-print">
           <%# A real request, with a reference design: a "calendar bar"
               date filter instead of a plain dropdown of only-dates-with-
               submissions - same native-<input type="date">-under-a-pill
               pattern the Co-op Admin dashboard's own date picker uses
               (views/admin-dashboard.ejs), auto-submitting on change. %>
+          <%# A real request: "Absence/late form log date drop down choice
+              on one row to the left. Below date will be the export, pdf and
+              print icons side by side on one row." %>
+          <div class="logs-date-row">
           <form method="GET" action="/admin/logs" class="dashboard-date-picker">
             <input type="hidden" name="tab" value="absence" />
             <svg class="icon"><use href="#icon-calendar-check"/></svg>
@@ -130,7 +134,8 @@
             <input type="date" name="date" value="<%= dateFilter %>" aria-label="Filter by date" onchange="this.form.requestSubmit()" />
           </form>
           <% if (dateFilter) { %><a class="roster-action-btn" href="/admin/logs?tab=absence">Clear</a><% } %>
-          <div class="roster-btn-row" data-fixed-columns="3">
+          </div>
+          <div class="accounting-icon-row">
             <a class="icon-btn" href="/admin/logs/absence/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
             <a class="icon-btn" href="/admin/logs/absence/print<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
             <a class="icon-btn" href="/admin/logs/absence/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
@@ -206,8 +211,8 @@
           </tbody>
         </table>
       <% } else if (tab === 'checkinout' || tab === 'classcheckinout') { %>
-        <div class="roster-toolbar no-print">
-          <div class="category-filter" style="margin: 0;">
+        <div class="roster-toolbar logs-toolbar-stack no-print">
+          <div class="logs-date-row category-filter">
             <label for="date-select">Date</label>
             <select id="date-select" onchange="window.fullscreenNavigate('/admin/logs?tab=<%= tab %>' + (this.value ? '&date=' + encodeURIComponent(this.value) : ''))">
               <option value="">All dates</option>
@@ -216,41 +221,50 @@
               <% }); %>
             </select>
           </div>
-          <div class="roster-btn-row" data-fixed-columns="3">
+          <div class="accounting-icon-row">
             <a class="icon-btn" href="/admin/logs/<%= tab %>/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
             <a class="icon-btn" href="/admin/logs/<%= tab %>/print<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
             <a class="icon-btn" href="/admin/logs/<%= tab %>/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
           </div>
         </div>
 
-        <div class="roster-scroll">
-          <table class="roster-table members-table condensed-table logs-screen-table">
-            <thead>
-              <tr><th>Name</th><th>Date</th><th>Check-In Time</th><th>Check-Out Time</th><th>Roster</th><th>Number</th></tr>
-            </thead>
-            <tbody>
-              <% if (rows.length === 0) { %>
-                <tr><td colspan="6" class="roster-empty">No check-ins recorded yet.</td></tr>
-              <% } %>
-              <% rows.forEach(function(r) { %>
-                <tr>
-                  <td><%= r.memberName %></td>
-                  <td><%= r.dateLabel %></td>
-                  <td><%= r.checkInTime %></td>
-                  <td><%= r.checkOutTime %></td>
-                  <td><%= r.rosterName %></td>
-                  <td><%= r.number %></td>
-                </tr>
-              <% }); %>
-            </tbody>
-          </table>
-        </div>
+        <%# A real request: "Co-op check in/out log, no number column... Just
+            date. Organize by date and family just like absence/late form
+            log", and "Class check in/out log. Organize by date and then
+            class." One entry per (date, family) or (date, class), newest
+            first, opening to that day's own check-ins. %>
+        <% if (groups.length === 0) { %>
+          <p class="roster-empty no-print">No check-ins recorded<%= dateFilter ? ' for this date' : ' yet' %>.</p>
+        <% } else { %>
+          <div class="absence-family-groups no-print">
+            <% groups.forEach(function(g, i) { %>
+              <div class="absence-family-group">
+                <button type="button" class="absence-family-toggle" aria-expanded="false" aria-controls="checkinout-group-<%= i %>">
+                  <span class="absence-family-name"><%= g.name %></span>
+                  <span class="absence-family-date"><%= g.dateLabel %></span>
+                  <span class="absence-family-count"><%= g.members.length %> <%= tab === 'classcheckinout' ? (g.members.length === 1 ? 'student' : 'students') : (g.members.length === 1 ? 'member' : 'members') %></span>
+                  <svg class="icon absence-family-chevron"><use href="#icon-chevron-down"/></svg>
+                </button>
+                <div class="absence-family-members" id="checkinout-group-<%= i %>" hidden>
+                  <% g.members.forEach(function(r) { %>
+                    <div class="absence-member-row">
+                      <span class="absence-member-name"><%= r.memberName %></span>
+                      <span class="absence-member-detail">In <%= r.checkInTime %></span>
+                      <span class="absence-member-detail">Out <%= r.checkOutTime %></span>
+                      <% if (tab === 'checkinout') { %><span class="absence-member-detail"><%= r.rosterName %></span><% } %>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
 
         <%- include('partials/pagination-controls', { pagination: pagination, baseHref: baseHref }) %>
 
         <table class="roster-table members-table condensed-table logs-print-table">
           <thead>
-            <tr><th>Name</th><th>Date</th><th>Check-In Time</th><th>Check-Out Time</th><th>Roster</th><th>Number</th></tr>
+            <tr><th>Date</th><th><%= tab === 'classcheckinout' ? 'Class' : 'Family' %></th><th>Name</th><th>Check-In</th><th>Check-Out</th><% if (tab === 'checkinout') { %><th>Roster</th><% } %></tr>
           </thead>
           <tbody>
             <% if (allRows.length === 0) { %>
@@ -258,18 +272,22 @@
             <% } %>
             <% allRows.forEach(function(r) { %>
               <tr>
-                <td><%= r.memberName %></td>
                 <td><%= r.dateLabel %></td>
+                <td><%= tab === 'classcheckinout' ? r.rosterName : r.familyName %></td>
+                <td><%= r.memberName %></td>
                 <td><%= r.checkInTime %></td>
                 <td><%= r.checkOutTime %></td>
-                <td><%= r.rosterName %></td>
-                <td><%= r.number %></td>
+                <% if (tab === 'checkinout') { %><td><%= r.rosterName %></td><% } %>
               </tr>
             <% }); %>
           </tbody>
         </table>
       <% } else if (tab === 'nametag') { %>
-        <div class="roster-toolbar no-print">
+        <%# A real request: "Name tag request form log... should have the
+            same organized rows for icons and date picker like class check
+            in." Date (and the Archived toggle) on one row, icons below. %>
+        <div class="roster-toolbar logs-toolbar-stack no-print">
+          <div class="logs-date-row">
           <div class="category-filter" style="margin: 0;">
             <label for="date-select">Date</label>
             <select id="date-select" onchange="window.fullscreenNavigate('/admin/logs?tab=nametag<%= showArchived ? '&archived=1' : '' %>' + (this.value ? '&date=' + encodeURIComponent(this.value) : ''))">
@@ -279,13 +297,12 @@
               <% }); %>
             </select>
           </div>
-          <div class="roster-btn-row">
             <a
               class="roster-action-btn archived-toggle-btn<%= showArchived ? ' active' : '' %>"
               href="/admin/logs?tab=nametag<%= showArchived ? '' : '&archived=1' %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>"
             >Archived</a>
           </div>
-          <div class="roster-btn-row" data-fixed-columns="3">
+          <div class="accounting-icon-row">
             <a class="icon-btn" href="/admin/logs/nametag/export.csv?archived=<%= showArchived ? 1 : 0 %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
             <a class="icon-btn" href="/admin/logs/nametag/print?archived=<%= showArchived ? 1 : 0 %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
             <a class="icon-btn" href="/admin/logs/nametag/download.pdf?archived=<%= showArchived ? 1 : 0 %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
@@ -293,13 +310,15 @@
         </div>
 
         <div class="roster-scroll">
-          <table class="roster-table members-table condensed-table logs-screen-table">
+          <table class="roster-table members-table condensed-table logs-screen-table nametag-log-table">
             <thead>
-              <tr><th class="no-print"></th><th>Name</th><th>Description</th><th>Date</th><th>Time</th><th>Day</th><th>Request</th></tr>
+              <%# Same columns as Main Admin's Name Tag Requests: Archive
+                  first, then Name, Request, Date/Time, Description. %>
+              <tr><th class="no-print"></th><th>Name</th><th>Request</th><th>Date/Time</th><th>Description</th></tr>
             </thead>
             <tbody>
               <% if (submissions.length === 0) { %>
-                <tr><td colspan="7" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
+                <tr><td colspan="5" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
               <% } %>
               <% submissions.forEach(function(s) { %>
                 <tr>
@@ -309,11 +328,9 @@
                     </form>
                   </td>
                   <td><%= s.memberName %></td>
-                  <td><%= s.description %></td>
-                  <td><%= s.dateLabel %></td>
-                  <td><%= s.timeLabel %></td>
-                  <td><%= s.dayLabel %></td>
                   <td><%= s.requestTypeLabel %></td>
+                  <td><%= s.dateLabel %> <%= s.timeLabel %></td>
+                  <td><%= s.description %></td>
                 </tr>
               <% }); %>
             </tbody>
@@ -328,20 +345,18 @@
             place. %>
         <table class="roster-table members-table condensed-table logs-print-table">
           <thead>
-            <tr><th>Name</th><th>Description</th><th>Date</th><th>Time</th><th>Day</th><th>Request</th></tr>
+            <tr><th>Name</th><th>Request</th><th>Date/Time</th><th>Description</th></tr>
           </thead>
           <tbody>
             <% if (allSubmissions.length === 0) { %>
-              <tr><td colspan="6" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
+              <tr><td colspan="4" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
             <% } %>
             <% allSubmissions.forEach(function(s) { %>
               <tr>
                 <td><%= s.memberName %></td>
-                <td><%= s.description %></td>
-                <td><%= s.dateLabel %></td>
-                <td><%= s.timeLabel %></td>
-                <td><%= s.dayLabel %></td>
                 <td><%= s.requestTypeLabel %></td>
+                <td><%= s.dateLabel %> <%= s.timeLabel %></td>
+                <td><%= s.description %></td>
               </tr>
             <% }); %>
           </tbody>
@@ -522,8 +537,29 @@
       <% } %>
     </div>
   </main>
-  <% if (tab === 'absence' || tab === 'classregistration' || tab === 'missedduty' || tab === 'classrisk') { %>
+  <% if (tab === 'absence' || tab === 'checkinout' || tab === 'classcheckinout' || tab === 'classregistration' || tab === 'missedduty' || tab === 'classrisk') { %>
     <script src="/js/absence-log-accordion.js"></script>
+    <script>
+      // "Shrink to fit all information on each row with no overlapping":
+      // a long family/class name gets smaller until it fits beside its
+      // date and count (down to a floor; past that it trims with "…").
+      (function () {
+        function fit() {
+          // One size for every entry, so the rows stay even.
+          var names = Array.prototype.slice.call(document.querySelectorAll('.logs-page .absence-family-name'));
+          if (!names.length) return;
+          names.forEach(function (el) { el.style.fontSize = ''; });
+          var size = parseFloat(getComputedStyle(names[0]).fontSize);
+          var tooWide = function () { return names.some(function (el) { return el.scrollWidth > el.clientWidth; }); };
+          while (tooWide() && size > 11) {
+            size -= 0.5;
+            names.forEach(function (el) { el.style.fontSize = size + 'px'; });
+          }
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
+        window.addEventListener('resize', fit);
+      })();
+    </script>
   <% } %>
 </body>
 </html>

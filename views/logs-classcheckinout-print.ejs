@@ -23,7 +23,7 @@
 
       <table class="roster-table members-table condensed-table">
         <thead>
-          <tr><th>Name</th><th>Date</th><th>Check-In Time</th><th>Check-Out Time</th><th>Roster</th><th>Number</th></tr>
+          <tr><th>Date</th><th>Class</th><th>Name</th><th>Check-In</th><th>Check-Out</th></tr>
         </thead>
         <tbody>
           <% if (allRows.length === 0) { %>
@@ -31,12 +31,11 @@
           <% } %>
           <% allRows.forEach(function(r) { %>
             <tr>
-              <td><%= r.memberName %></td>
               <td><%= r.dateLabel %></td>
+              <td><%= r.rosterName %></td>
+              <td><%= r.memberName %></td>
               <td><%= r.checkInTime %></td>
               <td><%= r.checkOutTime %></td>
-              <td><%= r.rosterName %></td>
-              <td><%= r.number %></td>
             </tr>
           <% }); %>
         </tbody>

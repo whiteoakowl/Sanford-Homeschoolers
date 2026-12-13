@@ -2,7 +2,15 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
-const { formatDateLabel, formatTime, formatDateAndTime, formatNumericDateAndTime, todayISO, weekdayOf } = require('../utils/dates');
+const { formatDateLabel, formatDateShort, formatTime, formatDateAndTime, formatNumericDateAndTime, todayISO, weekdayOf } = require('../utils/dates');
+
+// A real request: "Each row should not list the word day like
+// wednesday/Monday. Just the date." Day-level rosters are named after
+// their day ("Wednesday Parents") - the logs show just "Parents".
+const WEEKDAY_WORD = /^(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+/i;
+function withoutDay(name) {
+  return String(name || '').replace(WEEKDAY_WORD, '') || String(name || '');
+}
 const { REASON_LABELS } = require('../utils/rosters');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
@@ -86,9 +94,9 @@ async function allAbsenceSubmissions(dateFilter) {
         memberName: r.memberName,
         familyId: r.familyId,
         familyName: r.familyName,
-        rosterName: r.rosterName,
+        rosterName: withoutDay(r.rosterName),
         date: r.date,
-        dateLabel: formatDateLabel(r.date),
+        dateLabel: formatDateShort(r.date),
         statusLabel: r.status === 'late' ? 'Late' : 'Absent',
         reasonLabel: REASON_LABELS[r.reasonCategory] || '—',
         description: r.reasonText || '—',
@@ -136,7 +144,7 @@ async function absenceSubmissionDates() {
   return (await db
     .prepare(`SELECT DISTINCT session_date FROM absence_submissions ORDER BY session_date DESC`)
     .all())
-    .map((r) => ({ date: r.session_date, label: formatDateLabel(r.session_date) }));
+    .map((r) => ({ date: r.session_date, label: formatDateShort(r.session_date) }));
 }
 
 // A real request: "Under logs tab add a class registration tab organized
@@ -209,10 +217,11 @@ function checkinoutCategoryClause(kind) {
 }
 
 async function checkinoutLogRows(dateFilter, kind) {
-  let sql = `SELECT m.name AS "memberName", r.name AS "rosterName", a.session_date AS date,
-             a.check_in_time AS "checkInTime", c.check_out_time AS "checkOutTime", c.number AS number
+  let sql = `SELECT m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName", r.id AS "rosterId", r.name AS "rosterName", a.session_date AS date,
+             a.check_in_time AS "checkInTime", c.check_out_time AS "checkOutTime"
              FROM attendance a
              JOIN members m ON m.id = a.member_id
+             LEFT JOIN families f ON f.id = m.family_id
              JOIN rosters r ON r.id = a.roster_id
              LEFT JOIN checkouts c ON c.member_id = a.member_id AND c.roster_id = a.roster_id AND c.session_date = a.session_date
              WHERE a.check_in_time IS NOT NULL AND ${checkinoutCategoryClause(kind)}`;
@@ -226,6 +235,45 @@ async function checkinoutLogRows(dateFilter, kind) {
   return db.prepare(sql).all(...params);
 }
 
+// A real request: "Co-op check in/out log, no number column. Does not
+// need to show day. Just date. Organize by date and family just like
+// absence/late form log", and "Class check in/out log. Organize by date
+// and then class." One entry per (date, family) - or (date, class) for
+// the class log - newest date first, each expanding to its own people.
+function checkinoutView(rows) {
+  return rows
+    .map((r) => ({
+      memberName: r.memberName,
+      familyId: r.familyId,
+      familyName: r.familyName || r.memberName,
+      rosterId: r.rosterId,
+      rosterName: withoutDay(r.rosterName),
+      date: r.date,
+      dateLabel: formatDateShort(r.date),
+      checkInTime: formatTime(r.checkInTime) || '—',
+      checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
+    }))
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        lastNameOf(a.memberName).localeCompare(lastNameOf(b.memberName), undefined, { sensitivity: 'base' }) ||
+        a.memberName.localeCompare(b.memberName, undefined, { sensitivity: 'base' })
+    );
+}
+
+function groupCheckinout(rows, kind) {
+  const groups = new Map();
+  for (const r of rows) {
+    const id = kind === 'class' ? `c${r.rosterId}` : r.familyId != null ? `f${r.familyId}` : `solo-${r.memberName}`;
+    const key = `${r.date}|${id}`;
+    if (!groups.has(key)) groups.set(key, { key, name: kind === 'class' ? r.rosterName : r.familyName, date: r.date, dateLabel: r.dateLabel, members: [] });
+    groups.get(key).members.push(r);
+  }
+  return Array.from(groups.values()).sort(
+    (a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  );
+}
+
 async function checkinoutLogDates(kind) {
   return (await db
     .prepare(
@@ -235,7 +283,7 @@ async function checkinoutLogDates(kind) {
        ORDER BY a.session_date DESC`
     )
     .all())
-    .map((r) => ({ date: r.session_date, label: formatDateLabel(r.session_date) }));
+    .map((r) => ({ date: r.session_date, label: formatDateShort(r.session_date) }));
 }
 
 const REQUEST_TYPE_LABELS = { new_tag: 'New Name Tag', lost_tag: 'Lost Name Tag', schedule_change: 'Schedule Change' };
@@ -522,20 +570,13 @@ router.get('/logs', requireAdmin, async (req, res) => {
 
   if (tab === 'checkinout' || tab === 'classcheckinout') {
     const kind = tab === 'classcheckinout' ? 'class' : 'coop';
-    const allRows = (await checkinoutLogRows(dateFilter, kind)).map((r) => ({
-      memberName: r.memberName,
-      rosterName: r.rosterName,
-      dateLabel: formatDateLabel(r.date),
-      checkInTime: formatTime(r.checkInTime) || '—',
-      checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
-      number: r.number ?? '—',
-    }));
+    const allRows = checkinoutView(await checkinoutLogRows(dateFilter, kind));
     const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
-    const pagination = paginate(allRows, parsePage(req.query.page), pageSize);
+    const pagination = paginate(groupCheckinout(allRows, kind), parsePage(req.query.page), pageSize);
     return res.render('admin-logs', {
       title: kind === 'class' ? 'Class Check-In/Out Log' : 'Co-op Check-In/Out Log',
       tab,
-      rows: pagination.items,
+      groups: pagination.items,
       allRows,
       pagination,
       viewingAll: pageSize === Infinity,
@@ -560,11 +601,11 @@ router.get('/logs', requireAdmin, async (req, res) => {
     const dates = (await db
       .prepare(`SELECT DISTINCT date(created_at)::text AS d FROM name_tag_requests WHERE archived = ? ORDER BY d DESC`)
       .all(showArchived ? 1 : 0))
-      .map((r) => ({ date: r.d, label: formatDateLabel(r.d) }));
+      .map((r) => ({ date: r.d, label: formatDateShort(r.d) }));
     const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
     const pagination = paginate(allSubmissions, parsePage(req.query.page), pageSize);
     return res.render('admin-logs', {
-      title: 'Name Tag Requests',
+      title: 'Name Tag Request Form Log',
       tab,
       submissions: pagination.items,
       allSubmissions,
@@ -703,7 +744,7 @@ router.get('/logs', requireAdmin, async (req, res) => {
       baseHref: `/admin/logs?tab=missedduty${dateFilter ? `&date=${encodeURIComponent(dateFilter)}` : ''}&`,
       dates,
       dateFilter,
-      dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+      dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -727,7 +768,7 @@ router.get('/logs', requireAdmin, async (req, res) => {
   const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
   const pagination = paginate(allFamilyGroups, parsePage(req.query.page), pageSize);
   res.render('admin-logs', {
-    title: 'Absence/Late Log',
+    title: 'Absence/Late Form Log',
     tab,
     familyGroups: pagination.items,
     allSubmissions,
@@ -736,7 +777,7 @@ router.get('/logs', requireAdmin, async (req, res) => {
     baseHref: `/admin/logs?tab=absence${dateFilter ? `&date=${encodeURIComponent(dateFilter)}` : ''}&`,
     dates: await absenceSubmissionDates(),
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
@@ -789,9 +830,9 @@ router.get('/logs/absence/export.csv', requireAdmin, async (req, res) => {
 router.get('/logs/absence/print', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
   res.render('logs-absence-print', {
-    title: 'Absence/Late Log',
+    title: 'Absence/Late Form Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: await allAbsenceSubmissions(dateFilter),
   });
 });
@@ -800,9 +841,9 @@ router.get('/logs/absence/download.pdf', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
   const pdf = await renderViewToPdf(req, 'logs-absence-print', {
     isFullAdmin: res.locals.isFullAdmin,
-    title: 'Absence/Late Log',
+    title: 'Absence/Late Form Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: await allAbsenceSubmissions(dateFilter),
   });
   sendPdf(res, 'absence-late-log.pdf', pdf);
@@ -840,7 +881,7 @@ router.get('/logs/classrisk/print', requireAdmin, async (req, res) => {
   res.render('logs-classrisk-print', {
     title: 'Class Cancellation Risk',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     classNameFilter: classIdFilter != null ? (allRows.find((r) => r.classId === classIdFilter) || {}).className || null : null,
     allSubmissions: rows,
   });
@@ -861,7 +902,7 @@ router.get('/logs/classrisk/download.pdf', requireAdmin, async (req, res) => {
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Class Cancellation Risk',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     classNameFilter: classIdFilter != null ? (allRows.find((r) => r.classId === classIdFilter) || {}).className || null : null,
     allSubmissions: rows,
   });
@@ -895,7 +936,7 @@ router.get('/logs/missedduty/print', requireAdmin, async (req, res) => {
   res.render('logs-missedduty-print', {
     title: 'Missed Duty / No-Show Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: dateFilter ? allRows.filter((r) => r.date === dateFilter) : allRows,
   });
 });
@@ -907,7 +948,7 @@ router.get('/logs/missedduty/download.pdf', requireAdmin, async (req, res) => {
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Missed Duty / No-Show Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: dateFilter ? allRows.filter((r) => r.date === dateFilter) : allRows,
   });
   sendPdf(res, 'missed-duty-no-show-log.pdf', pdf);
@@ -928,7 +969,7 @@ router.get('/logs/classregistration/print', requireAdmin, async (req, res) => {
   res.render('logs-classregistration-print', {
     title: 'Class Registration Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: await allClassRegistrations(dateFilter),
   });
 });
@@ -939,7 +980,7 @@ router.get('/logs/classregistration/download.pdf', requireAdmin, async (req, res
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Class Registration Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions: await allClassRegistrations(dateFilter),
   });
   sendPdf(res, 'class-registration-log.pdf', pdf);
@@ -947,18 +988,11 @@ router.get('/logs/classregistration/download.pdf', requireAdmin, async (req, res
 
 router.get('/logs/checkinout/export.csv', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const rows = await checkinoutLogRows(dateFilter, 'coop');
+  const rows = checkinoutView(await checkinoutLogRows(dateFilter, 'coop'));
   const lines = [
-    toCsvRow(['Name', 'Date', 'Check-In Time', 'Check-Out Time', 'Roster', 'Number']),
+    toCsvRow(['Date', 'Family', 'Name', 'Check-In Time', 'Check-Out Time', 'Roster']),
     ...rows.map((r) =>
-      toCsvRow([
-        r.memberName,
-        formatDateLabel(r.date),
-        formatTime(r.checkInTime) || '',
-        r.checkOutTime ? formatTime(r.checkOutTime) : '',
-        r.rosterName,
-        r.number ?? '',
-      ])
+      toCsvRow([r.dateLabel, r.familyName, r.memberName, r.checkInTime === '—' ? '' : r.checkInTime, r.checkOutTime === '—' ? '' : r.checkOutTime, r.rosterName])
     ),
   ];
   sendCsv(res, 'co-op-check-in-out-log.csv', lines);
@@ -966,37 +1000,23 @@ router.get('/logs/checkinout/export.csv', requireAdmin, async (req, res) => {
 
 router.get('/logs/checkinout/print', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allRows = (await checkinoutLogRows(dateFilter, 'coop')).map((r) => ({
-    memberName: r.memberName,
-    rosterName: r.rosterName,
-    dateLabel: formatDateLabel(r.date),
-    checkInTime: formatTime(r.checkInTime) || '—',
-    checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
-    number: r.number ?? '—',
-  }));
+  const allRows = checkinoutView(await checkinoutLogRows(dateFilter, 'coop'));
   res.render('logs-checkinout-print', {
     title: 'Co-op Check-In/Out Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allRows,
   });
 });
 
 router.get('/logs/checkinout/download.pdf', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allRows = (await checkinoutLogRows(dateFilter, 'coop')).map((r) => ({
-    memberName: r.memberName,
-    rosterName: r.rosterName,
-    dateLabel: formatDateLabel(r.date),
-    checkInTime: formatTime(r.checkInTime) || '—',
-    checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
-    number: r.number ?? '—',
-  }));
+  const allRows = checkinoutView(await checkinoutLogRows(dateFilter, 'coop'));
   const pdf = await renderViewToPdf(req, 'logs-checkinout-print', {
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Co-op Check-In/Out Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allRows,
   });
   sendPdf(res, 'co-op-check-in-out-log.pdf', pdf);
@@ -1004,18 +1024,11 @@ router.get('/logs/checkinout/download.pdf', requireAdmin, async (req, res) => {
 
 router.get('/logs/classcheckinout/export.csv', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const rows = await checkinoutLogRows(dateFilter, 'class');
+  const rows = checkinoutView(await checkinoutLogRows(dateFilter, 'class'));
   const lines = [
-    toCsvRow(['Name', 'Date', 'Check-In Time', 'Check-Out Time', 'Roster', 'Number']),
+    toCsvRow(['Date', 'Class', 'Name', 'Check-In Time', 'Check-Out Time']),
     ...rows.map((r) =>
-      toCsvRow([
-        r.memberName,
-        formatDateLabel(r.date),
-        formatTime(r.checkInTime) || '',
-        r.checkOutTime ? formatTime(r.checkOutTime) : '',
-        r.rosterName,
-        r.number ?? '',
-      ])
+      toCsvRow([r.dateLabel, r.rosterName, r.memberName, r.checkInTime === '—' ? '' : r.checkInTime, r.checkOutTime === '—' ? '' : r.checkOutTime])
     ),
   ];
   sendCsv(res, 'class-check-in-out-log.csv', lines);
@@ -1023,37 +1036,23 @@ router.get('/logs/classcheckinout/export.csv', requireAdmin, async (req, res) =>
 
 router.get('/logs/classcheckinout/print', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allRows = (await checkinoutLogRows(dateFilter, 'class')).map((r) => ({
-    memberName: r.memberName,
-    rosterName: r.rosterName,
-    dateLabel: formatDateLabel(r.date),
-    checkInTime: formatTime(r.checkInTime) || '—',
-    checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
-    number: r.number ?? '—',
-  }));
+  const allRows = checkinoutView(await checkinoutLogRows(dateFilter, 'class'));
   res.render('logs-classcheckinout-print', {
     title: 'Class Check-In/Out Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allRows,
   });
 });
 
 router.get('/logs/classcheckinout/download.pdf', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allRows = (await checkinoutLogRows(dateFilter, 'class')).map((r) => ({
-    memberName: r.memberName,
-    rosterName: r.rosterName,
-    dateLabel: formatDateLabel(r.date),
-    checkInTime: formatTime(r.checkInTime) || '—',
-    checkOutTime: r.checkOutTime ? formatTime(r.checkOutTime) : '—',
-    number: r.number ?? '—',
-  }));
+  const allRows = checkinoutView(await checkinoutLogRows(dateFilter, 'class'));
   const pdf = await renderViewToPdf(req, 'logs-classcheckinout-print', {
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Class Check-In/Out Log',
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allRows,
   });
   sendPdf(res, 'class-check-in-out-log.pdf', pdf);
@@ -1064,17 +1063,10 @@ router.get('/logs/nametag/export.csv', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
   const submissions = await nameTagSubmissions(showArchived, dateFilter);
   const lines = [
-    toCsvRow(['Name', 'Description', 'Date', 'Time', 'Day', 'Request']),
+    toCsvRow(['Name', 'Request', 'Date', 'Time', 'Description']),
     ...submissions.map((r) => {
       const { dateLabel, timeLabel } = formatDateAndTime(r.createdAt);
-      return toCsvRow([
-        r.memberName,
-        r.description || '',
-        dateLabel,
-        timeLabel,
-        NAME_TAG_DAY_LABELS[r.day] || r.day,
-        REQUEST_TYPE_LABELS[r.requestType] || r.requestType,
-      ]);
+      return toCsvRow([r.memberName, REQUEST_TYPE_LABELS[r.requestType] || r.requestType, dateLabel, timeLabel, r.description || '']);
     }),
   ];
   sendCsv(res, `name-tag-${showArchived ? 'archived' : 'requests'}.csv`, lines);
@@ -1091,10 +1083,10 @@ router.get('/logs/nametag/print', requireAdmin, async (req, res) => {
     description: r.description || '—',
   }));
   res.render('logs-nametag-print', {
-    title: showArchived ? 'Archived Name Tag Requests' : 'Name Tag Requests',
+    title: showArchived ? 'Archived Name Tag Request Form Log' : 'Name Tag Request Form Log',
     showArchived,
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions,
   });
 });
@@ -1111,10 +1103,10 @@ router.get('/logs/nametag/download.pdf', requireAdmin, async (req, res) => {
   }));
   const pdf = await renderViewToPdf(req, 'logs-nametag-print', {
     isFullAdmin: res.locals.isFullAdmin,
-    title: showArchived ? 'Archived Name Tag Requests' : 'Name Tag Requests',
+    title: showArchived ? 'Archived Name Tag Request Form Log' : 'Name Tag Request Form Log',
     showArchived,
     dateFilter,
-    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates',
     allSubmissions,
   });
   sendPdf(res, `name-tag-${showArchived ? 'archived' : 'requests'}.pdf`, pdf);

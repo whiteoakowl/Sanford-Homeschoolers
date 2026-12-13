@@ -108,7 +108,7 @@ test('one absence form submission across a day roster + 2 class rosters shows up
     assert.equal(groupCount, 1, 'expected exactly one family group, not once per roster');
     const memberRowCount = (screenHtml.match(/class="absence-member-row"/g) || []).length;
     assert.equal(memberRowCount, 1, 'expected exactly one member row inside that group, not once per roster');
-    assert.match(screenHtml, /Monday Parents/, 'the one row shown should be attributed to the day-level roster');
+    assert.match(screenHtml, />Parents</, 'the one row shown should be attributed to the day-level roster (shown without its day name)');
     assert.doesNotMatch(screenHtml, /Absence Dup Class/, 'no per-class roster row should appear in the standalone Log tab');
   });
 });

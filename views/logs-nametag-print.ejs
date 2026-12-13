@@ -23,20 +23,18 @@
 
       <table class="roster-table members-table condensed-table">
         <thead>
-          <tr><th>Name</th><th>Description</th><th>Date</th><th>Time</th><th>Day</th><th>Request</th></tr>
+          <tr><th>Name</th><th>Request</th><th>Date/Time</th><th>Description</th></tr>
         </thead>
         <tbody>
           <% if (allSubmissions.length === 0) { %>
-            <tr><td colspan="6" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
+            <tr><td colspan="4" class="roster-empty">No <%= showArchived ? 'archived' : '' %> name tag requests yet.</td></tr>
           <% } %>
           <% allSubmissions.forEach(function(s) { %>
             <tr>
               <td><%= s.memberName %></td>
-              <td><%= s.description %></td>
-              <td><%= s.dateLabel %></td>
-              <td><%= s.timeLabel %></td>
-              <td><%= s.dayLabel %></td>
               <td><%= s.requestTypeLabel %></td>
+              <td><%= s.dateLabel %> <%= s.timeLabel %></td>
+              <td><%= s.description %></td>
             </tr>
           <% }); %>
         </tbody>

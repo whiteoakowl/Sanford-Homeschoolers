@@ -36,7 +36,7 @@ async function loginAsAdmin() {
   return loginRes.headers['set-cookie'];
 }
 
-test('Name Tag Requests log columns are: archive icon, Name, Description, Date, Time, Day, Request', async () => {
+test('Name Tag Request Form Log columns are: archive, Name, Request, Date/Time, Description (no Day)', async () => {
   const cookie = await loginAsAdmin();
   const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Column Order Member', 'column-order-member', 'parent')").run()).lastInsertRowid;
   await db.prepare("INSERT INTO name_tag_requests (member_id, request_type, day, description) VALUES (?, 'new_tag', 'both', 'Test request')").run(memberId);
@@ -44,28 +44,26 @@ test('Name Tag Requests log columns are: archive icon, Name, Description, Date, 
   const res = await request(app).get('/admin/logs?tab=nametag').set('Cookie', cookie);
   assert.equal(res.status, 200);
 
-  assert.match(res.text, /<tr><th class="no-print"><\/th><th>Name<\/th><th>Description<\/th><th>Date<\/th><th>Time<\/th><th>Day<\/th><th>Request<\/th><\/tr>/);
+  assert.match(res.text, /<tr><th class="no-print"><\/th><th>Name<\/th><th>Request<\/th><th>Date\/Time<\/th><th>Description<\/th><\/tr>/);
 
   const rowMatch = /<tr>\s*<td class="no-print">[\s\S]*?<\/td>\s*<td>Column Order Member<\/td>[\s\S]*?<\/tr>/.exec(res.text);
   assert.ok(rowMatch, 'expected to find the request row');
   const rowHtml = rowMatch[0];
 
   const cells = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].trim());
-  assert.equal(cells.length, 7);
+  assert.equal(cells.length, 5);
   assert.match(cells[0], /Archive/, 'first column should be the archive action');
   assert.equal(cells[1], 'Column Order Member');
-  assert.equal(cells[2], 'Test request');
-  assert.match(cells[3], /\d{1,2}-\d{1,2}-\d{4}/, 'Date column should be a date');
-  assert.match(cells[4], /\d{1,2}:\d{2}/, 'Time column should be a time');
-  assert.equal(cells[5], 'Both');
-  assert.equal(cells[6], 'New Name Tag');
+  assert.equal(cells[2], 'New Name Tag');
+  assert.match(cells[3], /\d{1,2}-\d{1,2}-\d{4} \d{1,2}:\d{2}/, 'Date/Time column should be a date and time');
+  assert.equal(cells[4], 'Test request');
 });
 
-test('the print-only table drops the archive column but keeps the same Name/Description/Date/Time/Day/Request order', async () => {
+test('the print-only table drops the archive column but keeps the same Name/Request/Date/Time/Description order', async () => {
   const cookie = await loginAsAdmin();
   const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Print Column Member', 'print-column-member', 'parent')").run()).lastInsertRowid;
   await db.prepare("INSERT INTO name_tag_requests (member_id, request_type, day, description) VALUES (?, 'lost_tag', 'monday', 'Lost mine')").run(memberId);
 
   const res = await request(app).get('/admin/logs?tab=nametag').set('Cookie', cookie);
-  assert.match(res.text, /<tr><th>Name<\/th><th>Description<\/th><th>Date<\/th><th>Time<\/th><th>Day<\/th><th>Request<\/th><\/tr>/);
+  assert.match(res.text, /<tr><th>Name<\/th><th>Request<\/th><th>Date\/Time<\/th><th>Description<\/th><\/tr>/);
 });

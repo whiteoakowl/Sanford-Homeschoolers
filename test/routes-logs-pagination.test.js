@@ -80,11 +80,16 @@ test('Logs page pagination', async (t) => {
     // 7, not 6: a real request added a "Submitted" timestamp column to
     // this print table (views/admin-logs.ejs's own absence thead).
     { tab: 'absence', printTableCols: 7, screenNeedle: 'class="absence-family-name">Log Test Kid', printNeedle: '<td>Log Test Kid' },
-    { tab: 'checkinout', printTableCols: 6, screenNeedle: '<td>Log Test Kid', printNeedle: '<td>Log Test Kid' },
-    { tab: 'nametag', printTableCols: 6, screenNeedle: '<td>Log Test Kid', printNeedle: '<td>Log Test Kid' }, // Name/Description/Date/Time/Day/Request - no Archive column in print
+    // Co-op Check-In/Out now groups on-screen by date + family too (a
+    // real request: "Organize by date and family just like absence/late
+    // form log"); these members have no family, so each is its own group.
+    // Its print table shows the name twice per row (Family column falls
+    // back to the member's own name, then Name) - 120 for 60 rows.
+    { tab: 'checkinout', printTableCols: 6, screenNeedle: 'class="absence-family-name">Log Test Kid', printNeedle: '<td>Log Test Kid', printCount: 120 }, // Date/Family/Name/Check-In/Check-Out/Roster
+    { tab: 'nametag', printTableCols: 4, screenNeedle: '<td>Log Test Kid', printNeedle: '<td>Log Test Kid' }, // Name/Request/Date/Time/Description - no Archive column in print
   ];
 
-  for (const { tab, printTableCols, screenNeedle, printNeedle } of cases) {
+  for (const { tab, printTableCols, screenNeedle, printNeedle, printCount = 60 } of cases) {
     // checkinout/nametag still render one shared needle for BOTH the
     // screen table and the print table (screen + print both count
     // toward the same total); absence's on-screen accordion uses its
@@ -98,7 +103,7 @@ test('Logs page pagination', async (t) => {
         assert.equal(countOccurrences(res.text, screenNeedle), 50 + 60, 'screen (50) + print (60) = 110');
       } else {
         assert.equal(countOccurrences(res.text, screenNeedle), 50, 'screen shows 50');
-        assert.equal(countOccurrences(res.text, printNeedle), 60, 'print table always shows all 60');
+        assert.equal(countOccurrences(res.text, printNeedle), printCount, 'print table always shows all 60');
       }
       assert.match(res.text, /Showing 1&ndash;50 of 60/);
       // The old static "Page N of M" text is now an interactive dropdown
@@ -115,7 +120,7 @@ test('Logs page pagination', async (t) => {
         assert.equal(countOccurrences(res.text, screenNeedle), 10 + 60, 'screen (10) + print (60) = 70');
       } else {
         assert.equal(countOccurrences(res.text, screenNeedle), 10, 'screen shows the remaining 10');
-        assert.equal(countOccurrences(res.text, printNeedle), 60, 'print table always shows all 60');
+        assert.equal(countOccurrences(res.text, printNeedle), printCount, 'print table always shows all 60');
       }
       assert.match(res.text, /Showing 51&ndash;60 of 60/);
     });
