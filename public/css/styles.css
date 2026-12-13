@@ -19066,31 +19066,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   padding: clamp(1.25rem, 5cqi, 3.5rem) clamp(0.75rem, 4cqi, 3rem);
   overflow: hidden;
 }
-.cf-art { position: absolute; inset: 0; pointer-events: none; }
-.cf-art-item {
-  position: absolute;
-  line-height: 1;
-  user-select: none;
-  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.18));
-}
-.cf-art-0 { left: 1%; bottom: -1%; font-size: clamp(4.5rem, 20cqi, 12rem); }
-.cf-art-1 { top: 3%; left: 3%; font-size: clamp(1.8rem, 6cqi, 3.6rem); transform: rotate(-12deg); }
-.cf-art-2 { top: 4%; right: 3%; font-size: clamp(1.8rem, 6cqi, 3.6rem); transform: rotate(10deg); }
-.cf-art-3 { bottom: 4%; right: 3%; font-size: clamp(2rem, 7cqi, 4.2rem); transform: rotate(-6deg); }
-.cf-art-4 { top: 38%; left: 4%; font-size: clamp(1.4rem, 4cqi, 2.6rem); opacity: 0.85; }
-.cf-art-5 { top: 44%; right: 4%; font-size: clamp(1.4rem, 4cqi, 2.6rem); opacity: 0.85; transform: rotate(14deg); }
 .cf-card { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
-/* Wide stage with artwork: the card moves right so the hero picture
-   has room on the left, like the reference sheet. */
-@container (min-width: 900px) {
-  .cf-stage-art .cf-card { margin-right: 3%; }
-  .cf-stage-art .cf-art-0 { left: 2%; bottom: 3%; }
-}
-@container (max-width: 560px) {
-  .cf-art-item:not(.cf-art-0) { opacity: 0.55; }
-  .cf-art-4, .cf-art-5 { display: none; }
-}
-
 .cf-stage-card .cf-card {
   background: rgba(255, 255, 255, 0.95);
   border-radius: 18px;
@@ -19159,7 +19135,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cf-form textarea:focus-visible { outline: 2px solid color-mix(in srgb, var(--cf-primary) 45%, transparent); outline-offset: 1px; }
 .cf-form .cf-btn { padding-left: 1.6rem; padding-right: 1.6rem; }
 
-.cf-fill-main { max-width: 1100px; }
+.cf-fill-main { max-width: none; } /* the form card limits its own width */
 .cf-preview-banner { background: var(--yellow-bg); color: var(--yellow); border: 1px solid #fde68a; }
 
 /* ==========================================================================
@@ -19272,8 +19248,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-small-btn { width: auto; margin-top: 0.5rem; padding: 0.4rem 0.8rem; font-size: 0.85rem; display: inline-block; text-decoration: none; }
 .cfe-logic-row { display: block; width: 100%; text-align: left; padding: 0.45rem 0.5rem; margin-bottom: 0.3rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .cfe-logic-row .hint { display: block; font-size: 0.78rem; }
-.cfe-theme-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.3rem; margin-bottom: 0.3rem; }
-.cfe-theme-chip { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; font-size: 1.05rem; }
 
 /* Canvas */
 .cfe-canvas-wrap { min-width: 0; }
@@ -19374,13 +19348,16 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-theme-card:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18); }
 .cfe-theme-card input { position: absolute; opacity: 0; pointer-events: none; }
 .cfe-theme-card:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 2px; }
-.cfe-theme-card.is-selected { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
-.cfe-theme-thumb { position: relative; display: block; height: 66px; background: var(--t-bg); }
-.cfe-theme-hero { position: absolute; left: 6px; bottom: 2px; font-size: 2rem; line-height: 1; font-weight: 700; color: var(--muted-dark); }
-.cfe-theme-mini { position: absolute; right: 7px; top: 9px; bottom: 9px; width: 52%; padding: 5px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, 0.92); border-radius: 5px; }
-.cfe-theme-mini i { display: block; height: 5px; border-radius: 3px; background: #e2e8f0; }
-.cfe-theme-mini b { display: block; height: 7px; width: 55%; margin: auto auto 0; border-radius: 4px; background: var(--t-primary); }
-.cfe-theme-name { display: block; padding: 0.3rem 0.4rem; background: var(--t-primary); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfe-theme-card:has(input:checked) { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
+.cfe-theme-img { display: block; width: 100%; height: auto; background: #f5f5f2; }
+.cfe-theme-plain {
+  display: grid; place-items: center; aspect-ratio: 3.6;
+  background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #eef2f7 8px 16px);
+  color: var(--muted-dark); font-size: 0.75rem; font-weight: 600;
+}
+.cfe-theme-name { display: block; padding: 0.28rem 0.4rem; border-top: 1px solid var(--border); background: #fff; color: #1f2937; font-size: 0.72rem; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cfe-theme-cat { margin: 1rem 0 0.45rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-dark); }
+.cfe-theme-current { display: block; width: 100%; height: auto; margin: 0 0 0.6rem; border-radius: 8px; }
 
 .cfe-settings { max-width: 900px; margin-top: 1rem; }
 
@@ -19418,14 +19395,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 }
 .cfe-topbar-actions form { margin: 0; display: inline-flex; }
 .cfe-topbar-actions .primary-btn { margin: 0; }
-/* Narrow stage: the hero picture tucks onto the card's top corner
-   instead of hiding behind it. */
-@container (max-width: 899px) {
-  .cf-stage-art .cf-art-0 { left: auto; bottom: auto; right: 1%; top: 0.2rem; z-index: 2; font-size: clamp(2.6rem, 12cqi, 4rem); transform: rotate(8deg); }
-  .cf-stage-art .cf-art-2 { top: auto; bottom: 30%; }
-  .cf-stage-art .cf-form-header { padding-right: clamp(2rem, 10cqi, 3.5rem); }
-}
-
 /* ---- Custom form editor: roomier spacing, choice/scale/table layout,
    and phone bottom sheets (Add a Field / Field Properties). ---- */
 .cfe-type-grid { gap: 0.6rem; }
@@ -19557,36 +19526,49 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .cfe-sheet-backdrop { display: none !important; }
 }
 
-/* Event themes (event Settings tab > Event Theme; banner on /events/:id) */
+/* Event themes (event Settings tab > Event Theme; header picture on /events/:id) */
 .event-theme-section { margin-bottom: 1.25rem; }
 .event-theme-heading { margin: 0 0 0.25rem; font-size: 1.15rem; }
-.event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; margin: 0.85rem 0 1rem; }
-.event-theme-form .cfe-theme-card:has(input:checked) { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
+.event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+.event-theme-form .cfe-theme-picker { margin: 0.6rem 0 1rem; }
 .event-theme-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
 .event-theme-actions label { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; min-width: 180px; }
 
-.event-theme-hero {
+/* The theme's header picture (forms: partials/custom-form-stage-top.ejs;
+   events: events-detail.ejs) - the whole picture, nothing cropped, with
+   the title over its open middle. */
+.cf-hero.has-banner {
   position: relative; container-type: inline-size; overflow: hidden;
-  margin: 0 0 1.25rem; padding: clamp(1.25rem, 5cqi, 3rem) clamp(1rem, 12cqi, 9rem);
-  border-radius: 18px; background: var(--cf-bg, #f5f5f2);
+  margin: 0 0 1rem; border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
 }
-.event-theme-hero .cf-art-0 { font-size: clamp(3.5rem, 14cqi, 8rem); }
-.event-theme-hero-card {
-  position: relative; z-index: 1; padding: 1.1rem 1.4rem;
-  background: rgba(255, 255, 255, 0.93); border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+.cf-hero-img { display: block; width: 100%; height: auto; }
+.cf-hero.has-banner .cf-title,
+.admin-main .cf-hero.has-banner h1.cf-title,
+.admin-main .cf-hero.has-banner h2.cf-title,
+.admin-main .cf-stage .cf-hero.has-banner .cf-title {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 3% 20% !important; border: 0 !important;
+  text-align: center; line-height: 1.15;
+  font-size: clamp(1rem, 6cqi, 2.9rem);
+  color: #1b2a4a;
+  text-shadow: 0 0 2px #fff, 0 0 8px rgba(255, 255, 255, 0.95), 0 0 18px rgba(255, 255, 255, 0.85);
 }
-.event-theme-hero-card .grid-box-header { flex-wrap: wrap; gap: 0.75rem; }
-.event-theme-hero h1.cf-title { margin: 0 0 0.35rem; font-size: clamp(1.7rem, 5cqi, 2.6rem); line-height: 1.25; }
-.event-theme-hero .event-hero-meta-stack { margin-bottom: 0; }
-.event-theme-hero .site-hero-meta .icon { color: var(--cf-primary); }
+.cf-hero.has-banner.is-dark .cf-title,
+.admin-main .cf-hero.has-banner.is-dark .cf-title {
+  color: #fff;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65), 0 0 14px rgba(0, 0, 0, 0.55);
+}
+.cf-font-script .cf-hero.has-banner:not(.is-dark) .cf-title,
+.cf-font-script.cf-hero.has-banner:not(.is-dark) .cf-title { color: color-mix(in srgb, var(--cf-primary) 70%, #111827); }
+.event-theme-banner { margin-bottom: 1rem; border-radius: 16px; }
+.event-theme-header-row:not(:has(*)) { display: none; }
 @media (max-width: 640px) {
-  .event-theme-hero { padding: 4.2rem 0.75rem 0.75rem; }
-  .event-theme-hero .cf-art-0 { left: auto; right: 0.5rem; top: 0.3rem; bottom: auto; font-size: 3.2rem; }
-  .event-theme-hero .cf-art-1 { top: 0.6rem; left: 0.75rem; }
-  .event-theme-hero .cf-art-2 { top: 1.2rem; left: 35%; right: auto; }
-  .event-theme-hero .cf-art-3, .event-theme-hero .cf-art-4, .event-theme-hero .cf-art-5 { display: none; }
-  .event-theme-hero-card { padding: 0.9rem 1rem; }
+  .cf-hero.has-banner .cf-title,
+  .admin-main .cf-hero.has-banner h1.cf-title,
+  .admin-main .cf-hero.has-banner h2.cf-title,
+  .admin-main .cf-stage .cf-hero.has-banner .cf-title { padding: 2% 14% !important; font-size: clamp(0.95rem, 6.4cqi, 1.6rem); }
 }
 
 /* ===== Page header banner (public/js/page-header-banner.js) =====
@@ -19775,4 +19757,8 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 @media (max-width: 1180px) {
   .phdr-brand span { display: none; }
   .phdr-nav { gap: 1.1rem; }
+}
+/* Phones keep their own icon row - the desktop bar stays hidden there. */
+@media (max-width: 860px) {
+  .admin-page-corner-actions.phdr { display: none; }
 }

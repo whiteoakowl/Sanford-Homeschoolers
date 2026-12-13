@@ -1,0 +1,34 @@
+<%#
+  Theme picker - the header pictures (utils/formThemes.js) as thumbnails,
+  grouped by category, plus "None". Used by the custom form Design tab
+  and the event Settings tab.
+  Locals:
+    presets      customForms.THEME_PRESETS (None first)
+    categories   customForms.THEME_CATEGORIES
+    selected     the saved theme key
+    radioAttrs   extra attributes for each radio (raw string)
+    ariaLabel    radio group label
+%>
+<%
+  var tpSelected = selected || 'none';
+  var tpCard = function (p) {
+    var on = tpSelected === p.key;
+    var out = '<label class="cfe-theme-card' + (p.image ? '' : ' is-none') + '" title="' + escapeHtml(p.label) + '">';
+    out += '<input type="radio" name="themePreset" value="' + p.key + '" ' + radioAttrs + (on ? ' checked' : '') + ' data-primary-color="' + p.primaryColor + '" />';
+    out += p.image
+      ? '<img class="cfe-theme-img" src="' + p.image + '" alt="" loading="lazy" width="' + p.width + '" height="' + p.height + '" />'
+      : '<span class="cfe-theme-plain" aria-hidden="true">No header</span>';
+    out += '<span class="cfe-theme-name">' + escapeHtml(p.image ? p.label : 'None') + '</span></label>';
+    return out;
+  };
+  function escapeHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+%>
+<div class="cfe-theme-picker" role="radiogroup" aria-label="<%= ariaLabel %>">
+  <div class="cfe-theme-grid"><%- tpCard(presets[0]) %></div>
+  <% categories.forEach(function (c) { var list = presets.filter(function (p) { return p.category === c.key; }); if (!list.length) return; %>
+    <h3 class="cfe-theme-cat"><%= c.label %></h3>
+    <div class="cfe-theme-grid">
+      <% list.forEach(function (p) { %><%- tpCard(p) %><% }); %>
+    </div>
+  <% }); %>
+</div>

@@ -17,7 +17,7 @@
 //              exactly like the real form (click a field to select it;
 //              floating toolbar to move / duplicate / delete), right
 //              "Field Properties" (General / Logic / Advanced).
-//   Design   - 30 themes, colors, background, form style, fonts, with
+//   Design   - header-picture themes, colors, background, form style, fonts, with
 //              a live preview of the real form.
 //   Settings - status + Assign To.
 var isSettingsTab = activeTab === 'settings';
@@ -182,19 +182,8 @@ function conditionSummary(rule) {
         <input type="hidden" name="designForm" value="1" />
         <aside class="cfe-panel cfe-left">
           <h2 class="cfe-panel-title">Themes</h2>
-          <p class="hint">Pick a theme - colors, artwork, and fonts update instantly. Save when you like it.</p>
-          <div class="cfe-theme-grid" role="radiogroup" aria-label="Themes">
-            <% themePresets.forEach(function(p) { %>
-              <label class="cfe-theme-card<%= form.theme_preset === p.key ? ' is-selected' : '' %>" style="--t-bg: <%= p.bg ? 'linear-gradient(160deg, ' + p.bg.join(', ') + ')' : '#f5f5f2' %>; --t-primary: <%= p.primaryColor %>;">
-                <input type="radio" name="themePreset" value="<%= p.key %>" data-primary-color="<%= p.primaryColor %>" data-emoji="<%= p.emoji %>" data-cf-theme-field data-cfe-theme-radio <%= form.theme_preset === p.key ? 'checked' : '' %> />
-                <span class="cfe-theme-thumb" aria-hidden="true">
-                  <span class="cfe-theme-hero"><%= p.emoji || 'Aa' %></span>
-                  <span class="cfe-theme-mini"><i></i><i></i><b></b></span>
-                </span>
-                <span class="cfe-theme-name"><%= p.key === 'none' ? 'Plain' : p.label %></span>
-              </label>
-            <% }); %>
-          </div>
+          <p class="hint">Pick a header picture for the top of the form - the preview updates instantly. Save when you like it.</p>
+          <%- include('partials/theme-picker', { presets: themePresets, categories: themeCategories, selected: form.theme_preset, radioAttrs: 'data-cf-theme-field data-cfe-theme-radio', ariaLabel: 'Themes' }) %>
         </aside>
 
         <section class="cfe-canvas-wrap" aria-label="Live preview">
@@ -254,7 +243,7 @@ function conditionSummary(rule) {
           </div>
           <div class="cfe-prop-group">
             <h3>Background</h3>
-            <label class="cfe-switch-row"><span>Show theme artwork</span>
+            <label class="cfe-switch-row"><span>Show header picture</span>
               <input type="checkbox" class="cfe-switch" name="showThemeArt" value="1" data-cf-theme-field <%= Number(form.show_theme_art ?? 1) === 1 ? 'checked' : '' %> />
             </label>
             <div class="cfe-color-row">
@@ -262,7 +251,7 @@ function conditionSummary(rule) {
               <input type="text" name="backgroundColor" value="<%= form.background_color || '' %>" placeholder="None" maxlength="7" data-cf-theme-field data-cfe-color-text="backgroundColor" />
               <button type="button" class="cfe-link-btn" data-cfe-color-clear="backgroundColor">Clear</button>
             </div>
-            <p class="hint">Background color shows when there's no theme artwork.</p>
+            <p class="hint">Page color behind the form.</p>
           </div>
           <div class="cfe-prop-group">
             <h3>Form Style</h3>
@@ -369,12 +358,8 @@ function conditionSummary(rule) {
             <summary><svg class="icon"><use href="#icon-palette"/></svg> Themes</summary>
             <div class="cfe-section-body">
               <p class="hint">Current: <strong><%= theme.preset.key === 'none' ? 'Plain' : theme.preset.label %></strong></p>
-              <div class="cfe-theme-chips">
-                <% themePresets.slice(1, 13).forEach(function(p) { %>
-                  <span class="cfe-theme-chip" style="background: linear-gradient(160deg, <%= p.bg.join(', ') %>);" title="<%= p.label %>"><%= p.emoji %></span>
-                <% }); %>
-              </div>
-              <a class="btn-secondary cfe-small-btn" href="/main-admin/forms/<%= form.id %>/builder?tab=design">Browse all 30 themes</a>
+              <% if (theme.preset.image) { %><img class="cfe-theme-current" src="<%= theme.preset.image %>" alt="" width="<%= theme.preset.width %>" height="<%= theme.preset.height %>" /><% } %>
+              <a class="btn-secondary cfe-small-btn" href="/main-admin/forms/<%= form.id %>/builder?tab=design">Browse all <%= themePresets.length - 1 %> themes</a>
             </div>
           </details>
         </aside>

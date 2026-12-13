@@ -64,7 +64,7 @@ test('saving a theme shows a themed banner on the event page; Plain removes it',
 
   const plain = await request(app).get(`/events/${eventId}`).set('Cookie', admin.cookie);
   assert.equal(plain.status, 200);
-  assert.doesNotMatch(plain.text, /class="event-theme-hero/);
+  assert.doesNotMatch(plain.text, /class="cf-hero has-banner event-theme-banner/);
 
   const save = await request(app).post(`/main-admin/events/${eventId}/theme`).set('Cookie', admin.cookie).type('form')
     .send({ themePreset: 'halloween', titleFont: 'serif', _csrf: admin.csrfToken });
@@ -76,14 +76,15 @@ test('saving a theme shows a themed banner on the event page; Plain removes it',
   assert.match(settings.text, /<option value="serif" selected>Serif<\/option>/);
 
   const themed = await request(app).get(`/events/${eventId}`).set('Cookie', admin.cookie);
-  assert.match(themed.text, /class="event-theme-hero cf-font-serif is-dark"[^>]*data-event-theme="halloween"/);
-  assert.match(themed.text, /🎃/);
+  assert.match(themed.text, /class="cf-hero has-banner event-theme-banner cf-font-serif"[^>]*data-event-theme="halloween">\s*<img class="cf-hero-img" src="\/img\/themes\/halloween\.jpg"/);
   assert.match(themed.text, /<h1 class="cf-title">Spooky Party<\/h1>/);
+  // One title on the page - the one over the picture.
+  assert.equal((themed.text.match(/<h1[ >]/g) || []).length, 1);
 
   await request(app).post(`/main-admin/events/${eventId}/theme`).set('Cookie', admin.cookie).type('form')
     .send({ themePreset: 'none', _csrf: admin.csrfToken });
   const back = await request(app).get(`/events/${eventId}`).set('Cookie', admin.cookie);
-  assert.doesNotMatch(back.text, /class="event-theme-hero/);
+  assert.doesNotMatch(back.text, /class="cf-hero has-banner event-theme-banner/);
 });
 
 test('an unknown theme or font falls back to Plain / Match Theme', async () => {

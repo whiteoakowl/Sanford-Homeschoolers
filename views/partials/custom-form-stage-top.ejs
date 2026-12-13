@@ -1,17 +1,22 @@
 <%
-// Opens a custom form's themed "stage": theme background + artwork
-// around the edges, then the form card with its header (title,
-// subtitle, accent rule, description). The page that includes this
-// closes it with two </div>s (card, stage). Locals: form, theme
-// (utils/customForms.js themeView(form)), titleTag (optional, default h1).
+// Opens a custom form's themed "stage", then the form card with its
+// header: the theme's header picture (utils/formThemes.js - the owner's
+// exact banner templates) with the title over its open middle, then the
+// subtitle, accent rule and description. No theme: just the title. The
+// page that includes this closes it with two </div>s (card, stage).
+// Locals: form, theme (utils/customForms.js themeView(form)), titleTag
+// (optional, default h1). public/js/custom-form-live-preview.js redraws
+// this in the Design tab - keep the data-cf-* hooks in step.
 var cfTitleTag = typeof titleTag !== 'undefined' && titleTag ? titleTag : 'h1';
-var cfShowEmoji = theme.preset.emoji && !theme.showArt;
+var cfBanner = theme.banner;
 %>
-<div class="cf-stage cf-stage-<%= theme.formStyle %> cf-font-<%= theme.font %><%= theme.hasBackground ? ' cf-stage-bg' : '' %><%= theme.showArt ? ' cf-stage-art' : '' %><%= theme.dark ? ' cf-stage-dark' : '' %>" style="<%= theme.style %>" data-cf-stage>
-  <div class="cf-art" aria-hidden="true" data-cf-art><% theme.art.forEach(function(e, i) { %><span class="cf-art-item cf-art-<%= i %>"><%= e %></span><% }); %></div>
+<div class="cf-stage cf-stage-<%= theme.formStyle %> cf-font-<%= theme.font %><%= theme.hasBackground ? ' cf-stage-bg' : '' %>" style="<%= theme.style %>" data-cf-stage>
   <div class="cf-card" data-cf-card>
     <header class="cf-form-header">
-      <<%= cfTitleTag %> class="cf-title" data-cf-preview-title><span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true"<%- cfShowEmoji ? '' : ' hidden' %>><%= theme.preset.emoji %></span><span data-cf-preview-title-text><%= form.title %></span></<%= cfTitleTag %>>
+      <div class="cf-hero<%= cfBanner ? ' has-banner' : '' %><%= theme.dark ? ' is-dark' : '' %>" data-cf-hero<% if (cfBanner) { %> data-theme="<%= cfBanner.key %>"<% } %>>
+        <img class="cf-hero-img" data-cf-hero-img alt=""<% if (cfBanner) { %> src="<%= cfBanner.image %>" width="<%= cfBanner.width %>" height="<%= cfBanner.height %>"<% } else { %> hidden<% } %> />
+        <<%= cfTitleTag %> class="cf-title" data-cf-preview-title><span data-cf-preview-title-text><%= form.title %></span></<%= cfTitleTag %>>
+      </div>
       <p class="cf-subtitle" data-cf-preview-subtitle<%- form.subtitle ? '' : ' hidden' %>><%= form.subtitle || '' %></p>
       <hr class="cf-title-rule" />
       <p class="cf-description" data-cf-preview-description<%- form.description ? '' : ' hidden' %>><%= form.description || '' %></p>

@@ -419,10 +419,10 @@ test('the Design tab form fields and the themed preview carry the data attribute
   assert.match(designFormHtml, /name="showThemeArt" value="1" data-cf-theme-field/);
 
   assert.match(designHtml.text, /data-cf-stage/);
-  assert.match(designHtml.text, /<span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true" hidden>/);
+  assert.match(designHtml.text, /<div class="cf-hero" data-cf-hero>\s*<img class="cf-hero-img" data-cf-hero-img alt="" hidden \/>/);
   assert.match(designHtml.text, /<span data-cf-preview-title-text>Live Preview Markup Form<\/span>/);
   assert.match(designHtml.text, /<p class="cf-description" data-cf-preview-description hidden>/);
-  // Every one of the 30 themes (plus Plain and Back to School) is offered.
+  // Every header-picture theme (plus None) is offered, as a thumbnail.
   assert.equal((designHtml.text.match(/data-cfe-theme-radio/g) || []).length, customForms.THEME_PRESETS.length);
   assert.ok(customForms.THEME_PRESETS.length >= 31);
 });
@@ -499,7 +499,7 @@ test('Design tab saves form style, title font, subtitle, artwork, and background
   assert.equal(form.form_style, 'bordered');
   assert.equal(form.title_font, 'serif');
   assert.equal(form.subtitle, 'See you there');
-  assert.equal(Number(form.show_theme_art), 0, 'unchecked artwork box turns artwork off');
+  assert.equal(Number(form.show_theme_art), 0, 'unchecked "Show header picture" turns the picture off');
   assert.equal(form.background_color, '#fefce8');
 
   const preview = await request(app).get(`/main-admin/forms/${formId}/preview`).set('Cookie', admin.cookie);
@@ -768,7 +768,7 @@ test('Spinner stores a plain number answer, same as a regular number field', asy
 // --- "Fun" visual themes - a real request: "Be able to add fun visual
 // themes to custom forms, holidays, activities, sports etc." ---
 
-test('picking a theme preset saves it and shows its emoji on the fill-out page, and "None" shows no emoji', async () => {
+test('picking a theme saves it and shows its header picture on the fill-out page, and "None" shows none', async () => {
   const admin = await loginAsMainAdmin();
   const formId = await createForm(admin, 'Themed Form');
 
@@ -785,17 +785,16 @@ test('picking a theme preset saves it and shows its emoji on the fill-out page, 
   await publish(admin, formId);
   const parent = await createParentAccount();
   const fillPage = await request(app).get(`/forms/${formId}`).set('Cookie', parent.cookie);
-  // Halloween artwork (pumpkin hero + bats/ghosts) is drawn around the card.
-  assert.match(fillPage.text, /<span class="cf-art-item cf-art-0">\u{1F383}<\/span>/u);
-  assert.match(fillPage.text, /cf-stage-art cf-stage-dark/);
-  assert.match(fillPage.text, /<span data-cf-preview-title-text>Themed Form<\/span>/);
+  // The Halloween header picture (one of the owner's exact banner
+  // templates) sits across the top, with the title over it.
+  assert.match(fillPage.text, /<div class="cf-hero has-banner" data-cf-hero data-theme="halloween">\s*<img class="cf-hero-img" data-cf-hero-img alt="" src="\/img\/themes\/halloween\.jpg" width="\d+" height="\d+" \/>\s*<h1 class="cf-title" data-cf-preview-title><span data-cf-preview-title-text>Themed Form<\/span><\/h1>/);
 
-  // An unthemed form (the default "none" preset) shows no emoji at all.
+  // An unthemed form (the default "none" preset) has no header picture.
   const plainFormId = await createForm(admin, 'Plain Form');
   await publish(admin, plainFormId);
   const plainFillPage = await request(app).get(`/forms/${plainFormId}`).set('Cookie', parent.cookie);
-  assert.match(plainFillPage.text, /<h1 class="cf-title" data-cf-preview-title><span class="cf-title-emoji" data-cf-preview-emoji aria-hidden="true" hidden><\/span><span data-cf-preview-title-text>Plain Form<\/span><\/h1>/);
-  assert.doesNotMatch(plainFillPage.text, /cf-art-item/);
+  assert.match(plainFillPage.text, /<div class="cf-hero" data-cf-hero>\s*<img class="cf-hero-img" data-cf-hero-img alt="" hidden \/>\s*<h1 class="cf-title" data-cf-preview-title><span data-cf-preview-title-text>Plain Form<\/span><\/h1>/);
+  assert.doesNotMatch(plainFillPage.text, /has-banner/);
 });
 
 // --- Submissions list: sort, filter, CSV export ---

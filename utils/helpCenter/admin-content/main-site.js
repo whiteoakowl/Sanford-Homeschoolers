@@ -90,7 +90,7 @@ module.exports = {
           'On the **Build** tab, pick a field from **Add a Field** on the left (use the search box to find one). It appears on the form, selected.',
           'Click any field on the form to edit it in **Field Properties** on the right: **General** (label, placeholder, required, help text, options), **Logic** (show it only when another answer matches), and **Advanced** (page, width, style, colors). Select **Save Field**.',
           'Hover a field to move it (drag the grid icon), duplicate it, or delete it. Add or edit pages under **Layout**.',
-          'On the **Design** tab, choose one of 30 themes, then adjust colors, background, form style, button style, title font, and subtitle. Select **Save Design**.',
+          'On the **Design** tab, choose a theme - a header picture shown across the top of the form with the title on it - then adjust colors, background, form style, button style, title font, and subtitle. Turn off **Show header picture** to keep a theme\'s colors without the picture. Select **Save Design**.',
           'Select **Preview** to see the form the way members will.',
           'On the **Settings** tab, under **Assign To**, choose who should fill it out and select **Assign**.',
           'Select **Publish** in the top bar. **Copy link** on the forms list shares it.',

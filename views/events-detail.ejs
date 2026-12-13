@@ -71,17 +71,18 @@
 
         <%
           // Event theme (picked on the event's Settings tab - the same
-          // themes custom forms use): a themed banner with the theme's
-          // background and artwork behind the title and date/time info.
+          // header pictures custom forms use): the picture across the top
+          // with the event's title over it.
           var evTheme = typeof eventTheme !== 'undefined' ? eventTheme : null;
         %>
         <% if (evTheme) { %>
-        <div class="event-theme-hero cf-font-<%= evTheme.font %><%= evTheme.dark ? ' is-dark' : '' %>" style="<%= evTheme.style %>" data-event-theme="<%= evTheme.preset.key %>">
-          <div class="cf-art" aria-hidden="true"><% evTheme.art.forEach(function(e, i) { %><span class="cf-art-item cf-art-<%= i %>"><%= e %></span><% }); %></div>
-          <div class="event-theme-hero-card">
+        <div class="cf-hero has-banner event-theme-banner cf-font-<%= evTheme.font %><%= evTheme.dark ? ' is-dark' : '' %>" style="<%= evTheme.style %>" data-event-theme="<%= evTheme.preset.key %>">
+          <img class="cf-hero-img" src="<%= evTheme.banner.image %>" alt="" width="<%= evTheme.banner.width %>" height="<%= evTheme.banner.height %>" />
+          <h1 class="cf-title"><%= event.title %></h1>
+        </div>
         <% } %>
-        <div class="grid-box-header">
-          <h1<% if (evTheme) { %> class="cf-title"<% } %>><%= event.title %></h1>
+        <div class="grid-box-header<%= evTheme ? ' event-theme-header-row' : '' %>">
+          <% if (!evTheme) { %><h1><%= event.title %></h1><% } %>
           <%
             // A real request: "If a member is added as an organizer for
             // an event, on parent portal when they click on the event it
@@ -132,10 +133,6 @@
             <p class="site-hero-meta"><svg class="icon"><use href="#icon-user"/></svg> Organized by <%= organizerLines.join(', ') %></p>
           <% } %>
         </div>
-        <% if (evTheme) { %>
-          </div>
-        </div>
-        <% } %>
         <%
           // A real request: "Event details should also be card style like
           // the other text information for events" - later refined to

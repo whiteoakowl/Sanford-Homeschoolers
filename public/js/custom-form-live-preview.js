@@ -18,7 +18,7 @@
   }
   function presetByKey(key) {
     for (var i = 0; i < presets.length; i += 1) if (presets[i].key === key) return presets[i];
-    return presets[0] || { key: 'none', emoji: '', art: [], bg: null, dark: false };
+    return presets[0] || { key: 'none', image: null, dark: false };
   }
 
   function val(form, name) {
@@ -43,8 +43,8 @@
     var stage = document.querySelector('[data-cf-stage]');
     if (!stage) return;
     var preset = presetByKey(val(form, 'themePreset'));
-    var showArtInput = form.querySelector('[name="showThemeArt"]');
-    var showArt = preset.key !== 'none' && (!showArtInput || showArtInput.checked);
+    var showInput = form.querySelector('[name="showThemeArt"]');
+    var banner = preset.image && (!showInput || showInput.checked) ? preset : null;
     var bgColor = val(form, 'backgroundColor');
     bgColor = HEX.test(bgColor || '') ? bgColor : null;
     var formStyle = val(form, 'formStyle') || 'card';
@@ -53,39 +53,34 @@
 
     stage.style.setProperty('--cf-primary', val(form, 'themePrimaryColor') || '#2e6da4');
     stage.style.setProperty('--cf-radius', BUTTON_RADIUS[val(form, 'themeButtonStyle')] || BUTTON_RADIUS.rounded);
-    if (showArt && preset.bg) stage.style.setProperty('--cf-bg', 'linear-gradient(160deg, ' + preset.bg.join(', ') + ')');
-    else if (bgColor) stage.style.setProperty('--cf-bg', bgColor);
+    if (bgColor) stage.style.setProperty('--cf-bg', bgColor);
     else stage.style.removeProperty('--cf-bg');
+    stage.className = 'cf-stage cf-stage-' + formStyle + ' cf-font-' + font + (bgColor ? ' cf-stage-bg' : '');
 
-    stage.className = 'cf-stage cf-stage-' + formStyle + ' cf-font-' + font +
-      (showArt || bgColor ? ' cf-stage-bg' : '') + (showArt ? ' cf-stage-art' : '') + (showArt && preset.dark ? ' cf-stage-dark' : '');
-
-    var art = stage.querySelector('[data-cf-art]');
-    if (art) {
-      var items = showArt ? [preset.emoji].concat(preset.art || [], (preset.art || []).slice(0, 2)).filter(Boolean) : [];
-      art.innerHTML = '';
-      items.forEach(function (emoji, i) {
-        var span = document.createElement('span');
-        span.className = 'cf-art-item cf-art-' + i;
-        span.textContent = emoji;
-        art.appendChild(span);
-      });
+    // The theme's header picture, title over it.
+    var hero = stage.querySelector('[data-cf-hero]');
+    var img = stage.querySelector('[data-cf-hero-img]');
+    if (hero && img) {
+      hero.classList.toggle('has-banner', !!banner);
+      hero.classList.toggle('is-dark', !!(banner && banner.dark));
+      if (banner) {
+        hero.setAttribute('data-theme', banner.key);
+        if (img.getAttribute('src') !== banner.image) img.setAttribute('src', banner.image);
+        img.setAttribute('width', banner.width);
+        img.setAttribute('height', banner.height);
+        img.hidden = false;
+      } else {
+        hero.removeAttribute('data-theme');
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
     }
 
-    var emojiEl = stage.querySelector('[data-cf-preview-emoji]');
-    if (emojiEl) {
-      emojiEl.textContent = preset.emoji || '';
-      emojiEl.hidden = !(preset.emoji && !showArt);
-    }
     var titleEl = stage.querySelector('[data-cf-preview-title-text]');
     if (titleEl && val(form, 'title') !== null) titleEl.textContent = val(form, 'title');
     if (val(form, 'subtitle') !== null) setText(stage, '[data-cf-preview-subtitle]', val(form, 'subtitle').trim());
     if (val(form, 'description') !== null) setText(stage, '[data-cf-preview-description]', val(form, 'description').trim());
 
-    form.querySelectorAll('[data-cfe-theme-radio]').forEach(function (radio) {
-      var card = radio.closest('.cfe-theme-card');
-      if (card) card.classList.toggle('is-selected', radio.checked);
-    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {

@@ -866,6 +866,7 @@ async function loadBuilder(req, res) {
     extraFieldTypes: events.EXTRA_FIELD_TYPES,
     // Event theme picker (Settings tab) - the same 30 themes custom forms use.
     themePresets: customForms.THEME_PRESETS,
+    themeCategories: customForms.THEME_CATEGORIES,
     titleFonts: customForms.TITLE_FONTS,
     imageUrl: events.eventImageUrl(event.image_key),
     categories: await events.listCategories(),

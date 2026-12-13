@@ -132,6 +132,7 @@ async function loadBuilder(req, res) {
     conditionOperators: customForms.CONDITION_OPERATORS,
     themeButtonStyles: customForms.THEME_BUTTON_STYLES,
     themePresets: customForms.THEME_PRESETS,
+    themeCategories: customForms.THEME_CATEGORIES,
     formStyles: customForms.FORM_STYLES,
     titleFonts: customForms.TITLE_FONTS,
     fieldWidths: customForms.FIELD_WIDTHS,
