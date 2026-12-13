@@ -75,6 +75,59 @@
     3: '<span class="ph-doodle ph-doodle-books">📚</span><span class="ph-spark ph-spark-1">✦</span><span class="ph-spark ph-spark-3">✧</span>',
     4: '<svg class="ph-trail" viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M5 45 C 60 5, 110 60, 160 30 S 250 10, 290 20"/></svg><span class="ph-doodle ph-doodle-plane">✈</span><span class="ph-doodle ph-doodle-star">⭐</span>',
   };
+
+  // Background art matched to the picture: paper texture, watercolor
+  // leaf branches at the edges and layered waves along the bottom (each
+  // look has its own waves - see .ph-style-* in styles.css for colors).
+  var PAPER = '<svg class="ph-paper" aria-hidden="true"><filter id="ph-paper-noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0"/></filter><rect width="100%" height="100%" filter="url(#ph-paper-noise)"/></svg>' +
+    '<span class="ph-wash ph-wash-1"></span><span class="ph-wash ph-wash-2"></span>';
+  var LEAF_GREEN = ['#6f8f3a', '#97b04e', '#56783a', '#b5c46a'];
+  var LEAF_BLUE = ['#4a78b5', '#6f9ad0', '#35609a', '#8fb3dd'];
+  // A curved stem with alternating leaves (viewBox 60x120, base at the bottom).
+  function leafBranch(cls, colors) {
+    var leaves = [
+      [30, 100, -40, 0], [33, 84, 35, 1], [27, 70, -35, 2], [34, 56, 40, 3], [28, 42, -30, 0], [33, 30, 35, 1], [30, 17, -10, 2],
+    ];
+    var out = '<svg class="' + cls + '" viewBox="-6 0 72 120" aria-hidden="true"><path d="M30 120 C 26 90, 36 60, 30 10" fill="none" stroke="#5d7a34" stroke-width="2" stroke-linecap="round" opacity="0.8"/>';
+    leaves.forEach(function (l) {
+      out += '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="8.5" ry="15" transform="rotate(' + l[2] + ' ' + l[0] + ' ' + l[1] + ') translate(' + (l[2] < 0 ? -9 : 9) + ' 0)" fill="' + colors[l[3]] + '" opacity="0.88"/>';
+    });
+    return out + '</svg>';
+  }
+  function wave(paths) {
+    return '<svg class="ph-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">' + paths.map(function (p) {
+      return '<path class="' + p[0] + '" d="' + p[1] + '"/>';
+    }).join('') + '</svg>';
+  }
+  var WAVES = {
+    // Cream: orange sand over a deep blue wave that sweeps up on the right.
+    1: wave([
+      ['ph-w-glow', 'M0 48 C 240 22, 520 66, 760 36 S 950 2, 1000 6 L1000 100 L0 100 Z'],
+      ['ph-w-sand', 'M0 56 C 250 32, 520 74, 760 46 S 950 12, 1000 16 L1000 100 L0 100 Z'],
+      ['ph-w-sea', 'M0 72 C 260 50, 520 90, 770 62 S 950 30, 1000 34 L1000 100 L0 100 Z'],
+      ['ph-w-deep', 'M0 86 C 300 70, 560 98, 820 80 S 960 60, 1000 62 L1000 100 L0 100 Z'],
+    ]),
+    // Navy: an orange band with a lighter blue wave below.
+    2: wave([
+      ['ph-w-sand', 'M0 58 C 220 40, 480 80, 720 56 S 940 38, 1000 44 L1000 100 L0 100 Z'],
+      ['ph-w-sea', 'M0 74 C 240 58, 500 92, 760 70 S 950 56, 1000 60 L1000 100 L0 100 Z'],
+      ['ph-w-deep', 'M0 88 C 300 76, 600 100, 860 86 S 970 78, 1000 80 L1000 100 L0 100 Z'],
+    ]),
+    // Cream explorer: a soft light-blue wave with a thin sand edge.
+    3: wave([
+      ['ph-w-glow', 'M0 58 C 260 36, 540 78, 780 50 S 950 30, 1000 32 L1000 100 L0 100 Z'],
+      ['ph-w-sand', 'M0 64 C 260 44, 540 84, 780 58 S 950 38, 1000 40 L1000 100 L0 100 Z'],
+      ['ph-w-sea', 'M0 72 C 260 54, 540 92, 790 68 S 955 48, 1000 50 L1000 100 L0 100 Z'],
+      ['ph-w-deep', 'M0 88 C 320 74, 600 100, 860 86 S 970 74, 1000 76 L1000 100 L0 100 Z'],
+    ]),
+    // Navy creative: an orange hill rising on the left, light blue on the right.
+    4: wave([
+      ['ph-w-sand', 'M0 44 C 140 40, 300 62, 480 74 S 820 86, 1000 82 L1000 100 L0 100 Z'],
+      ['ph-w-sea', 'M260 100 C 420 84, 640 66, 820 62 S 960 56, 1000 56 L1000 100 Z'],
+      ['ph-w-deep', 'M0 90 C 260 80, 520 98, 760 88 S 940 82, 1000 84 L1000 100 L0 100 Z'],
+    ]),
+  };
+
   var scriptFontLoaded = false;
   function loadScriptFont() {
     if (scriptFontLoaded) return;
@@ -255,9 +308,9 @@
     var deco = document.createElement('div');
     deco.className = 'ph-deco';
     deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = '<span class="ph-leaf ph-leaf-l">🌿</span><span class="ph-leaf ph-leaf-r">🌿</span><span class="ph-leaf ph-leaf-t">🌿</span>' +
-      DECO_BY_STYLE[look] +
-      '<svg class="ph-wave" viewBox="0 0 1000 60" preserveAspectRatio="none"><path class="ph-wave-sand" d="M0 34 C 180 10, 330 52, 520 30 S 860 8, 1000 26 L1000 60 L0 60 Z"/><path class="ph-wave-sea" d="M0 46 C 200 26, 360 62, 560 42 S 880 30, 1000 40 L1000 60 L0 60 Z"/></svg>';
+    deco.innerHTML = PAPER + leafBranch('ph-branch ph-branch-l', LEAF_GREEN) + leafBranch('ph-branch ph-branch-r', LEAF_GREEN) +
+      (look === 1 || look === 3 ? leafBranch('ph-branch ph-branch-tr', LEAF_BLUE) : leafBranch('ph-branch ph-branch-tl', LEAF_GREEN)) +
+      DECO_BY_STYLE[look] + WAVES[look];
 
     // Where the banner goes: where the title was, or in front of a
     // header row the title shared with other things (buttons etc).

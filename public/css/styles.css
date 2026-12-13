@@ -19603,29 +19603,39 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  min-height: 132px;
+  min-height: 150px;
   margin: 0 0 1.25rem;
-  padding: 1.1rem 1.5rem 1.9rem;
+  padding: 1.1rem 1.75rem 2.9rem;
   border-radius: 18px;
   border: 2px solid rgba(31, 61, 110, 0.18);
-  background: radial-gradient(120% 140% at 50% 0%, #fffdf7 0%, #fbf3e3 70%, #f6e9cf 100%);
+  background: #fbf4e6;
   box-shadow: 0 6px 18px rgba(31, 61, 110, 0.12);
+  overflow: visible;
   color: var(--ph-navy);
 }
 .ph-banner.is-dark {
-  --ph-sea: #5b8fd0;
-  background: radial-gradient(120% 160% at 50% 0%, #29508c 0%, #1f3d6e 60%, #17305a 100%);
+  background: #1f3f72;
   border-color: rgba(15, 30, 60, 0.5);
   color: #fff;
 }
 .ph-deco { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; pointer-events: none; }
-.ph-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px; }
-.ph-wave-sand { fill: var(--ph-sand); opacity: 0.9; }
-.ph-wave-sea { fill: var(--ph-sea); }
-.ph-leaf { position: absolute; font-size: 2.6rem; line-height: 1; opacity: 0.85; filter: saturate(0.85); }
-.ph-leaf-l { left: -0.35rem; bottom: 0.6rem; transform: rotate(-25deg); }
-.ph-leaf-r { right: -0.2rem; bottom: 0.9rem; transform: scaleX(-1) rotate(-20deg); }
-.ph-leaf-t { left: 0.2rem; top: 0.1rem; font-size: 1.5rem; transform: rotate(200deg); opacity: 0.55; }
+.ph-paper { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.1; mix-blend-mode: multiply; }
+.is-dark .ph-paper { opacity: 0.22; mix-blend-mode: overlay; }
+.ph-wash { position: absolute; border-radius: 50%; filter: blur(18px); }
+.ph-wash-1 { left: 18%; top: -30%; width: 40%; height: 90%; background: rgba(255, 255, 255, 0.55); }
+.ph-wash-2 { right: 10%; top: 10%; width: 30%; height: 70%; background: rgba(242, 196, 140, 0.25); }
+.is-dark .ph-wash-1 { background: rgba(120, 160, 220, 0.18); }
+.is-dark .ph-wash-2 { background: rgba(90, 130, 200, 0.18); }
+.ph-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; min-height: 44px; }
+.ph-w-glow { fill: var(--ph-glow, #fffaf0); }
+.ph-w-sand { fill: var(--ph-sand); }
+.ph-w-sea { fill: var(--ph-sea); }
+.ph-w-deep { fill: var(--ph-deep); }
+.ph-branch { position: absolute; width: auto; height: 150px; overflow: visible; z-index: 0; }
+.ph-branch-l { left: 2px; bottom: 0; transform: rotate(-8deg); transform-origin: bottom center; }
+.ph-branch-r { right: 4px; bottom: 2px; height: 120px; transform: scaleX(-1) rotate(-10deg); transform-origin: bottom center; }
+.ph-branch-tr { right: 9%; top: -26px; height: 96px; transform: rotate(200deg); opacity: 0.9; }
+.ph-branch-tl { left: 4%; top: -30px; height: 86px; transform: rotate(165deg); opacity: 0.8; }
 .ph-spark { position: absolute; color: var(--ph-sand); font-size: 0.95rem; opacity: 0.9; }
 .is-dark .ph-spark { color: #9cc3f0; }
 .ph-spark-1 { left: 24%; top: 18%; }
@@ -19682,17 +19692,17 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .ph-spark-4 { right: 34%; bottom: 36%; font-size: 0.7rem; }
 .ph-doodle { position: absolute; line-height: 1; opacity: 0.9; }
 /* 1 - cream + sparkles (Events) */
-.ph-style-1 { --ph-sand: #f3b273; --ph-sea: #2c5a9a; }
+.ph-style-1 { --ph-glow: #fff8ec; --ph-sand: #f4b57a; --ph-sea: #2d5c9f; --ph-deep: #24497f; background: #fbf4e6; }
 /* 2 - navy + book and pencil (Class Schedules) */
-.ph-style-2 { --ph-sand: #f0a75a; --ph-sea: #3f6fae; background: linear-gradient(160deg, #22467f 0%, #1c3a6b 55%, #162f58 100%); }
+.ph-style-2 { --ph-sand: #f2a45a; --ph-sea: #6f9fd6; --ph-deep: #4b7cc0; background: #1f3f72; }
 .ph-style-2 h1.ph-title { letter-spacing: -0.01em; }
 .ph-doodle-pencil { left: 27%; bottom: 30%; font-size: 1.9rem; transform: rotate(-12deg); }
 .ph-doodle-apple { left: 33%; bottom: 22%; font-size: 1.2rem; opacity: 0.75; }
 /* 3 - cream explorer (Member Directory) */
-.ph-style-3 { --ph-sand: #f6c48c; --ph-sea: #6f9fd8; background: radial-gradient(120% 140% at 50% 0%, #fffef9 0%, #f9f1e1 75%, #f3e6cc 100%); }
+.ph-style-3 { --ph-glow: #ffffff; --ph-sand: #f6c590; --ph-sea: #8db5e3; --ph-deep: #6b9bd6; background: #fbf5e8; }
 .ph-doodle-books { left: 28%; bottom: 24%; font-size: 2rem; }
 /* 4 - navy creative with a script title (Name Tags) */
-.ph-style-4 { --ph-sand: #f2b06d; --ph-sea: #79a9e0; background: linear-gradient(160deg, #234a86 0%, #1d3d70 60%, #183461 100%); }
+.ph-style-4 { --ph-sand: #f3a961; --ph-sea: #7aaee6; --ph-deep: #5b8fd0; background: #1d3d70; }
 .ph-style-4 h1.ph-title { font-family: 'Pacifico', 'Brush Script MT', cursive; font-weight: 400; letter-spacing: 0.01em; line-height: 1.3; }
 .ph-trail { position: absolute; left: 30%; right: 22%; bottom: 22%; height: 46px; width: 48%; fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 2; stroke-dasharray: 6 6; }
 .ph-doodle-plane { right: 20%; top: 14%; font-size: 1.9rem; color: #fff; transform: rotate(-18deg); }
@@ -19704,10 +19714,13 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .ph-hidden-back, .has-page-banner .portal-back-link { display: none !important; }
 
 @media (max-width: 860px) {
-  .ph-banner { gap: 0.6rem; min-height: 104px; padding: 0.85rem 0.85rem 1.6rem; border-radius: 16px; }
-  .ph-wave { height: 26px; }
-  .ph-leaf { font-size: 2rem; }
-  .ph-spark, .ph-leaf-t { display: none; }
+  .ph-banner { gap: 0.6rem; min-height: 118px; padding: 0.85rem 0.9rem 2.2rem; border-radius: 16px; }
+  .ph-wave { height: 34%; min-height: 34px; }
+  .ph-branch { height: 100px; }
+  .ph-branch-l { left: -12px; }
+  .ph-branch-r { height: 86px; right: -10px; }
+  .ph-branch-tr, .ph-branch-tl { display: none; }
+  .ph-spark { display: none; }
   .ph-back { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
   .ph-art { font-size: 2.6rem; }
   .ph-center { gap: 0.55rem; }
