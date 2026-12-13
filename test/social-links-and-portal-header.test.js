@@ -41,8 +41,9 @@ test('portal top bar: one orange bar (no blue strip) with main pages, then Setti
   assert.match(page.text, /<header class="admin-page-corner-actions phdr no-print">/);
   assert.doesNotMatch(page.text, /phdr-strip/);
   const nav = /<nav class="phdr-nav"[^>]*>([\s\S]*?)<\/nav>/.exec(page.text)[1];
-  assert.match(nav, /<a href="\/main-admin">Home<\/a>/);
+  assert.doesNotMatch(nav, />(Home|Co-op Classes|Training)<\/a>/);
   assert.match(nav, />Events<\/a>/);
+  assert.match(nav, />Chat<\/a>/);
   assert.match(page.text, /<div class="phdr-icons">[\s\S]*#icon-gear[\s\S]*#icon-help-circle[\s\S]*href="\/portal"[\s\S]*href="\/portal\/profile\?portal=main_admin"/);
   // Phones keep their own icon row.
   assert.match(page.text, /<div class="admin-mobile-topbar">/);

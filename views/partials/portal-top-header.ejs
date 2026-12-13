@@ -20,27 +20,22 @@
 <%
   var phdrSocial = typeof socialLinks !== 'undefined' && socialLinks ? socialLinks : {};
   var phdrSocialList = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube']].filter(function (n) { return phdrSocial[n[0]]; });
-  // The picture's main pages - Home, Events, Co-op Classes, Chat,
-  // Training - whichever of them this portal has, in that order.
+  // The picture's main pages, trimmed on request ("It should not say
+  // home, co-op or training at the top"): just Events and Chat,
+  // whichever of them this portal has.
   function phdrHref(link) {
     if (link.href) return link.href;
     return link.subpages && link.subpages.length ? link.subpages[0].href : null;
   }
   var phdrWanted = [
-    ['Home', null],
     ['Events', /event|calendar/i],
-    ['Co-op Classes', /class|schedule/i],
     ['Chat', /chat|forum|message/i],
-    ['Training', /training/i],
   ];
   var phdrUsed = {};
   var phdrNav = [];
   phdrWanted.forEach(function (w) {
-    if (!w[1]) { phdrNav.push({ label: w[0], href: homeHref }); return; }
     var found = (navLinks || []).find(function (l) { return !phdrUsed[l.label] && w[1].test(l.label) && phdrHref(l); });
-    // A portal that renamed the page keeps its own name (the
-    // Teacher Portal's "Class Schedule").
-    if (found) { phdrUsed[found.label] = true; phdrNav.push({ label: /schedule/i.test(found.label) ? found.label : w[0], href: phdrHref(found) }); }
+    if (found) { phdrUsed[found.label] = true; phdrNav.push({ label: w[0], href: phdrHref(found) }); }
   });
 %>
 <header class="admin-page-corner-actions phdr no-print">
