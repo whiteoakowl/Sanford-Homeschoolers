@@ -12,8 +12,7 @@
 var v = diplomaView(diploma, member, locals.familySettings, locals.design);
 var uid = v.design + '-' + (member && member.id ? member.id : 0) + '-' + Math.random().toString(36).slice(2, 8);
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-// The arched school name: the font is condensed to fit the arch the way
-// the examples' tall, narrow lettering is, and never runs past it.
+// The arched school name, in Old English, never runs past the arch.
 function arch(kind) {
   var curves = {
     d1: { d: 'M 120 204 Q 500 16 880 204', len: 860, fs: 104 },
@@ -21,10 +20,15 @@ function arch(kind) {
     d4: { d: 'M 105 226 Q 500 12 895 226', len: 900, fs: 106 },
   };
   var c = curves[kind];
-  var natural = v.schoolName.length * 0.5 * c.fs;
-  var fit = Math.round(Math.min(c.len * 0.9, natural * 0.6));
+  // Old English letters keep (nearly) their real shape: the size comes
+  // down to fit the arch (to no less than 60%), with the letters only a
+  // touch narrower than normal so the name has the examples' height.
+  var room = c.len * 0.9;
+  var perEm = v.schoolName.length * 0.46 * 0.9;
+  var fs = Math.max(c.fs * 0.6, Math.min(c.fs, room / perEm));
+  var squeeze = ' textLength="' + Math.round(Math.min(room, perEm * fs)) + '" lengthAdjust="spacingAndGlyphs"';
   return '<svg class="dip-arch dip-arch-' + kind + '" viewBox="0 0 1000 270" aria-hidden="true"><defs><path id="dip-arch-' + uid + '" d="' + c.d + '" /></defs>'
-    + '<text class="dip-arch-text" font-size="' + c.fs + '" textLength="' + fit + '" lengthAdjust="spacingAndGlyphs"><textPath href="#dip-arch-' + uid + '" startOffset="50%" text-anchor="middle">'
+    + '<text class="dip-arch-text" font-size="' + Math.round(fs) + '"' + squeeze + '><textPath href="#dip-arch-' + uid + '" startOffset="50%" text-anchor="middle">'
     + esc(v.schoolName) + '</textPath></text></svg>';
 }
 %>

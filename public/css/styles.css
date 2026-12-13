@@ -16103,12 +16103,12 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .dip p { margin: 0; }
 .dip-at { position: absolute; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; line-height: 1.15; }
 .dip-arch { position: absolute; left: 0; width: 100%; height: auto; overflow: visible; }
-.dip-arch-text { font-family: 'UnifrakturCook', 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-weight: 700; fill: #111; paint-order: stroke; stroke: #111; stroke-width: 1.5px; filter: drop-shadow(3px 3px 0 #9e9a90); }
-.dip-certifies { font-size: 2.15cqw; letter-spacing: 0.06em; font-weight: 700; }
-.dip-name { font-family: 'UnifrakturCook', 'UnifrakturMaguntia', Georgia, serif; font-weight: 700; font-size: 3cqw; }
-.dip-body { white-space: normal; font-size: 1.85cqw; line-height: 1.62; font-weight: 700; }
-.dip-title { font-family: 'UnifrakturCook', 'UnifrakturMaguntia', Georgia, serif; font-weight: 700; font-size: 6cqw; line-height: 1; text-shadow: 0.35cqw 0.3cqw 0 #a9a497; }
-.dip-date { font-size: 1.6cqw; font-weight: 700; }
+.dip-arch-text { font-family: 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-weight: 400; fill: #111; paint-order: stroke; stroke: #111; stroke-width: 0.6px; filter: drop-shadow(2px 2px 0 #b3ad9f); }
+.dip-certifies { font-size: 2.35cqw; letter-spacing: 0.03em; }
+.dip-name { font-family: 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-size: 3.4cqw; }
+.dip-body { white-space: normal; font-size: 1.95cqw; line-height: 1.55; }
+.dip-title { font-family: 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-size: 6.6cqw; line-height: 1; text-shadow: 0.2cqw 0.18cqw 0 #b3ad9f; }
+.dip-date { font-size: 1.75cqw; }
 .dip-seal-a .dip-seal, .dip-seal-b .dip-seal { width: 100%; height: 100%; }
 .dip-seal { display: inline-flex; width: 100%; height: 100%; }
 .dip-seal svg { width: 100%; height: 100%; }
@@ -16119,17 +16119,17 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .dip-sig { position: absolute; border-top: 0.14cqw solid #222; }
 .dip-sig-hidden { visibility: hidden; }
 .dip-sig-name { position: absolute; left: -10%; right: -10%; bottom: 100%; font-family: 'Pinyon Script', 'Brush Script MT', cursive; font-size: 2.5cqw; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dip-sig-role { display: block; padding-top: 0.25cqw; font-size: 1.15cqw; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.dip-sig-role { display: block; padding-top: 0.25cqw; font-size: 1.3cqw; line-height: 1.15; white-space: nowrap; }
 
 /* Design 1 */
 .dip-design1 .dip-arch { top: 0; }
-.dip-design1 .dip-city { top: 29%; left: 38%; font-size: 1.25cqw; font-weight: 700; }
-.dip-design1 .dip-state { top: 29%; left: 62.5%; font-size: 1.25cqw; font-weight: 700; }
+.dip-design1 .dip-city { top: 29%; left: 38%; font-size: 1.4cqw; }
+.dip-design1 .dip-state { top: 29%; left: 62.5%; font-size: 1.4cqw; }
 .dip-design1 .dip-seal-a { top: 28.5%; width: 13.5cqw; height: 13.5cqw; }
 .dip-design1 .dip-certifies { top: 41%; }
-.dip-design1 .dip-name { top: 47.5%; font-size: 3.1cqw; }
-.dip-design1 .dip-body { top: 57.6%; width: 78%; }
-.dip-design1 .dip-title { top: 71%; font-size: 6cqw; }
+.dip-design1 .dip-name { top: 47.5%; font-size: 3.5cqw; }
+.dip-design1 .dip-body { top: 57.6%; width: 82%; }
+.dip-design1 .dip-title { top: 71%; font-size: 6.6cqw; }
 .dip-design1 .dip-date { top: 80%; }
 .dip-design1 .dip-sig { top: 89.5%; width: 18cqw; }
 .dip-design1 .dip-sig-1 { left: 14%; }
@@ -16140,10 +16140,10 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .dip-design2 .dip-arch { top: 0; }
 .dip-design2 .dip-certifies { top: 26%; }
 .dip-design2 .dip-name { top: 33%; }
-.dip-design2 .dip-body { top: 43%; width: 68%; font-size: 1.8cqw; line-height: 1.58; }
+.dip-design2 .dip-body { top: 43%; width: 70%; font-size: 1.9cqw; line-height: 1.55; }
 .dip-design2 .dip-title { top: 55%; }
-.dip-design2 .dip-date { top: 66%; font-size: 1.75cqw; line-height: 1.75; }
-.dip-design2 .dip-witness, .dip-design4 .dip-witness { font-size: 1.38em; letter-spacing: 0.08em; }
+.dip-design2 .dip-date { top: 66%; font-size: 1.85cqw; line-height: 1.7; }
+.dip-design2 .dip-witness, .dip-design4 .dip-witness { font-size: 1.35em; letter-spacing: 0.02em; }
 .dip-design2 .dip-seal-a { top: 83%; width: 14cqw; height: 14cqw; }
 .dip-design2 .dip-sig { width: 13cqw; }
 .dip-design2 .dip-sig-1 { top: 81.5%; left: 17%; }
@@ -16151,16 +16151,16 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .dip-design2 .dip-sig-3 { top: 86.7%; left: 69%; width: 16cqw; }
 
 /* Design 3 */
-.dip-design3 .dip-header { top: 9.4%; font-size: 3.6cqw; font-weight: 700; }
-.dip-design3 .dip-header-place { top: 15%; font-size: 1.9cqw; font-weight: 700; }
-.dip-design3 .dip-school { top: 22.7%; font-family: 'UnifrakturCook', 'UnifrakturMaguntia', Georgia, serif; font-weight: 700; font-size: 5.4cqw; }
-.dip-design3 .dip-awarded { top: 30.6%; font-size: 2.3cqw; font-weight: 700; }
-.dip-design3 .dip-name { top: 38.3%; font-size: 2.9cqw; }
+.dip-design3 .dip-header { top: 9.4%; font-size: 3.9cqw; }
+.dip-design3 .dip-header-place { top: 15%; font-size: 2cqw; }
+.dip-design3 .dip-school { top: 22.7%; font-family: 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-size: 5.8cqw; }
+.dip-design3 .dip-awarded { top: 30.6%; font-size: 2.4cqw; }
+.dip-design3 .dip-name { top: 38.1%; font-size: 3.3cqw; }
 .dip-design3 .dip-name-line { top: 41%; width: 36%; border-top: 0.14cqw solid #222; }
-.dip-design3 .dip-lead { top: 45.6%; font-size: 2.4cqw; font-weight: 700; }
-.dip-design3 .dip-course { top: 53.7%; font-size: 3.4cqw; font-weight: 700; }
+.dip-design3 .dip-lead { top: 45.6%; font-size: 2.5cqw; }
+.dip-design3 .dip-course { top: 53.7%; font-size: 3.7cqw; }
 .dip-design3 .dip-body { top: 63.6%; left: 11%; width: 78%; white-space: pre-line; transform: translateY(-50%); text-align: left; font-size: 2.3cqw; line-height: 1.65; }
-.dip-design3 .dip-date { top: 66.8%; left: auto; right: 11.5%; transform: translateY(-50%); font-family: 'UnifrakturCook', 'UnifrakturMaguntia', Georgia, serif; font-size: 2.3cqw; }
+.dip-design3 .dip-date { top: 66.8%; left: auto; right: 11.5%; transform: translateY(-50%); font-family: 'UnifrakturMaguntia', 'Old English Text MT', Georgia, serif; font-size: 2.4cqw; }
 .dip-design3 .dip-seal-a { top: 82.2%; left: 16%; width: 14cqw; height: 14cqw; }
 .dip-design3 .dip-seal-b { top: 82.2%; left: 83%; width: 14cqw; height: 14cqw; }
 .dip-design3 .dip-sig { width: 19cqw; }
@@ -16172,10 +16172,10 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .dip-design4 .dip-arch { top: 0; }
 .dip-design4 .dip-building-a { top: 25.5%; width: 19cqw; }
 .dip-building { display: block; width: 100%; height: auto; }
-.dip-design4 .dip-certifies { top: 38.5%; font-size: 2cqw; }
-.dip-design4 .dip-name { top: 44.8%; font-size: 2.9cqw; }
-.dip-design4 .dip-body { top: 55%; width: 64%; font-family: 'Pinyon Script', 'Brush Script MT', cursive; font-size: 2.15cqw; line-height: 1.38; font-weight: 400; -webkit-text-stroke: 0.04cqw #111; }
-.dip-design4 .dip-date { top: 66.8%; font-family: 'Pinyon Script', 'Brush Script MT', cursive; font-size: 2.15cqw; line-height: 1.45; font-weight: 400; -webkit-text-stroke: 0.04cqw #111; }
+.dip-design4 .dip-certifies { top: 38.5%; font-size: 2.2cqw; }
+.dip-design4 .dip-name { top: 44.8%; font-size: 3.3cqw; }
+.dip-design4 .dip-body { top: 55%; width: 68%; font-family: 'Pinyon Script', 'Brush Script MT', cursive; font-size: 2.15cqw; line-height: 1.38; font-weight: 400; -webkit-text-stroke: 0.015cqw #111; }
+.dip-design4 .dip-date { top: 66.8%; font-family: 'Pinyon Script', 'Brush Script MT', cursive; font-size: 2.15cqw; line-height: 1.45; font-weight: 400; -webkit-text-stroke: 0.015cqw #111; }
 .dip-design4 .dip-seal-a { top: 84%; width: 14cqw; height: 14cqw; }
 .dip-design4 .dip-sig { width: 12.5cqw; }
 .dip-design4 .dip-sig-1 { top: 81%; left: 18%; }
