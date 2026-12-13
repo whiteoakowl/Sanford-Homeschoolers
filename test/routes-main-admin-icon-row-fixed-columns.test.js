@@ -76,7 +76,8 @@ test('Main Admin pages: icon/button rows that the mobile grid JS cannot auto-cou
     // here, same as it did for the registration log's own date-picker +
     // icon row. See test/routes-events-shared-calendar.test.js for that
     // page's own coverage.
-    { url: '/main-admin/photos', columns: 3 },
+    // 4 since every album card got its own Archive icon.
+    { url: '/main-admin/photos', columns: 4 },
     { url: '/main-admin/admins', columns: 3 },
     // /main-admin/members/grade-level-report is deliberately NOT here any
     // more - a later real request ("Grade level report. Filter button
