@@ -1,15 +1,19 @@
-// Page header banner (a real request: "Make this the page header for
-// all pages/subpages on every portal", from a picture of illustrated
-// banner headers: Back button on the left, a picture and the page title
-// in the middle, an orange Menu button on the right, leaves and waves
-// around the edges, alternating cream and navy).
+// Page header banner - the page title bar on every portal page. A real
+// request (with a picture of six desktop and six mobile headers):
+// "Change all page title bars to these images exactly. All portal
+// homepages do not need them. They should have the old style just a
+// title, no menu." So: one cream bar with a thin navy outline, leaf
+// branches at both ends, sparkles either side of a navy serif title, a
+// dotted line and a soft rainbow edge along the bottom, a white Back pill
+// on the left and an orange Menu pill on the right - the same on phones,
+// just smaller.
 //
 // Every portal page already has one page title <h1> inside
 // #main-content, so this wraps that heading in the banner instead of
 // every view carrying its own copy. Loaded by partials/admin-nav.ejs and
 // partials/portal-nav.ejs (data-home = that portal's home page, same as
 // portal-back-link.js). A page opts out with data-no-page-banner on the
-// heading or any wrapper around it.
+// heading or any wrapper around it; portal homepages never get one.
 //
 // Menu opens the current section's subpages (the same links as the
 // orange bar's subpage popup) when the page has them, otherwise the
@@ -18,123 +22,58 @@
   var script = document.currentScript;
   var home = (script && script.getAttribute('data-home')) || '/portal';
 
-  // Picture for the banner, picked from the page's address and title.
-  // First match wins, so more specific words come first.
-  var ICONS = [
-    [/name ?tag/, '✏️'],
-    [/check-?in|check-?out|attendance|absence|late/, '✅'],
-    [/class|schedule|lesson|course|curriculum|teacher|homework|assignment|grade/, '📖'],
-    [/director|member|famil|people|roster|student|parent|renewal|registration/, '🌍'],
-    [/event|calendar/, '🗓️'],
-    [/account|invoice|payment|fee|financ|billing|budget|expense|charge|refund/, '💰'],
-    [/communication|announce|email|text|message|newsletter|notification/, '📣'],
-    [/chat|forum|discussion/, '💬'],
-    [/volunteer|duty|committee|sign-?up/, '🤝'],
-    [/photo|yearbook|gallery|album/, '📷'],
-    [/library|book|publication|resource|link/, '📚'],
-    [/log|report|history|audit/, '📋'],
-    [/form|survey|polic|rule|document|agreement/, '📝'],
-    [/shop|store|order|product|classified/, '🛍️'],
-    [/business|directory/, '🏪'],
-    [/babysit/, '🍼'],
-    [/training|orientation|learn/, '🎓'],
-    [/fun|game|award|badge/, '🎉'],
-    [/help|faq|support/, '💡'],
-    [/setting|design|site|theme|page/, '🎨'],
-    [/profile|account/, '🙂'],
-  ];
-
-  function iconFor(text) {
-    var t = text.toLowerCase();
-    for (var i = 0; i < ICONS.length; i++) if (ICONS[i][0].test(t)) return ICONS[i][1];
-    return '🦉';
+  // Portal homepages keep their plain title (no banner, no Menu).
+  var HOMEPAGES = ['/admin', '/main-admin', '/parent', '/parent/family-school', '/teacher', '/student', '/portal'];
+  function isHomepage(path) {
+    return path === home || HOMEPAGES.indexOf(path) !== -1;
   }
 
-  // The four banner looks from the picture, each given to a group of
-  // related sections (matched on the page address first, then its title):
-  //   1 Cream + sparkles (Events)       - events, calendar, news, chat, home
-  //   2 Navy + book/pencil (Classes)    - classes, teaching, attendance, logs
-  //   3 Cream explorer (Directory)      - people, money, volunteering, help
-  //   4 Navy creative, script (Name Tags) - making things: tags, print, forms, shop
-  var STYLES = [
-    [4, /name-?tag|design|print|form|shop|store|classified|yearbook|photo-?book|site|website|publication|resource|link|badge|award|theme/],
-    [2, /class|schedule|lesson|teacher|assistant|course|curriculum|homework|assignment|grade|attendance|check-?in|check-?out|roster|log|library|book|training|orientation|student|floater|setup|cleanup|absence|substitute/],
-    [3, /member|famil|director|account|invoice|payment|fee|financ|billing|budget|expense|refund|volunteer|committee|duty|babysit|business|setting|help|faq|support|profile|renewal|registration|portal/],
-    [1, /event|calendar|communication|announce|email|text|message|newsletter|notification|chat|forum|photo|gallery|fun|game|home|dashboard/],
+  // A leaf branch rising from the bottom corner (viewBox 70x130, base at
+  // the bottom left): green, sage and blue leaves with a lilac leaf
+  // curling out at the base, as in the picture.
+  var LEAVES = [
+    // cx, cy, angle, color, size
+    [30, 118, 62, '#b89fd6', 1.15],
+    [16, 110, -64, '#c7b2e0', 0.9],
+    [28, 96, 40, '#86a462', 1],
+    [17, 84, -40, '#6f92c2', 1],
+    [31, 72, 34, '#a3bb80', 1],
+    [20, 60, -34, '#86a462', 1.05],
+    [33, 47, 30, '#8eabd4', 0.95],
+    [23, 35, -26, '#a3bb80', 0.95],
+    [32, 22, 22, '#86a462', 0.85],
+    [27, 9, -4, '#9bb4d8', 0.75],
   ];
-  function styleFor(path, title) {
-    var sources = [path.toLowerCase(), title.toLowerCase()];
-    for (var s = 0; s < sources.length; s++) {
-      for (var i = 0; i < STYLES.length; i++) if (STYLES[i][1].test(sources[s])) return STYLES[i][0];
-    }
-    return 1;
-  }
-  var DECO_BY_STYLE = {
-    1: '<span class="ph-spark ph-spark-1">✦</span><span class="ph-spark ph-spark-2">✦</span><span class="ph-spark ph-spark-3">✧</span><span class="ph-spark ph-spark-4">✦</span>',
-    2: '<span class="ph-doodle ph-doodle-pencil">✏️</span><span class="ph-doodle ph-doodle-apple">🍎</span><span class="ph-spark ph-spark-3">✦</span>',
-    3: '<span class="ph-doodle ph-doodle-books">📚</span><span class="ph-spark ph-spark-1">✦</span><span class="ph-spark ph-spark-3">✧</span>',
-    4: '<svg class="ph-trail" viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M5 45 C 60 5, 110 60, 160 30 S 250 10, 290 20"/></svg><span class="ph-doodle ph-doodle-plane">✈</span><span class="ph-doodle ph-doodle-star">⭐</span>',
-  };
-
-  // Background art matched to the picture: paper texture, watercolor
-  // leaf branches at the edges and layered waves along the bottom (each
-  // look has its own waves - see .ph-style-* in styles.css for colors).
-  var PAPER = '<svg class="ph-paper" aria-hidden="true"><filter id="ph-paper-noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0"/></filter><rect width="100%" height="100%" filter="url(#ph-paper-noise)"/></svg>' +
-    '<span class="ph-wash ph-wash-1"></span><span class="ph-wash ph-wash-2"></span>';
-  var LEAF_GREEN = ['#6f8f3a', '#97b04e', '#56783a', '#b5c46a'];
-  var LEAF_BLUE = ['#4a78b5', '#6f9ad0', '#35609a', '#8fb3dd'];
-  // A curved stem with alternating leaves (viewBox 60x120, base at the bottom).
-  function leafBranch(cls, colors) {
-    var leaves = [
-      [30, 100, -40, 0], [33, 84, 35, 1], [27, 70, -35, 2], [34, 56, 40, 3], [28, 42, -30, 0], [33, 30, 35, 1], [30, 17, -10, 2],
-    ];
-    var out = '<svg class="' + cls + '" viewBox="-6 0 72 120" aria-hidden="true"><path d="M30 120 C 26 90, 36 60, 30 10" fill="none" stroke="#5d7a34" stroke-width="2" stroke-linecap="round" opacity="0.8"/>';
-    leaves.forEach(function (l) {
-      out += '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="8.5" ry="15" transform="rotate(' + l[2] + ' ' + l[0] + ' ' + l[1] + ') translate(' + (l[2] < 0 ? -9 : 9) + ' 0)" fill="' + colors[l[3]] + '" opacity="0.88"/>';
+  function leafBranch(cls) {
+    var out = '<svg class="' + cls + '" viewBox="0 0 60 130" aria-hidden="true">' +
+      '<path d="M4 130 C 16 104, 22 70, 27 4" fill="none" stroke="#6f8a52" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>';
+    LEAVES.forEach(function (l) {
+      var dx = l[2] < 0 ? -9 : 9;
+      out += '<path d="M0 -17 C 10 -9, 10 9, 0 17 C -10 9, -10 -9, 0 -17 Z M0 -15 L0 15" fill="' + l[3] + '" stroke="rgba(255,255,255,0.35)" stroke-width="0.8" opacity="0.85" transform="translate(' + (l[0] + dx) + ' ' + l[1] + ') rotate(' + l[2] + ') scale(' + l[4] + ')"/>';
     });
     return out + '</svg>';
   }
-  function wave(paths) {
-    return '<svg class="ph-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">' + paths.map(function (p) {
-      return '<path class="' + p[0] + '" d="' + p[1] + '"/>';
-    }).join('') + '</svg>';
-  }
-  var WAVES = {
-    // Cream: orange sand over a deep blue wave that sweeps up on the right.
-    1: wave([
-      ['ph-w-glow', 'M0 48 C 240 22, 520 66, 760 36 S 950 2, 1000 6 L1000 100 L0 100 Z'],
-      ['ph-w-sand', 'M0 56 C 250 32, 520 74, 760 46 S 950 12, 1000 16 L1000 100 L0 100 Z'],
-      ['ph-w-sea', 'M0 72 C 260 50, 520 90, 770 62 S 950 30, 1000 34 L1000 100 L0 100 Z'],
-      ['ph-w-deep', 'M0 86 C 300 70, 560 98, 820 80 S 960 60, 1000 62 L1000 100 L0 100 Z'],
-    ]),
-    // Navy: an orange band with a lighter blue wave below.
-    2: wave([
-      ['ph-w-sand', 'M0 58 C 220 40, 480 80, 720 56 S 940 38, 1000 44 L1000 100 L0 100 Z'],
-      ['ph-w-sea', 'M0 74 C 240 58, 500 92, 760 70 S 950 56, 1000 60 L1000 100 L0 100 Z'],
-      ['ph-w-deep', 'M0 88 C 300 76, 600 100, 860 86 S 970 78, 1000 80 L1000 100 L0 100 Z'],
-    ]),
-    // Cream explorer: a soft light-blue wave with a thin sand edge.
-    3: wave([
-      ['ph-w-glow', 'M0 58 C 260 36, 540 78, 780 50 S 950 30, 1000 32 L1000 100 L0 100 Z'],
-      ['ph-w-sand', 'M0 64 C 260 44, 540 84, 780 58 S 950 38, 1000 40 L1000 100 L0 100 Z'],
-      ['ph-w-sea', 'M0 72 C 260 54, 540 92, 790 68 S 955 48, 1000 50 L1000 100 L0 100 Z'],
-      ['ph-w-deep', 'M0 88 C 320 74, 600 100, 860 86 S 970 74, 1000 76 L1000 100 L0 100 Z'],
-    ]),
-    // Navy creative: an orange hill rising on the left, light blue on the right.
-    4: wave([
-      ['ph-w-sand', 'M0 44 C 140 40, 300 62, 480 74 S 820 86, 1000 82 L1000 100 L0 100 Z'],
-      ['ph-w-sea', 'M260 100 C 420 84, 640 66, 820 62 S 960 56, 1000 56 L1000 100 Z'],
-      ['ph-w-deep', 'M0 90 C 260 80, 520 98, 760 88 S 940 82, 1000 84 L1000 100 L0 100 Z'],
-    ]),
-  };
 
-  var scriptFontLoaded = false;
-  function loadScriptFont() {
-    if (scriptFontLoaded) return;
-    scriptFontLoaded = true;
+  // Four-point sparkles in orange, blue, green and lilac, in a small
+  // cluster on each side of the title.
+  var STAR = 'M0 -10 C 1 -2, 2 -1, 10 0 C 2 1, 1 2, 0 10 C -1 2, -2 1, -10 0 C -2 -1, -1 -2, 0 -10 Z';
+  function sparkles(cls, stars) {
+    var out = '<svg class="ph-sparkles ' + cls + '" viewBox="0 0 70 60" aria-hidden="true">';
+    stars.forEach(function (st) {
+      out += '<path d="' + STAR + '" fill="' + st[3] + '" transform="translate(' + st[0] + ' ' + st[1] + ') scale(' + st[2] + ')"/>';
+    });
+    return out + '</svg>';
+  }
+  var SPARKS_LEFT = [[20, 14, 1.05, '#e58a45'], [50, 26, 0.8, '#5f84bf'], [12, 44, 0.75, '#7f9e5c'], [40, 50, 0.55, '#b49ad3']];
+  var SPARKS_RIGHT = [[22, 12, 0.8, '#7f9e5c'], [52, 22, 0.95, '#e58a45'], [30, 42, 1.1, '#5f84bf'], [60, 50, 0.6, '#b49ad3']];
+
+  var titleFontLoaded = false;
+  function loadTitleFont() {
+    if (titleFontLoaded) return;
+    titleFontLoaded = true;
     var link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Pacifico&display=swap';
+    link.href = 'https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&display=swap';
     link.onload = function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); else fitAll(); };
     document.head.appendChild(link);
   }
@@ -291,18 +230,17 @@
     if (!main) return;
     // Portal pages only (the portal layouts give <main> .admin-main).
     if (!main.classList.contains('admin-main')) return;
+    var path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (isHomepage(path)) return;
     var h1 = findTitle(main);
     if (!h1) return;
     // A save can bring back a plain title next to the old banner - the
     // new title wins, the old banner goes.
     main.querySelectorAll('.ph-banner').forEach(function (old) { old.remove(); });
+    loadTitleFont();
 
-    var title = h1.textContent.replace(/\s+/g, ' ').trim();
-    var path = window.location.pathname.replace(/\/+$/, '') || '/';
     var banner = document.createElement('div');
-    var look = styleFor(path, title);
-    banner.className = 'ph-banner ph-style-' + look + (look === 2 || look === 4 ? ' is-dark' : ' is-light');
-    if (look === 4) loadScriptFont();
+    banner.className = 'ph-banner';
     banner.setAttribute('data-page-banner', '');
 
     // Back
@@ -319,16 +257,14 @@
       back.href = home;
       back.addEventListener('click', function (e) { goBack(e, false); });
     }
-    if (path === home && !backLink) back.classList.add('is-home');
 
-    // Picture + title
-    var art = document.createElement('span');
-    art.className = 'ph-art';
-    art.setAttribute('aria-hidden', 'true');
-    art.textContent = iconFor(path + ' ' + title);
-
+    // Sparkles either side of the title.
     var center = document.createElement('div');
     center.className = 'ph-center';
+    var left = document.createElement('span');
+    left.innerHTML = sparkles('ph-sparkles-l', SPARKS_LEFT);
+    var right = document.createElement('span');
+    right.innerHTML = sparkles('ph-sparkles-r', SPARKS_RIGHT);
 
     // Menu
     var menuBtn = document.createElement('button');
@@ -350,13 +286,12 @@
       pop.hidden = !open;
     });
 
-    // Decorations: leaves, sparkles, waves.
+    // Leaves at both ends, the dotted line and the rainbow edge.
     var deco = document.createElement('div');
     deco.className = 'ph-deco';
     deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = PAPER + leafBranch('ph-branch ph-branch-l', LEAF_GREEN) + leafBranch('ph-branch ph-branch-r', LEAF_GREEN) +
-      (look === 1 || look === 3 ? leafBranch('ph-branch ph-branch-tr', LEAF_BLUE) : leafBranch('ph-branch ph-branch-tl', LEAF_GREEN)) +
-      DECO_BY_STYLE[look] + WAVES[look];
+    deco.innerHTML = leafBranch('ph-branch ph-branch-l') + leafBranch('ph-branch ph-branch-r') +
+      '<span class="ph-dots"></span><span class="ph-edge"></span>';
 
     // Where the banner goes: where the title was, or in front of a
     // header row the title shared with other things (buttons etc).
@@ -369,8 +304,9 @@
     anchor.parentElement.insertBefore(banner, anchor);
 
     h1.classList.add('ph-title');
-    center.appendChild(art);
+    center.appendChild(left.firstChild);
     center.appendChild(h1);
+    center.appendChild(right.firstChild);
     banner.appendChild(deco);
     banner.appendChild(back);
     banner.appendChild(center);

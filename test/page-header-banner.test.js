@@ -16,30 +16,29 @@ test('both portal layouts load the page header banner', () => {
   assert.match(read('views/partials/portal-nav.ejs'), /<script src="\/js\/page-header-banner\.js" data-home="<%= backLinkHome \|\| '\/portal' %>"><\/script>/);
 });
 
-test('every one of the four looks has its styles', () => {
+// A real request, with a picture of desktop and mobile headers: "Change
+// all page title bars to these images exactly. All portal homepages do
+// not need them. They should have the old style just a title, no menu."
+test('one cream look: leaves, sparkles, dotted line, Back and Menu pills', () => {
   const css = read('public/css/styles.css');
-  for (const n of [1, 2, 3, 4]) assert.match(css, new RegExp(`\\.ph-style-${n} \\{`), `look ${n}`);
-  assert.match(css, /\.ph-style-4 h1\.ph-title \{ font-family: 'Pacifico'/);
+  assert.match(css, /\.ph-banner \{[^}]*border: 1\.5px solid #2c4a7c;[^}]*background: #fdf8ec;/);
+  for (const cls of ['ph-branch', 'ph-dots', 'ph-edge', 'ph-sparkles', 'ph-back', 'ph-menu-btn']) assert.match(css, new RegExp(`\\.${cls} \\{`), cls);
+  assert.doesNotMatch(css, /\.ph-style-\d/, 'the four old looks are gone');
+  const js = read('public/js/page-header-banner.js');
+  assert.doesNotMatch(js, /ph-art|styleFor/);
+  assert.match(js, /leafBranch\('ph-branch ph-branch-l'\) \+ leafBranch\('ph-branch ph-branch-r'\)/);
+  assert.match(js, /sparkles\('ph-sparkles-l', SPARKS_LEFT\)/);
 });
 
-test('sections get the look picked for them', () => {
-  // Pull styleFor out of the script and run it on its own.
+test('portal homepages keep a plain title - no banner, no Menu', () => {
   const src = read('public/js/page-header-banner.js');
-  const start = src.indexOf('  var STYLES = [');
-  const end = src.indexOf('  var DECO_BY_STYLE');
-  const ctx = {};
-  vm.runInNewContext(src.slice(start, end) + '\nthis.styleFor = styleFor;', ctx);
-  const cases = [
-    ['/main-admin/events', 'Calendar', 1],
-    ['/admin', 'Dashboard', 1],
-    ['/admin/schedule', 'Class Schedules', 2],
-    ['/admin/logs', 'Absence/Late Form Log', 2],
-    ['/admin/members', 'Members', 3],
-    ['/main-admin/accounting', 'Accounting', 3],
-    ['/main-admin/name-tags', 'Design', 4],
-    ['/main-admin/forms', 'Custom Forms', 4],
-  ];
-  for (const [p, title, look] of cases) assert.equal(ctx.styleFor(p, title), look, `${p} -> look ${look}`);
+  const start = src.indexOf('  var HOMEPAGES = [');
+  const end = src.indexOf('  // A leaf branch');
+  const ctx = { home: '/parent' };
+  vm.runInNewContext(src.slice(start, end) + '\nthis.isHomepage = isHomepage;', ctx);
+  for (const p of ['/admin', '/main-admin', '/parent', '/parent/family-school', '/teacher', '/student', '/portal']) assert.equal(ctx.isHomepage(p), true, p);
+  for (const p of ['/main-admin/events', '/admin/members', '/parent/classes', '/teacher/classes/3']) assert.equal(ctx.isHomepage(p), false, p);
+  assert.match(src, /if \(isHomepage\(path\)\) return;/);
 });
 
 // A real bug report: "pdf and print bleed onto 2nd page" - a print

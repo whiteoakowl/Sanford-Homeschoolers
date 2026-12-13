@@ -19582,98 +19582,86 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 }
 
 /* ===== Page header banner (public/js/page-header-banner.js) =====
-   A real request: "Make this the page header for all pages/subpages on
-   every portal" - Back on the left, picture + title in the middle,
-   orange Menu on the right, leaves/sparkles/waves around the edges,
-   cream or navy. */
+   A real request, with a picture of the desktop and mobile headers:
+   "Change all page title bars to these images exactly." A cream bar with
+   a thin navy outline, leaf branches at both ends, sparkles either side
+   of a navy serif title, a dotted line and a soft rainbow edge along the
+   bottom, a white Back pill and an orange Menu pill. Portal homepages
+   keep their plain title (no banner). */
 .ph-banner {
-  --ph-navy: #1f3d6e;
-  --ph-sand: #f2b06d;
-  --ph-sea: #2f5f9e;
+  --ph-navy: #1b2f5e;
   position: relative;
   display: grid;
   /* --ph-side: the wider of Back / Menu, set by page-header-banner.js
      fit() on both sides so the title sits in the true middle. */
   grid-template-columns: var(--ph-side, auto) minmax(0, 1fr) var(--ph-side, auto);
   align-items: center;
-  gap: 1rem;
-  min-height: 150px;
+  gap: 0.75rem;
+  min-height: 118px;
   margin: 0 0 1.25rem;
-  padding: 1.1rem 1.75rem 2.9rem;
-  border-radius: 18px;
-  border: 2px solid rgba(31, 61, 110, 0.18);
-  background: #fbf4e6;
-  box-shadow: 0 6px 18px rgba(31, 61, 110, 0.12);
+  padding: 0.9rem 3.4rem 1.35rem 4.1rem;
+  border-radius: 12px;
+  border: 1.5px solid #2c4a7c;
+  background: #fdf8ec;
+  box-shadow: 0 2px 8px rgba(27, 47, 94, 0.1);
   overflow: visible;
   color: var(--ph-navy);
 }
-.ph-banner.is-dark {
-  background: #1f3f72;
-  border-color: rgba(15, 30, 60, 0.5);
-  color: #fff;
+.ph-deco { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }
+.ph-branch { position: absolute; bottom: 0; height: 118%; width: auto; overflow: visible; }
+.ph-branch-l { left: 2px; }
+.ph-branch-r { right: 2px; transform: scaleX(-1); }
+/* Dotted line a little above the bottom: navy-blue dots with orange
+   ones between them. */
+.ph-dots {
+  position: absolute; left: 4.4rem; right: 4.4rem; bottom: 15px; height: 3px;
+  background:
+    radial-gradient(circle, #e9a066 1.1px, transparent 1.5px) 4px 0 / 16px 3px repeat-x,
+    radial-gradient(circle, #8193bf 1.1px, transparent 1.5px) 0 0 / 8px 3px repeat-x;
+  opacity: 0.85;
 }
-.ph-deco { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; pointer-events: none; }
-.ph-paper { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.1; mix-blend-mode: multiply; }
-.is-dark .ph-paper { opacity: 0.22; mix-blend-mode: overlay; }
-.ph-wash { position: absolute; border-radius: 50%; filter: blur(18px); }
-.ph-wash-1 { left: 18%; top: -30%; width: 40%; height: 90%; background: rgba(255, 255, 255, 0.55); }
-.ph-wash-2 { right: 10%; top: 10%; width: 30%; height: 70%; background: rgba(242, 196, 140, 0.25); }
-.is-dark .ph-wash-1 { background: rgba(120, 160, 220, 0.18); }
-.is-dark .ph-wash-2 { background: rgba(90, 130, 200, 0.18); }
-.ph-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; min-height: 44px; }
-.ph-w-glow { fill: var(--ph-glow, #fffaf0); }
-.ph-w-sand { fill: var(--ph-sand); }
-.ph-w-sea { fill: var(--ph-sea); }
-.ph-w-deep { fill: var(--ph-deep); }
-.ph-branch { position: absolute; width: auto; height: 150px; overflow: visible; z-index: 0; }
-.ph-branch-l { left: 2px; bottom: 0; transform: rotate(-8deg); transform-origin: bottom center; }
-.ph-branch-r { right: 4px; bottom: 2px; height: 120px; transform: scaleX(-1) rotate(-10deg); transform-origin: bottom center; }
-.ph-branch-tr { right: 9%; top: -26px; height: 96px; transform: rotate(200deg); opacity: 0.9; }
-.ph-branch-tl { left: 4%; top: -30px; height: 86px; transform: rotate(165deg); opacity: 0.8; }
-.ph-spark { position: absolute; color: var(--ph-sand); font-size: 0.95rem; opacity: 0.9; }
-.is-dark .ph-spark { color: #9cc3f0; }
-.ph-spark-1 { left: 24%; top: 18%; }
-.ph-spark-2 { left: 30%; bottom: 34%; font-size: 0.75rem; }
-.ph-spark-3 { right: 26%; top: 22%; font-size: 1.1rem; }
+/* Soft rainbow edge along the very bottom. */
+.ph-edge {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, #b7a2d8, #a9c1e2 22%, #f0b27e 48%, #c9b3df 72%, #9fbbe0);
+  opacity: 0.9;
+}
 
 .ph-back, .ph-center, .ph-menu-btn { position: relative; z-index: 1; }
 .ph-back {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.55rem 1.15rem; border-radius: 999px;
-  background: #fff; color: var(--ph-navy) !important; font-weight: 700; text-decoration: none !important;
-  border: 2px solid var(--ph-navy); box-shadow: 0 2px 6px rgba(15, 30, 60, 0.15);
+  display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start;
+  padding: 0.6rem 1.25rem; border-radius: 999px;
+  background: #fff; color: var(--ph-navy) !important; font-weight: 700; font-size: 1.05rem; text-decoration: none !important;
+  border: 1.5px solid #2c4a7c; box-shadow: 0 1px 3px rgba(27, 47, 94, 0.12);
+  white-space: nowrap;
 }
-.is-dark .ph-back { border-color: #fff; }
 .ph-back:hover { background: #f1f6fd; }
-.ph-back .icon { width: 1.1rem; height: 1.1rem; transform: rotate(180deg); }
-.ph-back.is-home { visibility: hidden; }
+.ph-back .icon { width: 1.15rem; height: 1.15rem; transform: rotate(180deg); }
 
-.ph-center { display: flex; align-items: center; justify-content: center; gap: 1rem; min-width: 0; }
-.ph-back { justify-self: start; }
-.ph-menu-btn { justify-self: end; }
-.ph-art { flex: none; font-size: 3rem; line-height: 1; filter: drop-shadow(0 3px 4px rgba(15, 30, 60, 0.25)); }
+.ph-center { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-width: 0; }
+.ph-sparkles { flex: none; width: 92px; height: 78px; }
 .ph-banner h1.ph-title {
+  flex: 0 1 auto;
   margin: 0 !important; padding: 0 !important; min-width: 0; border: 0 !important;
-  font-family: Georgia, 'Playfair Display', 'Times New Roman', serif;
-  font-size: clamp(1.6rem, 3.2vw, 2.5rem); font-weight: 700; line-height: 1.15;
-  color: inherit; text-align: center;
+  font-family: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.9rem, 4vw, 3.6rem); font-weight: 600; line-height: 1.1; letter-spacing: 0;
+  color: var(--ph-navy); text-align: center;
   overflow-wrap: normal; word-break: normal; hyphens: manual; text-wrap: balance;
 }
-.ph-banner h1.ph-title.is-two-line { line-height: 1.12; }
-.ph-banner.is-dark h1.ph-title { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.ph-banner h1.ph-title.is-two-line { line-height: 1.05; }
 
 .ph-menu-btn {
-  display: inline-flex; align-items: center; gap: 0.55rem;
-  padding: 0.7rem 1.3rem; border: 0; border-radius: 999px; cursor: pointer;
-  background: #f4a95f; color: var(--ph-navy); font: inherit; font-weight: 800;
-  box-shadow: 0 3px 8px rgba(15, 30, 60, 0.2);
+  display: inline-flex; align-items: center; gap: 0.6rem; justify-self: end;
+  padding: 0.7rem 1.5rem; border: 0; border-radius: 999px; cursor: pointer;
+  background: #f0a462; color: #1a1f2e; font: inherit; font-size: 1.05rem; font-weight: 600;
+  box-shadow: 0 2px 5px rgba(27, 47, 94, 0.15); white-space: nowrap;
 }
-.ph-menu-btn:hover { background: #f09a45; }
-.ph-burger { display: inline-flex; flex-direction: column; gap: 3px; width: 18px; }
+.ph-menu-btn:hover { background: #ec9649; }
+.ph-burger { display: inline-flex; flex-direction: column; gap: 3px; width: 19px; }
 .ph-burger i { display: block; height: 3px; border-radius: 2px; background: currentColor; }
 
 .ph-menu-pop {
-  position: absolute; z-index: 60; top: calc(100% - 1.2rem); right: 1rem;
+  position: absolute; z-index: 60; top: calc(100% - 0.6rem); right: 1rem;
   width: min(300px, calc(100vw - 2rem)); max-height: min(70vh, 520px); overflow: auto;
   padding: 0.5rem; background: #fff; color: var(--ink);
   border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 14px 34px rgba(15, 30, 60, 0.25);
@@ -19686,58 +19674,28 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .ph-menu-pop a:hover { background: var(--brand-soft); }
 .ph-menu-pop a.is-active { background: var(--brand-soft); color: var(--brand-dark); }
 
-/* The four looks (page-header-banner.js STYLES picks one per section). */
-.ph-spark-4 { right: 34%; bottom: 36%; font-size: 0.7rem; }
-.ph-doodle { position: absolute; line-height: 1; opacity: 0.9; }
-/* 1 - cream + sparkles (Events) */
-.ph-style-1 { --ph-glow: #fff8ec; --ph-sand: #f4b57a; --ph-sea: #2d5c9f; --ph-deep: #24497f; background: #fbf4e6; }
-/* 2 - navy + book and pencil (Class Schedules) */
-.ph-style-2 { --ph-sand: #f2a45a; --ph-sea: #6f9fd6; --ph-deep: #4b7cc0; background: #1f3f72; }
-.ph-style-2 h1.ph-title { letter-spacing: -0.01em; }
-.ph-doodle-pencil { left: 27%; bottom: 30%; font-size: 1.9rem; transform: rotate(-12deg); }
-.ph-doodle-apple { left: 33%; bottom: 22%; font-size: 1.2rem; opacity: 0.75; }
-/* 3 - cream explorer (Member Directory) */
-.ph-style-3 { --ph-glow: #ffffff; --ph-sand: #f6c590; --ph-sea: #8db5e3; --ph-deep: #6b9bd6; background: #fbf5e8; }
-.ph-doodle-books { left: 28%; bottom: 24%; font-size: 2rem; }
-/* 4 - navy creative with a script title (Name Tags) */
-.ph-style-4 { --ph-sand: #f3a961; --ph-sea: #7aaee6; --ph-deep: #5b8fd0; background: #1d3d70; }
-.ph-style-4 h1.ph-title { font-family: 'Pacifico', 'Brush Script MT', cursive; font-weight: 400; letter-spacing: 0.01em; line-height: 1.3; }
-.ph-trail { position: absolute; left: 30%; right: 22%; bottom: 22%; height: 46px; width: 48%; fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 2; stroke-dasharray: 6 6; }
-.ph-doodle-plane { right: 20%; top: 14%; font-size: 1.9rem; color: #fff; transform: rotate(-18deg); }
-.ph-doodle-star { left: 26%; top: 18%; font-size: 1rem; opacity: 0.8; }
-@media (max-width: 860px) {
-  .ph-doodle, .ph-trail { display: none; }
-}
-
 .ph-hidden-back, .has-page-banner .portal-back-link { display: none !important; }
 
+/* Phones: the same bar, smaller - Back and Menu keep their words. */
 @media (max-width: 860px) {
-  .ph-banner { gap: 0.5rem; min-height: 96px; padding: 0.65rem 0.7rem 1.8rem; border-radius: 16px; }
-  .ph-wave { height: 30%; min-height: 28px; }
-  .ph-branch { height: 72px; }
-  .ph-branch-l { left: -14px; }
-  .ph-branch-r { height: 62px; right: -12px; }
-  .ph-branch-tr, .ph-branch-tl { display: none; }
-  .ph-spark { display: none; }
-  /* Back is a round icon button on phones, the same size as Menu, so
-     the title gets the room. */
-  .ph-back { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; }
-  .ph-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ph-art { font-size: 1.7rem; }
-  .ph-center { gap: 0.4rem; }
-  .ph-banner h1.ph-title { font-size: 1.55rem; }
-  .ph-menu-btn { padding: 0; width: 2.4rem; height: 2.4rem; justify-content: center; }
-  .ph-menu-label { display: none; }
-  .ph-burger { width: 17px; }
-}
-@media (max-width: 420px) {
-  .ph-back { width: 2.2rem; height: 2.2rem; }
-  .ph-art { font-size: 1.45rem; }
-  .ph-menu-btn { width: 2.2rem; height: 2.2rem; }
+  .ph-banner { gap: 0.35rem; min-height: 84px; padding: 0.55rem 0.55rem 1.05rem 1.35rem; border-radius: 10px; }
+  .ph-branch { height: 100%; }
+  .ph-branch-l { left: 0; }
+  .ph-branch-r { right: 0; }
+  .ph-dots { left: 1.6rem; right: 1.6rem; bottom: 10px; }
+  .ph-edge { height: 3px; }
+  .ph-back { gap: 0.3rem; padding: 0.4rem 0.7rem; font-size: 0.82rem; }
+  .ph-back .icon { width: 0.95rem; height: 0.95rem; }
+  .ph-center { gap: 0.15rem; }
+  .ph-sparkles { width: 18px; height: 34px; align-self: flex-end; }
+  .ph-banner h1.ph-title { font-size: 1.65rem; }
+  .ph-menu-btn { gap: 0.35rem; padding: 0.45rem 0.75rem; font-size: 0.85rem; }
+  .ph-burger { width: 14px; gap: 2.5px; }
+  .ph-burger i { height: 2.5px; }
 }
 @media print {
   .ph-banner { display: block; min-height: 0; padding: 0; margin: 0 0 0.75rem; border: 0; box-shadow: none; background: none !important; color: #000; }
-  .ph-deco, .ph-back, .ph-menu-btn, .ph-menu-pop, .ph-art { display: none !important; }
+  .ph-deco, .ph-back, .ph-menu-btn, .ph-menu-pop, .ph-sparkles { display: none !important; }
   .ph-banner h1.ph-title { text-align: left; font-family: inherit; text-shadow: none; }
 }
 
