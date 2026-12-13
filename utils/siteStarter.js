@@ -374,7 +374,7 @@ function homePage() {
   // the public homepage. The buttons should all be the same size."
   const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 125, b7, 230), button('See Pricing', '/pricing', 375, b7, 230), button('Contact Us', '/contact', 625, b7, 230)], hero);
 
-  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s3, s4, s5, s6, s7].map(withTopDivider)] };
+  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s4, s3, s5, s6, s7].map(withTopDivider)] };
 }
 
 function classesPage() {

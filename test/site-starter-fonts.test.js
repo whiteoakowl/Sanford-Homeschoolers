@@ -121,3 +121,11 @@ test('Family Hub: one features section, and Join is the last section', () => {
   assert.equal(new Set(titles).size, titles.length, 'no feature repeated');
   for (const name of ['Reading Challenges', 'Student Portal', 'Portfolio']) assert.ok(titles.includes(name), `${name} is still listed`);
 });
+
+// A real request: "On the public homepage community section should come
+// first, then co-op classes, then family hub".
+test('Home: Our Community comes first, then Co-op Classes, then the Family Hub', () => {
+  const home = doc.pages.find((p) => p.isHome);
+  const names = home.sections.map((s) => s.name);
+  assert.deepEqual(names.slice(0, 4), ['Welcome', 'Group Activities', 'Co-op Classes', 'Member Features']);
+});
