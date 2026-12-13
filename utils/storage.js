@@ -107,7 +107,11 @@ function publicUrl(bucket, key) {
 async function downloadFile(client, bucket, key) {
   const { data, error } = await client.storage.from(bucket).download(key);
   if (error) throw new Error(`Supabase Storage download failed (${bucket}/${key}): ${error.message}`);
-  return Buffer.from(await data.arrayBuffer());
+  const buffer = Buffer.from(await data.arrayBuffer());
+  // Remembered so utils/largeResponse.js can send a big file as a signed
+  // link instead of through the function (Netlify's ~6MB response limit).
+  Object.defineProperty(buffer, 'storageSource', { value: { bucket, key }, enumerable: false });
+  return buffer;
 }
 
 // Large-file-safe way to hand a PRIVATE file to a browser: after the

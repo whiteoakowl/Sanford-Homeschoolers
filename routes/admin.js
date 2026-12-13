@@ -457,7 +457,7 @@ router.get('/settings', requireAdmin, async (req, res) => {
 // A real request: "Add co-op class procedures under settings on co-op
 // admin portal" - parents read it from Parent Information.
 // "Class procedures should have an upload for pdf and documents too."
-const proceduresFileUpload = require('multer')({ storage: require('multer').memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 }, fileFilter: require('../utils/uploads').documentFileFilter });
+const proceduresFileUpload = require('../utils/stagedMulter')({ storage: require('multer').memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 }, fileFilter: require('../utils/uploads').documentFileFilter });
 function proceduresUpload(req, res, next) {
   proceduresFileUpload.single('file')(req, res, (err) => {
     if (err) return res.redirect('/admin/settings?tab=procedures&error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large - the limit is 20MB.' : 'Upload a PDF or Word document.'));

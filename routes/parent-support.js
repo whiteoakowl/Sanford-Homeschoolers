@@ -7,7 +7,7 @@
 // has asked for real pages over popups.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const { requirePortalAuth, requirePortal } = require('../middleware/portalAuth');
 const { memberForAccount } = require('../utils/portalAuth');
 const { lessonAttachmentFileFilter } = require('../utils/uploads');

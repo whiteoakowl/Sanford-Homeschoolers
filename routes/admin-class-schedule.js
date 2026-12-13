@@ -31,7 +31,7 @@ router.post(/^\/class-schedule\/(classes|assignments|content)\/(\d+)(\/.*)?$/, a
   if (wantsJson) return res.status(409).json({ ok: false, error: message });
   res.redirect(`/admin/class-schedule/classes/${classId}/manage?error=` + encodeURIComponent(message));
 });
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');

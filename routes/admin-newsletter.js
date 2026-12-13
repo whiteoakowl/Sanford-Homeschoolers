@@ -5,7 +5,7 @@
 // Business logic (assembly, sanitizing, status transitions) all lives in
 // utils/newsletter.js - this router is just the CRUD/HTTP layer over it.
 const express = require('express');
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const { imageFileFilter } = require('../utils/uploads');
 const newsletterBanner = require('../utils/newsletterBanner');
 const router = express.Router();

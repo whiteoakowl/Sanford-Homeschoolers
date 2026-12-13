@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const requireAdmin = require('../middleware/requireAdmin');
 const {

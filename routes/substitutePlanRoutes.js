@@ -4,7 +4,7 @@
 // lessonPlanContentRoutes.js: each caller supplies its own auth
 // middleware, how to load a class the user may manage, and the page
 // chrome (view name + back link). See utils/substitutePlans.js.
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const { lessonAttachmentFileFilter } = require('../utils/uploads');
 const {
   fieldsFromBody,

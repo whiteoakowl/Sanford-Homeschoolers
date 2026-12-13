@@ -6,7 +6,7 @@
 // rather than re-deriving day/time formatting a second time.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { scheduleColorKey } = require('../utils/classColorKey');
 const { isClassArchived } = require('../utils/classSchedule');

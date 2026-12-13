@@ -25,7 +25,7 @@
 // drifting copy.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { formatDateLabel, formatDateNumeric, formatTime, ageFromBirthday, isChildAge, isValidISODate } = require('../utils/dates');

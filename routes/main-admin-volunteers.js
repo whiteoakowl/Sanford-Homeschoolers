@@ -7,7 +7,7 @@
 // volunteer signups," a good fit for this new section too.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const volunteers = require('../utils/committeesAndSignupLists');
 const events = require('../utils/events');

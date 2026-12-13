@@ -7,7 +7,7 @@
 // unique constraint the migration itself puts on that pair.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { requirePortalAuth } = require('../middleware/portalAuth');
 const { familyForAccount } = require('../utils/portalAuth');

@@ -13,7 +13,7 @@
 const express = require('express');
 const { formatPublishedStamp } = require('../utils/dates');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const path = require('path');
 const { requirePortalPermission } = require('../middleware/portalAuth');
 const site = require('../utils/siteBuilder');

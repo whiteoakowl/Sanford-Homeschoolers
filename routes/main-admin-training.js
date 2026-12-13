@@ -169,7 +169,7 @@ router.post('/training/:id/lessons/:lessonId/move', async (req, res) => {
 // from either portal's builder lives in the exact same place.
 const path = require('path');
 const fs = require('fs');
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const { imageFileFilter } = require('../utils/uploads');
 const { saveUpload, removeUpload } = require('../utils/uploadBackend');
 const { createStorageClient } = require('../utils/storage');

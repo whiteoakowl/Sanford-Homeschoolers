@@ -8,7 +8,7 @@
 // regardless of backend, since a Storage upload needs the raw buffer
 // anyway and the local-disk path writes that same buffer itself (via
 // saveUpload) rather than letting multer write it.
-const multer = require('multer');
+const multer = require('./stagedMulter');
 const path = require('path');
 const fs = require('fs');
 const { imageFileFilter } = require('./uploads');

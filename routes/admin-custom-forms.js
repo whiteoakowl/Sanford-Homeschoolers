@@ -14,7 +14,7 @@
 // for the schema/logic this renders.
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');

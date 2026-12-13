@@ -7,7 +7,7 @@
 //     checked and not locked.
 // Teachers never edit a shared plan - only the copy assigned to their own
 // class (utils/lessonPlans.js's teacherLessonPlanBlock).
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const { lessonAttachmentFileFilter } = require('../utils/uploads');

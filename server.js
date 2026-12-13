@@ -357,6 +357,7 @@ app.use(express.urlencoded({ extended: true, parameterLimit: 20000 }));
 // already-parsed body.
 app.use('/main-admin/website/api', express.json({ limit: '4mb' }));
 app.use(express.json());
+app.use(require('./utils/largeResponse').largeResponseRedirect());
 
 // Stops a browser from ever re-guessing a served file's type from its
 // content instead of the Content-Type header we/express.static actually
@@ -553,6 +554,7 @@ app.use('/kiosk/class-checkin', kioskClassCheckinRouter);
 // (middleware/portalAuth.js's requirePortal), completely independent of
 // both the kiosk's no-login model and the single shared Admin login.
 app.use('/', require('./middleware/csrfProtection'));
+app.use('/uploads', require('./routes/upload-staging'));
 app.use('/', portalAuthRouter);
 app.use('/parent/support', parentSupportRouter);
 app.use('/parent/teacher-interest', require('./routes/parent-teacher-interest'));

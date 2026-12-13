@@ -16,7 +16,7 @@
 const db = require('../db');
 const path = require('path');
 const fs = require('fs');
-const multer = require('multer');
+const multer = require('./stagedMulter');
 const { generateMemberCode } = require('./members');
 const { createStorageClient } = require('./storage');
 const { saveUpload } = require('./uploadBackend');

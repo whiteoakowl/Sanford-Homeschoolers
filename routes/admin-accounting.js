@@ -26,7 +26,7 @@
 const express = require('express');
 const { createStorageClient, redirectToSignedUrl } = require('../utils/storage');
 const router = express.Router();
-const multer = require('multer');
+const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const payments = require('../utils/payments');
