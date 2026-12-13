@@ -143,7 +143,11 @@
     var all = main.querySelectorAll('h1');
     for (var i = 0; i < all.length; i++) {
       var h = all[i];
-      if (h.closest('[data-no-page-banner], dialog, template, .print-only, .print-header, .ph-banner, .cf-stage, .cf-hero, .cfe-topbar, [hidden]')) continue;
+      // A print preview's screen-only title (.print-preview-header is
+      // .no-print) stays where it is: moved into a banner it escaped the
+      // no-print box and printed, pushing the Annual Calendar PDF onto a
+      // 2nd page (a real bug report: "pdf and print bleed onto 2nd page").
+      if (h.closest('[data-no-page-banner], dialog, template, .print-only, .print-header, .print-preview-header, .no-print, .ph-banner, .cf-stage, .cf-hero, .cfe-topbar, [hidden]')) continue;
       return h;
     }
     return null;

@@ -92,7 +92,7 @@ test('a Tuesday Playground roster is named "Playground - Tuesday ...", not "Play
   assert.doesNotMatch(roster.name, /undefined/);
 });
 
-test('the Orientation tracker shows "Tuesday" in the Day column for a family enrolled in a Tuesday class', async () => {
+test('the Orientation tracker shows "Tues." in the Day column for a family enrolled in a Tuesday class', async () => {
   const admin = await loginAsAdmin();
   await activateTuesday(admin);
   const classId = await classSchedule.createClass({ day: 'tuesday', hourPosition: 1, className: 'Tuesday Orientation Class' });
@@ -114,5 +114,6 @@ test('the Orientation tracker shows "Tuesday" in the Day column for a family enr
   assert.doesNotMatch(page.text, /undefined/);
   const rowStart = page.text.indexOf('Orientation Tuesday Parent');
   const rowEnd = page.text.indexOf('</tr>', rowStart);
-  assert.match(page.text.slice(rowStart, rowEnd), />Tuesday</);
+  // Orientation uses short day names ("Orientation: short day names").
+  assert.match(page.text.slice(rowStart, rowEnd), /<td>Tues\.<\/td>/);
 });

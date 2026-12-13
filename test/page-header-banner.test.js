@@ -41,3 +41,10 @@ test('sections get the look picked for them', () => {
   ];
   for (const [p, title, look] of cases) assert.equal(ctx.styleFor(p, title), look, `${p} -> look ${look}`);
 });
+
+// A real bug report: "pdf and print bleed onto 2nd page" - a print
+// preview's screen-only title must not be pulled into a banner (that
+// moved it out of its .no-print box, so it printed).
+test('print preview titles are left alone', () => {
+  assert.match(read('public/js/page-header-banner.js'), /h\.closest\('[^']*\.print-preview-header, \.no-print,[^']*'\)/);
+});
