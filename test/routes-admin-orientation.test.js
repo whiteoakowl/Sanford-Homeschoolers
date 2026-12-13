@@ -156,7 +156,7 @@ test('A family enrolled in both Monday and Wednesday classes gets one row with a
   const page = await request(app).get('/admin/orientation').set('Cookie', admin.cookie);
   const nameCellOccurrences = page.text.split('class="roster-name-col">Both Days Parent').length - 1;
   assert.equal(nameCellOccurrences, 1, 'one row combining both days, not two');
-  assert.match(page.text, />Monday, Wednesday</);
+  assert.match(page.text, />Mon., Wed.</);
   void parentId;
 });
 
@@ -558,4 +558,31 @@ test('Orientation Tracking: Export CSV, Print and PDF icons cover the listed fam
   assert.equal(print.status, 200);
   assert.match(print.text, /Export Orientation Parent/);
   assert.match(print.text, /Orientation Tracking &mdash; All Semesters/);
+});
+
+// A real request: "Orientation log add a column for enrollment
+// fee/policies. This item will get a green check mark if the family pays
+// and signs the co-op enrollment fee and policies invoice."
+test('Enrollment Fee/Policies column: green check only once the fee is paid and the policies are signed', async () => {
+  const admin = await loginAsAdmin();
+  const fees = require('../utils/coopEnrollmentFees');
+  const payments = require('../utils/payments');
+  const semesterId = (await db.prepare("INSERT INTO semesters (title) VALUES ('Fee Column Semester') RETURNING id").get()).id;
+  const { parentId } = await createFamilyWithEnrolledStudent('monday', { parentName: 'Fee Column Parent', semesterId });
+  await fees.addPolicy(semesterId, { title: 'Be kind', description: '' });
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee', amountCents: 1000, dueDate: '2099-01-01', lockUnpaid: false });
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(parentId);
+  assert.ok(charge, 'billed');
+  const cell = async () => {
+    const page = await request(app).get(`/admin/orientation?semesterId=${semesterId}`).set('Cookie', admin.cookie);
+    assert.match(page.text, /Enrollment<br>Fee\/Policies/);
+    return /Enrollment fee and policies for Fee Column Parent - ([a-z ]+)"/.exec(page.text)[1];
+  };
+  assert.equal(await cell(), 'not done yet');
+  await payments.recordPayment(charge.id, 1000, 'manual', null, '');
+  assert.equal(await cell(), 'not done yet', 'paid but not signed');
+  const policy = (await fees.listPolicies(semesterId))[0];
+  await fees.signAgreement({ chargeId: charge.id, memberId: parentId, signerName: 'Fee Column Parent', checkedPolicyIds: [policy.id], signatureName: 'Fee Column Parent', signatureStyleKey: 'pinyon', signedDate: '2026-12-13' });
+  assert.equal(await cell(), 'paid and signed');
 });

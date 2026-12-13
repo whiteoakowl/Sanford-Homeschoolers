@@ -14,16 +14,15 @@ function withoutDay(name) {
 const { REASON_LABELS } = require('../utils/rosters');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
-const { classesAtRiskForDay, CLASS_DAY_LABELS_FULL, listActiveClassDays, ensureDayMemberRosters } = require('../utils/classSchedule');
-const { isValidClassDay, CLASS_DAY_WEEKDAY_FULL } = require('../utils/classDays');
+const { classesAtRiskForDay, CLASS_DAY_LABELS_FULL, listActiveClassDays } = require('../utils/classSchedule');
+const { CLASS_DAY_WEEKDAY_FULL } = require('../utils/classDays');
 const { substituteBoard } = require('../utils/substitutes');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { membersWithMedicalNotes, lastNameOf } = require('../utils/members');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
 const { scannedTasksForMemberDate } = require('../utils/setup');
 
-const { classRegistrationLogLocals } = require('../utils/classRegistrationLogPage');
-const { easternStamp } = require('../utils/classRegistration');
+const { easternStamp, classRegistrationLogRows, classRegistrationLogCounts } = require('../utils/classRegistration');
 
 const LOG_TABS = ['absence', 'checkinout', 'classcheckinout', 'nametag', 'classrisk', 'substitutes', 'allergies', 'classregistration', 'missedduty'];
 
@@ -31,11 +30,6 @@ function sendPdf(res, filename, pdfBuffer) {
   res.set('Content-Type', 'application/pdf');
   res.set('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(pdfBuffer);
-}
-
-function todayIfSessionDay(day) {
-  const today = todayISO();
-  return weekdayOf(today) === CLASS_DAY_WEEKDAY_FULL[day] ? today : null;
 }
 
 // Every Absence/Late form submission, newest first - one row per actual
@@ -367,35 +361,7 @@ async function missedSetupCleanupRows() {
   return missed;
 }
 
-async function noShowRows() {
-  const dayRosterIds = await ensureDayMemberRosters();
-  const parentRosterIds = Object.values(dayRosterIds).map((d) => d.parent);
-  if (parentRosterIds.length === 0) return [];
-  const placeholders = parentRosterIds.map(() => '?').join(',');
-  return db
-    .prepare(
-      `SELECT rd.session_date AS date, rm.member_id AS "memberId", m.name AS "memberName",
-              m.family_id AS "familyId", f.name AS "familyName"
-       FROM roster_dates rd
-       JOIN roster_members rm ON rm.roster_id = rd.roster_id
-       JOIN members m ON m.id = rm.member_id AND m.member_type = 'parent'
-       LEFT JOIN families f ON f.id = m.family_id
-       WHERE rd.roster_id IN (${placeholders})
-         AND rd.session_date <= ?
-         AND NOT EXISTS (
-           SELECT 1 FROM attendance a
-           WHERE a.member_id = rm.member_id AND a.roster_id = rd.roster_id
-             AND a.session_date = rd.session_date
-             AND (a.check_in_time IS NOT NULL OR a.status IN ('present', 'late'))
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM absence_submissions s
-           WHERE s.member_id = rm.member_id AND s.roster_id = rd.roster_id AND s.session_date = rd.session_date
-         )
-       ORDER BY rd.session_date ASC`
-    )
-    .all(...parentRosterIds, todayISO());
-}
+const { noShowRows } = require('../utils/missedDutyWarnings');
 
 // Merges the two miss lists above into one row per (date, member),
 // stamping each row with BOTH counters' running totals as of that date -
@@ -564,6 +530,73 @@ function groupClassRiskRowsByDate(rows) {
   return Array.from(groups.values());
 }
 
+// A real request: "Substitutes needed should have the same date picker
+// and page organization as class cancelation risk." One row per teacher/
+// assistant who needed a floater, across every co-op date with a real
+// absence/late form or a substitute assignment (plus today, when it's a
+// co-op day, for the automatic 5-minutes-late check) - grouped by date.
+// Only the active semester's classes, same as the board always was.
+async function substituteLogRows(dateFilter) {
+  const activeDays = await listActiveClassDays();
+  const dayNameForWeekday = {};
+  Object.entries(CLASS_DAY_WEEKDAY_FULL).forEach(([name, num]) => {
+    dayNameForWeekday[num] = name;
+  });
+  let dates;
+  if (dateFilter) {
+    dates = [dateFilter];
+  } else {
+    const found = new Set(
+      (await db.prepare("SELECT DISTINCT session_date AS d FROM absence_submissions WHERE status IN ('absent', 'late')").all())
+        .concat(await db.prepare("SELECT DISTINCT session_date AS d FROM substitute_assignments WHERE slot_type = 'class'").all())
+        .map((r) => r.d)
+        .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || ''))
+    );
+    const today = todayISO();
+    if (activeDays.includes(dayNameForWeekday[weekdayOf(today)])) found.add(today);
+    dates = Array.from(found).filter((d) => d <= today);
+  }
+  const semesterId = await getActiveKioskSemesterId();
+  const rows = [];
+  for (const date of dates.sort().reverse()) {
+    const day = dayNameForWeekday[weekdayOf(date)];
+    if (!day || !activeDays.includes(day)) continue;
+    const board = await substituteBoard(day, date, semesterId);
+    for (const hour of board) {
+      for (const slot of hour.slots) {
+        if (slot.slotType !== 'class') continue;
+        rows.push({
+          date,
+          dateLabel: formatDateShort(date),
+          hourLabel: hour.label,
+          className: slot.label,
+          room: slot.room || '',
+          reason: slot.reason,
+          statusLabel: !slot.assigned ? 'Needs Substitute' : slot.overdue ? 'No-show - Needs Sub Again' : slot.assigned.status === 'pending' ? 'Awaiting Approval' : 'Filled',
+          statusClass: !slot.assigned || slot.overdue ? 'absent' : slot.assigned.status === 'pending' ? 'pending' : 'present',
+          assignedName: slot.assigned ? slot.assigned.name + (slot.assigned.infant ? ' (infant)' : '') : '',
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function groupRowsByDate(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (!groups.has(r.date)) groups.set(r.date, { date: r.date, dateLabel: r.dateLabel, rows: [] });
+    groups.get(r.date).rows.push(r);
+  }
+  return Array.from(groups.values());
+}
+
+async function substituteLogLocals(req) {
+  const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
+  const allRows = await substituteLogRows(dateFilter);
+  return { dateFilter, dateFilterLabel: dateFilter ? formatDateShort(dateFilter) : 'All dates', allRows };
+}
+
 router.get('/logs', requireAdmin, async (req, res) => {
   const tab = LOG_TABS.includes(req.query.tab) ? req.query.tab : 'absence';
   const dateFilter = req.query.date || '';
@@ -672,43 +705,19 @@ router.get('/logs', requireAdmin, async (req, res) => {
   }
 
   if (tab === 'substitutes') {
-    const activeDays = await listActiveClassDays();
-    const day = isValidClassDay(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
-    const dateFilter = req.query.date && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : todayIfSessionDay(day) || '';
-    // A real request: "the substitutes needed list under logs should only
-    // show teacher and assistant positions that need a floater, not
-    // permanent positions." substituteBoard's own slots mix both
-    // slotType:'class' (a missing teacher/assistant) and slotType:'job'
-    // (a permanent job, staffed every session regardless of absences) -
-    // this list only wants the former. admin-volunteers.js's own
-    // substituteBoard call (the Floater Assignments manage page) is left
-    // untouched - it deliberately shows both (see its own comment on that
-    // history), so the filter is scoped to just this route/tab.
-    //
-    // A real bug report: "substitutes needed should only be showing the
-    // current active semester, not next semester that hasn't started
-    // yet." Omitting semesterId here left gridForDay's own classesFor-
-    // DaySemester with no filter AT ALL (semesterId === undefined means
-    // "every semester," not "the active one" - unlike permanentJobsFor-
-    // Day/temporaryJobsForDayDate below it, which already default an
-    // omitted semesterId to the active Kiosk semester on their own), so
-    // a class already scheduled for next semester but not yet underway
-    // showed up here right alongside today's real open slots. Resolving
-    // it explicitly scopes every piece of the board - the class grid,
-    // permanent jobs, and the floater pool - to the same one semester,
-    // same as every other semester-aware admin page in the app.
-    const semesterId = await getActiveKioskSemesterId();
-    const fullBoard = await substituteBoard(day, dateFilter || null, semesterId);
-    const board = fullBoard.map((hour) => ({ ...hour, slots: hour.slots.filter((s) => s.slotType === 'class') }));
+    const { dateFilter: subDate, dateFilterLabel, allRows } = await substituteLogLocals(req);
+    const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
+    const pagination = paginate(groupRowsByDate(allRows), parsePage(req.query.page), pageSize);
     return res.render('admin-logs', {
       title: 'Substitutes Needed',
       tab,
-      day,
-      activeDays,
-      dayLabels: CLASS_DAY_LABELS_FULL,
-      dayLabel: CLASS_DAY_LABELS_FULL[day],
-      dateFilter,
-      board,
+      dateGroups: pagination.items,
+      allSubmissions: allRows,
+      pagination,
+      viewingAll: pageSize === Infinity,
+      baseHref: `/admin/logs?tab=substitutes${subDate ? `&date=${encodeURIComponent(subDate)}` : ''}&`,
+      dateFilter: subDate,
+      dateFilterLabel,
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -754,10 +763,34 @@ router.get('/logs', requireAdmin, async (req, res) => {
   // one flat table (views/partials/class-registration-log.ejs), same as
   // Classes > Class Registration Log.
   if (tab === 'classregistration') {
+    // A real request: "Class registration log, should be a row log like
+    // other logs not card style. organize by date and rows organized by
+    // time." One accordion per (Eastern) registration date, newest date
+    // first; inside, one row per registration in time order.
+    const regDate = /^\d{4}-\d{2}-\d{2}$/.test(dateFilter) ? dateFilter : '';
+    const regRows = await classRegistrationLogRows({ dateFilter: regDate });
+    const byDate = new Map();
+    for (const r of regRows) {
+      if (!byDate.has(r.date)) byDate.set(r.date, { date: r.date, dateLabel: formatDateShort(r.date), rows: [] });
+      byDate.get(r.date).rows.push(r);
+    }
+    const groups = Array.from(byDate.values()).sort((x, y) => y.date.localeCompare(x.date));
+    groups.forEach((g) => g.rows.sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)) || x.id - y.id));
+    const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
+    const pagination = paginate(groups, parsePage(req.query.page), pageSize);
+    const returnTo = `/admin/logs?tab=classregistration${regDate ? `&date=${regDate}` : ''}`;
     return res.render('admin-logs', {
       title: 'Class Registration Log',
       tab,
-      ...(await classRegistrationLogLocals(req, { formAction: '/admin/logs', tabParam: 'classregistration', exportBase: '/admin/logs/classregistration', isFullAdmin: res.locals.isFullAdmin })),
+      dateGroups: pagination.items,
+      counts: classRegistrationLogCounts(regRows),
+      pagination,
+      viewingAll: pageSize === Infinity,
+      baseHref: `${returnTo}&`,
+      dateFilter: regDate,
+      dateFilterLabel: regDate ? formatDateShort(regDate) : 'All dates',
+      canCancel: Boolean(res.locals.isFullAdmin),
+      returnTo,
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -907,6 +940,30 @@ router.get('/logs/classrisk/download.pdf', requireAdmin, async (req, res) => {
     allSubmissions: rows,
   });
   sendPdf(res, 'class-cancellation-risk-log.pdf', pdf);
+});
+
+// Missed Duty / No-Show > Warning Email Settings (utils/missedDutyWarnings.js).
+router.get('/logs/missedduty/warning-settings', requireAdmin, async (req, res) => {
+  const missedDutyWarnings = require('../utils/missedDutyWarnings');
+  const settings = await missedDutyWarnings.getSettings();
+  res.render('admin-missedduty-warning-settings', {
+    title: 'Warning Email Settings',
+    settings,
+    previewValues: { family_name: 'Smith Family', no_show_count: settings.noShowThreshold || 2, personal_absence_count: settings.personalAbsenceThreshold || 3, date: formatDateShort(todayISO()) },
+    notice: req.query.notice || null,
+  });
+});
+
+router.post('/logs/missedduty/warning-settings', requireAdmin, async (req, res) => {
+  const missedDutyWarnings = require('../utils/missedDutyWarnings');
+  await missedDutyWarnings.saveSettings({
+    enabled: req.body.enabled === '1',
+    noShowThreshold: req.body.noShowThreshold,
+    personalAbsenceThreshold: req.body.personalAbsenceThreshold,
+    subject: req.body.subject,
+    bodyHtml: req.body.body,
+  });
+  res.redirect('/admin/logs/missedduty/warning-settings?notice=' + encodeURIComponent('Warning email settings saved.'));
 });
 
 router.get('/logs/missedduty/export.csv', requireAdmin, async (req, res) => {
@@ -1125,40 +1182,27 @@ router.post('/logs/nametag/:id/unarchive', requireAdmin, async (req, res) => {
 });
 
 router.get('/logs/substitutes/print', requireAdmin, async (req, res) => {
-  const activeDays = await listActiveClassDays();
-  const day = isValidClassDay(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
-  const dateFilter = req.query.date && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : todayIfSessionDay(day) || '';
-  // Same active-semester scoping as the on-screen board above - the
-  // print preview/PDF should never show a different set of open slots
-  // than what's actually on screen.
-  const semesterId = await getActiveKioskSemesterId();
-  const fullBoard = await substituteBoard(day, dateFilter || null, semesterId);
-  const board = fullBoard.map((hour) => ({ ...hour, slots: hour.slots.filter((s) => s.slotType === 'class') }));
-  res.render('logs-substitutes-print', {
-    title: 'Substitutes Needed',
-    day,
-    dayLabel: CLASS_DAY_LABELS_FULL[day],
-    dateFilter,
-    board,
-  });
+  const { dateFilter, dateFilterLabel, allRows } = await substituteLogLocals(req);
+  res.render('logs-substitutes-print', { title: 'Substitutes Needed', dateFilter, dateFilterLabel, rows: allRows });
 });
 
 router.get('/logs/substitutes/download.pdf', requireAdmin, async (req, res) => {
-  const activeDays = await listActiveClassDays();
-  const day = isValidClassDay(req.query.day) ? req.query.day : (activeDays[0] || 'monday');
-  const dateFilter = req.query.date && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : todayIfSessionDay(day) || '';
-  const semesterId = await getActiveKioskSemesterId();
-  const fullBoard = await substituteBoard(day, dateFilter || null, semesterId);
-  const board = fullBoard.map((hour) => ({ ...hour, slots: hour.slots.filter((s) => s.slotType === 'class') }));
+  const { dateFilter, dateFilterLabel, allRows } = await substituteLogLocals(req);
   const pdf = await renderViewToPdf(req, 'logs-substitutes-print', {
     isFullAdmin: res.locals.isFullAdmin,
     title: 'Substitutes Needed',
-    day,
-    dayLabel: CLASS_DAY_LABELS_FULL[day],
     dateFilter,
-    board,
+    dateFilterLabel,
+    rows: allRows,
   });
   sendPdf(res, 'substitutes-needed.pdf', pdf);
+});
+
+router.get('/logs/substitutes/export.csv', requireAdmin, async (req, res) => {
+  const { allRows } = await substituteLogLocals(req);
+  const lines = [toCsvRow(['Date', 'Hour', 'Class', 'Room', 'Reason', 'Status', 'Assigned'])];
+  for (const r of allRows) lines.push(toCsvRow([r.dateLabel, r.hourLabel, r.className, r.room, r.reason, r.statusLabel, r.assignedName]));
+  sendCsv(res, 'substitutes-needed.csv', lines);
 });
 
 // Old standalone URLs now live under the unified Logs tab.

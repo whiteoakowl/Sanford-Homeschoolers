@@ -57,15 +57,11 @@ test('Co-op Admin pages: export/import/print/pdf icon rows carry data-fixed-colu
 
   const cases = [
     { url: '/admin/design?tab=requests', columns: 3 },
-    { url: '/admin/logs?tab=absence', columns: 3 },
     { url: '/admin/logs?tab=classregistration', columns: 3 },
     { url: '/admin/logs?tab=missedduty', columns: 3 },
-    { url: '/admin/logs?tab=checkinout', columns: 3 },
-    { url: '/admin/logs?tab=classcheckinout', columns: 3 },
-    { url: '/admin/logs?tab=nametag', columns: 3 },
     { url: '/admin/logs?tab=classrisk', columns: 3 },
     { url: '/admin/logs?tab=allergies', columns: 3 },
-    { url: '/admin/logs?tab=substitutes', columns: 2 },
+    { url: '/admin/logs?tab=substitutes', columns: 3 },
     { url: '/admin/members/grade-level-report', columns: 3 },
     { url: '/admin/members', columns: 3 },
     { url: '/admin/name-tag?tab=requests', columns: 3 },
@@ -86,5 +82,12 @@ test('Co-op Admin pages: export/import/print/pdf icon rows carry data-fixed-colu
       countFixedColumnRows(res.text, columns) >= 1,
       `${url} should have a roster-btn-row with data-fixed-columns="${columns}"`
     );
+  }
+  // A real request: these Logs tabs put Export/PDF/Print side by side on
+  // their own row under the date picker (.accounting-icon-row) instead.
+  for (const tab of ['absence', 'checkinout', 'classcheckinout', 'nametag']) {
+    const res = await request(app).get(`/admin/logs?tab=${tab}`).set('Cookie', cookie);
+    assert.equal(res.status, 200);
+    assert.match(res.text, /class="accounting-icon-row"/, `${tab} should have its icon row`);
   }
 });

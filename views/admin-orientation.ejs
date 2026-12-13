@@ -76,6 +76,7 @@
                   <% } %>
                 </th>
               <% }); %>
+              <th class="orientation-col-center"><%- stackedHeader('Enrollment Fee/Policies') %></th>
               <th class="orientation-col-center"><%- stackedHeader('% Complete') %></th>
               <th class="orientation-col-center"><%- stackedHeader('Date Completed') %></th>
             </tr>
@@ -111,13 +112,16 @@
                     ></button>
                   </td>
                 <% }); %>
+                <td class="orientation-col-center">
+                  <span class="orientation-fee-check<%= r.enrollmentFeeDone ? ' is-done' : '' %>" role="img" aria-label="Enrollment fee and policies for <%= r.memberName %> - <%= r.enrollmentFeeDone ? 'paid and signed' : 'not done yet' %>" title="<%= r.enrollmentFeeDone ? 'Paid and signed' : 'Not paid and signed yet' %>"><% if (r.enrollmentFeeDone) { %><svg class="icon"><use href="#icon-check"/></svg><% } %></span>
+                </td>
                 <td class="orientation-percent-cell"><%= r.percentComplete %>%</td>
                 <td><%= r.dateCompleted || '—' %></td>
               </tr>
               <% if (r.children.length > 0) { %>
                 <tr class="orientation-children-row" hidden>
                   <td></td>
-                  <td colspan="<%= 4 + columns.length %>">
+                  <td colspan="<%= 5 + columns.length %>">
                     <ul class="orientation-children-list">
                       <% r.children.forEach(function(c) { %>
                         <li><%= c.name %> <span class="hint">(<%= c.dayLabel %>)</span></li>

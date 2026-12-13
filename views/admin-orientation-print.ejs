@@ -29,12 +29,13 @@
               <tr>
                 <th>Member</th><th>Day</th>
                 <% columns.forEach(function(c) { %><th class="orientation-col-center"><%= c.label %></th><% }); %>
+                <th class="orientation-col-center">Enrollment Fee/Policies</th>
                 <th class="orientation-col-center">% Complete</th><th>Date Completed</th>
               </tr>
             </thead>
             <tbody>
               <% if (rows.length === 0) { %>
-                <tr><td colspan="<%= 4 + columns.length %>" class="roster-empty">No one is registered for classes this semester yet.</td></tr>
+                <tr><td colspan="<%= 5 + columns.length %>" class="roster-empty">No one is registered for classes this semester yet.</td></tr>
               <% } %>
               <% rows.forEach(function(r) { %>
                 <tr>
@@ -44,6 +45,7 @@
                   </td>
                   <td><%= r.dayLabel %></td>
                   <% columns.forEach(function(c) { %><td class="orientation-col-center"><%= r[c.field] ? '✓' : '—' %></td><% }); %>
+                  <td class="orientation-col-center"><%= r.enrollmentFeeDone ? '✓' : '—' %></td>
                   <td class="orientation-col-center"><%= r.percentComplete %>%</td>
                   <td><%= r.dateCompleted || '—' %></td>
                 </tr>

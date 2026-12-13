@@ -93,7 +93,7 @@ test('Logs: Substitutes Needed shows the empty state when only a permanent job n
 test('Logs: Substitutes Needed only shows classes from the active Kiosk semester, not a future one that hasn\'t started', async () => {
   const cookie = await loginAsAdmin();
   const day = 'monday';
-  const date = '2026-03-05';
+  const date = '2026-03-09';
 
   const activeSemester = await createSemester('Semester Scope Active');
   const futureSemester = await createSemester('Semester Scope Future');

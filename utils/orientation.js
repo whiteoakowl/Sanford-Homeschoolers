@@ -24,14 +24,16 @@
 // class_enrollments, not something progress itself is keyed by).
 const db = require('../db');
 const { primaryParentsFor } = require('./scheduleCardData');
-const { CLASS_DAY_LABELS_FULL } = require('./classDays');
-const { byLastName } = require('./members');
+const { CLASS_DAY_ORDER } = require('./classDays');
+const { byLastName, primaryParentForBilling } = require('./members');
 const { formatTimestamp } = require('./dates');
 
 // A real request: "add a column for open house" - same shape as the 4
 // original circle columns (openHouse -> open_house_complete/
 // open_house_completed_at, see the orientation_open_house migration).
 const FIELDS = ['video', 'teacherTraining', 'tour', 'openHouse'];
+
+const SHORT_DAY_LABELS = { sunday: 'Sun.', monday: 'Mon.', tuesday: 'Tues.', wednesday: 'Wed.', thursday: 'Thurs.', friday: 'Fri.', saturday: 'Sat.' };
 const COLUMN_PREFIX = { video: 'video', teacherTraining: 'teacher_training', tour: 'tour', openHouse: 'open_house' };
 
 // A real request: "Orientation settings, tour and open house section
@@ -107,7 +109,28 @@ async function orientationRows(semesterId) {
     .all(semesterId || null, semesterId || null);
   const progressByMember = new Map(progressRows.map((r) => [r.member_id, r]));
 
-  const dayLabelFor = (days) => days.sort().map((d) => CLASS_DAY_LABELS_FULL[d]).join(', ');
+  // A real request: "day column shorten days to wed. Mon. Tues. Etc."
+  const dayLabelFor = (days) => days.sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]).map((d) => SHORT_DAY_LABELS[d] || d).join(', ');
+
+  // A real request: "add a column for enrollment fee/policies. This item
+  // will get a green check mark if the family pays and signs the co-op
+  // enrollment fee and policies invoice." For this semester: the family's
+  // enrollment fee invoice is paid, and its policies are signed (when the
+  // semester has any).
+  const feeDone = new Set();
+  if (semesterId) {
+    const paid = await db
+      .prepare(
+        `SELECT b.member_id FROM coop_enrollment_fee_billing b JOIN payment_charges c ON c.id = b.charge_id
+         WHERE b.semester_id = ? AND c.status = 'paid'`
+      )
+      .all(semesterId);
+    const hasPolicies = !!(await db.prepare('SELECT 1 FROM coop_enrollment_policies WHERE semester_id = ? LIMIT 1').get(semesterId));
+    const signed = new Set((await db.prepare('SELECT member_id FROM coop_enrollment_policy_agreements WHERE semester_id = ?').all(semesterId)).map((r) => r.member_id));
+    for (const r of paid) if (!hasPolicies || signed.has(r.member_id)) feeDone.add(r.member_id);
+  }
+  const billingFor = new Map();
+  for (const entry of parents) billingFor.set(entry.memberId, await primaryParentForBilling(entry.memberId));
 
   return parents
     .map((entry) => {
@@ -140,6 +163,7 @@ async function orientationRows(semesterId) {
         memberId: entry.memberId,
         memberName: entry.memberName,
         dayLabel: dayLabelFor([...entry.days]),
+        enrollmentFeeDone: feeDone.has(billingFor.get(entry.memberId)) || feeDone.has(entry.memberId),
         children: [...entry.children.values()].map((c) => ({ id: c.id, name: c.name, dayLabel: dayLabelFor([...c.days]) })),
         ...flags,
         percentComplete: Math.round((doneCount / FIELDS.length) * 100),

@@ -92,7 +92,7 @@ test('Logs tabs: every Print button links to its own dedicated preview route ins
   await t.test("substitutes tab's Print button is a link to its own preview route", async () => {
     const page = await request(app).get('/admin/logs?tab=substitutes').set('Cookie', cookie);
     assert.equal(page.status, 200);
-    assert.match(page.text, /href="\/admin\/logs\/substitutes\/print\?day=\w+(?:&amp;date=\d{4}-\d{2}-\d{2})?" target="_blank" aria-label="Print"/);
+    assert.match(page.text, /href="\/admin\/logs\/substitutes\/print" target="_blank" aria-label="Print"/);
   });
 
   // The already-converted Allergies tab's own Print button/route is left
@@ -182,7 +182,7 @@ test('GET /admin/logs/substitutes/print renders a read-only preview for the requ
   const res = await request(app).get('/admin/logs/substitutes/print?day=monday&date=2026-03-02').set('Cookie', cookie);
   assert.equal(res.status, 200);
   assertIsPrintPreview(res.text);
-  assert.match(res.text, /Monday, 2026-03-02/);
+  assert.match(res.text, /Substitutes Needed &mdash; 3-2-2026/);
 });
 
 // A real follow-up request: "PDF download icons should be added to every
@@ -220,7 +220,7 @@ test('Logs tabs: every Print button has a sibling Download PDF button right next
     // so the href can legitimately carry an extra &date=... (EJS's <%=
     // escapes it to &amp; in the rendered HTML) - not just a bare
     // ?day=<day>.
-    assert.match(page.text, /href="\/admin\/logs\/substitutes\/download\.pdf\?day=\w+(?:&amp;date=\d{4}-\d{2}-\d{2})?" aria-label="Download PDF"/);
+    assert.match(page.text, /href="\/admin\/logs\/substitutes\/download\.pdf" aria-label="Download PDF"/);
   });
 });
 

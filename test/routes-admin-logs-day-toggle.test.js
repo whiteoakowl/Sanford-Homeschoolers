@@ -54,11 +54,11 @@ test('Logs: Class Cancellation Risk tab uses a pill toggle to switch between Dat
   assert.match(res.text, /href="\/admin\/logs\?tab=classrisk&amp;filterBy=class"/);
 });
 
-test('Logs: Substitutes Needed tab uses the pill day-toggle and preserves the date filter across days', async () => {
+test('Logs: Substitutes Needed uses the same date picker as Class Cancellation Risk (no day toggle)', async () => {
   const cookie = await loginAsAdmin();
-  const res = await request(app).get('/admin/logs?tab=substitutes&day=monday&date=2026-01-07').set('Cookie', cookie);
+  const res = await request(app).get('/admin/logs?tab=substitutes&date=2026-01-07').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /class="day-toggle"/);
-  assert.doesNotMatch(res.text, /<select onchange="window\.location = '\/admin\/logs\?tab=substitutes/);
-  assert.match(res.text, /href="\/admin\/logs\?tab=substitutes&amp;day=wednesday&amp;date=2026-01-07"/, 'switching days should carry the current date filter along');
+  assert.match(res.text, /class="dashboard-date-picker"/);
+  assert.match(res.text, /<input type="hidden" name="tab" value="substitutes" \/>/);
+  assert.doesNotMatch(res.text, /tab=substitutes&amp;day=/);
 });

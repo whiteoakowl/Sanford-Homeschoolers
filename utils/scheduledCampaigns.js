@@ -61,6 +61,13 @@ async function dispatchAllDue() {
     return due && due <= now;
   });
   await tryEach(dueAnnouncements, announcements.sendScheduledAnnouncement, 'announcements');
+  // Missed Duty / No-Show warning emails: once a day, the day after a
+  // co-op day (utils/missedDutyWarnings.js).
+  try {
+    result.missedDutyWarnings = (await require('./missedDutyWarnings').runDaily()).sent || 0;
+  } catch (err) {
+    console.error('Missed duty warnings failed:', err.message);
+  }
   return result;
 }
 

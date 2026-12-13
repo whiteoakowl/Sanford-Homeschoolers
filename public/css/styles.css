@@ -19017,3 +19017,15 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .enrollment-policy-admin-item { margin-bottom: 1rem; }
 .enrollment-policy-add { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border, #d9dee5); }
 .enrollment-policy-add h3 { margin: 0; }
+
+/* Missed Duty / No-Show > Warning Email Settings. */
+.missedduty-warning-btn { width: auto; flex: none; white-space: nowrap; }
+.missedduty-warning-page { max-width: 820px; }
+.missedduty-warning-preview { width: 100%; min-height: 360px; border: 1px solid var(--border, #d9dee5); border-radius: 8px; background: #f5f5f2; }
+.missedduty-warning-save { width: auto; display: inline-block; }
+
+/* Orientation: Enrollment Fee/Policies column (paid and signed = green check). */
+.orientation-fee-check { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); vertical-align: middle; }
+.orientation-fee-check.is-done { background: var(--green); border-color: var(--green); color: #fff; }
+.orientation-fee-check .icon { width: 0.95rem; height: 0.95rem; stroke-width: 3; }
+@media (max-width: 640px) { .orientation-table .orientation-fee-check { width: 0.9rem; height: 0.9rem; } .orientation-table .orientation-fee-check .icon { width: 0.6rem; height: 0.6rem; } }

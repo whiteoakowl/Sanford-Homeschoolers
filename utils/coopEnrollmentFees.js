@@ -224,7 +224,7 @@ async function deletePolicy(id) {
 
 function parseAgreement(row) {
   if (!row) return null;
-  let policies = [];
+  let policies;
   try {
     policies = JSON.parse(row.policies_json || '[]');
   } catch (_) {

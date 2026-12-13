@@ -30,7 +30,65 @@
         of a trigger+dialog here. %>
     <div class="view-tab-panel">
       <% if (tab === 'classregistration') { %>
-        <%- include('partials/class-registration-log', { families, counts, search, dateFilter, dateFilterLabel, formAction, tabParam, exportBase, pagination, baseHref, canCancel, returnTo, error, notice }) %>
+        <%# A real request: "Class registration log, should be a row log
+            like other logs not card style. organize by date and rows
+            organized by time." Same date picker/icon rows and date
+            accordion as the other logs (routes/admin-logs.js). %>
+        <div class="roster-toolbar logs-toolbar-stack no-print">
+          <div class="logs-date-row">
+            <form method="GET" action="/admin/logs" class="dashboard-date-picker">
+              <input type="hidden" name="tab" value="classregistration" />
+              <svg class="icon"><use href="#icon-calendar-check"/></svg>
+              <span class="dashboard-date-picker-label"><%= dateFilterLabel %></span>
+              <svg class="icon"><use href="#icon-chevron-down"/></svg>
+              <input type="date" name="date" value="<%= dateFilter %>" aria-label="Filter by date" onchange="this.form.requestSubmit()" />
+            </form>
+            <% if (dateFilter) { %><a class="roster-action-btn" href="/admin/logs?tab=classregistration">Clear</a><% } %>
+          </div>
+          <div class="roster-btn-row accounting-icon-row" data-fixed-columns="3">
+            <a class="icon-btn" href="/admin/logs/classregistration/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <a class="icon-btn" href="/admin/logs/classregistration/print<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <a class="icon-btn" href="/admin/logs/classregistration/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          </div>
+        </div>
+        <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+        <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+        <p class="hint"><%= counts.total %> registrations &middot; <%= counts.confirmed %> confirmed &middot; <%= counts.waitlisted %> waitlisted<% if (counts.cancelled) { %> &middot; <%= counts.cancelled %> cancelled<% } %></p>
+
+        <% if (dateGroups.length === 0) { %>
+          <p class="roster-empty no-print">No class registrations<%= dateFilter ? ' for this date' : ' yet' %>.</p>
+        <% } else { %>
+          <div class="absence-family-groups no-print">
+            <% dateGroups.forEach(function(g, i) { %>
+              <div class="absence-family-group">
+                <button type="button" class="absence-family-toggle" aria-expanded="false" aria-controls="classreg-date-<%= i %>">
+                  <span class="absence-family-name"><%= g.dateLabel %></span>
+                  <span class="absence-family-count"><%= g.rows.length %> registration<%= g.rows.length === 1 ? '' : 's' %></span>
+                  <svg class="icon absence-family-chevron"><use href="#icon-chevron-down"/></svg>
+                </button>
+                <div class="absence-family-members" id="classreg-date-<%= i %>" hidden>
+                  <% g.rows.forEach(function(r) { %>
+                    <div class="absence-member-row classreg-log-row">
+                      <span class="absence-member-detail classreg-log-time"><%= r.registeredAtLabel %></span>
+                      <span class="absence-member-name"><%= r.memberName %><% if (r.isNew) { %> <span class="crl-new" title="First class this member signed up for">NEW</span><% } %></span>
+                      <span class="absence-member-detail"><%= r.className %> (<%= r.classDayLabel %>)</span>
+                      <span class="absence-member-detail"><%= r.familyName || '' %></span>
+                      <span class="status-badge <%= r.status === 'cancelled' ? 'status-badge-absent' : r.status === 'waitlisted' ? 'status-badge-late' : 'status-badge-present' %>"><%= r.statusLabel %></span>
+                      <% if (canCancel && r.status !== 'cancelled') { %>
+                        <form method="POST" action="/admin/class-registrations/<%= r.id %>/cancel" class="classreg-log-cancel" data-confirm="Cancel <%= r.memberName %>'s registration for <%= r.className %>? They'll be taken out of the class.">
+                          <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+                          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Cancel <%= r.memberName %>'s registration for <%= r.className %>" title="Cancel registration"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                        </form>
+                      <% } %>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+
+        <%- include('partials/pagination-controls', { pagination: pagination, baseHref: baseHref }) %>
       <% } else if (tab === 'missedduty') { %>
         <%# A real request: "Create a co-op admin log for each day of
             scheduled classes that makes a list of the parent members who
@@ -58,6 +116,7 @@
             <input type="date" name="date" value="<%= dateFilter %>" aria-label="Filter by date" onchange="this.form.requestSubmit()" />
           </form>
           <% if (dateFilter) { %><a class="roster-action-btn" href="/admin/logs?tab=missedduty">Clear</a><% } %>
+          <a class="roster-action-btn roster-action-btn-fit missedduty-warning-btn" href="/admin/logs/missedduty/warning-settings">Warning Email Settings</a>
           <div class="roster-btn-row" data-fixed-columns="3">
             <a class="icon-btn" href="/admin/logs/missedduty/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
             <a class="icon-btn" href="/admin/logs/missedduty/print<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
@@ -461,69 +520,70 @@
           </tbody>
         </table>
       <% } else if (tab === 'substitutes') { %>
+        <%# A real request: "Substitutes needed should have the same date
+            picker and page organization as class cancelation risk." One
+            accordion per date, a row per teacher/assistant who needed a
+            floater (routes/admin-logs.js's substituteLogRows). %>
         <div class="roster-toolbar no-print">
           <div class="filter-row">
-            <div class="day-toggle">
-              <%# The whole href is built in JS and output as a single
-                  expression - not literal "&day=..." text mixed with a
-                  separately-interpolated "&date=..." piece - so EJS's
-                  auto-escaping applies uniformly across the full query
-                  string instead of only to the dynamic part. %>
-              <% activeDays.forEach(function (d) { %>
-                <a class="day-toggle-option<%= day === d ? ' active' : '' %>" href="<%= '/admin/logs?tab=substitutes&day=' + d + (dateFilter ? '&date=' + dateFilter : '') %>"><%= dayLabels[d] %></a>
-              <% }); %>
-            </div>
-            <div class="category-filter">
-              <label for="sub-log-date">For Date</label>
-              <input
-                type="date"
-                id="sub-log-date"
-                value="<%= dateFilter %>"
-                onchange="window.fullscreenNavigate('/admin/logs?tab=substitutes&day=<%= day %>' + (this.value ? '&date=' + this.value : ''))"
-              />
-            </div>
+            <form method="GET" action="/admin/logs" class="dashboard-date-picker">
+              <input type="hidden" name="tab" value="substitutes" />
+              <svg class="icon"><use href="#icon-calendar-check"/></svg>
+              <span class="dashboard-date-picker-label"><%= dateFilterLabel %></span>
+              <svg class="icon"><use href="#icon-chevron-down"/></svg>
+              <input type="date" name="date" value="<%= dateFilter %>" aria-label="Filter by date" onchange="this.form.requestSubmit()" />
+            </form>
+            <% if (dateFilter) { %><a class="roster-action-btn" href="/admin/logs?tab=substitutes">Clear</a><% } %>
           </div>
-          <div class="roster-btn-row" data-fixed-columns="2">
-            <a class="icon-btn" href="/admin/logs/substitutes/print?day=<%= day %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
-            <a class="icon-btn" href="/admin/logs/substitutes/download.pdf?day=<%= day %><%= dateFilter ? '&date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <div class="roster-btn-row" data-fixed-columns="3">
+            <a class="icon-btn" href="/admin/logs/substitutes/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <a class="icon-btn" href="/admin/logs/substitutes/print<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <a class="icon-btn" href="/admin/logs/substitutes/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
           </div>
         </div>
 
-        <% var anySlots = board.some(function(h) { return h.slots.length > 0; }); %>
-        <% if (!dateFilter) { %>
-          <p class="roster-empty">Pick a date above to see who needs a substitute.</p>
-        <% } else if (!anySlots) { %>
-          <p class="roster-empty">Nobody needed a substitute on <%= dayLabel %>, <%= dateFilter %>.</p>
-        <% } %>
-        <% board.forEach(function(hour) { %>
-          <% if (hour.slots.length === 0) return; %>
-          <h3 class="class-schedule-hour-label"><%= hour.label %></h3>
-          <div class="roster-scroll">
-            <table class="roster-table members-table condensed-table">
-              <thead><tr><th>Position</th><th>Reason</th><th>Status</th><th>Assigned</th></tr></thead>
-              <tbody>
-                <% hour.slots.forEach(function(slot) { %>
-                  <tr>
-                    <td><%= slot.label %><% if (slot.detail) { %> <span class="hint">(<%= slot.detail %>)</span><% } %></td>
-                    <td><%= slot.reason %></td>
-                    <td>
-                      <% if (!slot.assigned) { %>
-                        <span class="badge-pill badge-pill-absent">Needs Substitute</span>
-                      <% } else if (slot.overdue) { %>
-                        <span class="badge-pill badge-pill-absent">No-show &mdash; Needs Sub Again</span>
-                      <% } else if (slot.assigned.status === 'pending') { %>
-                        <span class="badge-pill badge-pill-pending">Awaiting Approval</span>
-                      <% } else { %>
-                        <span class="badge-pill badge-pill-present">Filled</span>
-                      <% } %>
-                    </td>
-                    <td><%= slot.assigned ? slot.assigned.name + (slot.assigned.infant ? ' (infant)' : '') : '—' %></td>
-                  </tr>
-                <% }); %>
-              </tbody>
-            </table>
+        <% if (dateGroups.length === 0) { %>
+          <p class="roster-empty no-print">Nobody needed a substitute<%= dateFilter ? ' on this date' : ' yet' %>.</p>
+        <% } else { %>
+          <div class="absence-family-groups no-print">
+            <% dateGroups.forEach(function(g, i) { %>
+              <div class="absence-family-group">
+                <button type="button" class="absence-family-toggle" aria-expanded="false" aria-controls="substitutes-date-<%= i %>">
+                  <span class="absence-family-name"><%= g.dateLabel %></span>
+                  <span class="absence-family-count"><%= g.rows.length %> needed</span>
+                  <svg class="icon absence-family-chevron"><use href="#icon-chevron-down"/></svg>
+                </button>
+                <div class="absence-family-members" id="substitutes-date-<%= i %>" hidden>
+                  <% g.rows.forEach(function(r) { %>
+                    <div class="absence-member-row">
+                      <span class="absence-member-name"><%= r.className %></span>
+                      <span class="badge-pill badge-pill-<%= r.statusClass %>"><%= r.statusLabel %></span>
+                      <span class="absence-member-detail"><%= r.hourLabel %></span>
+                      <span class="absence-member-detail"><%= r.reason %></span>
+                      <span class="absence-member-detail"><%= r.assignedName ? 'Sub: ' + r.assignedName : 'No sub yet' %></span>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+            <% }); %>
           </div>
-        <% }); %>
+        <% } %>
+
+        <%- include('partials/pagination-controls', { pagination: pagination, baseHref: baseHref }) %>
+
+        <table class="roster-table members-table condensed-table logs-print-table">
+          <thead>
+            <tr><th>Date</th><th>Hour</th><th>Class</th><th>Reason</th><th>Status</th><th>Assigned</th></tr>
+          </thead>
+          <tbody>
+            <% if (allSubmissions.length === 0) { %>
+              <tr><td colspan="6" class="roster-empty">Nobody needed a substitute<%= dateFilter ? ' on this date' : ' yet' %>.</td></tr>
+            <% } %>
+            <% allSubmissions.forEach(function(r) { %>
+              <tr><td><%= r.dateLabel %></td><td><%= r.hourLabel %></td><td><%= r.className %></td><td><%= r.reason %></td><td><%= r.statusLabel %></td><td><%= r.assignedName || '—' %></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
       <% } else if (tab === 'allergies') { %>
         <div class="roster-toolbar no-print">
           <div></div>
@@ -537,7 +597,7 @@
       <% } %>
     </div>
   </main>
-  <% if (tab === 'absence' || tab === 'checkinout' || tab === 'classcheckinout' || tab === 'classregistration' || tab === 'missedduty' || tab === 'classrisk') { %>
+  <% if (tab === 'absence' || tab === 'checkinout' || tab === 'classcheckinout' || tab === 'classregistration' || tab === 'missedduty' || tab === 'classrisk' || tab === 'substitutes') { %>
     <script src="/js/absence-log-accordion.js"></script>
     <script>
       // "Shrink to fit all information on each row with no overlapping":

@@ -99,7 +99,7 @@ test('Logs > Class Registration lists real registrations grouped by family and d
   assert.equal(page.status, 200);
   assert.match(page.text, /Logreg Family/);
   assert.match(page.text, /Logs Test Pottery/);
-  assert.match(page.text, />Monday</);
+  assert.match(page.text, /\(Monday\)/);
   assert.match(page.text, /Confirmed/);
   assert.match(page.text, new RegExp(family.childName));
 
@@ -185,7 +185,9 @@ test('both class registration logs mark a member\'s first sign-up as New, not a 
   for (const url of [`/admin/logs?tab=classregistration&date=${today}`, `/admin/schedule?tab=classregistrationlog&date=${today}`]) {
     const page = await request(app).get(url).set('Cookie', admin.cookie);
     assert.equal(page.status, 200, url);
-    const rowOf = (name) => page.text.split('<tr>').map((r) => r.split('</tr>')[0]).find((r) => r.includes(name));
+    const rowOf = url.includes('/admin/logs')
+      ? (name) => page.text.split('classreg-log-row').slice(1).map((r) => r.split('</div>')[0]).find((r) => r.includes(name))
+      : (name) => page.text.split('<tr>').map((r) => r.split('</tr>')[0]).find((r) => r.includes(name));
     assert.match(rowOf(newbie.childName), /class="crl-new"[^>]*>NEW</, `${url}: the first-time member is marked NEW`);
     assert.ok(rowOf(returning.childName), `${url}: the returning member is listed`);
     assert.doesNotMatch(rowOf(returning.childName), /crl-new/, `${url}: the returning member is not marked NEW`);
@@ -221,7 +223,7 @@ test('Class Registration Log table: search, counts, and the trash button cancels
   assert.match(byClass.text, new RegExp(family.childName));
   assert.match(byClass.text, /Total Registrations<\/span><strong>1</);
   assert.match(byClass.text, /Confirmed<\/span><strong>1</);
-  const noMatch = await request(app).get('/admin/logs?tab=classregistration&q=zzzz-nobody').set('Cookie', admin.cookie);
+  const noMatch = await request(app).get('/admin/schedule?tab=classregistrationlog&q=zzzz-nobody').set('Cookie', admin.cookie);
   assert.match(noMatch.text, /No class registrations match &#34;zzzz-nobody&#34;/);
   assert.match(noMatch.text, /Total Registrations<\/span><strong>0</);
 
@@ -270,7 +272,7 @@ test('Class Registration Log: family dropdowns, newest registration first, with 
   await reg(b.id, early.childId, '2026-08-20 01:47:00');
   await reg(a.id, late.childId, '2026-08-19 15:30:00');
 
-  for (const url of ['/admin/schedule?tab=classregistrationlog&q=Order', '/admin/logs?tab=classregistration&q=Order']) {
+  for (const url of ['/admin/schedule?tab=classregistrationlog&q=Order']) {
     const page = (await request(app).get(url).set('Cookie', admin.cookie)).text;
     const families = page.split('<details class="crl-family"').slice(1);
     const names = families.map((f) => /crl-family-name">[\s\S]*?<\/svg>\s*([^<]+?)\s*<\/span>/.exec(f)[1]);
@@ -286,4 +288,25 @@ test('Class Registration Log: family dropdowns, newest registration first, with 
   const print = await request(app).get('/admin/schedule/classregistrationlog/print').set('Cookie', admin.cookie);
   assert.match(print.text, /<th>Time<\/th>/);
   assert.match(print.text, /9:47pm/);
+});
+
+// A real request: "Class registration log, should be a row log like other
+// logs not card style. organize by date and rows organized by time."
+test('Logs > Class Registration: row log grouped by date (newest first), rows in time order', async () => {
+  const admin = await loginAsAdmin();
+  const a = await createOpenClass(admin, { className: 'Logs Rows A' });
+  const b = await createOpenClass(admin, { className: 'Logs Rows B' });
+  const fam = await createParentWithChild('Rows Family');
+  const acct = (await db.prepare('SELECT MIN(id) AS id FROM member_accounts').get()).id;
+  const reg = (cls, at) => db.prepare("INSERT INTO class_registrations (class_id, student_id, registered_by_account_id, status, created_at) VALUES (?, ?, ?, 'confirmed', ?)").run(cls, fam.childId, acct, at);
+  await reg(b.id, '2026-07-01 20:00:00'); // 4:00pm Eastern
+  await reg(a.id, '2026-07-01 13:00:00'); // 9:00am Eastern
+  const page = (await request(app).get('/admin/logs?tab=classregistration&date=2026-07-01').set('Cookie', admin.cookie)).text;
+  assert.doesNotMatch(page, /crl-family/, 'no family cards');
+  assert.match(page, /class="dashboard-date-picker"/);
+  assert.match(page, /absence-family-name">7-1-2026</);
+  const rows = page.split('classreg-log-row').slice(1);
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /9:00am[\s\S]*Logs Rows A/);
+  assert.match(rows[1], /4:00pm[\s\S]*Logs Rows B/);
 });

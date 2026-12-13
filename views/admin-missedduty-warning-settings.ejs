@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-nav') %>
+  <main id="main-content" tabindex="-1" class="admin-main missedduty-warning-page">
+    <p class="no-print"><a href="/admin/logs?tab=missedduty">&larr; Back to Missed Duty / No-Show Log</a></p>
+    <h1>Warning Email Settings</h1>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <p class="hint">Sent once a week, the day after each co-op day a family is registered for, to families who reach either number below this semester. A family only gets another warning after a new no-show or personal absence.</p>
+
+    <form method="POST" action="/admin/logs/missedduty/warning-settings" class="stack-form missedduty-warning-form">
+      <label class="checkbox-option"><input type="checkbox" name="enabled" value="1" <%= settings.enabled ? 'checked' : '' %> /> Send warning emails automatically</label>
+      <div class="enrollment-fee-grid">
+        <label>Send email after how many no-shows?
+          <input type="number" name="noShowThreshold" min="0" max="99" step="1" value="<%= settings.noShowThreshold || '' %>" placeholder="Off" />
+        </label>
+        <label>Send email after how many personal absences?
+          <input type="number" name="personalAbsenceThreshold" min="0" max="99" step="1" value="<%= settings.personalAbsenceThreshold || '' %>" placeholder="Off" />
+        </label>
+      </div>
+      <label>Subject
+        <input type="text" name="subject" value="<%= settings.subject %>" maxlength="200" required data-preview-subject />
+      </label>
+      <div data-forum-editor>
+        <label>Email</label>
+        <%- include('partials/forum-editor-toolbar') %>
+        <div class="forum-editable" data-forum-editable contenteditable="true"><%- settings.bodyHtml %></div>
+        <input type="hidden" name="body" data-forum-body-input />
+      </div>
+      <p class="hint">You can use {family_name}, {no_show_count}, {personal_absence_count} and {date} (the co-op day) - each family's own details fill in.</p>
+
+      <h2>Email Preview</h2>
+      <iframe class="missedduty-warning-preview" title="Email preview" data-preview-frame></iframe>
+
+      <div><button type="submit" class="primary-btn missedduty-warning-save">Save</button></div>
+    </form>
+  </main>
+  <script src="/js/forum-editor.js"></script>
+  <script>
+    (function () {
+      var sample = <%- JSON.stringify(previewValues).replace(/</g, '\\u003c') %>;
+      var subject = document.querySelector('[data-preview-subject]');
+      var frame = document.querySelector('[data-preview-frame]');
+      var editorRoot = document.querySelector('[data-forum-editor]');
+      function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function fill(t, html) {
+        return String(t || '').replace(/\{(family_name|no_show_count|personal_absence_count|date)\}/g, function (m, k) { return html ? esc(sample[k]) : String(sample[k]); });
+      }
+      function bodyHtml() {
+        var pm = editorRoot.querySelector('.ProseMirror') || editorRoot.querySelector('[data-forum-editable]');
+        return pm ? pm.innerHTML : '';
+      }
+      var last = '';
+      function render() {
+        var html = '<!doctype html><html><body style="margin:0;padding:24px;background:#f5f5f2;font-family:Arial,Helvetica,sans-serif;color:#222">' +
+          '<div style="max-width:620px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">' +
+          '<h1 style="font-size:20px;margin:0 0 16px">' + esc(fill(subject.value)) + '</h1>' +
+          '<div style="font-size:15px;line-height:1.5">' + fill(bodyHtml(), true) + '</div></div></body></html>';
+        if (html === last) return;
+        last = html;
+        frame.srcdoc = html;
+      }
+      subject.addEventListener('input', render);
+      editorRoot.addEventListener('input', render);
+      editorRoot.addEventListener('keyup', render);
+      editorRoot.addEventListener('click', function () { setTimeout(render, 50); });
+      setInterval(render, 800);
+      render();
+    })();
+  </script>
+</body>
+</html>
