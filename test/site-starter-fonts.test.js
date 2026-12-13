@@ -130,6 +130,12 @@ test('Home: Our Community comes first, then Co-op Classes, then the Family Hub; 
   const names = home.sections.map((s) => s.name);
   assert.deepEqual(names, ['Welcome', 'Group Activities', 'Co-op Classes', 'Member Features', 'Join']);
   assert.ok(!home.sections.some((s) => s.elements.some((e) => e.type === 'events')), 'no events list on the homepage');
-  const community = doc.pages.find((p) => p.slug === 'community');
-  assert.ok(community.sections.some((s) => s.name === 'Upcoming Events'), 'events stay on the Community page');
+});
+
+// A real request: "Upcoming events should not be on any public pages".
+test('no starter page has an Upcoming Events section or events list', () => {
+  for (const page of doc.pages) {
+    assert.ok(!page.sections.some((s) => /upcoming events/i.test(s.name || '')), `${page.slug} has no Upcoming Events section`);
+    assert.ok(!page.sections.some((s) => s.elements.some((e) => e.type === 'events')), `${page.slug} has no events list`);
+  }
 });

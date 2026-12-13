@@ -364,8 +364,7 @@ function homePage() {
   const box5 = checklistBox([t5, p5], MEMBER_FEATURES, 40, ['Explore the Family Hub', '/family-hub', 240], { compact: true });
   const s5 = section('Member Features', box5.els, GREEN_BG);
 
-  // A real request: the homepage "Shouldn't have upcoming events" (they
-  // stay on the Community page).
+  // A real request: the homepage "Shouldn't have upcoming events".
 
   const t7 = text('Ready to join Sanford Homeschoolers?', 'h2', 'h2', 90, 56, 800, white);
   const p7 = text(esc('Create your family\'s account, or send us a message - we\'d love to meet you.'), 'p', 'p', 140, 56 + t7.layout.desktop.h + 10, 700, white);
@@ -403,12 +402,11 @@ function communityPage() {
   const p = text(esc('All group activities are optional - join in as much or as little as you like. Members see the full calendar and sign up in the Parent Portal.'), 'p', 'p', 140, 56 + t.layout.desktop.h + 10, 700, center);
   const grid = featureGrid(GROUP_FEATURES, p.layout.desktop.y + p.layout.desktop.h + 54, { cards: true });
   const s1 = section('Activities', [t, p, ...grid]);
-  const t2 = text('Upcoming Events', 'h2', 'h2', 60, 48, 860);
-  const s2 = section('Upcoming Events', [t2, widget('events', 60, 48 + t2.layout.desktop.h + 16, 860, 260, { limit: 8 })], light, { autoHide: true });
+  // A real request: "Upcoming events should not be on any public pages".
   const t3 = text('Come join us!', 'h2', 'h2', 90, 56, 800, white);
   const b = 56 + t3.layout.desktop.h + 20;
   const s3 = section('Join', [t3, button('Member Registration', '/register', 250, b, 230), button('Contact Us', '/contact', 510, b, 220)], hero);
-  return { title: 'Community', slug: 'community', sections: [pageHeader('Community, Activities & Events', 'Field trips, park days, holiday parties, teen hangouts, a resource list, business directory and more.'), s1, s2, s3] };
+  return { title: 'Community', slug: 'community', sections: [pageHeader('Community, Activities & Events', 'Field trips, park days, holiday parties, teen hangouts, a resource list, business directory and more.'), s1, s3] };
 }
 
 // A real request: "Pricing page. $20 annual group membership and
