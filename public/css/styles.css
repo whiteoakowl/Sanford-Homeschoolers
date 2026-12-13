@@ -18916,3 +18916,13 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .guest-tag-field select, .guest-tag-field textarea { width: 100%; box-sizing: border-box; font: inherit; }
 .guest-tag-what { border: 0; padding: 0; }
 .guest-tag-what .checkbox-option { margin: 4px 0; }
+
+/* Parent Portal > Name Tags style picker + preview (views/parent-name-tags.ejs) */
+.name-tag-style-picker { display: grid; gap: 6px; max-width: 420px; margin: 8px 0 12px; }
+.name-tag-style-label { font-weight: 700; }
+.name-tag-style-picker select { font: inherit; padding: 8px 10px; }
+.name-tag-style-preview { margin: 4px 0 18px; overflow-x: auto; }
+.name-tag-style-frame .badge-canvas { border-radius: 14px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.15); }
+@media (max-width: 400px) {
+  .name-tag-style-frame { zoom: 0.85; }
+}

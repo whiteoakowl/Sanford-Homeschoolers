@@ -21,6 +21,7 @@ const { isClassArchived, classGlobalSettings } = require('../utils/classSchedule
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { memberForAccount, familyForAccount } = require('../utils/portalAuth');
+const { COOP_STYLE, THEMES: PERSONAL_THEMES, THEME_KEYS: PERSONAL_THEME_KEYS, renderPersonalTag, schoolNameFor } = require('../utils/personalNameTags');
 const {
   roomGridForDay,
   hideClassesNotVisibleToMembers,
@@ -1729,9 +1730,40 @@ router.get('/academics/awards/print', requirePortalPermission('view_fsm_certific
 // (self + every other active member sharing this account's family_id),
 // enforced server-side the same way every other parent-portal route
 // re-derives its own family list rather than trusting a posted id.
+// Personal name tags (utils/personalNameTags.js): the same page offers a
+// "Name tag style" dropdown - "Co-op Name Tag" (the co-op's own design,
+// below) or one of the themed personal tags titled with this family's
+// Family School Management school name.
+async function personalTagContext(account, family) {
+  const settings = await familySettingsForAccount(account);
+  const familyId = family.find((m) => m.family_id != null)?.family_id || null;
+  const familyRow = familyId ? await db.prepare('SELECT name FROM families WHERE id = ?').get(familyId) : null;
+  return { schoolName: schoolNameFor(settings, familyRow && familyRow.name), logoUrl: settings && settings.logoUrl ? settings.logoUrl : null, hasSchoolName: !!(settings && settings.school_name && settings.school_name.trim()) };
+}
+
 router.get('/name-tags', requirePortalPermission('view_parent_name_tags'), async (req, res) => {
   const family = await familyForAccount(req.portalAccount.id);
-  res.render('parent-name-tags', { title: 'Name Tags', family, error: req.query.error || null });
+  const self = (await memberForAccount(req.portalAccount.id)) || family[0] || null;
+  const context = await personalTagContext(req.portalAccount, family);
+  const previews = {};
+  if (self) {
+    const templates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
+    const layout = templates[self.member_type] || templates.parent;
+    const data = (await badgeDataForMembers([self]))[self.id];
+    previews[COOP_STYLE] = { html: NameTagRenderCore.renderBadgeElements(layout.elements, data), bgCss: NameTagRenderCore.backgroundCss(layout.background, layout.backgroundOpacity, layout.backgroundGradient) };
+    for (const t of PERSONAL_THEMES) previews[t.key] = renderPersonalTag(t.key, self, context);
+  }
+  res.render('parent-name-tags', {
+    title: 'Name Tags',
+    family,
+    styles: [{ key: COOP_STYLE, label: 'Co-op Name Tag' }].concat(PERSONAL_THEMES.map((t) => ({ key: t.key, label: `${t.label} (personal)` }))),
+    previews,
+    schoolName: context.schoolName,
+    hasSchoolName: context.hasSchoolName,
+    badgeWidth: BADGE_WIDTH,
+    badgeHeight: BADGE_HEIGHT,
+    error: req.query.error || null,
+  });
 });
 
 router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags'), async (req, res) => {
@@ -1743,6 +1775,36 @@ router.post('/name-tags/print', requirePortalPermission('view_parent_name_tags')
   }
 
   const members = family.filter((m) => memberIds.includes(m.id));
+
+  // A personal themed tag instead of the co-op design (see the GET route).
+  if (PERSONAL_THEME_KEYS.includes(req.body.style)) {
+    const context = await personalTagContext(req.portalAccount, family);
+    const tags = members.map((m) => renderPersonalTag(req.body.style, m, context));
+    if (req.body.includeSchedule) {
+      const pairs = (await buildCardPairs(members)).map((p, i) => ({ ...p, nameTag: tags[i] }));
+      const { frontPages, backPages } = buildDuplexPages(pairs);
+      return res.render('main-admin-cards-duplex-print', {
+        title: 'Print Name Tags + Schedule Cards (Front & Back)',
+        frontPages,
+        backPages,
+        badgeWidth: BADGE_WIDTH,
+        badgeHeight: BADGE_HEIGHT,
+        cardWidth: CARD_WIDTH,
+        cardHeight: CARD_HEIGHT,
+        SCHEDULE_CARD_SAFE_INSET,
+        portalTitle: 'Parent Portal',
+        backHref: '/parent/name-tags',
+      });
+    }
+    return res.render('main-admin-name-tag-bulk-print', {
+      title: 'Print Name Tags',
+      badges: tags,
+      badgeWidth: BADGE_WIDTH,
+      badgeHeight: BADGE_HEIGHT,
+      portalTitle: 'Parent Portal',
+      backHref: '/parent/name-tags',
+    });
+  }
 
   // A real request: "Name tags allows them to print their name tag with
   // or without their schedule on the back." Reuses Main Admin's own

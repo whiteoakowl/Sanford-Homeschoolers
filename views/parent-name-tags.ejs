@@ -11,8 +11,7 @@
     <h1>Name Tags</h1>
     <%- include('partials/help/link', { slug: 'print-your-name-tags', label: 'Name tag help' }) %>
     <p class="hint">
-      Print a name tag for yourself or anyone in your family, using the design Main Admin/Co-op Admin has set up.
-      You can't change the design here.
+      Print a name tag for yourself or anyone in your family. Choose the co-op's own name tag, or a personal name tag titled with your school's name from Family School Management.
     </p>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
@@ -20,7 +19,28 @@
     <% if (family.length === 0) { %>
       <p class="roster-empty">No family members found on your account.</p>
     <% } else { %>
-      <form method="POST" action="/parent/name-tags/print">
+      <form method="POST" action="/parent/name-tags/print" target="_blank">
+        <div class="name-tag-style-picker">
+          <label class="name-tag-style-label" for="name-tag-style">Name tag style</label>
+          <select name="style" id="name-tag-style">
+            <% styles.forEach(function (st) { %>
+              <option value="<%= st.key %>"><%= st.label %></option>
+            <% }); %>
+          </select>
+          <p class="hint" id="name-tag-style-note" hidden>
+            Personal name tags say <strong><%= schoolName %></strong> at the top.
+            <% if (!hasSchoolName) { %>Set your school's name and logo under Family School Management &gt; Settings.<% } %>
+          </p>
+        </div>
+        <% if (Object.keys(previews).length) { %>
+          <div class="name-tag-style-preview" aria-live="polite">
+            <% styles.forEach(function (st) { const p = previews[st.key]; if (!p) return; %>
+              <div class="name-tag-style-frame" data-style="<%= st.key %>" <%= st.key === styles[0].key ? '' : 'hidden' %>>
+                <div class="badge-canvas" style="width:<%= badgeWidth %>px; height:<%= badgeHeight %>px; background:<%= p.bgCss %>;"><%- p.html %></div>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
         <div class="member-picker-list">
           <% family.forEach(function(m) { %>
             <label class="member-picker-row">
@@ -38,5 +58,9 @@
       </form>
     <% } %>
   </main>
+  <script src="/js/vendor/jsbarcode.min.js"></script>
+  <script src="/js/name-tag-render.js"></script>
+  <script src="/js/badge-autofit.js"></script>
+  <script src="/js/parent-name-tag-style.js"></script>
 </body>
 </html>
