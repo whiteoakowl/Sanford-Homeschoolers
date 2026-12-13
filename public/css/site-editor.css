@@ -2340,3 +2340,51 @@ textarea.wxe-input {
   .wxe-topbar .wxe-top-btn[aria-label="Site settings"] { display: none; }
   .wxe-toolbar { flex-wrap: wrap; max-width: calc(100vw - 16px); white-space: normal; }
 }
+
+/* Phones: an always-visible scroll bar in its own gutter down the right
+   edge of the canvas (public/js/site-editor/scrollbar.js), so the page can
+   be scrolled without swiping across sections and tapping them by
+   accident. The canvas keeps a matching right margin so nothing sits
+   under the bar. Bottom sheets (tool panels, inspector) cover it. */
+.wxe-vscroll { display: none; }
+@media (max-width: 767px) {
+  .wxe-workspace { padding-right: 46px; }
+  .wxe-vscroll {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: block;
+    width: 36px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background: var(--wxe-surface, #fff);
+    border-left: 1px solid var(--wxe-line, #e3e6ea);
+  }
+  .wxe-vscroll.is-idle { opacity: 0.4; }
+  .wxe-vscroll.is-idle .wxe-vscroll-thumb { display: none; }
+  .wxe-vscroll-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 4px;
+    background: var(--wxe-line, #e3e6ea);
+  }
+  .wxe-vscroll-thumb {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 12px;
+    margin-left: -6px;
+    border-radius: 8px;
+    background: var(--wxe-blue, #116dff);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    transition: width 0.12s, margin-left 0.12s;
+  }
+  .wxe-vscroll.is-dragging .wxe-vscroll-thumb { width: 18px; margin-left: -9px; }
+}

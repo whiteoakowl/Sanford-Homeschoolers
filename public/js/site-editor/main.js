@@ -8,6 +8,7 @@ import { S, on, emit, page, undo, redo, save, select } from './state.js';
 import { mountCanvas, render as renderCanvas, endTextEdit } from './canvas.js';
 import { mountInspector } from './inspector.js';
 import { mountPanels, open as openPanel, switchPage, invalidateVersions } from './panels.js';
+import { mountScrollbar } from './scrollbar.js';
 
 const root = document.getElementById('wxe-root');
 
@@ -39,7 +40,8 @@ async function boot() {
   const panel = h('aside.wxe-panel', { hidden: true, 'aria-label': 'Tool panel' });
   const workspace = h('main.wxe-workspace', { tabindex: -1, 'aria-label': 'Page canvas' });
   const inspector = h('aside.wxe-inspector', { 'aria-label': 'Inspector' });
-  root.append(topbar, h('div.wxe-body', null, rail, panel, workspace, inspector));
+  const body = h('div.wxe-body', null, rail, panel, workspace, inspector);
+  root.append(topbar, body);
   buildTopbar(topbar);
   mountPanels(rail, panel);
   mountCanvas(workspace);
@@ -51,7 +53,10 @@ async function boot() {
     document.body.classList.add('wxe-is-phone');
   }
   renderCanvas();
-  if (isPhone()) requestAnimationFrame(() => fitZoom());
+  if (isPhone()) {
+    mountScrollbar(workspace, body);
+    requestAnimationFrame(() => fitZoom());
+  }
   on((reason, extra) => {
     if (reason === 'save-state') {
       paintSaveState(extra);
@@ -165,7 +170,7 @@ function isPhone() {
 function fitZoom(onlyShrink) {
   const ws = document.querySelector('.wxe-workspace');
   const W = { desktop: 980, tablet: 768, mobile: 320 }[S.device];
-  const fit = Math.min(1, (ws.clientWidth - (isPhone() ? 20 : 64)) / W);
+  const fit = Math.min(1, (ws.clientWidth - (isPhone() ? 56 : 64)) / W);
   if (!onlyShrink || fit < S.zoom || S.zoom < 1) setZoom(fit);
   else setZoom(S.zoom);
 }
