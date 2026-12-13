@@ -11,6 +11,9 @@
 // the title over it is drawn in white. width/height: the picture's own
 // size, so the header keeps its exact shape (nothing cropped).
 //
+// A fourth sheet added School & Learning, Community & Service, travel,
+// apple and forest banners ("Add these themes to events and forms").
+//
 // Generated from the reference crops - keys from the old emoji themes
 // were kept on their closest picture so saved forms/events carry over.
 const B = (key, label, category, primaryColor, width, height, dark = false) => ({
@@ -25,6 +28,8 @@ const B = (key, label, category, primaryColor, width, height, dark = false) => (
 });
 
 const THEME_CATEGORIES = [
+  { key: 'school', label: "School & Learning" },
+  { key: 'community', label: "Community & Service" },
   { key: 'halloween', label: "Halloween" },
   { key: 'fall', label: "Fall & Thanksgiving" },
   { key: 'winter', label: "Winter & Christmas" },
@@ -37,6 +42,14 @@ const THEME_CATEGORIES = [
 ];
 
 const THEME_BANNERS = [
+  B("art_books", "Art & Books", "school", '#2563eb', 741, 114),
+  B("story_time", "Story Time", "school", '#1d6fb8', 741, 100),
+  B("science_lab", "Science Lab", "school", '#1d4ed8', 741, 112),
+  B("arts_crafts", "Arts & Crafts", "school", '#c0306a', 741, 101),
+  B("helping_hands", "Helping Hands", "community", '#c2410c', 741, 95),
+  B("donation_drive", "Donation Drive", "community", '#b45309', 741, 101),
+  B("community_together", "Community Together", "community", '#1d6fb8', 741, 92),
+  B("kindness_handshake", "Kindness Handshake", "community", '#1d6fb8', 741, 101),
   B("halloween_moon_ghosts", "Halloween Moon & Ghosts", "halloween", '#c2410c', 533, 196),
   B("little_witches", "Little Witches", "halloween", '#6b21a8', 533, 196),
   B("witches_cat", "Witches & Black Cat", "halloween", '#6b21a8', 533, 198, true),
@@ -53,6 +66,8 @@ const THEME_BANNERS = [
   B("thanksgiving", "Thanksgiving Cornucopia", "fall", '#ca3c10', 360, 99),
   B("harvest_pumpkins", "Harvest Pumpkins", "fall", '#b0550b', 363, 104),
   B("autumn_leaves", "Autumn Leaves", "fall", '#aa5f0e', 362, 98),
+  B("apple_harvest", "Apple Harvest", "fall", '#b91c1c', 741, 82),
+  B("apple_orchard", "Apple Orchard", "fall", '#b91c1c', 741, 82),
   B("snowman_friends", "Snowman Friends", "winter", '#327b85', 352, 122),
   B("snowman_trio", "Snowman Trio", "winter", '#2d7b8a', 353, 122),
   B("snowy_pines", "Snowy Pines", "winter", '#327c85', 352, 120),
@@ -96,6 +111,12 @@ const THEME_BANNERS = [
   B("spa_self_care", "Spa & Self Care", "outdoors", '#4d7c0f', 364, 98),
   B("mountain_camp", "Mountain Camp", "outdoors", '#2f6b3a', 362, 98),
   B("travel", "Travel the World", "outdoors", '#1d6fb8', 362, 97),
+  B("world_landmarks", "World Landmarks", "outdoors", '#1d6fb8', 741, 122),
+  B("flags_world", "Flags of the World", "outdoors", '#1d6fb8', 741, 117),
+  B("evergreen_forest", "Evergreen Forest", "outdoors", '#2f6b3a', 741, 94),
+  B("globe_luggage", "Globe & Luggage", "outdoors", '#1d6fb8', 741, 124),
+  B("wonders_world", "Wonders of the World", "outdoors", '#1d6fb8', 741, 118),
+  B("woodland_friends", "Woodland Friends", "outdoors", '#9a4a12', 741, 93),
   B("space_adventure", "Outer Space", "kids", '#061e52', 361, 96, true),
   B("mermaid_dreams", "Mermaid Dreams", "kids", '#127b91', 359, 96),
   B("unicorn_magic", "Unicorn Magic", "kids", '#7540bf', 361, 86),
@@ -118,6 +139,6 @@ const THEME_BANNERS = [
 ];
 
 // Old theme keys with no picture of their own.
-const LEGACY_THEME_KEYS = { back_to_school: 'graduation' };
+const LEGACY_THEME_KEYS = { back_to_school: 'art_books' };
 
 module.exports = { THEME_BANNERS, THEME_CATEGORIES, LEGACY_THEME_KEYS };

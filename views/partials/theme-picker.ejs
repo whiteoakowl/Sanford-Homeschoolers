@@ -13,7 +13,10 @@
   var tpSelected = selected || 'none';
   var tpCard = function (p) {
     var on = tpSelected === p.key;
-    var out = '<label class="cfe-theme-card' + (p.image ? '' : ' is-none') + '" title="' + escapeHtml(p.label) + '">';
+    // Extra-wide banners get a double-width thumbnail at their own shape,
+    // so the whole picture shows.
+    var wide = p.image && p.width / p.height > 5;
+    var out = '<label class="cfe-theme-card' + (p.image ? '' : ' is-none') + (wide ? ' is-wide' : '') + '" title="' + escapeHtml(p.label) + '">';
     out += '<input type="radio" name="themePreset" value="' + p.key + '" ' + radioAttrs + (on ? ' checked' : '') + ' data-primary-color="' + p.primaryColor + '" />';
     out += p.image
       ? '<img class="cfe-theme-img" src="' + p.image + '" alt="" loading="lazy" width="' + p.width + '" height="' + p.height + '" />'

@@ -16516,14 +16516,22 @@ a.manage-classes-row-title:hover { text-decoration: underline; }
 .site-dash-info .hint { margin: 0.3rem 0; }
 .site-dash-url { font-size: 0.9rem; word-break: break-all; }
 .site-dash-badge { background: var(--yellow-bg); color: var(--yellow); }
-.site-dash-actions { display: flex; gap: 0.6rem; align-items: center; }
+.site-dash-actions { display: flex; gap: 0.6rem; align-items: stretch; }
+/* View Site / Edit Site: same size, side by side on one row. */
+.site-dash-actions a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 9rem; margin: 0 !important; padding: 0.7rem 1.2rem !important;
+  min-height: 2.9rem; box-sizing: border-box; font-size: 1rem; line-height: 1.2; text-align: center;
+  border-width: 1px !important; border-style: solid !important;
+}
+.site-dash-actions .primary-btn { border-color: transparent !important; }
 .site-dash-note { max-width: 760px; margin-top: 0.85rem; }
 
 @media (max-width: 640px) {
   .site-dash-thumb { height: 200px; }
   .site-dash-thumb iframe { transform: scale(0.28); }
   .site-dash-actions { width: 100%; }
-  .site-dash-actions a { flex: 1; text-align: center; }
+  .site-dash-actions a { flex: 1 1 0; min-width: 0; }
 }
 
 /* Teacher Reimbursements (views/reimbursement-form.ejs, reimbursement-detail.ejs,
@@ -19338,7 +19346,9 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cfe-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
 .cfe-swatch { aspect-ratio: 1; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
 .cfe-swatch:hover { transform: scale(1.08); }
-.cfe-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+.cfe-theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; grid-auto-flow: row dense; }
+.cfe-theme-card.is-wide { grid-column: span 2; }
+.cfe-theme-card.is-wide .cfe-theme-img { aspect-ratio: auto; object-fit: fill; }
 .cfe-theme-card {
   position: relative; display: flex !important; flex-direction: column; margin: 0 !important;
   border-radius: 12px; overflow: hidden; cursor: pointer;
