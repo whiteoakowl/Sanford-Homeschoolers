@@ -124,8 +124,12 @@ test('Family Hub: one features section, and Join is the last section', () => {
 
 // A real request: "On the public homepage community section should come
 // first, then co-op classes, then family hub".
-test('Home: Our Community comes first, then Co-op Classes, then the Family Hub', () => {
+// And: the homepage "Shouldn't have upcoming events".
+test('Home: Our Community comes first, then Co-op Classes, then the Family Hub; no Upcoming Events', () => {
   const home = doc.pages.find((p) => p.isHome);
   const names = home.sections.map((s) => s.name);
-  assert.deepEqual(names.slice(0, 4), ['Welcome', 'Group Activities', 'Co-op Classes', 'Member Features']);
+  assert.deepEqual(names, ['Welcome', 'Group Activities', 'Co-op Classes', 'Member Features', 'Join']);
+  assert.ok(!home.sections.some((s) => s.elements.some((e) => e.type === 'events')), 'no events list on the homepage');
+  const community = doc.pages.find((p) => p.slug === 'community');
+  assert.ok(community.sections.some((s) => s.name === 'Upcoming Events'), 'events stay on the Community page');
 });

@@ -81,3 +81,12 @@ test('public pages end with the footer; portal pages do not', async () => {
   assert.equal(admin.status, 200);
   assert.doesNotMatch(admin.text, /class="pf-footer"/);
 });
+
+// A real request: "Footer the line should be a little lower to give space
+// between the logo and line" - on phones the logo row's padding must beat
+// the generic .pf-col padding (same media query, later rule).
+test('phone footer leaves space between the logo and the line under it', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'public-footer.css'), 'utf8');
+  const phone = css.slice(css.indexOf('@media (max-width: 760px)'));
+  assert.match(phone, /\.pf-col\.pf-brand \{[^}]*padding: 0 0 20px;[^}]*border-bottom: 2px solid var\(--pf-line\);/);
+});

@@ -51,7 +51,7 @@
 
 @media (max-width: 760px) {
   .pf-card, .pf-card.pf-cols-3, .pf-card.pf-cols-2 { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); padding: 20px 16px; row-gap: 16px; }
-  .pf-brand { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 14px; padding: 0 0 14px; border-bottom: 2px solid var(--pf-line); }
+  .pf-col.pf-brand { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 14px; padding: 0 0 20px; border-bottom: 2px solid var(--pf-line); }
   .pf-logo { width: 64px; height: 64px; }
   .pf-name { font-size: 20px; }
   .pf-col { padding: 0 8px; }

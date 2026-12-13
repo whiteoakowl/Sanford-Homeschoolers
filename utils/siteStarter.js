@@ -364,8 +364,8 @@ function homePage() {
   const box5 = checklistBox([t5, p5], MEMBER_FEATURES, 40, ['Explore the Family Hub', '/family-hub', 240], { compact: true });
   const s5 = section('Member Features', box5.els, GREEN_BG);
 
-  const t6 = text('Upcoming Events', 'h2', 'h2', 60, 48, 860);
-  const s6 = section('Upcoming Events', [t6, widget('events', 60, 48 + t6.layout.desktop.h + 16, 860, 220, { limit: 4 })], null, { autoHide: true });
+  // A real request: the homepage "Shouldn't have upcoming events" (they
+  // stay on the Community page).
 
   const t7 = text('Ready to join Sanford Homeschoolers?', 'h2', 'h2', 90, 56, 800, white);
   const p7 = text(esc('Create your family\'s account, or send us a message - we\'d love to meet you.'), 'p', 'p', 140, 56 + t7.layout.desktop.h + 10, 700, white);
@@ -374,7 +374,7 @@ function homePage() {
   // the public homepage. The buttons should all be the same size."
   const s7 = section('Join', [t7, p7, button('Member Registration', '/register', 125, b7, 230), button('See Pricing', '/pricing', 375, b7, 230), button('Contact Us', '/contact', 625, b7, 230)], hero);
 
-  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s4, s3, s5, s6, s7].map(withTopDivider)] };
+  return { title: 'Home', slug: 'home', isHome: true, seo: { description: 'A 501(c)(3) nonprofit, secular and inclusive homeschool organization in Sanford, North Carolina, established in 2019 - co-op classes, field trips, park days and community.' }, sections: [s1, ...[s4, s3, s5, s7].map(withTopDivider)] };
 }
 
 function classesPage() {
