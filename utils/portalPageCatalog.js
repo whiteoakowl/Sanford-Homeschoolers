@@ -211,7 +211,7 @@ const COOP_ADMIN_PAGES = [
   // own URLs and permission keys.
   { key: 'manage_coop_accounting', label: 'Co-op Accounting', match: [{ path: '/admin/coop-accounting' }], subpages: [
     { key: 'manage_coop_enrollment_fees', label: 'Co-op Enrollment Fees', match: [{ path: '/admin/coop-accounting/enrollment-fees' }] },
-    { key: 'manage_coop_class_fees', label: 'Class Fees', match: [{ path: '/admin/teachers/class-fees' }] },
+    { key: 'manage_coop_class_fees', label: 'Class Supply Fees', match: [{ path: '/admin/teachers/class-fees' }] },
     { key: 'manage_coop_teacher_reimbursements', label: 'Teacher Reimbursements', match: [{ path: '/admin/teachers/reimbursements' }] },
   ] },
   { key: 'manage_coop_logs', label: 'Logs', match: [{ path: '/admin/logs' }], subpages: [

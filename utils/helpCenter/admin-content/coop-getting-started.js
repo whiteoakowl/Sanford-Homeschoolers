@@ -18,7 +18,7 @@ module.exports = {
           ['**Floater Assignments**', 'Floater positions for each co-op day.'],
           ['**Setup/Cleanup**', 'Setup and cleanup teams.'],
           ['**Classes**', '**Class Schedules**, **Class Registration Log**, **Member Schedules**, **Schedule Change Requests**, **Co-op Withdraw** and **Settings**.'],
-          ['**Teachers/Assistants**', 'Staffing, **Instructor Profiles**, **Teacher Reimbursements**, **Class Fees**, **Teacher Interest Form**, **Lesson Plans** and **Lesson Plan Approval**.'],
+          ['**Teachers/Assistants**', 'Staffing, **Instructor Profiles**, **Teacher Reimbursements**, **Class Supply Fees**, **Teacher Interest Form**, **Lesson Plans** and **Lesson Plan Approval**.'],
           ['**Logs**', 'Absence, check-in, name tag, risk, substitute, allergy, registration and missed-duty logs.'],
           ['**Training**', 'Build and assign training.'],
           ['**Members**', 'Every member and family.'],

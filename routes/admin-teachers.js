@@ -145,7 +145,7 @@ async function classFeesLocals(req) {
   const semesters = await listSemesters();
   const semester = semesters.find((s) => s.id === semesterId);
   return {
-    title: 'Class Fees',
+    title: 'Class Supply Fees',
     teachers,
     grand,
     semesters,

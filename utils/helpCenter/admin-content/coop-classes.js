@@ -90,7 +90,7 @@ module.exports = {
           ['**Teachers & Assistants**', 'See who teaches and assists each class, by **Semester**.'],
           ['**Instructor Profiles**', 'View and edit teachers\' "about me" profiles.'],
           ['**Teacher Reimbursements**', 'Review supply reimbursement requests with their receipts, and set the form\'s options.'],
-          ['**Class Fees**', 'For each class: **Supply Fee Total**, **Payout Total** (reimbursed to teachers) and **Leftover**. Print or export it.'],
+          ['**Class Supply Fees**', 'For each class: **Supply Fee Total**, **Payout Total** (reimbursed to teachers) and **Leftover**. Print or export it.'],
           ['**Teacher Interest Form**', 'Class ideas parents sent in. **Edit Form** changes the form; **Delete** removes a response.'],
           ['**Lesson Plans**', 'Shared lesson plans families and teachers can use.'],
           ['**Lesson Plan Approval**', 'Approve teachers\' lessons. See the next article.'],

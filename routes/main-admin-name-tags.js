@@ -288,13 +288,12 @@ router.get('/requests/export.csv', async (req, res) => {
   const dateFilter = req.query.date || '';
   const submissions = await nameTagSubmissions(showArchived, dateFilter);
   const lines = [
-    toCsvRow(['Submitted', 'Name', 'Request', 'Day', 'Description']),
+    toCsvRow(['Name', 'Request', 'Date/Time', 'Description']),
     ...submissions.map((r) =>
       toCsvRow([
-        formatTimestamp(r.createdAt),
         r.memberName,
         REQUEST_TYPE_LABELS[r.requestType] || r.requestType,
-        NAME_TAG_DAY_LABELS[r.day] || r.day,
+        formatTimestamp(r.createdAt),
         r.description || '',
       ])
     ),
