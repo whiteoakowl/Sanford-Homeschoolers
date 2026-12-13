@@ -858,7 +858,7 @@
     // clear what to fill in; the live site only shows working links.
     const hint = (t) => `<li class="pf-hint">${esc(t)}</li>`;
     if (touch.length || ctx.editor) cols.push(`<div class="pf-col"><h2 class="pf-heading">Get In Touch</h2><ul class="pf-touch">${touch.join('') || hint('Add an email and address in Design > Footer')}</ul></div>`);
-    if (socials || ctx.editor) cols.push(`<div class="pf-col"><h2 class="pf-heading">Follow Us</h2><ul class="pf-social">${socials || hint('Add Facebook, Instagram or YouTube links in Design > Footer')}</ul></div>`);
+    if (socials || ctx.editor) cols.push(`<div class="pf-col"><h2 class="pf-heading">Follow Us</h2><ul class="pf-social">${socials || hint('Add links in Main Admin > Settings > Social Media')}</ul></div>`);
     const extra = f.text ? `<p class="pf-text">${textToHtml(f.text)}</p>` : '';
     return `<footer class="pf-footer"${style.length ? ` style="${style.join(';')}"` : ''}><div class="pf-card pf-cols-${cols.length}">${cols.join('')}${extra}<p class="pf-copy">&copy; ${ctx.year || new Date().getFullYear()} ${esc(orgName)}. All rights reserved.</p></div></footer>`;
   }

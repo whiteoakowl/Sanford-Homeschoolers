@@ -390,6 +390,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 // The site footer for every public page (views/partials/public-footer.ejs).
+app.use(require('./utils/socialLinks').socialLinksMiddleware);
 app.use(require('./utils/siteAppPages').publicFooterMiddleware);
 
 // Falling back to a fixed, source-controlled secret would let anyone who's

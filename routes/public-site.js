@@ -20,6 +20,8 @@ async function renderSitePage(req, res, { doc, page, preview }) {
   const media = await site.mediaMap();
   const data = await site.loadWidgetData();
   const hydrated = R.hydrate(JSON.parse(JSON.stringify(doc)), media);
+  // Social media links from Main Admin > Settings > Social Media.
+  hydrated.footer = { ...(hydrated.footer || {}), ...withoutBlanks(await require('../utils/socialLinks').getSocialLinks()) };
   const pagePathForCtx = page.isHome ? '/' : `/${page.slug}`;
   // contactSent: a contact form on this page was just sent (routes/contact.js).
   const ctx = { media, data, portalAccount: !!req.portalAccount, editor: false, year: new Date().getFullYear(), pagePath: pagePathForCtx, contactSent: req.query && req.query.sent === '1' };
@@ -92,3 +94,7 @@ pageRouter.get('/:slug', async (req, res, next) => {
 module.exports = router;
 module.exports.pageRouter = pageRouter;
 module.exports.renderSitePage = renderSitePage;
+
+function withoutBlanks(obj) {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v));
+}

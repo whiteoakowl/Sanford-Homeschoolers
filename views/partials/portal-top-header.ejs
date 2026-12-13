@@ -1,0 +1,82 @@
+<%#
+  Desktop top bar for every portal (a real request, from a picture of
+  "Header 4": an orange bar with the logo and name, the portal's main
+  pages, then a line and the icons - Contact, Settings, Help, social
+  media, portals and profile. The picture's blue strip above it was
+  dropped on request; its items moved into this bar as icons). Phones keep
+  the portal's own icon row (.admin-mobile-topbar) - this bar is hidden
+  there.
+
+  Locals:
+    homeHref      the portal's home page
+    navLinks      the portal's sidebar links ({label, href, subpages})
+    stripLinks    [{href, icon, label}] - Contact / Settings / Help icons
+    switcherHref  My Portals / Switch Portal link (or null)
+    switcherLabel its label
+    profileHref   My Profile link
+  Social media icons come from res.locals.socialLinks (Main Admin >
+  Settings > Social Media - utils/socialLinks.js).
+%>
+<%
+  var phdrSocial = typeof socialLinks !== 'undefined' && socialLinks ? socialLinks : {};
+  var phdrSocialList = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube']].filter(function (n) { return phdrSocial[n[0]]; });
+  // The picture's main pages - Home, Events, Co-op Classes, Chat,
+  // Training - whichever of them this portal has, in that order.
+  function phdrHref(link) {
+    if (link.href) return link.href;
+    return link.subpages && link.subpages.length ? link.subpages[0].href : null;
+  }
+  var phdrWanted = [
+    ['Home', null],
+    ['Events', /event|calendar/i],
+    ['Co-op Classes', /class|schedule/i],
+    ['Chat', /chat|forum|message/i],
+    ['Training', /training/i],
+  ];
+  var phdrUsed = {};
+  var phdrNav = [];
+  phdrWanted.forEach(function (w) {
+    if (!w[1]) { phdrNav.push({ label: w[0], href: homeHref }); return; }
+    var found = (navLinks || []).find(function (l) { return !phdrUsed[l.label] && w[1].test(l.label) && phdrHref(l); });
+    // A portal that renamed the page keeps its own name (the
+    // Teacher Portal's "Class Schedule").
+    if (found) { phdrUsed[found.label] = true; phdrNav.push({ label: /schedule/i.test(found.label) ? found.label : w[0], href: phdrHref(found) }); }
+  });
+%>
+<header class="admin-page-corner-actions phdr no-print">
+  <div class="phdr-main">
+    <a class="phdr-brand" href="<%= homeHref %>">
+      <img src="/img/logo.png" alt="" />
+      <span>Sanford Homeschoolers</span>
+    </a>
+    <nav class="phdr-nav" aria-label="Main pages">
+      <% phdrNav.forEach(function (l) { %>
+        <a href="<%= l.href %>"><%= l.label %></a>
+      <% }); %>
+    </nav>
+    <div class="phdr-icons">
+      <% stripLinks.forEach(function (l) { %>
+        <a class="admin-corner-link" href="<%= l.href %>">
+          <svg class="icon"><use href="#icon-<%= l.icon %>"/></svg>
+          <%= l.label %>
+        </a>
+      <% }); %>
+      <% phdrSocialList.forEach(function (n) { %>
+        <a class="admin-corner-link phdr-social-link" href="<%= phdrSocial[n[0]] %>" target="_blank" rel="noopener" title="<%= n[1] %>">
+          <svg class="icon"><use href="#icon-<%= n[0] %>"/></svg>
+          <%= n[1] %>
+        </a>
+      <% }); %>
+      <% if (switcherHref) { %>
+        <a class="admin-corner-link" href="<%= switcherHref %>">
+          <svg class="icon"><use href="#icon-monitor"/></svg>
+          <%= switcherLabel %>
+        </a>
+      <% } %>
+      <a class="admin-corner-link" href="<%= profileHref %>">
+        <svg class="icon"><use href="#icon-user-circle"/></svg>
+        My Profile
+      </a>
+    </div>
+  </div>
+</header>

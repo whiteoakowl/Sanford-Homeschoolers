@@ -128,6 +128,20 @@ router.get('/settings', (req, res) => {
   res.render('main-admin-settings-hub', { title: 'Settings' });
 });
 
+// A real request: "Social media links are setup under main admin portal" -
+// shown in every portal's top bar and the public site footer.
+router.get('/settings/social', requirePortalPermission('manage_website'), async (req, res) => {
+  const social = require('../utils/socialLinks');
+  res.render('main-admin-social-links', { title: 'Social Media', networks: social.NETWORKS, links: await social.getSocialLinks(), notice: req.query.notice || null, error: req.query.error || null });
+});
+
+router.post('/settings/social', requirePortalPermission('manage_website'), async (req, res) => {
+  const rejected = await require('../utils/socialLinks').saveSocialLinks(req.body);
+  require('../utils/siteAppPages').clearPublicFooterCache();
+  if (rejected.length) return res.redirect('/main-admin/settings/social?error=' + encodeURIComponent(`${rejected.join(', ')}: enter the full web address, starting with https://`));
+  res.redirect('/main-admin/settings/social?notice=' + encodeURIComponent('Social media links saved.'));
+});
+
 // A real request: "Settings on main admin settings to change pricing
 // information" - what the public site's Pricing page shows.
 router.get('/settings/pricing', requirePortalPermission('manage_pricing'), async (req, res) => {

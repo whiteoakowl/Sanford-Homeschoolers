@@ -888,51 +888,21 @@ const communityLinksTitle = 'Community';
     feature from all portal pages" - Kiosk Mode (kiosk-home.ejs) keeps its
     own separate, untouched copy. No search form here (unlike
     admin-nav.ejs's own corner) - that's a Co-op-Admin-only feature. %>
-<header class="admin-page-corner-actions no-print">
-  <% if (showContactAdmins) { %>
-    <a class="admin-corner-link" href="/contact-admins<%= contactAdminsPortalQuery %>">
-      <svg class="icon"><use href="#icon-mail"/></svg>
-      Contact Admins
-    </a>
-  <% } %>
-  <a class="admin-corner-link" href="/portal/profile<%= cornerPortalQuery %>">
-    <svg class="icon"><use href="#icon-user-circle"/></svg>
-    My Profile
-  </a>
-  <%# A real request: "Student Portal should not have a settings gear." -
-      showSettingsGear is false only for Student Portal; Co-op Teacher
-      Portal, which shares the same settingsHref branch, is unaffected. %>
-  <% if (showSettingsGear) { %>
-    <a class="admin-corner-link" href="<%= settingsHref %><%= portalTitle === 'Main Admin' ? '' : cornerPortalQuery %>">
-      <svg class="icon"><use href="#icon-gear"/></svg>
-      Settings
-    </a>
-  <% } %>
-  <%# Help: the member Help Center (routes/help.js) from member portals,
-      the Admin Help Center (routes/admin-help.js) from Main Admin. %>
-  <a class="admin-corner-link" href="<%= helpHref %>">
-    <svg class="icon"><use href="#icon-help-circle"/></svg>
-    Help
-  </a>
-  <%# A real request: "On desktop when you click the portal button at the
-      top of every portal there should not be a dropdown to click choose
-      portals. Clicking the portal button should simply take you to the
-      portal page." Was a <details>/<summary> dropdown whose only item
-      was this exact same /portal link - two clicks to get there instead
-      of one, and the only one of these three corner links that worked
-      that way (My Profile/Settings above are already plain links, and
-      the mobile topbar's own Switch Portal icon right below was already
-      a plain link too - this now matches both). %>
-  <%# Switch Portal (My Portals in Co-op Admin) is always the last button, in every portal (a real
-      request: "the buttons at the top of every portal... stay in the
-      same order for each portal. My portals should be the last button"). %>
-  <% if (showSwitcher) { %>
-    <a class="admin-corner-link" href="/portal">
-      <svg class="icon"><use href="#icon-monitor"/></svg>
-      Switch Portal
-    </a>
-  <% } %>
-</header>
+<%
+  var phdrStrip = [];
+  if (showContactAdmins) phdrStrip.push({ href: '/contact-admins' + contactAdminsPortalQuery, icon: 'mail', label: 'Contact Admins' });
+  if (showSettingsGear) phdrStrip.push({ href: settingsHref + (portalTitle === 'Main Admin' ? '' : cornerPortalQuery), icon: 'gear', label: 'Settings' });
+  phdrStrip.push({ href: helpHref, icon: 'help-circle', label: 'Help' });
+  var phdrHome = { 'Parent Portal': '/parent', 'Family School Management': '/parent/family-school', 'Co-op Teacher Portal': '/teacher', 'Student Portal': '/student', 'Main Admin': '/main-admin' }[portalTitle] || '/portal';
+%>
+<%- include('portal-top-header', {
+  homeHref: phdrHome,
+  navLinks: [].concat(primaryNavLinks || [], classLinks || [], communityLinks || []),
+  stripLinks: phdrStrip,
+  switcherHref: showSwitcher ? '/portal' : null,
+  switcherLabel: 'Switch Portal',
+  profileHref: '/portal/profile' + cornerPortalQuery,
+}) %>
 
 <div class="admin-mobile-topbar">
   <div class="admin-mobile-topbar-row">

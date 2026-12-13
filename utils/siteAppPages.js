@@ -63,6 +63,9 @@ async function publicFooterHtml() {
   const state = await site.getState();
   const doc = site.normalizeDoc(state.published || state.draft).doc;
   const hydrated = R.hydrate(JSON.parse(JSON.stringify(doc)), await site.mediaMap());
+  // Social media links from Main Admin > Settings > Social Media.
+  const social = await require('./socialLinks').getSocialLinks();
+  for (const [k, v] of Object.entries(social)) if (v) hydrated.footer = { ...(hydrated.footer || {}), [k]: v };
   const html = R.renderFooter(hydrated, { year: new Date().getFullYear() });
   footerCache = { at: Date.now(), html };
   return html;

@@ -58,7 +58,7 @@ test('blank contact/social columns are left off the live site but hinted in the 
   assert.doesNotMatch(live, /Get In Touch|Follow Us/);
   const editor = R.renderFooter(doc, { year: 2026, editor: true });
   assert.match(editor, /Get In Touch[\s\S]*Add an email and address/);
-  assert.match(editor, /Follow Us[\s\S]*Add Facebook, Instagram or YouTube/);
+  assert.match(editor, /Follow Us[\s\S]*Main Admin &gt; Settings &gt; Social Media/);
 });
 
 test('custom quick links and footer fields survive saving the site', () => {

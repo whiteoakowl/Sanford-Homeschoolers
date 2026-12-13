@@ -635,10 +635,7 @@ function designPanel() {
       ),
       group(
         'Follow Us',
-        field('Facebook link', textInput(ft.facebook, set('facebook'), { placeholder: 'https://facebook.com/...' })),
-        field('Instagram link', textInput(ft.instagram, set('instagram'), { placeholder: 'https://instagram.com/...' })),
-        field('YouTube link', textInput(ft.youtube, set('youtube'), { placeholder: 'https://youtube.com/...' })),
-        h('p.wxe-hint', null, 'Blank links use your Social links element, if the site has one. Icons without a link are hidden.')
+        h('p.wxe-hint', null, 'Facebook, Instagram and YouTube links are set in Main Admin > Settings > Social Media.')
       ),
       field('Extra footer text', textArea(ft.text, set('text'), { rows: 3 })),
       h('div.wxe-field', null, h('span.wxe-field-label', null, 'Footer logo (default: site logo)'), h('div.wxe-media-mini', null, m ? h('img', { src: m.url, alt: '' }) : h('span.wxe-hint', null, 'None'), h('button.wxe-btn.is-small', { type: 'button', onclick: async () => {

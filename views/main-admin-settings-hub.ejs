@@ -70,6 +70,14 @@
 <% } %>
 <% if (canManage('manage_website')) { %>
       <div class="team-col">
+        <a class="team-info-card" href="/main-admin/settings/social">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-link"/></svg></span>
+          <h3 class="team-info-title">Social Media</h3>
+        </a>
+      </div>
+<% } %>
+<% if (canManage('manage_website')) { %>
+      <div class="team-col">
         <a class="team-info-card" href="/main-admin/faq">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-info-circle"/></svg></span>
           <h3 class="team-info-title">FAQ</h3>

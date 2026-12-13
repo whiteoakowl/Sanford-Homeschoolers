@@ -267,31 +267,17 @@
     (the member's own profile, same as every other portal's), not
     /admin/settings; signed out of a member account, that route sends
     them to /login first. %>
-<header class="admin-page-corner-actions no-print">
-  <%# A real request: "Remove the search on co-op admin portal" - no
-      search box here or in the mobile topbar below, same as every other
-      portal. %>
-  <%# Same button order in every portal (a real request: "the buttons at
-      the top of every portal... stay in the same order for each portal.
-      My portals should be the last button"): My Profile, Settings,
-      Help, then My Portals last. %>
-  <a class="admin-corner-link" href="/portal/profile">
-    <svg class="icon"><use href="#icon-user-circle"/></svg>
-    My Profile
-  </a>
-  <a class="admin-corner-link" href="/admin/settings">
-    <svg class="icon"><use href="#icon-gear"/></svg>
-    Settings
-  </a>
-  <a class="admin-corner-link" href="/admin-help?portal=coop_admin">
-    <svg class="icon"><use href="#icon-help-circle"/></svg>
-    Help
-  </a>
-  <a class="admin-corner-link" href="/portal">
-    <svg class="icon"><use href="#icon-monitor"/></svg>
-    My Portals
-  </a>
-</header>
+<%- include('portal-top-header', {
+  homeHref: '/admin',
+  navLinks: visibleAdminNavLinks,
+  stripLinks: [
+    { href: '/admin/settings', icon: 'gear', label: 'Settings' },
+    { href: '/admin-help?portal=coop_admin', icon: 'help-circle', label: 'Help' },
+  ],
+  switcherHref: '/portal',
+  switcherLabel: 'My Portals',
+  profileHref: '/portal/profile',
+}) %>
 
 <div class="admin-mobile-topbar">
   <div class="admin-mobile-topbar-row">

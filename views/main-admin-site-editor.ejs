@@ -15,6 +15,8 @@
   <script src="/js/csrf.js" defer></script>
   <script src="/js/image-upload-downscale.js" defer></script>
   <script src="/js/site-render.js" defer></script>
+  <%# Main Admin > Settings > Social Media links, for the footer preview. %>
+  <script>window.SITE_SOCIAL_LINKS = <%- JSON.stringify(typeof socialLinks !== 'undefined' ? socialLinks : {}).replace(/</g, '\\u003c') %>;</script>
   <script type="module" src="/js/site-editor/main.js"></script>
 </head>
 <body class="wxe">

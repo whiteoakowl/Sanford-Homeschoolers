@@ -74,7 +74,7 @@ router.post('/load-starter', async (req, res) => {
 });
 
 router.get('/editor', async (req, res) => {
-  res.render('main-admin-site-editor', { title: 'Site Editor', siteUrl: siteUrl(req) });
+  res.render('main-admin-site-editor', { title: 'Site Editor', siteUrl: siteUrl(req), socialLinks: await require('../utils/socialLinks').getSocialLinks() });
 });
 
 router.get('/preview/:pageId', async (req, res) => {

@@ -62,6 +62,8 @@ export function render() {
   const p = page();
   const W = R.DEVICE_WIDTH[S.device];
   const hydrated = R.hydrate(JSON.parse(JSON.stringify({ pages: [], header: S.doc.header, footer: S.doc.footer, design: S.doc.design, site: S.doc.site })), mediaMap());
+  // Social media links come from Main Admin > Settings > Social Media.
+  Object.entries(window.SITE_SOCIAL_LINKS || {}).forEach(([k, v]) => { if (v) hydrated.footer = { ...(hydrated.footer || {}), [k]: v }; });
   designStyle.textContent = R.designCss(hydrated, { device: S.device });
   stage.className = `wxe-stage wxe-dev-${S.device}${S.gridlines ? ' has-grid' : ''}`;
   stage.style.width = W + 'px';

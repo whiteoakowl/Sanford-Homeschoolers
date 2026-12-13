@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/main-admin/settings">&larr; Settings</a></p>
+    <h1>Social Media</h1>
+    <p class="hint">These links show as icons in the blue bar at the top of every portal and in the public website's footer. Leave one blank to hide its icon.</p>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <form method="POST" action="/main-admin/settings/social" class="manage-section member-form-grid social-links-form">
+      <% networks.forEach(function(n) { %>
+        <label class="member-form-full"><span class="social-links-label"><svg class="icon"><use href="#icon-<%= n.key %>"/></svg> <%= n.label %></span>
+          <input type="url" name="<%= n.key %>" value="<%= links[n.key] || '' %>" placeholder="<%= n.placeholder %>" maxlength="300" />
+        </label>
+      <% }); %>
+      <div class="member-form-full">
+        <button type="submit" class="primary-btn">Save</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
