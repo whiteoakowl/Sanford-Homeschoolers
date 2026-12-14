@@ -17699,7 +17699,12 @@ dialog form:has(.permission-section) > h3,
   .help-table td { border-bottom: none; padding: 0.3rem 0.75rem; }
   .help-table td::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 700; color: var(--muted-dark); text-transform: uppercase; letter-spacing: 0.02em; }
 }
-h1 + .help-context-link { margin: -0.35rem 0 0.85rem; }
+/* A real request: "Make sure the help button on each page is adequately
+   spaced row wise from other boxes and features." On its own row, with
+   clear space above and below - under a plain title or the page banner. */
+.admin-main > .help-context-link,
+h1 + .help-context-link,
+.ph-banner + .help-context-link { display: flex; width: fit-content; margin: 0.25rem 0 1.25rem; }
 .help-category-grid .team-info-title { white-space: normal; overflow: visible; text-overflow: clip; }
 .help-subnav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.75rem; }
 .help-subnav a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); text-decoration: none; font-size: 0.9rem; min-height: 36px; }

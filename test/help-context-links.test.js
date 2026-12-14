@@ -25,3 +25,10 @@ test('contextual help links point at real articles', () => {
   }
   assert.ok(count >= 20, `expected many contextual links, found ${count}`);
 });
+
+// A real request: "Make sure the help button on each page is adequately
+// spaced row wise from other boxes and features."
+test('the page help link sits on its own row with space above and below', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
+  assert.match(css, /\.ph-banner \+ \.help-context-link \{ display: flex; width: fit-content; margin: 0\.25rem 0 1\.25rem; \}/);
+});
