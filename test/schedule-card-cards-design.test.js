@@ -57,7 +57,7 @@ test('each day panel lists Time first, then Class, then Location', () => {
 
 // A real request: "Show me an example if there is only one day that
 // semester. Not two." The panels follow the semester's own days.
-test('a one-day semester gets one full-width panel for that day; two days sit side by side', () => {
+test('a one-day semester gets one centered panel for that day with a print border; two days sit side by side', () => {
   const rows = [{ time: '9:00am', className: 'Drama', room: 'Hall' }];
   const one = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['wednesday'], daySchedules: { wednesday: rows } });
   assert.equal((one.match(/badge-el-table-cards/g) || []).length, 1, 'only one panel is drawn');
@@ -66,7 +66,15 @@ test('a one-day semester gets one full-width panel for that day; two days sit si
   assert.match(one, />Drama</);
   const mon = DEFAULT_LAYOUT.elements.find((el) => el.id === 'mon-table');
   const wed = DEFAULT_LAYOUT.elements.find((el) => el.id === 'wed-table');
-  assert.match(one, new RegExp(`left:${mon.x}px; top:${mon.y}px; width:${wed.x + wed.width - mon.x}px;`), 'it spans both panels\' width');
+  // "Single schedule cards should not fill the whole card. We still need
+  // adequate border for errors in printing alignment" - centered at 80%
+  // of the panels' shared width, with the phone row lined up under it.
+  const span = wed.x + wed.width - mon.x;
+  const w = Math.round(span * 0.8);
+  const x = mon.x + Math.round((span - w) / 2);
+  assert.ok(x - mon.x >= 30, 'a clear blank border on each side');
+  assert.match(one, new RegExp(`data-id="mon-table"[^>]*style="left:${x}px; top:${mon.y}px; width:${w}px;`), 'one centered panel');
+  assert.match(one, new RegExp(`data-id="parent-phone"[^>]*style="left:${x}px; top:\\d+px; width:${w}px;`), 'phone row lines up with it');
 
   const two = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['tuesday', 'thursday'], daySchedules: { tuesday: rows, thursday: [] } });
   assert.equal((two.match(/badge-el-table-cards/g) || []).length, 2);

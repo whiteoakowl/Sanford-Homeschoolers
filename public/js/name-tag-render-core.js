@@ -717,9 +717,26 @@
       var day = days[i];
       var field = '__day_' + day;
       var next = Object.assign({}, el, { field: field, dayLabel: DAY_NAMES[day] || day });
-      if (shown === 1) next = Object.assign(next, { x: left, width: right - left });
+      // One day: centered at 80% of the width the panels share, not edge
+      // to edge - a real request: "Single schedule cards should not fill
+      // the whole card. We still need adequate border for errors in
+      // printing alignment when printing back and front."
+      if (shown === 1) {
+        var span = right - left;
+        var w = Math.round(span * 0.8);
+        next = Object.assign(next, { x: left + Math.round((span - w) / 2), width: w });
+      }
       swap[el.id] = next;
     });
+    // The full-width rows (allergy, parent phone) line up with that one
+    // centered panel too, so the whole card keeps the same side border.
+    if (shown === 1) {
+      var only = swap[panels[0].id];
+      elements.forEach(function (el) {
+        if (!el || el.id in swap || el.hidden) return;
+        if (el.x <= left + 3 && el.x + el.width >= right - 3) swap[el.id] = Object.assign({}, el, { x: only.x, width: only.width });
+      });
+    }
     return elements.map(function (el) {
       if (!el || !(el.id in swap)) return el;
       return swap[el.id] ? swap[el.id] : Object.assign({}, el, { hidden: true });
