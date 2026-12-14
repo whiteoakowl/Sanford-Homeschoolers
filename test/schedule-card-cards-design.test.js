@@ -73,8 +73,14 @@ test('a one-day semester gets one centered panel for that day with a print borde
   const w = Math.round(span * 0.8);
   const x = mon.x + Math.round((span - w) / 2);
   assert.ok(x - mon.x >= 30, 'a clear blank border on each side');
-  assert.match(one, new RegExp(`data-id="mon-table"[^>]*style="left:${x}px; top:${mon.y}px; width:${w}px;`), 'one centered panel');
-  assert.match(one, new RegExp(`data-id="parent-phone"[^>]*style="left:${x}px; top:\\d+px; width:${w}px;`), 'phone row lines up with it');
+  assert.match(one, new RegExp(`data-id="mon-table"[^>]*style="left:${x}px; top:\\d+px; width:${w}px;`), 'one centered panel');
+  // "The margin repair ... should include moving the parent contact line
+  // as well" - it lines up under the panel and moves up off the bottom edge.
+  const phone = DEFAULT_LAYOUT.elements.find((el) => el.id === 'parent-phone');
+  const m = new RegExp(`data-id="parent-phone"[^>]*style="left:${x}px; top:(\\d+)px; width:${w}px; height:(\\d+)px;`).exec(one);
+  assert.ok(m, 'phone row lines up with the panel');
+  const gapBelow = 216 - (Number(m[1]) + Number(m[2]));
+  assert.ok(gapBelow >= (216 - (phone.y + phone.height)) + 8, `phone row has more room below it now (${gapBelow}px)`);
 
   const two = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['tuesday', 'thursday'], daySchedules: { tuesday: rows, thursday: [] } });
   assert.equal((two.match(/badge-el-table-cards/g) || []).length, 2);

@@ -730,11 +730,27 @@
     });
     // The full-width rows (allergy, parent phone) line up with that one
     // centered panel too, so the whole card keeps the same side border.
+    // A later request: "The margin repair for schedule cards should
+    // include moving the parent contact line as well." So the whole
+    // stack (panel, allergy line, parent phone) also moves in from the
+    // top and bottom edges, keeping its own spacing.
     if (shown === 1) {
       var only = swap[panels[0].id];
+      var stack = [only];
       elements.forEach(function (el) {
         if (!el || el.id in swap || el.hidden) return;
-        if (el.x <= left + 3 && el.x + el.width >= right - 3) swap[el.id] = Object.assign({}, el, { x: only.x, width: only.width });
+        if (el.x <= left + 3 && el.x + el.width >= right - 3) {
+          swap[el.id] = Object.assign({}, el, { x: only.x, width: only.width });
+          stack.push(swap[el.id]);
+        }
+      });
+      var top = Math.min.apply(null, stack.map(function (el) { return el.y; }));
+      var bottom = Math.max.apply(null, stack.map(function (el) { return el.y + el.height; }));
+      var inset = Math.min(10, Math.round((bottom - top) * 0.05));
+      var scale = (bottom - top - 2 * inset) / (bottom - top);
+      stack.forEach(function (el) {
+        el.y = Math.round(top + inset + (el.y - top) * scale);
+        el.height = Math.round(el.height * scale);
       });
     }
     return elements.map(function (el) {
