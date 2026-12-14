@@ -14,7 +14,18 @@ const { listKioskClassDays } = require('./classSchedule');
 // name tags are scanned for): scheduleDays lists them in week order and
 // daySchedules holds each day's rows (see followScheduleDays in
 // public/js/name-tag-render-core.js).
-function dayScheduleData(days, byDay) {
+//
+// A real request: "If member is only signed up for one day of co-op then
+// the member schedule cards for name tags only shows one day, not two."
+// Only the semester days the member actually has a class on are shown
+// (a member with no classes at all still gets every day's panel).
+function memberDays(days, byDay) {
+  const mine = days.filter((d) => (byDay[d] || []).some((r) => r && String(r.class_name || '').trim()));
+  return mine.length ? mine : days;
+}
+
+function dayScheduleData(semesterDays, byDay) {
+  const days = memberDays(semesterDays, byDay);
   const daySchedules = {};
   for (const d of days) daySchedules[d] = toTableRows(byDay[d] || []);
   return { scheduleDays: days, daySchedules };

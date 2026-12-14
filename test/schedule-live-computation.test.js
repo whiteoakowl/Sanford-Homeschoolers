@@ -108,3 +108,30 @@ test('the visual Schedule Card (NameTagRenderCore.renderBadgeElements, the exact
   // 2nd row so that the font doesn't have to shrink so much").
   assert.match(html, />9:00am<\/span><span[^>]*>9:45am</, 'the rendered card HTML must include the full range, not a start-time-only truncation');
 });
+
+// A real request: "If member is only signed up for one day of co-op then
+// the member schedule cards for name tags only shows one day, not two."
+test('a member in classes on only one of the co-op days gets a one-day schedule card', async () => {
+  const { cookie } = await loginAsAdmin();
+  await setHours(cookie, 'monday', ['9:00 AM', '', '', ''], ['9:45 AM', '', '', '']);
+  await setHours(cookie, 'wednesday', ['9:00 AM', '', '', ''], ['9:45 AM', '', '', '']);
+  const monClass = await createClass({ day: 'monday', hourPosition: 2, className: 'One Day Mon Class' });
+  const wedClass = await createClass({ day: 'wednesday', hourPosition: 2, className: 'One Day Wed Class' });
+  const onlyWed = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Wednesday Only Kid', 'wed-only-kid', 'student')").run()).lastInsertRowid;
+  const both = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Both Days Kid', 'both-days-kid', 'student')").run()).lastInsertRowid;
+  const none = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('No Classes Kid', 'no-classes-kid', 'student')").run()).lastInsertRowid;
+  await setEnrollment(wedClass, [onlyWed, both]);
+  await setEnrollment(monClass, [both]);
+  const card = async (id) => scheduleCardDataForMember(await db.prepare('SELECT * FROM members WHERE id = ?').get(id));
+
+  const wed = await card(onlyWed);
+  assert.deepEqual(wed.scheduleDays, ['wednesday']);
+  assert.deepEqual(Object.keys(wed.daySchedules), ['wednesday']);
+  const html = NameTagRenderCore.renderBadgeLayout(await getScheduleCardTemplate(), wed);
+  assert.match(html, /One Day Wed Class/);
+  assert.doesNotMatch(html, />Monday</i);
+
+  const two = await card(both);
+  assert.ok(two.scheduleDays.includes('monday') && two.scheduleDays.includes('wednesday'));
+  assert.ok((await card(none)).scheduleDays.length >= 2, 'no classes at all: every co-op day still shows');
+});
