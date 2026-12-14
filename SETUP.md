@@ -127,6 +127,41 @@ Every member, roster, check-in, absence — plus every photo, document, and desi
 
 If you ever need to restore one, use **Restore** right below it: upload the backup file, then close and reopen the app (Step 3) to finish. This brings back everything exactly as it was at backup time — including uploaded photos and documents.
 
+## Email (through Telnyx)
+
+The site sends email (notifications, the Email Composer, Contact Admins)
+through Telnyx, the same company that sends text messages. It costs about
+$0.30 per 1,000 emails. Until these steps are done, email is quietly skipped.
+
+1. **Telnyx account.** Log in at portal.telnyx.com. A trial account can only
+   email its own owner, so make sure the account is upgraded (paid), the
+   same as for texting.
+2. **API key.** The site already uses `TELNYX_API_KEY` for texting, and email
+   uses the same key. Nothing new is needed here.
+3. **Pick the sending address.** Use an address on a domain you own, for
+   example `hello@sanfordhomeschoolers.org`. It can't be a Gmail or Yahoo address.
+4. **Add the settings in Netlify.** Go to Site configuration, then Environment
+   variables, and add:
+   - `EMAIL_FROM` - the sending address from step 3 (required). It can also
+     include the name, like `Sanford Homeschoolers <hello@sanfordhomeschoolers.org>`
+   - `EMAIL_FROM_NAME` - the name people see (optional; default "Sanford Homeschoolers")
+   - `EMAIL_REPLY_TO` - where replies go, such as your Gmail inbox (optional)
+
+   Then redeploy the site (Deploys, then Trigger deploy).
+5. **Add your domain to Telnyx.** Sign in as Main Admin and go to Settings, then
+   Email Setup. Click **Add (your domain) to Telnyx**.
+6. **Add the DNS records.** The page now lists about five records. Add each one
+   (type, host/name, value) wherever your domain's DNS is managed (GoDaddy,
+   Namecheap, Squarespace Domains, Cloudflare, Netlify DNS, ...). If your
+   domain already has an SPF record (`v=spf1 ...`), don't add a second one.
+   Add `include:spf.telnyx.com` to the existing record instead.
+7. **Verify.** Click **Check Verification**. DNS changes can take from a few
+   minutes to a few hours; try again later if it says pending.
+8. **Test.** Use **Send Test Email** and check that inbox, including the spam folder.
+
+A newly verified domain starts with a lower daily sending limit that Telnyx
+raises automatically as it builds sending history.
+
 ## Troubleshooting
 
 | Problem | Try this |

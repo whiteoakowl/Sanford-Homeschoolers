@@ -132,6 +132,14 @@
 <% } %>
 <% if (canManage('manage_notification_settings')) { %>
       <div class="team-col">
+        <a class="team-info-card" href="/main-admin/notifications/email-setup">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-mail"/></svg></span>
+          <h3 class="team-info-title">Email Setup</h3>
+        </a>
+      </div>
+<% } %>
+<% if (canManage('manage_notification_settings')) { %>
+      <div class="team-col">
         <a class="team-info-card" href="/main-admin/setup-check">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-check-circle"/></svg></span>
           <h3 class="team-info-title">Setup Check</h3>

@@ -47,8 +47,8 @@ async function buildChecks(req) {
       name: 'Email',
       ok: emailProvider.isConfigured(),
       detail: emailProvider.isConfigured()
-        ? `Sending from ${process.env.EMAIL_FROM}.`
-        : 'Not set up. Emails are only shown in the portal. Add RESEND_API_KEY and EMAIL_FROM in Netlify (Site configuration > Environment variables), then redeploy.',
+        ? `Sending through Telnyx from ${process.env.EMAIL_FROM}.`
+        : 'Not set up. Emails are only shown in the portal. Email goes through Telnyx: add EMAIL_FROM (and TELNYX_API_KEY, the same key texting uses) in Netlify (Site configuration > Environment variables), redeploy, then finish on Settings > Email Setup.',
       test: emailProvider.isConfigured() ? { action: '/main-admin/setup-check/test-email', label: contact.email ? `Send a test email to ${contact.email}` : null } : null,
     },
     {

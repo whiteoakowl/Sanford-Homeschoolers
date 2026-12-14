@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/main-admin/settings">&larr; Settings</a></p>
+    <h1>Email Setup</h1>
+    <p class="hint">Email goes through Telnyx, the same company that sends the site's text messages. Follow the steps below once; after that the site can send email.</p>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <section class="manage-section">
+      <h2>1. Settings in Netlify</h2>
+      <ul class="email-setup-checks">
+        <li><% if (hasKey) { %>&#10003; Telnyx API key (<code>TELNYX_API_KEY</code>) is set.<% } else { %>&#10007; Telnyx API key (<code>TELNYX_API_KEY</code>) is not set. It's the same key texting uses.<% } %></li>
+        <li><% if (from) { %>&#10003; Sending address (<code>EMAIL_FROM</code>): <strong><%= from %></strong><% } else { %>&#10007; Sending address (<code>EMAIL_FROM</code>): not set. Use an address on a domain you own, like hello@yourdomain.org.<% } %></li>
+        <li>Name people see (<code>EMAIL_FROM_NAME</code>): <strong><%= fromName %></strong></li>
+        <li>Replies go to (<code>EMAIL_REPLY_TO</code>): <strong><%= replyTo || 'the sending address' %></strong></li>
+      </ul>
+      <p class="hint">Add these in Netlify under Site configuration, then Environment variables, then redeploy (Deploys, then Trigger deploy).</p>
+    </section>
+
+    <% if (hasKey && domainName) { %>
+    <section class="manage-section">
+      <h2>2. Your domain in Telnyx</h2>
+      <% if (!domain) { %>
+        <p><strong><%= domainName %></strong> hasn't been added to Telnyx yet.</p>
+        <form method="POST" action="/main-admin/notifications/email-setup/add-domain">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn">Add <%= domainName %> to Telnyx</button>
+        </form>
+      <% } else { %>
+        <p><strong><%= domain.domain %></strong> - status: <strong><%= domain.status || 'pending' %></strong></p>
+        <% if (records.length) { %>
+          <p>Add each of these records wherever your domain's DNS is managed (GoDaddy, Namecheap, Squarespace Domains, Cloudflare, Netlify DNS...). If your domain already has an SPF record (<code>v=spf1 ...</code>), don't add a second one - add <code>include:spf.telnyx.com</code> to the existing one.</p>
+          <div class="table-wrap">
+            <table class="email-dns-table">
+              <thead><tr><th>Type</th><th>Host / Name</th><th>Value</th><th>Priority</th></tr></thead>
+              <tbody>
+                <% records.forEach(function (r) { %>
+                  <tr>
+                    <td><%= r.type %></td>
+                    <td class="email-dns-copy"><%= r.host %></td>
+                    <td class="email-dns-copy"><%= r.value %></td>
+                    <td><%= r.priority != null ? r.priority : '' %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+        <form method="POST" action="/main-admin/notifications/email-setup/verify">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn">Check Verification</button>
+        </form>
+        <p class="hint">DNS changes can take from a few minutes to a few hours to show up.</p>
+      <% } %>
+    </section>
+
+    <section class="manage-section">
+      <h2>3. Send a test</h2>
+      <form method="POST" action="/main-admin/notifications/email-setup/test">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Send to <input type="email" name="to" value="<%= testTo %>" required /></label>
+        <button type="submit" class="btn-secondary">Send Test Email</button>
+      </form>
+      <p class="hint">Check that inbox, including the spam folder.</p>
+    </section>
+    <% } %>
+  </main>
+</body>
+</html>

@@ -36,7 +36,8 @@ test('Settings links to Setup Check, which lists every service and what is missi
   for (const name of ['Email', 'Text messages', 'Online payments', 'Phone push notifications', 'File storage', 'Scheduled sending', 'Site address for links']) {
     assert.ok(page.text.includes(name), `missing ${name}`);
   }
-  assert.match(page.text, /RESEND_API_KEY/, 'tells the admin exactly what to add for email');
+  assert.match(page.text, /EMAIL_FROM \(and TELNYX_API_KEY/, 'tells the admin exactly what to add for email');
+  assert.doesNotMatch(page.text, /RESEND/i, 'email goes through Telnyx, not Resend');
 });
 
 test('Setup Check needs a Main Admin login', async () => {
@@ -53,32 +54,32 @@ test('Setup Check warns when a scheduled item is well past due', async () => {
   await db.prepare("DELETE FROM text_campaigns WHERE body = 'late'").run();
 });
 
-test('email: skipped until set up, then sent through Resend with HTML, plain text, reply-to and a portal link', async () => {
+test('email: skipped until set up, then sent through Telnyx with HTML, plain text, reply-to and a portal link', async () => {
   assert.equal((await emailProvider.send('a@example.com', 'Hi', 'Body')).status, 'skipped');
-  process.env.RESEND_API_KEY = 're_test';
+  process.env.TELNYX_API_KEY = 'KEY_test';
   process.env.EMAIL_FROM = 'Co-op <hello@example.org>';
   try {
     let sent;
-    const fetchImpl = async (url, opts) => { sent = { url, opts }; return { ok: true, json: async () => ({ id: 'em_1' }) }; };
-    const result = await emailProvider.send('a@example.com', 'Field Trip', '<p>Bring a <strong>lunch</strong> &amp; water.</p>', { linkUrl: 'https://site.example/announcements/3', replyTo: 'office@example.org', fetchImpl });
-    assert.equal(result.status, 'sent');
-    assert.equal(sent.url, 'https://api.resend.com/emails');
-    assert.equal(sent.opts.headers.Authorization, 'Bearer re_test');
+    const fetchImpl = async (url, opts) => { sent = { url, opts }; return { ok: true, status: 202, json: async () => ({ data: { id: 'em_1' } }) }; };
+    const result = await emailProvider.send('a@example.com', 'Field Trip', '<p>Bring a <strong>lunch</strong> &amp; water.</p>', { linkUrl: 'https://site.example/announcements/3', replyTo: 'office@example.org', banner: false, fetchImpl });
+    assert.deepEqual(result, { status: 'sent', detail: null, messageId: 'em_1' });
+    assert.equal(sent.url, 'https://api.telnyx.com/v2/email_messages');
+    assert.equal(sent.opts.headers.Authorization, 'Bearer KEY_test');
     const body = JSON.parse(sent.opts.body);
     assert.deepEqual(body.to, ['a@example.com']);
-    assert.equal(body.from, 'Co-op <hello@example.org>');
+    assert.deepEqual(body.from, { email: 'hello@example.org', name: 'Co-op' });
     assert.equal(body.reply_to, 'office@example.org');
-    assert.match(body.html, /<strong>lunch<\/strong>/);
-    assert.match(body.html, /href="https:\/\/site.example\/announcements\/3"/);
-    assert.match(body.text, /Bring a lunch & water\./);
+    assert.match(body.html_body, /<strong>lunch<\/strong>/);
+    assert.match(body.html_body, /href="https:\/\/site.example\/announcements\/3"/);
+    assert.match(body.text_body, /Bring a lunch & water\./);
 
-    const failed = await emailProvider.send('a@example.com', 'x', 'y', { fetchImpl: async () => ({ ok: false, status: 422, json: async () => ({ message: 'Domain not verified' }) }) });
-    assert.deepEqual([failed.status, failed.detail], ['failed', 'Domain not verified']);
+    const failed = await emailProvider.send('a@example.com', 'x', 'y', { banner: false, fetchImpl: async () => ({ ok: false, status: 403, json: async () => ({ errors: [{ code: '10007', title: 'Forbidden', detail: 'Sending domain is not verified.' }] }) }) });
+    assert.deepEqual([failed.status, failed.detail], ['failed', 'Sending domain is not verified.']);
 
     assert.match(emailProvider.buildHtml('S', 'line one\n5 < 6 & 7'), /line one<br>5 &lt; 6 &amp; 7/, 'plain-text messages are escaped');
     assert.doesNotMatch(emailProvider.buildHtml('S', '<p>ok</p><script>alert(1)</script>'), /<script>alert/, 'HTML messages are cleaned');
   } finally {
-    delete process.env.RESEND_API_KEY;
+    delete process.env.TELNYX_API_KEY;
     delete process.env.EMAIL_FROM;
   }
 });

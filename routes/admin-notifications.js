@@ -14,6 +14,7 @@ const { requirePortalAuth, requirePortal, requirePortalPermission } = require('.
 const notifications = require('../utils/notifications');
 const notificationTemplates = require('../utils/notificationTemplates');
 const auditLog = require('../utils/auditLog');
+const emailProvider = require('../utils/emailProvider');
 
 router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_notification_settings'));
 
@@ -45,5 +46,75 @@ router.post('/templates/:templateKey', async (req, res) => {
   await auditLog.record(req.portalAccount.id, 'notification_message_template_updated', 'notification_message_template', null, req.params.templateKey);
   res.redirect('/main-admin/notifications?notice=' + encodeURIComponent('Message saved.'));
 });
+
+// A real request: "I need the instructions for setting up email" / "I
+// want to use the same company as I do for text" - email goes through
+// Telnyx, whose sending domains are set up through its API, so this page
+// does those steps with buttons: add the domain, show the DNS records to
+// copy, check verification, and send a test email.
+const setupUrl = (notice, error) => '/main-admin/notifications/email-setup' + (notice ? '?notice=' + encodeURIComponent(notice) : error ? '?error=' + encodeURIComponent(error) : '');
+
+router.get('/email-setup', async (req, res) => {
+  const hasKey = !!process.env.TELNYX_API_KEY;
+  const from = emailProvider.fromAddress();
+  const domainName = emailProvider.fromDomain();
+  let domain = null;
+  let records = [];
+  let error = req.query.error || null;
+  if (hasKey && domainName) {
+    try {
+      const found = await emailProvider.findDomain();
+      if (found.error) error = error || found.error;
+      domain = found.domain || null;
+      if (domain && domain.id) {
+        const r = await emailProvider.dnsRecords(domain.id);
+        if (r.error) error = error || r.error;
+        records = r.records || [];
+      }
+    } catch (err) {
+      error = error || err.message;
+    }
+  }
+  res.render('admin-email-setup', {
+    title: 'Email Setup',
+    hasKey,
+    from,
+    domainName,
+    fromName: emailProvider.fromName(),
+    replyTo: String(process.env.EMAIL_REPLY_TO || '').trim(),
+    domain,
+    records,
+    testTo: req.portalAccount.email || '',
+    notice: req.query.notice || null,
+    error,
+  });
+});
+
+router.post('/email-setup/add-domain', async (req, res) => {
+  const out = await emailProvider.addDomain().catch((err) => ({ error: err.message }));
+  if (out.error) return res.redirect(setupUrl(null, out.error));
+  await auditLog.record(req.portalAccount.id, 'email_domain_added', 'email_domain', null, emailProvider.fromDomain());
+  res.redirect(setupUrl('Domain added. Copy the DNS records below to where your domain is managed, then click Check Verification.'));
+});
+
+router.post('/email-setup/verify', async (req, res) => {
+  const found = await emailProvider.findDomain().catch((err) => ({ error: err.message }));
+  if (found.error || !found.domain) return res.redirect(setupUrl(null, found.error || 'Add the domain first.'));
+  const out = await emailProvider.verifyDomain(found.domain.id).catch((err) => ({ error: err.message }));
+  if (out.error) return res.redirect(setupUrl(null, out.error));
+  const status = out.domain && out.domain.status;
+  if (status === 'verified') return res.redirect(setupUrl('Verified! Your site can now send email.'));
+  res.redirect(setupUrl(null, 'Not verified yet (' + (status || 'pending') + '). DNS changes can take up to a few hours to show up - try again later, and double-check each record.'));
+});
+
+router.post('/email-setup/test', async (req, res) => {
+  const to = String(req.body.to || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.redirect(setupUrl(null, 'Enter a valid email address for the test.'));
+  const out = await emailProvider.send(to, 'Test email from Sanford Homeschoolers', 'This is a test email from your website. If you are reading this, email is set up and working.');
+  if (out.status !== 'sent') return res.redirect(setupUrl(null, 'Test email not sent: ' + (out.detail || out.status)));
+  await auditLog.record(req.portalAccount.id, 'email_test_sent', 'email_domain', null, to);
+  res.redirect(setupUrl('Test email sent to ' + to + '. Check that inbox (and its spam folder).'));
+});
+
 
 module.exports = router;

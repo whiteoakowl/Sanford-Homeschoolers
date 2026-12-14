@@ -19734,3 +19734,10 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 @media (max-width: 860px) {
   .admin-page-corner-actions.phdr { display: none; }
 }
+
+/* Main Admin > Settings > Email Setup: long DNS values (DKIM keys) wrap
+   instead of stretching the table off the screen. */
+.email-dns-table td { vertical-align: top; }
+.email-dns-table .email-dns-copy { word-break: break-all; white-space: normal; user-select: all; }
+.email-setup-checks { list-style: none; padding-left: 0; }
+.email-setup-checks li { margin: 4px 0; }
