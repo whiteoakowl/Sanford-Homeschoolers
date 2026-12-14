@@ -534,6 +534,9 @@ router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res)
   try {
     await renameSemester(semesterId, req.body.title);
     await setSemesterFeesDueDate(semesterId, req.body.feesDueDate);
+    // "a setting to make it the current default semester" - the same
+    // setting as Settings > Kiosk (name tags/schedule cards follow it).
+    if (req.body.makeCurrent === '1') await setActiveKioskSemesterId(semesterId);
     const semester = (await listSemesters({ includeArchived: true })).find((s) => s.id === semesterId);
     const existing = (await listClassSchedules()).filter((cs) => cs.semester_id === semesterId);
     const days = checkedClassDays(req);

@@ -161,6 +161,9 @@ async function allClassRegistrations(dateFilter) {
              LEFT JOIN families f ON f.id = m.family_id
              JOIN classes c ON c.id = cr.class_id
              WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`;
+  // Only the current default semester's classes (same as the on-screen log).
+  const current = await getActiveKioskSemesterId();
+  if (current) sql += ` AND c.semester_id = ${Number(current)}`;
   sql += ' ORDER BY cr.created_at DESC';
 
   // Dates are the Eastern calendar day it was registered (same as the
@@ -219,6 +222,14 @@ async function checkinoutLogRows(dateFilter, kind) {
              LEFT JOIN checkouts c ON c.member_id = a.member_id AND c.roster_id = a.roster_id AND c.session_date = a.session_date
              WHERE a.check_in_time IS NOT NULL AND ${checkinoutCategoryClause(kind)}`;
   const params = [];
+  // Class rosters belong to a semester: only the current default one's.
+  if (kind === 'class') {
+    const current = await getActiveKioskSemesterId();
+    if (current) {
+      sql += ' AND (r.semester_id = ? OR r.semester_id IS NULL)';
+      params.push(current);
+    }
+  }
   if (dateFilter) {
     sql += ' AND a.session_date = ?';
     params.push(dateFilter);

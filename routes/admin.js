@@ -420,7 +420,7 @@ async function renderSettings(req, res, error, success, activeTab) {
     // admin-schedule.js used to own this). Only fetched for the tab that
     // actually needs it, same as every other tab-scoped query here.
     semesters: tab === 'semesters' ? (await listSemesters({ includeArchived: true })).map((s) => ({ ...s, archivedAtLabel: s.archived_at ? formatTimestamp(s.archived_at) : null })) : tab === 'kiosk' ? await listSemesters() : null,
-    activeKioskSemesterId: tab === 'kiosk' ? await getActiveKioskSemesterId() : null,
+    activeKioskSemesterId: tab === 'kiosk' || tab === 'semesters' ? await getActiveKioskSemesterId() : null,
     // A real request: "Add a semester settings should be under the gear
     // settings icon at the top." Moved here from Classes > Settings >
     // Semester (routes/admin-schedule.js still owns the actual Add/Edit/

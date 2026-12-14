@@ -634,6 +634,13 @@ function easternStamp(sqlTimestamp) {
 // (the archived semester's own View page); otherwise archived semesters'
 // registrations are left out.
 async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, opts = {}) {
+  // A real request: "Make sure all features in co-op admin portal are
+  // separated by semester and don't bleed through." With no class or
+  // semester asked for, the log shows the current default semester.
+  if (!opts.classId && opts.semesterId === undefined) {
+    const current = await require('./kioskSettings').getActiveKioskSemesterId();
+    if (current) opts = { ...opts, semesterId: current };
+  }
   const rows = await db
     .prepare(
       `SELECT cr.id, cr.class_id AS "classId", cr.student_id AS "studentId", cr.status, cr.created_at AS "createdAt", cr.cancelled_at AS "cancelledAt",

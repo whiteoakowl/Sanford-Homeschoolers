@@ -212,7 +212,10 @@ router.get('/rosters', requireAdmin, async (req, res) => {
     // Monday/Wednesday attendance" - same optional filter the Classes
     // page itself offers, applied here the same way Hour already is
     // (allClassesList has no semester concept of its own either).
-    const semesterFilter = req.query.semesterId || '';
+    // Defaults to the current default semester (no bleed-through from
+    // other semesters); "All" is still a choice.
+    const rawSemester = req.query.semesterId !== undefined ? req.query.semesterId : String((await getActiveKioskSemesterId()) || '');
+    const semesterFilter = rawSemester === 'all' ? '' : rawSemester;
     let classes = await allClassesList(dayFilter || null);
     // Filtered here rather than in allClassesList() itself (its two other
     // callers - buildDaySnapshot and clearDayRosterData's own roster-id

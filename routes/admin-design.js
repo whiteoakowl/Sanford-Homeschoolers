@@ -19,6 +19,7 @@ const { formatDateLabel, formatTimestamp } = require('../utils/dates');
 const { toCsvRow, sendCsv } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
+const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { allClassesList, UNASSIGNED_ROOM, HOUR_POSITIONS, listActiveClassDays, CLASS_DAY_LABELS_FULL, listSemesters } = require('../utils/classSchedule');
 const { allSetupTeamsEverySemester } = require('../utils/setup');
 const { playgroundHourLabel } = require('../utils/playground');
@@ -90,7 +91,8 @@ router.get('/design', async (req, res) => {
   // days, sorted the same way the Attendance page's own Class Rosters
   // list is (allClassesList's own ORDER BY), so the picker reads in a
   // predictable, alphabetical order rather than day-then-hour.
-  const classesForQr = await allClassesList();
+  // Only the current default semester's classes.
+  const classesForQr = await allClassesList(null, (await getActiveKioskSemesterId()) || undefined);
   // Distinct room values across those classes, for the Filter popup's Room
   // dropdown - a real request: "Class QR code printing filter should be
   // filter by day and room number, remove hour filter." Room is free text

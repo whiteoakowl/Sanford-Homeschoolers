@@ -19,7 +19,7 @@
     <%
       // Export still needs every filter dimension on its own URL.
       function memberHref(overrides) {
-        var params = Object.assign({ type: typeFilter, family: familyFilter, day: dayFilter, role: roleFilter, q: q }, overrides);
+        var params = Object.assign({ type: typeFilter, family: familyFilter, day: dayFilter, role: roleFilter, q: q, semesterId: semesterQs }, overrides);
         var qs = Object.keys(params).filter(function (k) { return params[k]; }).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
         return '/admin/members' + (qs ? '?' + qs : '');
       }
@@ -32,7 +32,7 @@
       // since this page (unlike Main Admin's) filters by those too.
       // Print preview (below) carries every filter dimension this page
       // has, same shape as Export CSV's own inline querystring above.
-      var printQs = [typeFilter ? 'type=' + typeFilter : '', familyFilter ? 'family=' + familyFilter : '', dayFilter ? 'day=' + dayFilter : '', roleFilter ? 'role=' + roleFilter : '', q ? 'q=' + encodeURIComponent(q) : ''].filter(Boolean).join('&');
+      var printQs = [typeFilter ? 'type=' + typeFilter : '', familyFilter ? 'family=' + familyFilter : '', dayFilter ? 'day=' + dayFilter : '', roleFilter ? 'role=' + roleFilter : '', q ? 'q=' + encodeURIComponent(q) : '', semesterQs ? 'semesterId=' + semesterQs : ''].filter(Boolean).join('&');
       const selectedFamily = families.find(function (f) { return f.id === familyFilter; });
       const filterLabelParts = [];
       if (typeFilter === 'parent') filterLabelParts.push('Parent');
@@ -56,8 +56,39 @@
         adminFullAdminNavLinks/mobile-subpages-tab.ejs) instead of a
         trigger+dialog here. %>
 
+    <%# A real request: "Co-op member page needs a semester drop down to
+        view the different semesters of members. Add a quick view grid
+        layout card of all of the members registered that semester in 3
+        columns in alphabetical order according to last name." Defaults to
+        the current default semester. %>
+    <div class="category-filter members-semester-filter no-print">
+      <label for="members-semester-select">Semester</label>
+      <select id="members-semester-select" onchange="window.fullscreenNavigate('/admin/members' + (this.value ? '?semesterId=' + this.value : ''))">
+        <% semesters.forEach(function(s) { %>
+          <option value="<%= s.id %>" <%= semesterFilter === s.id ? 'selected' : '' %>><%= s.title %></option>
+        <% }); %>
+        <option value="all" <%= !semesterFilter ? 'selected' : '' %>>All Semesters</option>
+      </select>
+    </div>
+
+    <% if (semesterFilter) { var semTitle = (semesters.find(function (s) { return s.id === semesterFilter; }) || {}).title || 'This Semester'; %>
+      <details class="members-quick-view no-print" open>
+        <summary><svg class="icon"><use href="#icon-users"/></svg> <%= semTitle %> &middot; <%= semesterRoster.length %> registered member<%= semesterRoster.length === 1 ? '' : 's' %></summary>
+        <% if (semesterRoster.length === 0) { %>
+          <p class="hint">No one is registered for classes this semester yet.</p>
+        <% } else { %>
+          <ol class="members-quick-grid">
+            <% semesterRoster.forEach(function(m) { %>
+              <li><span class="members-quick-name"><%= m.name %></span> <span class="members-quick-type"><%= m.member_type === 'student' ? 'Student' : m.member_type === 'admin' ? 'Admin' : 'Parent' %></span></li>
+            <% }); %>
+          </ol>
+        <% } %>
+      </details>
+    <% } %>
+
     <div class="members-search-filter-row no-print">
       <form method="GET" action="/admin/members" class="members-search-bar">
+        <input type="hidden" name="semesterId" value="<%= semesterQs %>" />
         <input type="hidden" name="type" value="<%= typeFilter %>" />
         <input type="hidden" name="family" value="<%= familyFilter || '' %>" />
         <input type="hidden" name="day" value="<%= dayFilter %>" />
@@ -70,6 +101,7 @@
     <dialog id="members-filter-dialog" class="member-picker-dialog">
       <form method="GET" action="/admin/members">
         <h3>Filter Members</h3>
+        <input type="hidden" name="semesterId" value="<%= semesterQs %>" />
         <div class="radio-group">
           <label class="checkbox-option"><input type="radio" name="type" value="" <%= !typeFilter ? 'checked' : '' %> /> All</label>
           <label class="checkbox-option"><input type="radio" name="type" value="parent" <%= typeFilter === 'parent' ? 'checked' : '' %> /> Parent</label>

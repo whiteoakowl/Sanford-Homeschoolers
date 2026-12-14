@@ -235,7 +235,7 @@ router.get('/lesson-plans/:id', async (req, res) => {
     plan,
     lessons: await lessonsForLessonPlan(id, { includeAnswerKey: true }),
     openLessonId: req.query.open ? parseInt(req.query.open, 10) : null,
-    classes: await allClassesList(),
+    classes: await allClassesList(null, (await getActiveKioskSemesterId()) || undefined),
     notice: req.query.notice || null,
     error: req.query.error || null,
   });

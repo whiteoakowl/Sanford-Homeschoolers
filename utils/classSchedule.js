@@ -2894,7 +2894,13 @@ async function timeRangeForClass(cls) {
 // hourPosition-keyed map, not yet the fixed 4-row array
 // getMemberSchedule's own shape needs.
 async function liveMemberScheduleRowsForDay(day) {
-  const classes = await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
+  // A real request: the current default semester "means name tags will
+  // only show schedules for that semester." With one set, only its
+  // classes (and any not tied to a semester yet) make up a schedule.
+  const current = await getActiveKioskSemesterId();
+  const classes = current
+    ? await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND (c.semester_id = ? OR c.semester_id IS NULL) AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day, current)
+    : await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
   const hours = await hoursForDay(day);
   const hourByPosition = {};
   hours.forEach((h) => { hourByPosition[h.position] = h; });

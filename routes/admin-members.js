@@ -40,7 +40,8 @@ const {
   teacherMemberIds,
   assistantMemberIds,
 } = require('../utils/members');
-const { GRADE_LEVELS, CLASS_DAY_LABELS_FULL, listActiveClassDays } = require('../utils/classSchedule');
+const { GRADE_LEVELS, CLASS_DAY_LABELS_FULL, listActiveClassDays, listSemesters } = require('../utils/classSchedule');
+const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { isValidClassDay } = require('../utils/classDays');
 const { buildCardPairs } = require('../utils/cardPairs');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
@@ -178,11 +179,17 @@ async function filteredMembersForPrint(req) {
   // every other member list on this page already groups by family. An
   // enrolled student themselves always qualifies too, even on the rare
   // member row with no family_id at all.
+  // A real request: "Co-op member page needs a semester drop down to view
+  // the different semesters of members." ?semesterId= picks one (defaults
+  // to the current default semester); 'all' shows every semester.
+  const semesterFilter = await memberSemesterFilter(req);
+  const semesterJoin = semesterFilter ? 'JOIN classes c ON c.id = ce.class_id AND c.semester_id = ?' : '';
+  const semesterArgs = semesterFilter ? [semesterFilter] : [];
   const enrolledStudentIds = new Set(
     (
       await db
-        .prepare(`SELECT DISTINCT m.id AS "id" FROM members m JOIN class_enrollments ce ON ce.student_id = m.id WHERE m.member_type = 'student'`)
-        .all()
+        .prepare(`SELECT DISTINCT m.id AS "id" FROM members m JOIN class_enrollments ce ON ce.student_id = m.id ${semesterJoin} WHERE m.member_type = 'student'`)
+        .all(...semesterArgs)
     ).map((r) => r.id)
   );
   const qualifyingFamilyIds = new Set(
@@ -191,9 +198,10 @@ async function filteredMembersForPrint(req) {
         .prepare(
           `SELECT DISTINCT m.family_id AS "familyId" FROM members m
            JOIN class_enrollments ce ON ce.student_id = m.id
+           ${semesterJoin}
            WHERE m.member_type = 'student' AND m.family_id IS NOT NULL`
         )
-        .all()
+        .all(...semesterArgs)
     ).map((r) => r.familyId)
   );
   const filteredMembers = (await membersWithDetails(typeFilter, familyFilter))
@@ -224,12 +232,29 @@ async function filteredMembersForPrint(req) {
   // Each row shows its family's sections (not rosters) - a real request.
   const sectionsByMember = await familySectionNamesForMembers(withRosters);
   withRosters.forEach((m) => { m.familySections = sectionsByMember[m.id] || []; });
-  return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters };
+  // Everyone registered that semester (ignores the other filters), for
+  // the 3-column quick view - alphabetical by last name.
+  const semesterRoster = (await membersWithDetails())
+    .filter((m) => Number(m.active) === 1)
+    .filter((m) => enrolledStudentIds.has(m.id) || (m.family_id != null && qualifyingFamilyIds.has(m.family_id)))
+    .sort(byLastName)
+    .map((m) => ({ id: m.id, name: m.name, member_type: m.member_type }));
+  return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster };
+}
+
+// ?semesterId=<id> | 'all'; with none, the current default semester.
+async function memberSemesterFilter(req) {
+  const raw = req.query.semesterId;
+  if (raw === 'all') return null;
+  const n = parseInt(raw, 10);
+  if (n) return n;
+  return (await getActiveKioskSemesterId()) || null;
 }
 
 router.get('/members', async (req, res) => {
   rememberMemberListUrl(req, '/admin/members');
-  const { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters } = await filteredMembersForPrint(req);
+  const { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster } = await filteredMembersForPrint(req);
+  const semesterQs = req.query.semesterId === 'all' ? 'all' : semesterFilter ? String(semesterFilter) : '';
   // The on-screen table only gets the current page's slice - the print
   // table (admin-members-print.ejs) still gets every filtered member,
   // since a printed roster is meant to show the whole list regardless of
@@ -264,7 +289,12 @@ router.get('/members', async (req, res) => {
       (familyFilter ? `family=${familyFilter}&` : '') +
       (dayFilter ? `day=${dayFilter}&` : '') +
       (roleFilter ? `role=${roleFilter}&` : '') +
-      (q ? `q=${encodeURIComponent(q)}&` : ''),
+      (q ? `q=${encodeURIComponent(q)}&` : '') +
+      (semesterQs ? `semesterId=${semesterQs}&` : ''),
+    semesterQs,
+    semesterFilter,
+    semesterRoster,
+    semesters: await listSemesters(),
     typeFilter,
     familyFilter,
     dayFilter,
