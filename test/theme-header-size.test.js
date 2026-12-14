@@ -1,13 +1,13 @@
-// A real request: "All of the event and custom form themes should be the
-// same size as the Halloween themes" - "No blurred wash filling. It should
-// all match the image." Every theme header and picker thumbnail is the
-// Halloween pictures' 533 x 196 shape, the picture filling it.
+// A real request: "Change all of the themes for events and custom forms
+// to these images. They must all be the same exact size." Every theme is
+// a picture cut from the owner's banner sheets, exactly 800 x 200, and
+// the header and picker thumbnail are that same 4:1 shape.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
-const { THEME_BANNERS } = require('../utils/formThemes');
+const { THEME_BANNERS, THEME_CATEGORIES, LEGACY_THEME_KEYS } = require('../utils/formThemes');
 
 // The width and height in a JPEG's start-of-frame marker.
 function jpegSize(buf) {
@@ -25,32 +25,39 @@ function jpegSize(buf) {
 
 const css = fs.readFileSync(path.join(__dirname, '../public/css/styles.css'), 'utf8');
 
-test('the Halloween pictures are 533 x 196', () => {
-  const h = THEME_BANNERS.find((b) => b.key === 'halloween_moon_ghosts');
-  assert.equal(h.width / h.height, 533 / 196);
+test('every theme picture is exactly 800 x 200', () => {
+  assert.equal(THEME_BANNERS.length, 85);
+  for (const b of THEME_BANNERS) {
+    const { width, height } = jpegSize(fs.readFileSync(path.join(__dirname, '../public', b.image)));
+    assert.deepEqual([width, height, b.width, b.height], [800, 200, 800, 200], b.key);
+  }
 });
 
-test('every theme header picture fills the Halloween shape - no blurred wash', () => {
-  assert.match(css, /\.cf-hero\.has-banner \.cf-hero-img \{ aspect-ratio: 533 \/ 196; object-fit: cover;/);
-  assert.match(css, /\.cfe-theme-img \{[^}]*aspect-ratio: 533 \/ 196; object-fit: cover;/);
+test('no leftover picture files, and every category has themes', () => {
+  const files = fs.readdirSync(path.join(__dirname, '../public/img/themes')).sort();
+  assert.deepEqual(files, THEME_BANNERS.map((b) => `${b.key}.jpg`).sort());
+  for (const c of THEME_CATEGORIES) assert.ok(THEME_BANNERS.some((b) => b.category === c.key), c.key);
+});
+
+test('old theme keys point at a current picture', () => {
+  const keys = new Set(THEME_BANNERS.map((b) => b.key));
+  for (const [oldKey, to] of Object.entries(LEGACY_THEME_KEYS)) {
+    assert.ok(!keys.has(oldKey), oldKey);
+    assert.ok(keys.has(to), `${oldKey} -> ${to}`);
+  }
+});
+
+test('the header and picker thumbnail are the pictures\' 4:1 shape - no blurred wash', () => {
+  assert.match(css, /\.cf-hero\.has-banner \.cf-hero-img \{ aspect-ratio: 4 \/ 1; object-fit: cover;/);
+  assert.match(css, /\.cfe-theme-img \{[^}]*aspect-ratio: 4 \/ 1; object-fit: cover;/);
   assert.doesNotMatch(css, /--cf-hero-pic|cfe-theme-pic\b|cfe-theme-card\.is-wide/);
 });
 
-test('the picker gives every theme the same size thumbnail (no extra-wide cards)', () => {
+test('the picker gives every theme the same size thumbnail', () => {
   const html = ejs.render(fs.readFileSync(path.join(__dirname, '../views/partials/theme-picker.ejs'), 'utf8'), {
     presets: [{ key: 'none', label: 'None', image: null, primaryColor: '#000' }, ...THEME_BANNERS.map((b) => ({ ...b }))],
-    categories: require('../utils/formThemes').THEME_CATEGORIES,
-    selected: 'none', radioAttrs: '', ariaLabel: 'Theme',
+    categories: THEME_CATEGORIES, selected: 'none', radioAttrs: '', ariaLabel: 'Theme',
   });
   assert.doesNotMatch(html, /is-wide/);
   assert.equal((html.match(/class="cfe-theme-img"/g) || []).length, THEME_BANNERS.length);
-});
-
-test('every theme picture is the Halloween shape, so whole pictures show, unstretched', () => {
-  for (const b of THEME_BANNERS) {
-    const file = path.join(__dirname, '../public', b.image);
-    const { width, height } = jpegSize(fs.readFileSync(file));
-    assert.deepEqual([width, height], [b.width, b.height], b.key);
-    assert.ok(Math.abs(width / height - 533 / 196) < 0.04, `${b.key} is ${width}x${height}`);
-  }
 });
