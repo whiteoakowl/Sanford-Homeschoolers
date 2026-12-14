@@ -229,7 +229,10 @@ export function renderOverlay() {
   // One element: the frame sits on the element's own (possibly rotated)
   // box so its handles resize in the element's local frame.
   const fb = single ? nodeBox(elNode(first.id)) : box;
-  const bounds = h('div.wxe-bounds' + (sel.length > 1 ? '.is-multi' : ''), { style: { left: fb.x + 'px', top: fb.y + 'px', width: fb.w + 'px', height: fb.h + 'px', transform: rot ? `rotate(${rot}deg)` : '' } });
+  // While a text box is being edited, the frame lets clicks through to
+  // the text underneath (a real request: "If i click edit text it won't
+  // actually let me click on the text and type or erase").
+  const bounds = h('div.wxe-bounds' + (sel.length > 1 ? '.is-multi' : '') + (S.editingText ? '.is-editing' : ''), { style: { left: fb.x + 'px', top: fb.y + 'px', width: fb.w + 'px', height: fb.h + 'px', transform: rot ? `rotate(${rot}deg)` : '' } });
   bounds.appendChild(h('span.wxe-name-tag', null, tagText + (first.locked ? ' 🔒' : '')));
   const sameSection = sel.every((f) => f.section.id === sel[0].section.id);
   if (!sel.some((f) => f.el.locked) && sameSection && !S.editingText) {
@@ -481,12 +484,19 @@ export function startTextEdit(id) {
   n.focus();
   const range = document.createRange();
   range.selectNodeContents(n);
+  // Phones start with the cursor at the end (a tap moves it), so the
+  // first key typed doesn't wipe out the whole text.
+  if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) range.collapse(false);
   const sel = window.getSelection();
   sel.removeAllRanges();
   sel.addRange(range);
   n.addEventListener('keydown', textKeys);
   n.addEventListener('paste', textPaste);
   n.addEventListener('input', growWhileTyping);
+  // Phones: the settings sheet would cover the text being typed in, so it
+  // steps aside while editing and the text scrolls into view.
+  document.body.classList.add('wxe-editing-text');
+  if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) n.scrollIntoView({ block: 'center' });
   renderOverlay();
 }
 function textKeys(e) {
@@ -541,6 +551,7 @@ export function endTextEdit(commit) {
     n.removeEventListener('input', growWhileTyping);
   }
   S.editingText = null;
+  document.body.classList.remove('wxe-editing-text');
   lastRange = null;
   const f = findElement(id);
   if (commit && f && (html !== f.el.props.html || measured > rectOf(f.el, f.section).h)) {

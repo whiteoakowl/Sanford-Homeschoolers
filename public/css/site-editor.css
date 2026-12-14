@@ -1422,6 +1422,7 @@ textarea.wxe-input {
 .wxe-el [contenteditable="true"] {
   outline: none;
   cursor: text;
+  -webkit-user-select: text;
   user-select: text;
 }
 
@@ -1538,6 +1539,11 @@ textarea.wxe-input {
   outline: calc(2px * var(--inv, 1)) solid var(--wxe-blue);
   pointer-events: auto;
   cursor: move;
+}
+
+.wxe-bounds.is-editing {
+  pointer-events: none;
+  cursor: auto;
 }
 
 .wxe-bounds.is-multi {
@@ -2242,6 +2248,7 @@ textarea.wxe-input {
   .wxe-panel { z-index: 36; height: 58dvh; }
   .wxe-inspector { z-index: 35; height: 46dvh; }
   .wxe-inspector.is-empty { display: none; }
+  body.wxe-editing-text .wxe-inspector { display: none; }
   .wxe-panel::before,
   .wxe-inspector::before {
     content: '';
