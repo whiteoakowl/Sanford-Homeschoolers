@@ -507,6 +507,13 @@
   // `lines` lines (words never split), never above `base` - a measured-
   // free estimate with a generous per-character width so it errs small.
   var CHAR_W = 0.55;
+  // "12:30pm-1:45pm" / "9:00 am – 9:50 am" / "9:00am to 9:50am" -> the
+  // start and end times; anything else stays as one piece.
+  function splitTimeRange(text) {
+    var parts = String(text || '').split(/\s*(?:-|\u2013|\u2014|\bto\b)\s*/);
+    return parts.length === 2 && /\d/.test(parts[0]) && /\d/.test(parts[1]) ? [parts[0].trim(), parts[1].trim()] : [String(text || '')];
+  }
+
   function fitCellText(text, width, lines, base, rowH) {
     text = String(text || '');
     if (!text || width <= 0) return base;
@@ -594,7 +601,17 @@
       var time = String(r.time || '—');
       var cls = String(r.className || '—');
       var room = String(r.room || '—');
-      var timeSize = fitCellText(time, colW[0], 1, fs, rowH);
+      // A real request: "Start time should be one row and end time the 2nd
+      // row so that the font doesn't have to shrink so much."
+      var timeParts = splitTimeRange(time);
+      var timeSize = timeParts.length === 2
+        ? Math.max(3, Math.round(Math.min(fitCellText(timeParts[0], colW[0], 1, fs, rowH), fitCellText(timeParts[1], colW[0], 1, fs, rowH), (rowH - 1) / (2 * 1.05)) * 10) / 10)
+        : fitCellText(time, colW[0], 1, fs, rowH);
+      var timeHtml = timeParts.length === 2
+        ? '<span style="display:flex; flex-direction:column; align-items:flex-start; min-width:0;">' +
+          '<span style="font-size:' + timeSize + 'px;' + oneLine + '">' + esc(timeParts[0]) + '</span>' +
+          '<span style="font-size:' + timeSize + 'px;' + oneLine + '">' + esc(timeParts[1]) + '</span></span>'
+        : '<span style="font-size:' + timeSize + 'px;' + oneLine + '">' + esc(time) + '</span>';
       // Class and location stay on one line when that only needs a small
       // shrink; otherwise they wrap onto two.
       var classOne = fitCellText(cls, colW[1], 1, fs, rowH);
@@ -607,7 +624,7 @@
         '<div style="flex:1 1 0; min-height:0; display:flex; align-items:center; padding:0 ' + rowPad + 'px; background:rgba(255,255,255,0.9); border-radius:' + (fs * 0.5) + 'px;">' +
         '<span style="' + cell(0, ' gap:' + (fs * 0.35) + 'px;') + '">' +
         '<span style="flex:none; width:' + dot + 'px; height:' + dot + 'px; border-radius:50%; background:' + accent + '; color:#ffffff; font-weight:800; font-size:' + (dot * 0.56) + 'px; line-height:1; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;">' + (i + 1) + '</span>' +
-        '<span style="font-size:' + timeSize + 'px;' + oneLine + '">' + esc(time) + '</span></span>' +
+        timeHtml + '</span>' +
         '<span style="' + cell(1) + '"><span style="font-size:' + classSize + 'px;' + (classWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span></span>' +
         '<span style="' + cell(2) + '"><span style="font-size:' + roomSize + 'px;' + (roomWrap ? twoLines : oneLine) + '">' + esc(room) + '</span></span></div>';
     }

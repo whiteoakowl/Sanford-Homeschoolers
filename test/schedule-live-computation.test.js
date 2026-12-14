@@ -103,5 +103,8 @@ test('the visual Schedule Card (NameTagRenderCore.renderBadgeElements, the exact
 
   const template = await getScheduleCardTemplate();
   const html = NameTagRenderCore.renderBadgeElements(template.elements, data);
-  assert.match(html, /9:00am - 9:45am/, 'the rendered card HTML must include the full range, not a start-time-only truncation');
+  // Both ends show - the start time on one line and the end time on the
+  // next (a real request: "Start time should be one row and end time the
+  // 2nd row so that the font doesn't have to shrink so much").
+  assert.match(html, />9:00am<\/span><span[^>]*>9:45am</, 'the rendered card HTML must include the full range, not a start-time-only truncation');
 });

@@ -81,10 +81,25 @@ test('rows have column lines, and long times and class names shrink instead of b
   const html = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['monday', 'wednesday'], daySchedules: { monday: [long], wednesday: [] } });
   assert.match(html, /border-left:1px solid rgba\(31,95,168,0\.35\)/, 'thin lines between the columns');
   assert.doesNotMatch(html, /text-overflow:ellipsis|line-clamp/, 'nothing is cut off with "..."');
-  assert.match(html, />12:30pm-1:45pm</);
+  assert.match(html, />12:30pm<\/span><span[^>]*>1:45pm</, 'start time on the first line, end time on the second');
   assert.match(html, />Advanced Environmental Science Laboratory</);
   const size = (text) => parseFloat(new RegExp(`font-size:([0-9.]+)px;[^"]*">${text}<`).exec(html)[1]);
-  assert.ok(size('12:30pm-1:45pm') < 7, 'a long time shrinks');
+  assert.ok(size('12:30pm') >= 5.5, 'split onto two lines, the time stays big');
   assert.ok(size('Advanced Environmental Science Laboratory') < 7, 'a long class name shrinks');
   assert.equal(size('—'), 7, 'short text keeps the normal size');
+});
+
+// A real request: "The time column on schedule cards. Start time should be
+// one row and end time the 2nd row so that the font doesn't have to shrink
+// so much."
+test('time ranges show the start time on one line and the end time on the next, both the same size', () => {
+  for (const time of ['9:00am-9:50am', '9:00 am \u2013 9:50 am', '10:00am to 10:50am']) {
+    const html = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['monday'], daySchedules: { monday: [{ time, className: 'Art', room: 'A' }] } });
+    const m = /<span style="display:flex; flex-direction:column;[^"]*"><span style="font-size:([0-9.]+)px;[^"]*">([^<]+)<\/span><span style="font-size:([0-9.]+)px;[^"]*">([^<]+)<\/span><\/span>/.exec(html);
+    assert.ok(m, time);
+    assert.equal(m[1], m[3]);
+    assert.ok(/^\d/.test(m[2]) && /^\d/.test(m[4]), `${m[2]} / ${m[4]}`);
+  }
+  const one = core.renderBadgeLayout(DEFAULT_LAYOUT, { ...data, scheduleDays: ['monday'], daySchedules: { monday: [{ time: '8:30am', className: 'Art', room: 'A' }] } });
+  assert.match(one, />8:30am</, 'a single time stays on one line');
 });
