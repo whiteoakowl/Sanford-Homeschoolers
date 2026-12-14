@@ -26,6 +26,7 @@ process.env.ADMIN_PASSWORD = 'testpassword123';
 
 const request = require('supertest');
 const app = require('../server');
+const db = require('../db');
 const { createClass, createSemester, createClassSchedule } = require('../utils/classSchedule');
 const { setActiveKioskSemesterId } = require('../utils/kioskSettings');
 
@@ -108,7 +109,9 @@ test('deleting a class on a non-active semester redirects back to that semester'
 test('duplicating a class onto a Spring combo: the new class\'s own "Back to Day Schedule" link stays on Spring, not Fall', async () => {
   const admin = await loginAsAdmin();
   const { spring } = await setupFallAndSpring();
-  const springMondayComboId = await createClassSchedule({ title: 'Spring - Monday', dayOfWeek: 'monday', semesterId: spring.id });
+  await createClassSchedule({ title: 'Spring - Monday', dayOfWeek: 'monday', semesterId: spring.id });
+  // createClassSchedule returns nothing - look the combo up.
+  const springMondayComboId = (await db.prepare("SELECT id FROM class_schedules WHERE day_of_week = 'monday' AND semester_id = ?").get(spring.id)).id;
   const classId = await createClass({ day: 'monday', hourPosition: 1, className: 'Original Class' });
 
   const dupRes = await request(app)

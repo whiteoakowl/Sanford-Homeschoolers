@@ -19773,6 +19773,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .members-quick-view summary { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; cursor: pointer; }
 .members-quick-view summary .icon { width: 1.1rem; height: 1.1rem; }
 .members-quick-grid { margin: 0.75rem 0 0; padding: 0; list-style: none; columns: 3; column-gap: 1.25rem; }
-.members-quick-grid li { break-inside: avoid; display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0; border-bottom: 1px dashed var(--border); min-width: 0; }
+.members-quick-grid li { break-inside: avoid; page-break-inside: avoid; display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0; border-bottom: 1px dashed var(--border); min-width: 0; }
 .members-quick-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .members-quick-type { flex: none; font-size: 0.72rem; color: var(--muted); }

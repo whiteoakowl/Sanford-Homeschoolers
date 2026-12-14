@@ -183,7 +183,8 @@ async function filteredMembersForPrint(req) {
   // the different semesters of members." ?semesterId= picks one (defaults
   // to the current default semester); 'all' shows every semester.
   const semesterFilter = await memberSemesterFilter(req);
-  const semesterJoin = semesterFilter ? 'JOIN classes c ON c.id = ce.class_id AND c.semester_id = ?' : '';
+  // Classes not tied to a semester yet count too (same as schedules).
+  const semesterJoin = semesterFilter ? 'JOIN classes c ON c.id = ce.class_id AND (c.semester_id = ? OR c.semester_id IS NULL)' : '';
   const semesterArgs = semesterFilter ? [semesterFilter] : [];
   const enrolledStudentIds = new Set(
     (

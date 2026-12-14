@@ -902,6 +902,12 @@ async function renameRoom(day, oldName, newName) {
 // Fall 2026 automatically as long as that semester already exists, with
 // no extra step for the admin to remember.
 async function currentDefaultSemesterId() {
+  // The current default semester (Settings > Semesters / Kiosk) first - a
+  // real request: "Makes sure all features in co-op admin portal are
+  // separated by semester and don't bleed through." Falls back to the
+  // newest semester when none has been chosen yet.
+  const current = await getActiveKioskSemesterId();
+  if (current) return current;
   const row = await db.prepare('SELECT id FROM semesters ORDER BY id DESC LIMIT 1').get();
   return row ? row.id : null;
 }
