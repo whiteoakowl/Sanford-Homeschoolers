@@ -187,9 +187,8 @@
   // Shrink to fit (a real request: "Shrink to fit... make it to where
   // the titles are well centered and mostly on 1 line, maybe 2 if really
   // needed"). Back and Menu get the same width so the title sits in the
-  // true middle; then the title shrinks until it fits on one line, and
-  // only drops to two lines when one line would be too small to read.
-  // Words never split mid-word.
+  // true middle; then the title is sized to fit (see below). Words never
+  // split mid-word.
   function fit(banner) {
     if (!banner || !banner.isConnected) return;
     var back = banner.querySelector('.ph-back');
@@ -211,15 +210,25 @@
       var lh = parseFloat(window.getComputedStyle(h1).lineHeight) || size * 1.15;
       return h1.scrollWidth <= h1.clientWidth + 1 && h1.scrollHeight <= lh * lines + 2;
     }
+    // A later request: "give more room for the page titles to be larger
+    // and fit on only two rows wherever possible." So the title takes
+    // whichever is bigger - the largest size that fits on one line, or
+    // the largest that fits on two (a tie stays on one line).
     var size;
-    // One line, as big as fits, down to a readable floor.
+    var one = 0;
     h1.style.whiteSpace = 'nowrap';
-    for (size = base; size >= (phone ? 16 : 22); size -= 1) if (fits(size, 1)) return;
-    // Otherwise two lines.
+    for (size = base; size >= 12; size -= 1) if (fits(size, 1)) { one = size; break; }
+    if (one === base) return;
     h1.style.whiteSpace = '';
     h1.classList.add('is-two-line');
-    for (size = base; size > 12; size -= 1) if (fits(size, 2)) return;
-    h1.style.fontSize = '12px';
+    var two = 0;
+    for (size = base; size > one; size -= 1) if (fits(size, 2)) { two = size; break; }
+    // Two lines only when it gains real size; otherwise keep one line.
+    if (two && two >= one + (phone ? 2 : 3)) { h1.style.fontSize = two + 'px'; return; }
+    h1.classList.remove('is-two-line');
+    h1.style.whiteSpace = 'nowrap';
+    h1.style.fontSize = (one || 12) + 'px';
+    if (!one) { h1.style.whiteSpace = ''; h1.classList.add('is-two-line'); }
   }
   function fitAll() {
     document.querySelectorAll('.ph-banner').forEach(fit);

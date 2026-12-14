@@ -47,3 +47,15 @@ test('portal homepages keep a plain title - no banner, no Menu', () => {
 test('print preview titles are left alone', () => {
   assert.match(read('public/js/page-header-banner.js'), /h\.closest\('[^']*\.print-preview-header, \.no-print,[^']*'\)/);
 });
+
+// A real request: "Shrink the back button and menu button by half. This
+// should give more room for the page titles to be larger and fit on only
+// two rows wherever possible."
+test('Back and Menu are half size and the title may take two lines to be bigger', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
+  const rule = (sel) => (css.match(new RegExp(`\\n${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`)) || [])[1] || '';
+  assert.match(rule('.ph-back'), /padding: 0\.28rem 0\.6rem;[\s\S]*font-size: 0\.78rem/);
+  assert.match(rule('.ph-menu-btn'), /padding: 0\.32rem 0\.7rem;[\s\S]*font-size: 0\.78rem/);
+  const js = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'js', 'page-header-banner.js'), 'utf8');
+  assert.match(js, /two >= one \+/);
+});

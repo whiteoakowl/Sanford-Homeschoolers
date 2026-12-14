@@ -19595,7 +19595,9 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
    a thin navy outline, leaf branches at both ends, sparkles either side
    of a navy serif title, a dotted line and a soft rainbow edge along the
    bottom, a white Back pill and an orange Menu pill. Portal homepages
-   keep their plain title (no banner). */
+   keep their plain title (no banner). A later request: "Shrink the back
+   button and menu button by half. This should give more room for the
+   page titles to be larger and fit on only two rows wherever possible." */
 .ph-banner {
   --ph-navy: #1b2f5e;
   position: relative;
@@ -19637,14 +19639,14 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 
 .ph-back, .ph-center, .ph-menu-btn { position: relative; z-index: 1; }
 .ph-back {
-  display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start;
-  padding: 0.6rem 1.25rem; border-radius: 999px;
-  background: #fff; color: var(--ph-navy) !important; font-weight: 700; font-size: 1.05rem; text-decoration: none !important;
+  display: inline-flex; align-items: center; gap: 0.25rem; justify-self: start;
+  padding: 0.28rem 0.6rem; border-radius: 999px;
+  background: #fff; color: var(--ph-navy) !important; font-weight: 700; font-size: 0.78rem; line-height: 1.1; text-decoration: none !important;
   border: 1.5px solid #2c4a7c; box-shadow: 0 1px 3px rgba(27, 47, 94, 0.12);
   white-space: nowrap;
 }
 .ph-back:hover { background: #f1f6fd; }
-.ph-back .icon { width: 1.15rem; height: 1.15rem; transform: rotate(180deg); }
+.ph-back .icon { width: 0.8rem; height: 0.8rem; transform: rotate(180deg); }
 
 .ph-center { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-width: 0; }
 .ph-sparkles { flex: none; width: 92px; height: 78px; }
@@ -19652,21 +19654,21 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   flex: 0 1 auto;
   margin: 0 !important; padding: 0 !important; min-width: 0; border: 0 !important;
   font-family: 'Crimson Pro', Georgia, 'Times New Roman', serif;
-  font-size: clamp(1.9rem, 4vw, 3.6rem); font-weight: 600; line-height: 1.1; letter-spacing: 0;
+  font-size: clamp(2.1rem, 4.4vw, 3.8rem); font-weight: 600; line-height: 1.1; letter-spacing: 0;
   color: var(--ph-navy); text-align: center;
   overflow-wrap: normal; word-break: normal; hyphens: manual; text-wrap: balance;
 }
 .ph-banner h1.ph-title.is-two-line { line-height: 1.05; }
 
 .ph-menu-btn {
-  display: inline-flex; align-items: center; gap: 0.6rem; justify-self: end;
-  padding: 0.7rem 1.5rem; border: 0; border-radius: 999px; cursor: pointer;
-  background: #f0a462; color: #1a1f2e; font: inherit; font-size: 1.05rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 0.3rem; justify-self: end;
+  padding: 0.32rem 0.7rem; border: 0; border-radius: 999px; cursor: pointer;
+  background: #f0a462; color: #1a1f2e; font: inherit; font-size: 0.78rem; line-height: 1.1; font-weight: 600;
   box-shadow: 0 2px 5px rgba(27, 47, 94, 0.15); white-space: nowrap;
 }
 .ph-menu-btn:hover { background: #ec9649; }
-.ph-burger { display: inline-flex; flex-direction: column; gap: 3px; width: 19px; }
-.ph-burger i { display: block; height: 3px; border-radius: 2px; background: currentColor; }
+.ph-burger { display: inline-flex; flex-direction: column; gap: 2px; width: 12px; }
+.ph-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; }
 
 .ph-menu-pop {
   position: absolute; z-index: 60; top: calc(100% - 0.6rem); right: 1rem;
@@ -19692,14 +19694,14 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
   .ph-branch-r { right: 0; }
   .ph-dots { left: 1.6rem; right: 1.6rem; bottom: 10px; }
   .ph-edge { height: 3px; }
-  .ph-back { gap: 0.3rem; padding: 0.4rem 0.7rem; font-size: 0.82rem; }
-  .ph-back .icon { width: 0.95rem; height: 0.95rem; }
+  .ph-back { gap: 0.15rem; padding: 0.2rem 0.38rem; font-size: 0.66rem; border-width: 1px; }
+  .ph-back .icon { width: 0.62rem; height: 0.62rem; }
   .ph-center { gap: 0.15rem; }
   .ph-sparkles { width: 18px; height: 34px; align-self: flex-end; }
-  .ph-banner h1.ph-title { font-size: 1.65rem; }
-  .ph-menu-btn { gap: 0.35rem; padding: 0.45rem 0.75rem; font-size: 0.85rem; }
-  .ph-burger { width: 14px; gap: 2.5px; }
-  .ph-burger i { height: 2.5px; }
+  .ph-banner h1.ph-title { font-size: 2rem; }
+  .ph-menu-btn { gap: 0.2rem; padding: 0.22rem 0.42rem; font-size: 0.66rem; }
+  .ph-burger { width: 9px; gap: 1.5px; }
+  .ph-burger i { height: 1.5px; }
 }
 @media print {
   .ph-banner { display: block; min-height: 0; padding: 0; margin: 0 0 0.75rem; border: 0; box-shadow: none; background: none !important; color: #000; }
