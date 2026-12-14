@@ -84,7 +84,9 @@ test('sections are per family: set, add and remove reach the whole family, and t
   await setEnrollment(cls, [fam.kid]);
   const cookie = (await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' })).headers['set-cookie'];
   const list = await request(app).get('/admin/members?pageSize=all').set('Cookie', cookie);
-  const row = /Sectioner Parent[^]*?member-row-actions/.exec(list.text)[0];
+  // Past the semester quick view (names only) - the member rows below it.
+  const rows = list.text.slice(list.text.indexOf('members-search-filter-row'));
+  const row = /Sectioner Parent[^]*?member-row-actions/.exec(rows)[0];
   assert.match(row, /title="Family sections">\s*<svg class="icon"><use href="#icon-tag"\/><\/svg>\s*Choir/);
   assert.doesNotMatch(row, /Monday Parents|Monday Students/, 'no roster names on the row');
 
