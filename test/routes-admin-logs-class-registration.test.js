@@ -129,7 +129,16 @@ test('cancelling a registration keeps it in the log (never deleted) with a Cance
 
   const page = await request(app).get('/admin/logs?tab=classregistration').set('Cookie', admin.cookie);
   assert.match(page.text, /Cancelreg Family/, 'the cancelled registration should still show up in the log');
-  assert.match(page.text, /Cancelled/);
+  assert.match(page.text, /Cancell?ed/);
+  // A real request: each registration under a date shows the member, then
+  // the class, then when they registered, then when it was canceled.
+  const entry = page.text.split('class="classreg-log-entry"').slice(1).find((e) => e.includes('Logs Test Robotics'));
+  assert.ok(entry, 'the canceled registration has its own entry');
+  assert.match(entry, /classreg-log-member[\s\S]*Logs Test Robotics[\s\S]*Registered<\/span> \d{1,2}-\d{1,2}-\d{4} \d{1,2}:\d{2}(am|pm)[\s\S]*Canceled<\/span> \d{1,2}-\d{1,2}-\d{4} \d{1,2}:\d{2}(am|pm)/);
+  // The count card is back: registrations, confirmed, waitlisted, canceled.
+  for (const label of ['Registrations', 'Confirmed', 'Waitlisted', 'Canceled']) {
+    assert.match(page.text, new RegExp(`class="crl-stat-label">${label}</span><strong>\\d+</strong>`), label);
+  }
 });
 
 test('the date filter narrows the list to just that day, and the CSV export carries the same columns', async () => {
@@ -186,7 +195,7 @@ test('both class registration logs mark a member\'s first sign-up as New, not a 
     const page = await request(app).get(url).set('Cookie', admin.cookie);
     assert.equal(page.status, 200, url);
     const rowOf = url.includes('/admin/logs')
-      ? (name) => page.text.split('classreg-log-row').slice(1).map((r) => r.split('</div>')[0]).find((r) => r.includes(name))
+      ? (name) => page.text.split('class="classreg-log-entry"').slice(1).map((r) => r.split('classreg-log-label')[0]).find((r) => r.includes(name))
       : (name) => page.text.split('<tr>').map((r) => r.split('</tr>')[0]).find((r) => r.includes(name));
     assert.match(rowOf(newbie.childName), /class="crl-new"[^>]*>NEW</, `${url}: the first-time member is marked NEW`);
     assert.ok(rowOf(returning.childName), `${url}: the returning member is listed`);
@@ -305,8 +314,8 @@ test('Logs > Class Registration: row log grouped by date (newest first), rows in
   assert.doesNotMatch(page, /crl-family/, 'no family cards');
   assert.match(page, /class="dashboard-date-picker"/);
   assert.match(page, /absence-family-name">7-1-2026</);
-  const rows = page.split('classreg-log-row').slice(1);
+  const rows = page.split('class="classreg-log-entry"').slice(1);
   assert.equal(rows.length, 2);
-  assert.match(rows[0], /9:00am[\s\S]*Logs Rows A/);
-  assert.match(rows[1], /4:00pm[\s\S]*Logs Rows B/);
+  assert.match(rows[0], /Logs Rows A[\s\S]*Registered<\/span> 7-1-2026 9:00am/);
+  assert.match(rows[1], /Logs Rows B[\s\S]*Registered<\/span> 7-1-2026 4:00pm/);
 });

@@ -47,7 +47,27 @@
             <a class="icon-btn" href="/admin/logs/classregistration/download.pdf<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
           </div>
         </div>
-        <p class="hint"><%= counts.total %> registrations &middot; <%= counts.confirmed %> confirmed &middot; <%= counts.waitlisted %> waitlisted<% if (counts.cancelled) { %> &middot; <%= counts.cancelled %> cancelled<% } %></p>
+        <%# A real request: "On class registration log put the card back for
+            counting how many registrations, confirmed, waitlisted, and
+            canceled." Same count card as Classes > Class Registration Log. %>
+        <div class="crl-stats crl-stats-top">
+          <div class="crl-stat crl-stat-total">
+            <svg class="icon"><use href="#icon-users"/></svg>
+            <div><span class="crl-stat-label">Registrations</span><strong><%= counts.total %></strong></div>
+          </div>
+          <div class="crl-stat crl-stat-confirmed">
+            <svg class="icon"><use href="#icon-check-circle"/></svg>
+            <div><span class="crl-stat-label">Confirmed</span><strong><%= counts.confirmed %></strong></div>
+          </div>
+          <div class="crl-stat crl-stat-waitlisted">
+            <svg class="icon"><use href="#icon-clock"/></svg>
+            <div><span class="crl-stat-label">Waitlisted</span><strong><%= counts.waitlisted %></strong></div>
+          </div>
+          <div class="crl-stat crl-stat-cancelled">
+            <svg class="icon"><use href="#icon-x-circle"/></svg>
+            <div><span class="crl-stat-label">Canceled</span><strong><%= counts.cancelled %></strong></div>
+          </div>
+        </div>
 
         <% if (dateGroups.length === 0) { %>
           <p class="roster-empty no-print">No class registrations<%= dateFilter ? ' for this date' : ' yet' %>.</p>
@@ -62,18 +82,24 @@
                 </button>
                 <div class="absence-family-members" id="classreg-date-<%= i %>" hidden>
                   <% g.rows.forEach(function(r) { %>
-                    <div class="absence-member-row classreg-log-row">
-                      <span class="absence-member-detail classreg-log-time"><%= r.registeredAtLabel %></span>
-                      <span class="absence-member-name"><%= r.memberName %><% if (r.isNew) { %> <span class="crl-new" title="First class this member signed up for">NEW</span><% } %></span>
-                      <span class="absence-member-detail"><%= r.className %> (<%= r.classDayLabel %>)</span>
-                      <span class="absence-member-detail"><%= r.familyName || '' %></span>
-                      <span class="status-badge <%= r.status === 'cancelled' ? 'status-badge-absent' : r.status === 'waitlisted' ? 'status-badge-late' : 'status-badge-present' %>"><%= r.statusLabel %></span>
-                      <% if (canCancel && r.status !== 'cancelled') { %>
-                        <form method="POST" action="/admin/class-registrations/<%= r.id %>/cancel" class="classreg-log-cancel" data-confirm="Cancel <%= r.memberName %>'s registration for <%= r.className %>? They'll be taken out of the class.">
-                          <input type="hidden" name="returnTo" value="<%= returnTo %>" />
-                          <button type="submit" class="icon-btn icon-btn-danger" aria-label="Cancel <%= r.memberName %>'s registration for <%= r.className %>" title="Cancel registration"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                        </form>
-                      <% } %>
+                    <%# A real request: clicking a date shows "member name, next
+                        row class name, next row registration date and time,
+                        next row canceled date and time." %>
+                    <div class="classreg-log-entry">
+                      <div class="classreg-log-line classreg-log-member">
+                        <span class="absence-member-name"><%= r.memberName %></span>
+                        <% if (r.isNew) { %><span class="crl-new" title="First class this member signed up for">NEW</span><% } %>
+                        <span class="status-badge <%= r.status === 'cancelled' ? 'status-badge-absent' : r.status === 'waitlisted' ? 'status-badge-late' : 'status-badge-present' %>"><%= r.status === 'cancelled' ? 'Canceled' : r.statusLabel %></span>
+                        <% if (canCancel && r.status !== 'cancelled') { %>
+                          <form method="POST" action="/admin/class-registrations/<%= r.id %>/cancel" class="classreg-log-cancel" data-confirm="Cancel <%= r.memberName %>'s registration for <%= r.className %>? They'll be taken out of the class.">
+                            <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+                            <button type="submit" class="icon-btn icon-btn-danger" aria-label="Cancel <%= r.memberName %>'s registration for <%= r.className %>" title="Cancel registration"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                          </form>
+                        <% } %>
+                      </div>
+                      <div class="classreg-log-line"><span class="classreg-log-label">Class</span> <%= r.className %> (<%= r.classDayLabel %>)</div>
+                      <div class="classreg-log-line"><span class="classreg-log-label">Registered</span> <%= r.registeredOnLabel %> <%= r.registeredAtLabel %></div>
+                      <div class="classreg-log-line"><span class="classreg-log-label">Canceled</span> <%= r.cancelledOnLabel ? r.cancelledOnLabel + ' ' + r.cancelledAtLabel : (r.status === 'cancelled' ? 'Yes' : '—') %></div>
                     </div>
                   <% }); %>
                 </div>

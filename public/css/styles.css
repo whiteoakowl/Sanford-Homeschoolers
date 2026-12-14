@@ -19746,3 +19746,14 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .email-dns-table .email-dns-copy { word-break: break-all; white-space: normal; user-select: all; }
 .email-setup-checks { list-style: none; padding-left: 0; }
 .email-setup-checks li { margin: 4px 0; }
+
+/* Logs > Class Registration: each registration under a date is its own
+   small block - member name, then class, then registered, then canceled,
+   one per row (a real request). */
+.classreg-log-entry { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); }
+.classreg-log-entry:last-child { border-bottom: 0; }
+.classreg-log-line { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; column-gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.classreg-log-line.classreg-log-member { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.classreg-log-member .absence-member-name { font-weight: 700; }
+.classreg-log-member .classreg-log-cancel { margin-left: auto; }
+.classreg-log-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; }

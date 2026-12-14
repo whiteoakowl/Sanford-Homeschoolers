@@ -636,7 +636,7 @@ function easternStamp(sqlTimestamp) {
 async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, opts = {}) {
   const rows = await db
     .prepare(
-      `SELECT cr.id, cr.class_id AS "classId", cr.student_id AS "studentId", cr.status, cr.created_at AS "createdAt",
+      `SELECT cr.id, cr.class_id AS "classId", cr.student_id AS "studentId", cr.status, cr.created_at AS "createdAt", cr.cancelled_at AS "cancelledAt",
               m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName", c.class_name AS "className", c.day AS "classDay",
               (SELECT MIN(cr2.created_at) FROM class_registrations cr2 WHERE cr2.student_id = cr.student_id) AS "firstAt"
        FROM class_registrations cr
@@ -666,6 +666,8 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
         date: stamp.date,
         registeredOnLabel: stamp.dateLabel,
         registeredAtLabel: stamp.timeLabel,
+        cancelledOnLabel: r.cancelledAt ? easternStamp(r.cancelledAt).dateLabel : '',
+        cancelledAtLabel: r.cancelledAt ? easternStamp(r.cancelledAt).timeLabel : '',
         // Every sign-up from the (Eastern) day this member first signed up.
         isNew: stamp.date === easternStamp(r.firstAt).date,
       };
