@@ -61,6 +61,10 @@
         body: params.toString(),
       });
       if (!res.ok) throw new Error('save failed');
+      // A real request: "I can edit one and save. It won't let me edit
+      // and save a 2nd." The checkmark stayed disabled after a good save,
+      // so the next Edit on that card could never be saved.
+      saveBtn.disabled = false;
       setEditing(card, false);
       // Reflect the just-saved team link in the read-only badge without a
       // full reload - mirrors routes/admin-setup.js's own "Linked to

@@ -367,3 +367,12 @@ test('a Delete Task trash button is always visible per task row, not hidden behi
   assert.match(tdTag, /actions-cell/);
   assert.doesNotMatch(tdTag, /data-task-list-edit-only/);
 });
+
+// A real request: "Editing task list for setup/cleanup. I can edit one and
+// save. It won't let me edit and save a 2nd." The card's checkmark was left
+// disabled after a successful save, so the next save never ran.
+test('a task list card can be saved again after a successful save', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'task-list-edit.js'), 'utf8');
+  const ok = js.slice(js.indexOf("if (!res.ok) throw new Error('save failed');"));
+  assert.match(ok.slice(0, ok.indexOf('catch (err)')), /saveBtn\.disabled = false;/);
+});
