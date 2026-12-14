@@ -36,14 +36,14 @@ test.after(() => {
 async function loginAsMainAdmin() {
   const loginRes = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL, password: process.env.MAIN_ADMIN_PASSWORD, next: '/main-admin' });
   const cookie = loginRes.headers['set-cookie'];
-  const page = await request(app).get('/main-admin/documents').set('Cookie', cookie);
+  const page = await request(app).get('/main-admin/documents?pageSize=all').set('Cookie', cookie);
   const csrfToken = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
   return { cookie, csrfToken };
 }
 
 test('GET /main-admin/documents shows the Add Documents button and upload form', async () => {
   const { cookie } = await loginAsMainAdmin();
-  const page = await request(app).get('/main-admin/documents').set('Cookie', cookie);
+  const page = await request(app).get('/main-admin/documents?pageSize=all').set('Cookie', cookie);
   assert.equal(page.status, 200);
   // A real request: "Add/edit documents should only say add documents" -
   // per-document editing moved onto each card's own edit icon instead
@@ -120,8 +120,8 @@ test('a real request: "option to add an image as well" on Main Admin\'s own Docu
   assert.equal(imageRes.status, 200);
   assert.equal(imageRes.headers['content-type'], 'image/png');
 
-  const managePage = await request(app).get('/main-admin/documents').set('Cookie', cookie);
-  assert.match(managePage.text, new RegExp(`class="document-manage-row-thumb" src="/main-admin/documents/${row.id}/image"`));
+  const managePage = await request(app).get('/main-admin/documents?pageSize=all').set('Cookie', cookie);
+  assert.match(managePage.text, new RegExp(`class="landing-card-image" src="/main-admin/documents/${row.id}/image"`));
 });
 
 test('Copy Link button and the document view page (title, image, embedded file frame)', async () => {
@@ -278,8 +278,28 @@ test('Documents page paginates past the default page size, and the manage popup 
   assert.match(page1.text, new RegExp(`Showing 1&ndash;50 of ${expectedTotal}`));
   assert.match(page1.text, /href="\/main-admin\/documents\?page=2">Next/);
 
-  // The manage popup's own "Uploaded Documents" list is unaffected by
-  // the grid's pagination - every document is still there to delete.
-  const manageRowCount = (page1.text.match(/class="document-manage-row"/g) || []).length;
-  assert.equal(manageRowCount, expectedTotal, 'the manage popup should still list every document, not just the current page');
+});
+
+// A real request: "Add documents button should only add a document. The
+// trash icon and copy link button should be on each document card on the
+// same row as the other icons."
+test('each document card carries edit, copy link and delete in one icon row; Add Documents only uploads', async () => {
+  const { cookie, csrfToken } = await loginAsMainAdmin();
+  await request(app)
+    .post('/main-admin/documents/upload?_csrf=' + encodeURIComponent(csrfToken))
+    .set('Cookie', cookie)
+    .field('title', 'Card Icons Doc')
+    .attach('file', Buffer.from('%PDF-1.4 fake pdf content'), { filename: 'card-icons.pdf', contentType: 'application/pdf' });
+  const row = await db.prepare("SELECT * FROM documents WHERE title = 'Card Icons Doc'").get();
+  const page = await request(app).get('/main-admin/documents?pageSize=all').set('Cookie', cookie);
+  const card = page.text.split('class="document-card-wrap ').find((c) => c.includes(`/main-admin/documents/${row.id}/view`));
+  assert.ok(card, 'the document has a card');
+  const actions = card.slice(card.indexOf('class="document-card-actions"'));
+  assert.match(actions, /#icon-edit/);
+  assert.match(actions, new RegExp(`data-copy-link="http://[^"]*/documents/${row.public_token}"`));
+  assert.match(actions, new RegExp(`action="/main-admin/documents/${row.id}/delete"`));
+  assert.match(actions, /#icon-trash/);
+  const dialog = page.text.slice(page.text.indexOf('id="manage-documents-dialog"'));
+  assert.doesNotMatch(dialog, /Uploaded Documents|data-copy-link|\/delete"/);
+  assert.match(dialog, /type="file"/);
 });

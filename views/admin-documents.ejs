@@ -31,7 +31,7 @@
       %>
       <div class="landing-grid documents-grid landing-card-rect">
         <% documents.forEach(function(d, i) { %>
-          <div class="document-card-wrap document-card-wrap-actions document-card-wrap-actions-1">
+          <div class="document-card-wrap document-card-wrap-actions document-card-wrap-actions-3">
             <%# A real request: "on the document click card with title
                 below it, all one card" - the image (when set) replaces
                 the generic file icon, title stays below it either way. %>
@@ -49,11 +49,22 @@
                 own <a> (not nested inside it) so clicking the icon never
                 also navigates to the document's view page. %>
             <%# Print/PDF live on the document's own page now (a real
-                request), so the card only carries the edit icon. %>
+                request); the card carries edit, copy link and delete. %>
             <div class="document-card-actions">
               <button type="button" class="document-card-edit-btn" aria-label="Edit who can view &quot;<%= d.title %>&quot;" title="Edit visibility" onclick="document.getElementById('doc-roles-dialog-<%= d.id %>').showModal()">
                 <svg class="icon"><use href="#icon-edit"/></svg>
               </button>
+              <%# A real request: "Add documents button should only add a
+                  document. The trash icon and copy link button should be on
+                  each document card on the same row as the other icons." %>
+              <button type="button" class="document-card-edit-btn" data-copy-link="<%= publicOrigin %>/documents/<%= d.public_token %>" aria-label="Copy link to &quot;<%= d.title %>&quot;" title="Copy Link">
+                <svg class="icon"><use href="#icon-link"/></svg>
+              </button>
+              <form method="POST" action="/admin/documents/<%= d.id %>/delete" class="document-card-action-form" data-confirm="Delete &quot;<%= d.title %>&quot;?">
+                <button type="submit" class="document-card-edit-btn document-card-delete-btn" aria-label="Delete &quot;<%= d.title %>&quot;" title="Delete">
+                  <svg class="icon"><use href="#icon-trash"/></svg>
+                </button>
+              </form>
             </div>
           </div>
         <% }); %>
@@ -82,7 +93,6 @@
       <h3>Add Documents</h3>
 
       <div class="manage-section">
-        <h4>Upload Document</h4>
         <p class="hint">Add a PDF or Word document to show as a card on this page. An optional image shows on its line below and on its own card.</p>
         <% if (storageConfigured) { %>
           <form id="document-upload-form" data-direct-upload="true" data-upload-base="/admin/documents" class="stack-form stack-form-narrow">
@@ -111,33 +121,6 @@
 
             <button type="submit" class="primary-btn">Upload</button>
           </form>
-        <% } %>
-      </div>
-
-      <div class="manage-section">
-        <h4>Uploaded Documents</h4>
-        <% if (documents.length === 0) { %>
-          <p class="hint">No documents uploaded yet.</p>
-        <% } else { %>
-          <div class="store-options-list">
-            <% documents.forEach(function(d) { %>
-              <div class="document-manage-row">
-                <% if (d.image_path) { %>
-                  <img class="document-manage-row-thumb" src="/admin/documents/<%= d.id %>/image" alt="" />
-                <% } %>
-                <div class="document-manage-row-info">
-                  <span class="document-manage-row-title"><%= d.title %></span>
-                  <span class="hint"><%= d.original_name %></span>
-                </div>
-                <div class="roster-btn-row">
-                  <button type="button" class="roster-action-btn" data-copy-link="<%= publicOrigin %>/documents/<%= d.public_token %>">Copy Link</button>
-                  <form method="POST" action="/admin/documents/<%= d.id %>/delete" data-confirm="Delete &quot;<%= d.title %>&quot;?">
-                    <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= d.title %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
-                  </form>
-                </div>
-              </div>
-            <% }); %>
-          </div>
         <% } %>
       </div>
 

@@ -108,7 +108,6 @@ test('a real request: "option to add an image as well... image will appear on th
   assert.equal(row.image_mime_type, 'image/png');
 
   const managePage = await request(app).get('/admin/documents').set('Cookie', cookie);
-  assert.match(managePage.text, new RegExp(`class="document-manage-row-thumb" src="/admin/documents/${row.id}/image"`));
 
   const imageRes = await request(app).get(`/admin/documents/${row.id}/image`).set('Cookie', cookie);
   assert.equal(imageRes.status, 200);
@@ -277,4 +276,28 @@ test('POST /admin/documents/:id/roles scopes a document to just the checked port
   assert.match(page.text, new RegExp(`name="roleKeys" value="coop_admin" checked`));
   assert.match(page.text, new RegExp(`name="roleKeys" value="main_admin" checked`));
   assert.doesNotMatch(page.text, new RegExp(`name="roleKeys" value="parent" checked`));
+});
+
+// A real request: "Add documents button should only add a document. The
+// trash icon and copy link button should be on each document card on the
+// same row as the other icons."
+test('each document card carries edit, copy link and delete in one icon row; Add Documents only uploads', async () => {
+  const { cookie, csrfToken } = await loginAsAdmin();
+  await request(app)
+    .post('/admin/documents/upload?_csrf=' + encodeURIComponent(csrfToken))
+    .set('Cookie', cookie)
+    .field('title', 'Card Icons Doc')
+    .attach('file', Buffer.from('%PDF-1.4 fake pdf content'), { filename: 'card-icons.pdf', contentType: 'application/pdf' });
+  const row = await db.prepare("SELECT * FROM documents WHERE title = 'Card Icons Doc'").get();
+  const page = await request(app).get('/admin/documents').set('Cookie', cookie);
+  const card = page.text.split('class="document-card-wrap ').find((c) => c.includes(`/admin/documents/${row.id}/view`));
+  assert.ok(card, 'the document has a card');
+  const actions = card.slice(card.indexOf('class="document-card-actions"'));
+  assert.match(actions, /#icon-edit/);
+  assert.match(actions, new RegExp(`data-copy-link="http://[^"]*/documents/${row.public_token}"`));
+  assert.match(actions, new RegExp(`action="/admin/documents/${row.id}/delete"`));
+  assert.match(actions, /#icon-trash/);
+  const dialog = page.text.slice(page.text.indexOf('id="manage-documents-dialog"'));
+  assert.doesNotMatch(dialog, /Uploaded Documents|data-copy-link|\/delete"/);
+  assert.match(dialog, /type="file"/);
 });

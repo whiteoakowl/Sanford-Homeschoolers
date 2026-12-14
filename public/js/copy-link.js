@@ -9,6 +9,25 @@
     if (!btn) return;
     const link = btn.dataset.copyLink;
     navigator.clipboard.writeText(link).then(() => {
+      // An icon-only button (e.g. a document card's link icon) keeps its
+      // icon: it shows a check and says "Copied!" in its tooltip instead.
+      const use = btn.querySelector('svg use');
+      if (use && !btn.textContent.trim()) {
+        const icon = btn.dataset.copyLinkIcon || use.getAttribute('href');
+        const title = btn.dataset.copyLinkTitle || btn.getAttribute('title') || '';
+        btn.dataset.copyLinkIcon = icon;
+        btn.dataset.copyLinkTitle = title;
+        use.setAttribute('href', '#icon-check');
+        btn.setAttribute('title', 'Copied!');
+        btn.classList.add('is-copied');
+        clearTimeout(btn.__copyLinkTimer);
+        btn.__copyLinkTimer = setTimeout(() => {
+          use.setAttribute('href', icon);
+          btn.setAttribute('title', title);
+          btn.classList.remove('is-copied');
+        }, 2000);
+        return;
+      }
       const original = btn.dataset.copyLinkLabel || btn.textContent;
       btn.dataset.copyLinkLabel = original;
       btn.textContent = 'Copied!';

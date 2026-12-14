@@ -617,6 +617,11 @@ textarea:focus-visible,
   gap: 0.35rem;
 }
 .document-card-actions .document-card-edit-btn { position: static; }
+/* Copy link and delete sit in the same icon row as edit (a real request).
+   The delete <form> is only a wrapper, so it doesn't break the row. */
+.document-card-action-form { display: contents; }
+.document-card-edit-btn.is-copied { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+.document-card-delete-btn:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
 .document-card-action-btn { background: var(--surface); }
 .documents-grid .document-card-wrap-actions .landing-card { padding-right: 5.6rem; }
 .documents-grid .document-card-wrap-actions-3 .landing-card { padding-right: 8rem; }

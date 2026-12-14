@@ -79,10 +79,6 @@ router.get('/', async (req, res) => {
   res.render('main-admin-documents', {
     title: 'Documents',
     documents: pagination.items,
-    // The "Uploaded Documents" manage popup lists (and lets an admin
-    // delete) every document regardless of which card-grid page is open
-    // on screen - it's a management list, not the paginated card grid.
-    allDocuments,
     pagination,
     viewingAll: pageSize === Infinity,
     baseHref: '/main-admin/documents?',
