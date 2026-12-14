@@ -209,3 +209,49 @@ test('an unlocked (active) member is not shown the locked banner and can reach t
 
   void memberId;
 });
+
+async function giveParentRole(memberId) {
+  const acct = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(memberId);
+  const role = await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?) ON CONFLICT DO NOTHING').run(acct.id, role.id);
+}
+
+// A real request: "If they don't pay the class fee it will lock their
+// account and they will only be able to log in and see their account page
+// to make a payment."
+test('an unpaid class fee past the semester Fees Due Date locks the family to Accounting; settling it unlocks them', async () => {
+  const mainAdmin = await loginAsMainAdmin();
+  const memberId = await createParentWithAccount(mainAdmin, 'ClassFeeLockFamily', 'class.fee.lock@example.com', 'longenoughpw1');
+  await giveParentRole(memberId);
+  const sem = (await db.prepare("INSERT INTO semesters (title, fees_due_date) VALUES ('Class Fee Lock Sem', '2020-01-15') RETURNING id").get()).id;
+  const cls = (await db.prepare("INSERT INTO classes (day, class_name, hour_position, semester_id, price_cents) VALUES ('monday', 'Fee Lock Class', 1, ?, 2500) RETURNING id").get(sem)).id;
+  const { createCharge } = require('../utils/payments');
+  const chargeId = await createCharge(memberId, null, 'class_registration', cls, 'Fee Lock Class', 2500);
+  const charge = await db.prepare('SELECT due_date, auto_park_family FROM payment_charges WHERE id = ?').get(chargeId);
+  assert.equal(charge.due_date, '2020-01-15');
+  assert.equal(Boolean(charge.auto_park_family), true, 'class fees are Auto-Lock invoices');
+
+  const cookie = await loginAsMember('class.fee.lock@example.com', 'longenoughpw1');
+  const parent = await request(app).get('/parent').set('Cookie', cookie);
+  assert.equal(parent.status, 302);
+  assert.equal(parent.headers.location, '/accounting?locked=1');
+  assert.equal((await request(app).get('/accounting').set('Cookie', cookie)).status, 200);
+
+  await db.prepare("UPDATE payment_charges SET status = 'cancelled' WHERE id = ?").run(chargeId);
+  await require('../utils/payments').recalculateParkedStatus(memberId);
+  const after = await request(app).get('/parent').set('Cookie', cookie);
+  assert.notEqual(after.headers.location, '/accounting?locked=1');
+  assert.equal((await db.prepare('SELECT status FROM member_accounts WHERE member_id = ?').get(memberId)).status, 'active');
+});
+
+test('a class fee that is not yet due does not lock anyone', async () => {
+  const mainAdmin = await loginAsMainAdmin();
+  const memberId = await createParentWithAccount(mainAdmin, 'ClassFeeNotDueFamily', 'class.fee.notdue@example.com', 'longenoughpw1');
+  await giveParentRole(memberId);
+  const sem = (await db.prepare("INSERT INTO semesters (title, fees_due_date) VALUES ('Class Fee Future Sem', '2999-01-15') RETURNING id").get()).id;
+  const cls = (await db.prepare("INSERT INTO classes (day, class_name, hour_position, semester_id, price_cents) VALUES ('monday', 'Future Fee Class', 1, ?, 2500) RETURNING id").get(sem)).id;
+  await require('../utils/payments').createCharge(memberId, null, 'class_registration', cls, 'Future Fee Class', 2500);
+  const cookie = await loginAsMember('class.fee.notdue@example.com', 'longenoughpw1');
+  const parent = await request(app).get('/parent').set('Cookie', cookie);
+  assert.notEqual(parent.headers.location, '/accounting?locked=1');
+});

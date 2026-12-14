@@ -139,9 +139,11 @@ async function applyAutoLock(req) {
   if (!req.portalRoles.some((r) => r.key === 'parent')) return;
   const db = require('../db');
   const payments = require('../utils/payments');
+  // Once per server start (cached): one-time upgrades, e.g. making older
+  // unpaid class fees Auto-Lock, before checking this family.
+  await payments.upgradeParkedToLocked();
   const payerId = await require('../utils/members').primaryParentForBilling(req.portalAccount.member_id);
   if (!(await payments.overdueAutoLockCharge(payerId))) return;
-  await payments.upgradeParkedToLocked();
   await payments.recalculateParkedStatus(payerId);
   const fresh = await db.prepare('SELECT status FROM member_accounts WHERE id = ?').get(req.portalAccount.id);
   if (fresh) req.portalAccount.status = fresh.status;

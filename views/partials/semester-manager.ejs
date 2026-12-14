@@ -27,7 +27,7 @@ function daysForSemester(semesterId) {
     </label>
     <label class="member-form-full">Class Fees Due Date
       <input type="date" name="feesDueDate" />
-      <span class="hint">Every class fee for this semester's classes is billed to the family's account with this due date. Students stay registered whether or not it's paid yet.</span>
+      <span class="hint">Every class fee for this semester's classes is billed to the family's account with this due date. Students stay registered whether or not it's paid yet. If a class fee is still unpaid after this date, the family's parent logins are locked to their Accounting page until it's paid.</span>
     </label>
     <div class="member-form-full">
       <span class="checkbox-group-label">Add a Schedule</span>
@@ -66,6 +66,7 @@ function daysForSemester(semesterId) {
             <tr>
               <td class="roster-name-col">
                 <button type="button" class="semester-title-btn" data-semester-edit-toggle="semester-edit-<%= s.id %>"><%= s.title %></button>
+                <% if (typeof activeKioskSemesterId !== 'undefined' && activeKioskSemesterId === s.id) { %><span class="badge-pill badge-pill-green" title="The current default semester">Current</span><% } %>
               </td>
               <td class="hint"><%= semesterDays.length ? semesterDays.map(function(d){ return classDayLabels[d]; }).join(', ') : 'No days yet' %></td>
               <td class="hint"><%= fmtDue(s.fees_due_date) || '—' %></td>
@@ -90,6 +91,15 @@ function daysForSemester(semesterId) {
                   <label class="member-form-full">Class Fees Due Date
                     <input type="date" name="feesDueDate" value="<%= s.fees_due_date || '' %>" />
                     <span class="hint">Changing it also updates the due date on every unpaid class fee for this semester.</span>
+                  </label>
+                  <%# A real request: "When you click on each semester there is a
+                      setting to make it the current default semester. This
+                      means name tags will only show schedules for that
+                      semester." The same setting as Settings > Kiosk. %>
+                  <label class="checkbox-option member-form-full">
+                    <input type="checkbox" name="makeCurrent" value="1" <%= typeof activeKioskSemesterId !== 'undefined' && activeKioskSemesterId === s.id ? 'checked disabled' : '' %> />
+                    Current default semester
+                    <span class="hint">Name tags, schedule cards and the kiosk only show this semester's class schedules.</span>
                   </label>
                   <div class="member-form-full">
                     <span class="checkbox-group-label">Days</span>

@@ -19,11 +19,17 @@ async function createCharge(memberId, accountId, sourceType, sourceId, descripti
   // Be able to add a due date for all fees charged for classes that are
   // linked to that semester") - a class charge picks it up from its class's
   // semester as it's created.
+  // A later real request: "If they don't pay the class fee it will lock
+  // their account and they will only be able to log in and see their
+  // account page to make a payment." So a class fee is an Auto-Lock
+  // invoice: once it's unpaid past the semester's Fees Due Date the
+  // family is locked to Accounting until it's paid (an admin can still
+  // untick Auto-Lock on one invoice, or unlock a family by hand).
   if (sourceType === 'class_registration') {
     const info = await dbHandle
       .prepare(
-        `INSERT INTO payment_charges (member_id, account_id, source_type, source_id, description, amount_cents, due_date)
-         VALUES (?, ?, ?, ?, ?, ?, (SELECT s.fees_due_date FROM classes c JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?))`
+        `INSERT INTO payment_charges (member_id, account_id, source_type, source_id, description, amount_cents, due_date, auto_park_family)
+         VALUES (?, ?, ?, ?, ?, ?, (SELECT s.fees_due_date FROM classes c JOIN semesters s ON s.id = c.semester_id WHERE c.id = ?), true)`
       )
       .run(memberId, accountId, sourceType, sourceId, description, amountCents, sourceId);
     return info.lastInsertRowid;
@@ -191,6 +197,12 @@ async function upgradeParkedToLocked() {
   if (!(await db.prepare("SELECT 1 FROM app_settings WHERE key = 'auto_lock_upgraded'").get())) {
     await db.prepare('UPDATE members SET parked = false WHERE parked = true').run();
     await db.prepare("INSERT INTO app_settings (key, value) VALUES ('auto_lock_upgraded', '1')").run();
+  }
+  // Class fees billed before they became Auto-Lock invoices (see
+  // createCharge) - turned on once, so an admin's later untick sticks.
+  if (!(await db.prepare("SELECT 1 FROM app_settings WHERE key = 'class_fee_auto_lock'").get())) {
+    await db.prepare("UPDATE payment_charges SET auto_park_family = true WHERE source_type = 'class_registration' AND status = 'pending'").run();
+    await db.prepare("INSERT INTO app_settings (key, value) VALUES ('class_fee_auto_lock', '1')").run();
   }
   upgradeDone = true;
 }
