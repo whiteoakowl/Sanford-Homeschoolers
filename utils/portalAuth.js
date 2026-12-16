@@ -117,6 +117,15 @@ async function memberForAccount(accountId) {
   return db.prepare('SELECT m.* FROM members m JOIN member_accounts ma ON ma.member_id = m.id WHERE ma.id = ?').get(accountId);
 }
 
+// The name a portal's home page greets ("Hello, [name]") - the signed-in
+// account's own member name, or null (Main Admin's master account may
+// have no member record).
+async function greetingNameForAccount(accountId) {
+  if (!accountId) return null;
+  const member = await memberForAccount(accountId);
+  return (member && member.name) || null;
+}
+
 // Self + every other active member sharing the account's own family_id -
 // the full set of people this account can act on behalf of (register for
 // an event, submit a directory/classifieds listing, etc.). Broader than
@@ -211,6 +220,7 @@ async function syncLoginEmail(memberId, email) {
 }
 
 module.exports = {
+  greetingNameForAccount,
   masterAccountId,
   loginEmailTaken,
   syncLoginEmail,

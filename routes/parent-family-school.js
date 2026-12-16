@@ -220,6 +220,7 @@ router.get('/family-school', async (req, res) => {
   const { familyStudents, selectedStudentId, schoolYear, yearOptions, displayedStudents } = await resolveOverviewFilter(req);
   const settings = res.locals.familySettings;
   res.render('parent-family-school-overview', {
+    greetingName: await require('../utils/portalAuth').greetingNameForAccount(req.session.portalAccountId),
     title: 'Family School Management',
     familyStudents,
     selectedStudentId,

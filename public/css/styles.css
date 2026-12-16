@@ -19778,3 +19778,6 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .members-quick-grid li { break-inside: avoid; page-break-inside: avoid; display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0; border-bottom: 1px dashed var(--border); min-width: 0; }
 .members-quick-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .members-quick-type { flex: none; font-size: 0.72rem; color: var(--muted); }
+
+/* "Hello, [name]" above a portal home page's own title. */
+.portal-greeting { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 600; color: var(--muted-dark); }

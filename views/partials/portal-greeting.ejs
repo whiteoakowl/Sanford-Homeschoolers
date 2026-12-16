@@ -1,0 +1,3 @@
+<%# A real request: "Every portal should say hello, [members name]" -
+    the portal home pages whose own title isn't already the greeting. %>
+<p class="portal-greeting">Hello<% if (typeof greetingName !== 'undefined' && greetingName) { %>, <%= greetingName %><% } %></p>

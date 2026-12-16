@@ -354,6 +354,7 @@ router.get('/', requireAdmin, async (req, res) => {
   ).map((a) => ({ ...a, dateLabel: a.published_at ? formatTimestamp(a.published_at) : '' }));
 
   res.render('admin-dashboard', {
+    greetingName: await require('../utils/portalAuth').greetingNameForAccount(req.session.portalAccountId),
     announcements,
     scheduleChangeCount,
     coopWithdrawCount,

@@ -92,6 +92,7 @@ router.get('/', async (req, res) => {
   const refundRequestsCount = await require('../utils/refundRequests').pendingCount().catch(() => 0);
 
   res.render('main-admin-home', {
+    greetingName: await require('../utils/portalAuth').greetingNameForAccount(req.session.portalAccountId),
     title: 'Main Admin',
     refundRequestsCount,
     pendingCount,
