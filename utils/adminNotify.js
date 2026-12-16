@@ -1,7 +1,7 @@
 // Sends an in-app notification (plus email/text, per Main Admin >
 // Notifications) to every active Main Admin account - optionally only
 // those holding `permissionKey`. Used for things that need an admin's
-// attention but have no single owner: a public contact message, a member
+// attention but have no single owner: a member
 // asking to delete their account.
 const db = require('../db');
 const notifications = require('./notifications');

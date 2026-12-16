@@ -17,6 +17,26 @@ const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
 const site = require('../utils/siteBuilder');
+const emailProvider = require('../utils/emailProvider');
+const smsProvider = require('../utils/smsProvider');
+
+// Public contact messages email info@ (replying to the visitor) and never text anyone.
+const sentEmails = [];
+const sentTexts = [];
+const realEmailSend = emailProvider.send;
+const realSmsSend = smsProvider.send;
+emailProvider.send = async (to, subject, body, opts = {}) => {
+  sentEmails.push({ to, subject, body, replyTo: opts.replyTo });
+  return { status: 'sent', detail: null };
+};
+smsProvider.send = async (to, body) => {
+  sentTexts.push({ to, body });
+  return { status: 'sent', detail: null };
+};
+test.after(() => {
+  emailProvider.send = realEmailSend;
+  smsProvider.send = realSmsSend;
+});
 
 test.before(() => app.ready);
 test.after(() => fs.rmSync(testDbPath, { force: true }));
@@ -100,6 +120,14 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
   assert.match(log.text, /Casey Visitor/);
   assert.match(log.text, /Do you have room for a 7 year old\?/);
   assert.match(log.text, /Co-op Classes/);
+  const contactEmails = sentEmails.filter((m) => m.to === 'info@sanfordhomeschoolers.com');
+  assert.equal(contactEmails.length, 1, 'one email to info@ (none for the bot)');
+  assert.match(contactEmails[0].subject, /Co-op Classes - Casey Visitor/);
+  assert.match(contactEmails[0].body, /casey@example\.com/);
+  assert.match(contactEmails[0].body, /555-0100/);
+  assert.match(contactEmails[0].body, /Do you have room for a 7 year old\?/);
+  assert.equal(contactEmails[0].replyTo, 'casey@example.com');
+  assert.equal(sentTexts.length, 0, 'contact messages never send a text');
   const n = await db.prepare("SELECT COUNT(*) AS c FROM notifications WHERE type_key = 'website_contact_message'").get();
-  assert.ok(Number(n.c) >= 1);
+  assert.equal(Number(n.c), 0, 'no admin notifications (and so no texts) for contact messages');
 });

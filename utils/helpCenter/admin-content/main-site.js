@@ -107,7 +107,7 @@ module.exports = {
       keywords: ['support', 'feedback', 'bug report', 'website feedback', 'requests'],
       body: [
         { p: 'Open **Support**. **Website Feedback** and **Support** list what members sent from **Website Feedback and Support**: **Date**, **Submitted By**, **Subject**, **Message**, attachments and **Status**. Update the status as you work through them.' },
-        { p: '**Contact Messages** holds messages visitors send from the public website\'s contact form.' },
+        { p: '**Contact Messages** holds messages visitors send from the public website\'s contact form. Each one is also emailed to info@sanfordhomeschoolers.com (reply to that email to answer the visitor). Contact messages never send text messages.' },
       ],
     },
     {
