@@ -1451,6 +1451,7 @@ textarea:focus-visible,
 
 .login-wrap { text-align: center; }
 .login-wrap .stack-form { text-align: left; }
+.login-wrap .login-forgot-link { align-self: flex-end; font-size: 0.9rem; }
 .login-logo { height: var(--logo-lg); width: var(--logo-lg); display: block; margin: 0 auto 1rem; border-radius: 50%; }
 
 .form-wrap .subtitle { color: var(--muted); margin-bottom: 1.5rem; }

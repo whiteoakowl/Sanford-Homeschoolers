@@ -9,6 +9,7 @@ const { findAccountByEmail, verifyPassword, hashPassword, memberForAccount, fami
 const { generateMemberCode, setPrimaryParent } = require('../utils/members');
 const { savePhotoFile: saveMemberPhotoFile, deletePhotoFile: deleteMemberPhotoFile } = require('../utils/memberPhoto');
 const { createPersistentLimiter } = require('../utils/persistentRateLimit');
+const passwordReset = require('../utils/passwordReset');
 const { GRADE_OPTIONS } = require('../utils/membership');
 const { CLASS_DAY_LABELS_FULL } = require('../utils/classSchedule');
 const { memberScheduleTables } = require('../utils/schedule');
@@ -95,6 +96,54 @@ router.post('/login', async (req, res) => {
   // own requirePortalAuth confines it to /accounting from there), rather
   // than being blocked at login outright the way it used to be.
   res.redirect(account.status === 'suspended' ? '/accounting?locked=1' : next);
+});
+
+// --- Password reset (utils/passwordReset.js). A real request: "Add the
+// password reset." Same answer whether or not the email has an account.
+const resetIpLimiter = createPersistentLimiter({ name: 'reset-ip', windowMs: LOGIN_WINDOW_MS, maxAttempts: 10 });
+const resetEmailLimiter = createPersistentLimiter({ name: 'reset-email', windowMs: LOGIN_WINDOW_MS, maxAttempts: 3 });
+const RESET_SENT_NOTICE = "If that email belongs to a member account, we've sent a link to reset your password. Check your inbox (and spam folder).";
+
+router.get('/forgot-password', (req, res) => {
+  res.render('portal-forgot-password', { title: 'Forgot Password', error: null, notice: null });
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const email = (req.body.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.render('portal-forgot-password', { title: 'Forgot Password', error: 'Enter the email you log in with.', notice: null });
+  }
+  if ((await resetIpLimiter.isRateLimited(req.ip)) || (await resetEmailLimiter.isRateLimited(email.toLowerCase()))) {
+    return res.render('portal-forgot-password', { title: 'Forgot Password', error: 'Too many reset requests. Please wait a few minutes and try again.', notice: null });
+  }
+  await resetIpLimiter.recordFailure(req.ip);
+  await resetEmailLimiter.recordFailure(email.toLowerCase());
+  try {
+    await passwordReset.requestReset(email, req);
+  } catch (err) {
+    console.error('Password reset request failed:', err.message);
+  }
+  res.render('portal-forgot-password', { title: 'Forgot Password', error: null, notice: RESET_SENT_NOTICE });
+});
+
+router.get('/reset-password', async (req, res) => {
+  const token = String(req.query.token || '');
+  const account = await passwordReset.accountForToken(token);
+  res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!account, error: null });
+});
+
+router.post('/reset-password', async (req, res) => {
+  const token = String(req.body.token || '');
+  const password = String(req.body.password || '');
+  if (password !== String(req.body.confirmPassword || '')) {
+    return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: "The two passwords don't match." });
+  }
+  const result = await passwordReset.resetPassword(token, password);
+  if (!result.ok) {
+    return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: result.error });
+  }
+  await emailLoginLimiter.recordSuccess(result.account.email);
+  res.redirect('/login?notice=' + encodeURIComponent('Your password has been reset. Log in with your new password.'));
 });
 
 // A real request: "When you log out of website it should go back to the
