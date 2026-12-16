@@ -292,3 +292,46 @@ test('Co-op Admin Email page: same filter/select-all/compose wiring, reached dir
   assert.match(composePage.text, /Send To/);
   assert.match(composePage.text, /<dialog id="schedule-email-dialog"/);
 });
+
+// A real request: "Under communication make sure emails work." A composed
+// email always goes out by email (even if the member turned that
+// notification type off), carries the Reply-To, reaches the Send To
+// address, and the admin is told when an email could not be sent.
+test('Communication email actually emails each recipient and the Send To address, and reports failures', async () => {
+  const emailProvider = require('../utils/emailProvider');
+  const realSend = emailProvider.send;
+  const sent = [];
+  emailProvider.send = async (to, subject, body, opts = {}) => {
+    sent.push({ to, subject, replyTo: opts.replyTo });
+    return to === 'bounce@example.com' ? { status: 'failed', detail: 'Mailbox unavailable' } : { status: 'sent', detail: null };
+  };
+  try {
+    const { cookie, csrfToken } = await loginAsMainAdmin();
+    const { accountId } = await seedStudentAccount('deliver');
+    await db.prepare("INSERT INTO notification_preferences (member_account_id, type_key, channel, enabled) VALUES (?, 'email_campaign', 'email', 0)").run(accountId);
+    await db.prepare("UPDATE notification_types SET auto_send_email_enabled = 0 WHERE key = 'email_campaign'").run();
+
+    const ok = await request(app)
+      .post('/main-admin/announcements/email/send')
+      .type('form')
+      .set('Cookie', cookie)
+      .send({ _csrf: csrfToken, recipientIds: [String(accountId)], subject: 'Field trip', body: '<p>Bring lunch</p>', replyTo: 'board@example.com', sendTo: 'extra@example.com', sendOption: 'now' });
+    assert.equal(ok.status, 302);
+    assert.deepEqual(sent.map((s) => s.to).sort(), ['email-student-deliver@example.com', 'extra@example.com']);
+    assert.ok(sent.every((s) => s.subject === 'Field trip' && s.replyTo === 'board@example.com'));
+    assert.equal(decodeURIComponent(ok.headers.location.split('notice=')[1]), 'Sent to 1 member(s).');
+
+    sent.length = 0;
+    const bad = await request(app)
+      .post('/admin/announcements/email/send')
+      .type('form')
+      .set('Cookie', cookie)
+      .send({ _csrf: csrfToken, recipientIds: [String(accountId)], subject: 'Second', body: '<p>x</p>', sendTo: 'bounce@example.com', sendOption: 'now' });
+    assert.equal(bad.status, 302);
+    const notice = decodeURIComponent(bad.headers.location.split('notice=')[1]);
+    assert.match(notice, /1 email\(s\) delivered, 1 not sent \(bounce@example\.com: Mailbox unavailable\)/);
+  } finally {
+    emailProvider.send = realSend;
+    await db.prepare("UPDATE notification_types SET auto_send_email_enabled = 1 WHERE key = 'email_campaign'").run();
+  }
+});

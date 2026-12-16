@@ -155,21 +155,50 @@ async function resolveRecipients({ recipientIds, memberIds } = {}) {
 // send_to) so a scheduled send still reaches it once sendScheduled()
 // actually fires, same reasoning recipient_account_ids is captured at
 // compose time for.
+// Emails every recipient (always by email - see notify()'s forceEmail)
+// and the optional Send To address, and tallies what actually happened
+// so the admin is told about failures instead of a bare "Sent".
+async function deliverCampaign({ subject, bodyHtml, replyTo, sendTo, recipients }) {
+  const tally = { sent: 0, failed: 0, skipped: 0, problems: [] };
+  const count = (result, who) => {
+    const status = result && result.status;
+    if (status === 'sent') tally.sent += 1;
+    else {
+      tally[status === 'failed' ? 'failed' : 'skipped'] += 1;
+      if (result && result.detail && tally.problems.length < 5) tally.problems.push(`${who}: ${result.detail}`);
+    }
+  };
+  for (const accountId of recipients) {
+    const notificationId = await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml, replyTo: replyTo || null, forceEmail: true });
+    const delivery = await db.prepare("SELECT status, detail FROM notification_deliveries WHERE notification_id = ? AND channel = 'email'").get(notificationId);
+    const account = await db.prepare('SELECT email FROM member_accounts WHERE id = ?').get(accountId);
+    count(delivery, (account && account.email) || `account ${accountId}`);
+  }
+  if (sendTo) count(await emailProvider.send(sendTo, subject, bodyHtml, { replyTo: replyTo || null }), sendTo);
+  return tally;
+}
+
+// "Sent to 3 member(s)." plus a note when any email didn't go out.
+function summarizeDelivery(tally, recipientCount) {
+  let msg = `Sent to ${recipientCount} member(s).`;
+  if (tally && (tally.failed || tally.skipped)) {
+    msg += ` ${tally.sent} email(s) delivered, ${tally.failed + tally.skipped} not sent`;
+    if (tally.problems.length) msg += ` (${tally.problems.join('; ')})`;
+    msg += '.';
+  }
+  return msg;
+}
+
 async function createAndSend({ subject, bodyHtml, replyTo, sendTo, recipientAccountIds, sentByAccountId, sentByPortal }) {
   const recipients = [...new Set(recipientAccountIds)];
-  for (const accountId of recipients) {
-    await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml, replyTo: replyTo || null });
-  }
-  if (sendTo) {
-    await emailProvider.send(sendTo, subject, bodyHtml, { replyTo: replyTo || null });
-  }
+  const delivery = await deliverCampaign({ subject, bodyHtml, replyTo, sendTo, recipients });
   const info = await db
     .prepare(
       `INSERT INTO email_campaigns (subject, body_html, reply_to, send_to, recipient_account_ids, recipient_count, status, sent_at, sent_by_portal, created_by_account_id)
        VALUES (?, ?, ?, ?, ?, ?, 'sent', now_text(), ?, ?) RETURNING id`
     )
     .get(subject, bodyHtml, replyTo || null, sendTo || null, JSON.stringify(recipients), recipients.length, sentByPortal, sentByAccountId);
-  return { id: info.id, recipientCount: recipients.length };
+  return { id: info.id, recipientCount: recipients.length, delivery };
 }
 
 async function createScheduled({ subject, bodyHtml, replyTo, sendTo, recipientAccountIds, scheduledAt, sentByAccountId, sentByPortal }) {
@@ -202,13 +231,8 @@ async function sendScheduled(id) {
   if (!claimed) return null;
   const campaign = await db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(id);
   const recipients = JSON.parse(campaign.recipient_account_ids || '[]');
-  for (const accountId of recipients) {
-    await notify(accountId, 'email_campaign', { title: campaign.subject, body: campaign.body_html, replyTo: campaign.reply_to || null });
-  }
-  if (campaign.send_to) {
-    await emailProvider.send(campaign.send_to, campaign.subject, campaign.body_html, { replyTo: campaign.reply_to || null });
-  }
-  return campaign;
+  const delivery = await deliverCampaign({ subject: campaign.subject, bodyHtml: campaign.body_html, replyTo: campaign.reply_to, sendTo: campaign.send_to, recipients });
+  return { ...campaign, delivery };
 }
 
 async function listCampaigns(limit = 25) {
@@ -216,6 +240,7 @@ async function listCampaigns(limit = 25) {
 }
 
 module.exports = {
+  summarizeDelivery,
   AGE_GROUPS,
   ageGroupKeyForBirthday,
   ageFromBirthday,

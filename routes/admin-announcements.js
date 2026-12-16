@@ -192,14 +192,14 @@ router.post('/announcements/email/send', requireAdmin, async (req, res) => {
     return res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Scheduled for ${formatFriendlyTimestamp(easternInputToUtcText(scheduledAt))}. It will send automatically then.`));
   }
 
-  const { recipientCount } = await emailComposer.createAndSend({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, sentByAccountId: null, sentByPortal: 'coop_admin' });
-  res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Sent to ${recipientCount} member(s).`));
+  const { recipientCount, delivery } = await emailComposer.createAndSend({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, sentByAccountId: null, sentByPortal: 'coop_admin' });
+  res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(emailComposer.summarizeDelivery(delivery, recipientCount)));
 });
 
 router.post('/announcements/email/:id/send', requireAdmin, async (req, res) => {
   const campaign = await emailComposer.sendScheduled(req.params.id);
   if (!campaign) return res.redirect('/admin/announcements/email?error=' + encodeURIComponent('That email was already sent or does not exist.'));
-  res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Sent to ${campaign.recipient_count} member(s).`));
+  res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(emailComposer.summarizeDelivery(campaign.delivery, campaign.recipient_count)));
 });
 
 // Communication > Text tab (item 13): same "full member list + Filter

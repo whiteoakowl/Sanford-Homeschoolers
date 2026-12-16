@@ -524,7 +524,10 @@ router.post('/classes/:id/message', requireClassesOrAttendance, async (req, res)
           replyTo: req.portalAccount.email || null,
         });
   const n = result.recipientCount;
-  res.json({ ok: true, recipientCount: n, message: `${channel === 'text' ? 'Text' : 'Email'} sent to ${n} parent${n === 1 ? '' : 's'}.` });
+  const d = result.delivery;
+  const unsent = d ? d.failed + d.skipped : 0;
+  const note = unsent ? ` ${unsent} email${unsent === 1 ? '' : 's'} could not be sent${d.problems.length ? ` (${d.problems.join('; ')})` : ''}.` : '';
+  res.json({ ok: true, recipientCount: n, message: `${channel === 'text' ? 'Text' : 'Email'} sent to ${n} parent${n === 1 ? '' : 's'}.${note}` });
 });
 
 function escapeHtml(v) {
