@@ -18739,10 +18739,11 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 /* Teacher class Attendance tab: Send Email / Send Text checkbox columns
    and the student info pop-up (views/partials/class-attendance-grid.ejs,
    teacher-student-info.ejs). */
-.roster-table .contact-col { text-align: center; white-space: nowrap; width: 1%; }
+.roster-table .contact-col { text-align: center; white-space: nowrap; width: 2.25rem; min-width: 2.25rem; max-width: 2.25rem; padding-left: 0.2rem; padding-right: 0.2rem; }
 .roster-table td.contact-col input[type=checkbox] { width: 1.15rem; height: 1.15rem; }
-.contact-col-btn { display: block; margin: 0 auto 0.25rem; font: inherit; font-size: 0.78rem; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid var(--brand, #2563eb); background: var(--brand-light, #eef4ff); color: var(--brand-dark, #1e3a8a); cursor: pointer; white-space: nowrap; }
-.contact-col-all { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
+.contact-col-btn { display: flex; align-items: center; justify-content: center; margin: 0 auto 0.25rem; width: 1.75rem; height: 1.75rem; padding: 0; border-radius: 999px; border: 1px solid var(--brand, #2563eb); background: var(--brand-light, #eef4ff); color: var(--brand-dark, #1e3a8a); cursor: pointer; }
+.contact-col-btn .icon { width: 0.95rem; height: 0.95rem; }
+.contact-col-all { display: block; margin: 0 auto; width: 1rem; height: 1rem; }
 .roster-name-col .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--brand-dark, #1e3a8a); text-decoration: underline; cursor: pointer; text-align: left; }
 .teacher-student-info h3 { margin: 0 0 0.35rem; }
 .teacher-student-info h4 { margin: 1rem 0 0.35rem; }

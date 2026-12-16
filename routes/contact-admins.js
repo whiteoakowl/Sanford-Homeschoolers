@@ -87,8 +87,14 @@ router.post('/contact-admins', requirePortalAuth, async (req, res) => {
     'INSERT INTO contact_admin_messages (leadership_team, sender_email, sender_name, sender_member_id, title, message, recipient_email) VALUES (?, ?, ?, ?, ?, ?, ?)'
   ).run(department.title, senderEmail, (member && member.name) || null, (member && member.id) || null, title, message, recipients.join(', ') || null);
 
+  // A real request: "When messages are sent through the member contact
+  // form. Email is sent to the admin email attached to that department" -
+  // each person holding that Admin Position, at their position contact
+  // email (or their own email when none is set). Email only, never text.
+  const from = [(member && member.name) || '', senderEmail ? `(${senderEmail})` : ''].filter(Boolean).join(' ') || 'a co-op member';
   for (const recipientEmail of recipients) {
-    await emailProvider.send(recipientEmail, 'Contact Admins: ' + title, message + '\n\nFrom: ' + (senderEmail || 'a co-op member'), { replyTo: senderEmail || null });
+    const out = await emailProvider.send(recipientEmail, 'Contact Admins: ' + title, `${message}\n\nFrom: ${from}\nDepartment: ${department.title}`, { replyTo: senderEmail || null });
+    if (out && out.status === 'failed') console.error(`Contact Admins email to ${department.title} failed:`, out.detail);
   }
 
   redirectTo(req, res, { notice: 'Your message was sent to ' + department.title + '.' });

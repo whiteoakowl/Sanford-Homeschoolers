@@ -101,11 +101,19 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   assert.equal((await regOf(parent)).status, 'cancelled', 'seat released');
   assert.equal((await payments.getCharge(reg.charge_id)).status, 'cancelled');
 
-  // Book again -> pay -> booked.
+  // Book again -> pay -> booked, and the family gets its confirmation
+  // (email/text/in-app) only once the payment goes through.
+  const confirmations = () => db.prepare("SELECT * FROM notifications WHERE type_key = 'event_registration' AND link_url = ?").all(`/events/${eventId}`);
+  assert.equal((await confirmations()).length, 0, 'no confirmation for a held, unpaid ticket');
   await agent.post(`/events/${eventId}/register`).set('Accept', 'application/json').type('form').send({ _csrf: csrf, memberId: parent });
   res = await agent.get(`/events/${eventId}/pay`);
   checkoutId = /cs_test_(\d+)/.exec(res.headers.location)[1];
   await webhook('checkout.session.completed', checkoutId);
+  const sentConfirmations = await confirmations();
+  assert.equal(sentConfirmations.length, 1, 'paid ticket sends one confirmation');
+  assert.match(sentConfirmations[0].body, /Zoo Trip/);
+  await webhook('checkout.session.completed', checkoutId);
+  assert.equal((await confirmations()).length, 1, 'a repeated webhook does not send it twice');
   reg = await regOf(parent);
   assert.equal(reg.status, 'confirmed');
   const paid = await payments.getCharge(reg.charge_id);

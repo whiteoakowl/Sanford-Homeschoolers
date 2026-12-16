@@ -85,3 +85,39 @@ test('a legacy plain-text letter body still shows its paragraph breaks in the re
   assert.match(notificationsPage.text, /<p>Hi Letter Recipient,<\/p>/);
   assert.match(notificationsPage.text, /<p>Welcome aboard!<\/p>/);
 });
+
+// A real request: "When membership is approved member receive an email
+// confirmation. When denied as well."
+test('approving and denying a membership request each email the applicant', async () => {
+  const emailProvider = require('../utils/emailProvider');
+  const realSend = emailProvider.send;
+  const realConfigured = emailProvider.isConfigured;
+  const sent = [];
+  emailProvider.send = async (to, subject) => {
+    sent.push({ to, subject });
+    return { status: 'sent', detail: null };
+  };
+  try {
+    const mk = async (name, email) => {
+      const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES (?, ?, 'parent', 1) RETURNING id").get(name, 'MA-' + email)).id;
+      return (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, ?, ?, 'pending') RETURNING id").get(memberId, email, hashPassword('testpassword123'))).id;
+    };
+    const approveId = await mk('Abby Approve', 'abby-approve@example.com');
+    const denyId = await mk('Dana Deny', 'dana-deny@example.com');
+    await membershipApprovals.approveRequest(approveId, null);
+    await membershipApprovals.denyRequest(denyId);
+    assert.ok(sent.some((m) => m.to === 'abby-approve@example.com'), 'approval emailed');
+    assert.ok(sent.some((m) => m.to === 'dana-deny@example.com'), 'denial emailed');
+
+    // Even with the letter templates blanked out, a default letter still goes.
+    await db.prepare("UPDATE membership_letter_templates SET subject = '', body = ''").run();
+    const approve2 = await mk('Ben Blank', 'ben-blank@example.com');
+    await membershipApprovals.approveRequest(approve2, null);
+    const blank = sent.find((m) => m.to === 'ben-blank@example.com');
+    assert.ok(blank, 'default approval emailed');
+    assert.equal(blank.subject, 'Your membership is approved');
+  } finally {
+    emailProvider.send = realSend;
+    emailProvider.isConfigured = realConfigured;
+  }
+});

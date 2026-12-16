@@ -96,13 +96,8 @@
       <div data-split-invoice-rows></div>
       <button type="button" class="link-btn" data-split-invoice-add>+ Split Invoice</button>
 
-      <div class="member-form-full accounting-email-family-row">
-        <span class="class-form-field-label">Email Family? <svg class="icon" title="Sends a one-time notification about this invoice to the family's own portal account."><use href="#icon-info-circle"/></svg></span>
-        <div class="checkbox-group">
-          <label class="checkbox-option"><input type="radio" name="emailFamily" value="yes" /> Yes</label>
-          <label class="checkbox-option"><input type="radio" name="emailFamily" value="no" checked /> No</label>
-        </div>
-      </div>
+      <%# A real request: "check box at the bottom that says email member a copy. If not selected, its not emailed to them." %>
+      <label class="checkbox-option member-form-full accounting-email-member"><input type="checkbox" name="emailMember" value="1" /> Email member a copy</label>
 
       <div class="member-form-full">
         <button type="submit" class="primary-btn"><%= isEdit ? 'Update Invoice' : 'Create Invoice' %></button>

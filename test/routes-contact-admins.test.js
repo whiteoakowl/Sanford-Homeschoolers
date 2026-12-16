@@ -138,16 +138,33 @@ test('POST /contact-admins: a per-position contact_email override wins over the 
   const page = await request(app).get('/contact-admins').set('Cookie', sender.cookie);
   const csrfToken = extractCsrf(page.text);
 
-  const res = await request(app)
-    .post('/contact-admins')
-    .set('Cookie', sender.cookie)
-    .type('form')
-    .send({ positionId, title: 'Override test', message: 'Should go to the override address', _csrf: csrfToken });
+  const emailProvider = require('../utils/emailProvider');
+  const realSend = emailProvider.send;
+  const sent = [];
+  emailProvider.send = async (to, subject, body, opts = {}) => {
+    sent.push({ to, subject, body, replyTo: opts.replyTo });
+    return { status: 'sent', detail: null };
+  };
+  let res;
+  try {
+    res = await request(app)
+      .post('/contact-admins')
+      .set('Cookie', sender.cookie)
+      .type('form')
+      .send({ positionId, title: 'Override test', message: 'Should go to the override address', _csrf: csrfToken });
+  } finally {
+    emailProvider.send = realSend;
+  }
   assert.equal(res.status, 302);
 
   const saved = await db.prepare('SELECT * FROM contact_admin_messages WHERE title = ?').get('Override test');
   assert.ok(saved);
   assert.equal(saved.recipient_email, 'department-override@example.com');
+  // The department's email actually receives it, replying to the sender.
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'department-override@example.com');
+  assert.equal(sent[0].subject, 'Contact Admins: Override test');
+  assert.match(sent[0].body, /Department: Vice President \(Override\)/);
 });
 
 test('POST /contact-admins: a submission missing a required field is rejected, not saved', async () => {

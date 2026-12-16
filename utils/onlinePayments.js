@@ -124,7 +124,45 @@ async function completeCheckoutSession(session) {
     }
   }
   await clearHolds(items.map((i) => i.id));
+  await confirmPaidEventTickets(items.map((i) => i.id), claimed.account_id);
   return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
+}
+
+// A real request: "When signing for an event, they should receive an
+// email confirmation." A ticket that has to be paid online sends the
+// family to Stripe before routes/events.js's own confirmation runs, so
+// the confirmation goes out here once the payment is recorded.
+async function confirmPaidEventTickets(chargeIds, fallbackAccountId) {
+  if (!chargeIds.length) return;
+  try {
+    const regs = await db
+      .prepare(
+        `SELECT er.event_id, er.registered_by_account_id, e.title, m.name AS member_name
+         FROM event_registrations er
+         JOIN events e ON e.id = er.event_id
+         JOIN members m ON m.id = er.member_id
+         JOIN payment_charges pc ON pc.id = er.charge_id
+         WHERE pc.source_type = 'event_registration' AND er.status = 'confirmed'
+           AND er.charge_id IN (${chargeIds.map(() => '?').join(',')})
+         ORDER BY er.id`
+      )
+      .all(...chargeIds);
+    if (!regs.length) return;
+    const { renderTemplate } = require('./notificationTemplates');
+    const notifications = require('./notifications');
+    const sent = new Set();
+    for (const r of regs) {
+      const accountId = r.registered_by_account_id || fallbackAccountId;
+      const key = `${accountId}:${r.event_id}`;
+      if (!accountId || sent.has(key)) continue;
+      sent.add(key);
+      const names = regs.filter((x) => x.event_id === r.event_id && (x.registered_by_account_id || fallbackAccountId) === accountId).map((x) => x.member_name);
+      const rendered = await renderTemplate('event_registration_confirmed', { eventTitle: r.title, memberName: names.join(', ') });
+      await notifications.notify(accountId, 'event_registration', { title: rendered.subject, body: rendered.body, linkUrl: '/events/' + r.event_id });
+    }
+  } catch (err) {
+    console.error('Paid event confirmation failed:', err.message);
+  }
 }
 
 // --- Pay-to-book holds (a real request: "Event calendar charges are

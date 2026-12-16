@@ -113,6 +113,8 @@ test('New/Edit Invoice form: Family read-only, Category/Due Date/Admin Notes/Aut
   const category = await db.prepare("SELECT * FROM event_accounting_categories WHERE name = 'Invoice Form Category'").get();
 
   const newInvoicePage = await request(app).get(`/main-admin/accounting/invoices/new?memberId=${memberId}`).set('Cookie', admin.cookie);
+  assert.match(newInvoicePage.text, /<input type="checkbox" name="emailMember" value="1" \/> Email member a copy/, 'Email member a copy checkbox, unchecked by default');
+  assert.doesNotMatch(newInvoicePage.text, /name="emailFamily"/);
   assert.equal(newInvoicePage.status, 200);
   // A real request: "Invoice, payment and adjustment button should be a
   // page to create an invoice... and select member" - member selection
@@ -135,7 +137,7 @@ test('New/Edit Invoice form: Family read-only, Category/Due Date/Admin Notes/Aut
       amount: '20.00',
       splitDescription: ['Materials Fee'],
       splitAmount: ['5.00'],
-      emailFamily: 'yes',
+      emailMember: '1',
       _csrf: extractCsrf(newInvoicePage.text),
     });
   // A real request: "After you click save it goes back to main admin
@@ -177,7 +179,7 @@ test('New/Edit Invoice form: Family read-only, Category/Due Date/Admin Notes/Aut
       date: '2026-10-08',
       dueDate: '2026-10-15',
       autoParkFamily: '',
-      emailFamily: 'no',
+
       _csrf: extractCsrf(editPage.text),
     });
   const updated = await db.prepare('SELECT * FROM payment_charges WHERE id = ?').get(main.id);
@@ -185,6 +187,48 @@ test('New/Edit Invoice form: Family read-only, Category/Due Date/Admin Notes/Aut
   assert.equal(updated.amount_cents, 2200);
   assert.equal(updated.due_date, '2026-10-15');
   assert.equal(updated.auto_park_family, false);
+  const invoiceEmails = await db.prepare("SELECT COUNT(*) AS c FROM email_campaigns WHERE subject LIKE 'New Invoice%'").get();
+  assert.equal(Number(invoiceEmails.c), 1, 'saving without Email member a copy checked emails nothing');
+});
+
+// A real request: "Invoices, payments, and adjustment forms should have a
+// check box at the bottom that says email member a copy. If not selected,
+// its not emailed to them."
+test('Payment, refund/adjustment and credit forms email the member a copy only when the box is checked', async () => {
+  const admin = await loginAsMainAdmin();
+  const memberId = await createMemberWithAccount('Ellie Emailcopy');
+  const chargeId = await payments.createCharge(memberId, null, 'manual', null, 'Copy Test Fee', 5000);
+  const emailsFor = (prefix) => db.prepare('SELECT * FROM email_campaigns WHERE subject LIKE ? ORDER BY id').all(prefix + '%Copy Test Fee');
+
+  const paymentPage = await request(app).get(`/main-admin/accounting/payments/new?memberId=${memberId}`).set('Cookie', admin.cookie);
+  assert.match(paymentPage.text, /name="emailMember" value="1" \/> Email member a copy/);
+  const csrf = extractCsrf(paymentPage.text);
+  const post = (url, body) => request(app).post(url).set('Cookie', admin.cookie).type('form').send({ ...body, _csrf: csrf });
+
+  await post('/main-admin/accounting/payments', { memberId: String(memberId), chargeId: String(chargeId), amount: '5.00', method: 'Cash' });
+  assert.equal((await emailsFor('Payment Received')).length, 0, 'unchecked: no email');
+  await post('/main-admin/accounting/payments', { memberId: String(memberId), chargeId: String(chargeId), amount: '7.00', method: 'Cash', emailMember: '1' });
+  const paid = await emailsFor('Payment Received');
+  assert.equal(paid.length, 1);
+  assert.match(paid[0].body_html, /\$7\.00/);
+
+  await post('/main-admin/accounting/payments', { memberId: String(memberId), chargeId: String(chargeId), direction: 'refund', adjustmentType: 'discount', amount: '2.00', emailMember: '1' });
+  assert.equal((await emailsFor('Account Discount')).length, 1);
+
+  await post('/main-admin/accounting/credits', { memberId: String(memberId), chargeId: String(chargeId), amount: '1.00', note: 'Volunteer hours' });
+  assert.equal((await emailsFor('Account Credit')).length, 0, 'unchecked credit: no email');
+  await post('/main-admin/accounting/credits', { memberId: String(memberId), chargeId: String(chargeId), amount: '1.00', note: 'Volunteer hours', emailMember: '1' });
+  const credit = await emailsFor('Account Credit');
+  assert.equal(credit.length, 1);
+  assert.match(credit[0].body_html, /Volunteer hours/);
+
+  await post(`/main-admin/accounting/charges/${chargeId}/payments`, { amount: '3.00', method: 'Check', emailMember: '1' });
+  assert.equal((await emailsFor('Payment Received')).length, 2, 'per-charge Record Payment dialog emails too');
+
+  const adjustmentsPage = await request(app).get('/main-admin/accounting/adjustments').set('Cookie', admin.cookie);
+  assert.match(adjustmentsPage.text, /name="emailMember" value="1" \/> Email member a copy/);
+  const paymentsPage = await request(app).get('/main-admin/accounting/payments').set('Cookie', admin.cookie);
+  assert.match(paymentsPage.text, /name="emailMember" value="1" \/> Email member a copy/);
 });
 
 test('Auto-Lock/Unlock: an overdue auto-lock invoice locks the family; paying it off unlocks them', async () => {

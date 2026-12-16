@@ -349,6 +349,45 @@ async function accountIdsForMember(memberId) {
   return (await db.prepare("SELECT id FROM member_accounts WHERE member_id = ? AND status IN ('active', 'pending', 'suspended')").all(memberId)).map((a) => a.id);
 }
 
+function escapeHtml(text) {
+  return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// A real request: "Invoices, payments, and adjustment forms should have a
+// check box at the bottom that says email member a copy. If not selected,
+// its not emailed to them." Every such form posts emailMember=1 when it's
+// checked; nothing is emailed otherwise.
+function wantsMemberCopy(body) {
+  return body.emailMember === '1' || body.emailFamily === 'yes';
+}
+
+const ADJUSTMENT_LABELS = { refund: 'refund', exemption: 'exemption', credit: 'credit', discount: 'discount' };
+
+async function emailMemberPaymentCopy(charge, amountCents, adjustmentType, note, sentByAccountId) {
+  const recipientAccountIds = await accountIdsForMember(charge.member_id);
+  if (!recipientAccountIds.length) return;
+  const amount = payments.formatCents(Math.abs(amountCents));
+  const what = escapeHtml(charge.description);
+  let subject;
+  let lead;
+  if (amountCents > 0) {
+    subject = 'Payment Received - ' + charge.description;
+    lead = `A payment of <strong>${amount}</strong> was recorded on your account for <strong>${what}</strong>.`;
+  } else {
+    const label = ADJUSTMENT_LABELS[adjustmentType] || 'adjustment';
+    subject = `Account ${label.charAt(0).toUpperCase() + label.slice(1)} - ` + charge.description;
+    lead = `A ${label} of <strong>${amount}</strong> was applied to your account for <strong>${what}</strong>.`;
+  }
+  const noteHtml = note ? `<p>Note: ${escapeHtml(note)}</p>` : '';
+  await emailComposer.createAndSend({
+    subject,
+    bodyHtml: `<p>${lead}</p>${noteHtml}<p>Visit the Accounting page in your portal to see your current balance.</p>`,
+    recipientAccountIds,
+    sentByAccountId,
+    sentByPortal: 'main_admin',
+  });
+}
+
 // "Email Family?" (the reference screenshot) - a real notification, not
 // just a form choice that goes nowhere, reusing the same in-app
 // notification abstraction every other email feature in this app already
@@ -358,7 +397,7 @@ async function emailFamilyAboutInvoice(memberId, description, amountCents, sentB
   if (!recipientAccountIds.length) return;
   await emailComposer.createAndSend({
     subject: 'New Invoice - ' + description,
-    bodyHtml: `<p>A new invoice has been added to your account: <strong>${description}</strong> &mdash; ${payments.formatCents(amountCents)}. Visit the Accounting page in your portal for details.</p>`,
+    bodyHtml: `<p>A new invoice has been added to your account: <strong>${escapeHtml(description)}</strong> &mdash; ${payments.formatCents(amountCents)}. Visit the Accounting page in your portal for details.</p>`,
     recipientAccountIds,
     sentByAccountId,
     sentByPortal: 'main_admin',
@@ -481,7 +520,7 @@ router.post('/invoices', requirePortalPermission('view_accounting_invoices'), as
     dueDate: (req.body.dueDate || '').trim() || null,
     adminNotes: (req.body.adminNotes || '').trim() || null,
     autoParkFamily: req.body.autoParkFamily === '1',
-    emailFamily: req.body.emailFamily === 'yes',
+    emailFamily: wantsMemberCopy(req.body),
   };
   const lineItems = [{ description, amountCents }, ...splitLineItems(req.body)];
   for (const item of lineItems) {
@@ -514,7 +553,7 @@ router.post('/invoices/:id/update', requirePortalPermission('view_accounting_inv
     dueDate: (req.body.dueDate || '').trim() || null,
     adminNotes: (req.body.adminNotes || '').trim() || null,
     autoParkFamily: req.body.autoParkFamily === '1',
-    emailFamily: req.body.emailFamily === 'yes',
+    emailFamily: wantsMemberCopy(req.body),
   };
   await payments.updateCharge(charge.id, { description, amountCents, ...details });
   const extraItems = splitLineItems(req.body);
@@ -616,6 +655,7 @@ router.post('/payments/quick', requirePortalPermission('view_accounting_payments
   const chargeId = await payments.createCharge(memberId, req.portalAccount.id, 'manual', null, `Walk-up Payment (${label})`, amountCents);
   await payments.recordPayment(chargeId, amountCents, 'manual', req.portalAccount.id, note, null);
   await auditLog.record(req.portalAccount.id, 'payment_recorded', 'payment_charge', chargeId, `${payments.formatCents(amountCents)} - ${note}`);
+  if (wantsMemberCopy(req.body)) await emailMemberPaymentCopy(await payments.getCharge(chargeId), amountCents, null, note, req.portalAccount.id);
   res.redirect('/main-admin/accounting/payments?notice=' + encodeURIComponent('Payment recorded.'));
 });
 
@@ -675,6 +715,7 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
   }
   await payments.recordPayment(charge.id, amountCents, 'manual', req.portalAccount.id, note, isRefund ? req.body.adjustmentType : null);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_recorded' : 'payment_recorded', 'payment_charge', charge.id, `${payments.formatCents(Math.abs(amountCents))}${note ? ' - ' + note : ''}`);
+  if (wantsMemberCopy(req.body)) await emailMemberPaymentCopy(charge, amountCents, isRefund ? req.body.adjustmentType : null, note, req.portalAccount.id);
   // A real request: "After you click save it goes back to main admin
   // portal account page" - the Accounts list, not the member's own
   // Account page (the per-charge Record Payment dialog there still
@@ -774,6 +815,7 @@ router.post('/credits', requirePortalPermission('view_accounting_adjustments'), 
   const note = (req.body.note || '').trim();
   await payments.recordPayment(charge.id, -amountCents, 'manual', req.portalAccount.id, note, 'credit');
   await auditLog.record(req.portalAccount.id, 'refund_recorded', 'payment_charge', charge.id, `${payments.formatCents(amountCents)} credit${note ? ' - ' + note : ''}`);
+  if (wantsMemberCopy(req.body)) await emailMemberPaymentCopy(charge, -amountCents, 'credit', note, req.portalAccount.id);
   res.redirect(back + '?notice=' + encodeURIComponent('Credit given.'));
 });
 
@@ -1026,6 +1068,7 @@ router.post('/charges/:id/payments', async (req, res) => {
   }
   await payments.recordPayment(charge.id, amountCents, 'manual', req.portalAccount.id, note, isRefund ? req.body.adjustmentType : null);
   await auditLog.record(req.portalAccount.id, isRefund ? 'refund_recorded' : 'payment_recorded', 'payment_charge', charge.id, `${payments.formatCents(Math.abs(amountCents))}${note ? ' - ' + note : ''}`);
+  if (wantsMemberCopy(req.body)) await emailMemberPaymentCopy(charge, amountCents, isRefund ? req.body.adjustmentType : null, note, req.portalAccount.id);
   res.redirect(`/main-admin/accounting/members/${charge.member_id}?notice=` + encodeURIComponent(isRefund ? 'Refund recorded.' : 'Payment recorded.'));
 });
 

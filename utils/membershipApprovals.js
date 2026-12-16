@@ -83,13 +83,19 @@ function toDisplayHtml(text) {
 }
 
 // Sends the given letter (approval/denial) to the account, through the
-// same notify() every other feature already uses - see that function's
-// own header comment for why this never makes a real network call (no
-// email vendor configured anywhere in this app) while still recording an
-// honest, auditable attempt.
+// same notify() every other feature already uses, which emails the
+// applicant (Telnyx email) and records the attempt.
+// A real request: "When membership is approved member receive an email
+// confirmation. When denied as well." A missing letter template falls
+// back to a plain default so the applicant is never left without one.
+const DEFAULT_LETTERS = {
+  approval: { subject: 'Your membership is approved', body: '<p>Hi {{name}},</p><p>Your Sanford Homeschoolers membership has been approved. You can now log in to the member portal.</p>' },
+  denial: { subject: 'Your membership request', body: '<p>Hi {{name}},</p><p>Thank you for your interest in Sanford Homeschoolers. Unfortunately we are unable to approve your membership request at this time.</p>' },
+};
+
 async function sendLetter(accountId, kind, recipientName) {
   const templates = await getLetterTemplates();
-  const template = templates[kind];
+  const template = templates[kind] && (templates[kind].subject || templates[kind].body) ? templates[kind] : DEFAULT_LETTERS[kind];
   if (!template) return;
   const typeKey = kind === 'approval' ? 'membership_approved' : 'membership_denied';
   await notify(accountId, typeKey, {

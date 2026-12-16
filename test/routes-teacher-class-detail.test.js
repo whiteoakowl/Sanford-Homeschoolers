@@ -328,8 +328,11 @@ test('Attendance tab: student names open their info; Email and Text columns mess
   const tab = await request(app).get(`/teacher/classes/${classId}?tab=attendance`).set('Cookie', cookie);
   assert.equal(tab.status, 200);
   assert.match(tab.text, new RegExp(`data-student-info="${kid}">Cody Contact<`));
-  assert.match(tab.text, /data-contact-send="email">Send Email</);
-  assert.match(tab.text, /data-contact-send="text">Send Text</);
+  // Icon-only, narrow Email/Text columns.
+  assert.match(tab.text, /data-contact-send="email" aria-label="Send Email" title="Send Email"><svg class="icon"><use href="#icon-mail"\/><\/svg><\/button>/);
+  assert.match(tab.text, /data-contact-send="text" aria-label="Send Text" title="Send Text"><svg class="icon"><use href="#icon-message-square"\/><\/svg><\/button>/);
+  assert.doesNotMatch(tab.text, /data-contact-send="[a-z]+"[^>]*>[^<]/, 'no button text, icon only');
+  assert.doesNotMatch(tab.text, /\/> All<\/label>/);
   assert.match(tab.text, /data-contact-all="email"/);
   assert.match(tab.text, new RegExp(`data-contact-pick="email" value="${kid}"`));
   assert.match(tab.text, new RegExp(`data-contact-pick="text" value="${kid}"`));
@@ -338,7 +341,7 @@ test('Attendance tab: student names open their info; Email and Text columns mess
   // The teacher menu's Attendance page has the same columns.
   const page2 = await request(app).get(`/teacher/classes/${classId}/attendance`).set('Cookie', cookie);
   assert.equal(page2.status, 200);
-  assert.match(page2.text, /data-contact-send="email">Send Email</);
+  assert.match(page2.text, /data-contact-send="email" aria-label="Send Email"/);
   assert.match(page2.text, new RegExp(`data-contact-pick="text" value="${kid}"`));
   assert.match(page2.text, /id="class-message-dialog"/);
 
