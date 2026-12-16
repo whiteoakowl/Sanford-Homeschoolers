@@ -443,6 +443,39 @@ async function renderSettings(req, res, error, success, activeTab) {
   });
 }
 
+// A real request: "Website settings should be a card under main admin
+// portal settings gear and co-op admin portal settings gear" - website
+// name, city/state, and where admin notice emails go (utils/websiteSettings.js).
+router.get('/settings/website-settings', requireAdmin, async (req, res) => {
+  const websiteSettings = require('../utils/websiteSettings');
+  res.render('website-settings', {
+    title: 'Website Settings',
+    portal: 'coop_admin',
+    backHref: '/admin/settings',
+    actionHref: '/admin/settings/website-settings',
+    values: await websiteSettings.getWebsiteSettings(),
+    notice: req.query.notice || null,
+    error: null,
+  });
+});
+
+router.post('/settings/website-settings', requireAdmin, async (req, res) => {
+  const websiteSettings = require('../utils/websiteSettings');
+  const result = await websiteSettings.saveWebsiteSettings(req.body);
+  if (!result.ok) {
+    return res.status(400).render('website-settings', {
+      title: 'Website Settings',
+      portal: 'coop_admin',
+      backHref: '/admin/settings',
+      actionHref: '/admin/settings/website-settings',
+      values: { ...req.body },
+      notice: null,
+      error: result.error,
+    });
+  }
+  res.redirect('/admin/settings/website-settings?notice=' + encodeURIComponent('Website settings saved.'));
+});
+
 router.get('/settings', requireAdmin, async (req, res) => {
   await renderSettings(req, res, req.query.error || null, req.query.notice || null, req.query.tab);
 });

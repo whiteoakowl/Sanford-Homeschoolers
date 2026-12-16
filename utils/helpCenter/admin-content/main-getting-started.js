@@ -43,6 +43,7 @@ module.exports = {
       body: [
         { p: 'Select **Settings** (gear icon). Each card:' },
         { table: { head: ['Card', 'What it does'], rows: [
+          ['**Website Settings**', 'Website name, city and state, and the email addresses for transaction notices (online payments, refund requests), public contact form messages, and website & account notices (membership requests, deleted accounts). Also on the Co-op Admin settings gear.'],
           ['**Portal Permissions**', 'Which pages each portal role can see.'],
           ['**Admin Login**', 'Change your own login email and password.'],
           ['**Admins**', 'Admin positions, who holds them, their contact details and what each can manage.'],

@@ -550,6 +550,12 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
     await membershipFormFields.saveFieldValues(child.memberId, 'child', child.customFields);
   }
 
+  // Settings > Website Settings > Website & account information.
+  await require('../utils/websiteSettings').emailAdmins(
+    'account',
+    `New membership request - ${firstName} ${lastName}`,
+    [`${firstName} ${lastName} (${email}) submitted a membership request.`, phone ? `Phone: ${phone}` : null, children.length ? `Children: ${children.length}` : null, '', 'Review it under Main Admin > Members > Approvals.'].filter((l) => l !== null).join('\n')
+  );
   res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount: children.filter((c) => c.wantsLogin).length });
 });
 

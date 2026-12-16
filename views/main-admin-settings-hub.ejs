@@ -62,6 +62,14 @@
 <% } %>
 <% if (canManage('manage_website')) { %>
       <div class="team-col">
+        <a class="team-info-card" href="/main-admin/settings/website-settings">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-monitor"/></svg></span>
+          <h3 class="team-info-title">Website Settings</h3>
+        </a>
+      </div>
+<% } %>
+<% if (canManage('manage_website')) { %>
+      <div class="team-col">
         <a class="team-info-card" href="/main-admin/website">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-sliders"/></svg></span>
           <h3 class="team-info-title">Edit Website Pages</h3>

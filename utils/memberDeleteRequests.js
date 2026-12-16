@@ -31,6 +31,12 @@ async function closeAccount(accountId) {
     body: `${member ? member.name : 'A member'} (${account.email}) deleted their account${balance > 0 ? ` with ${payments.formatCents(balance)} still owed` : ''}. Review it in Members > Member Delete Requests.`,
     linkUrl: '/main-admin/members/delete-requests',
   }, { permissionKey: 'manage_members' });
+  // Settings > Website Settings > Website & account information.
+  await require('./websiteSettings').emailAdmins(
+    'account',
+    `Account deleted - ${member ? member.name : account.email}`,
+    `${member ? member.name : 'A member'} (${account.email}) deleted their account${balance > 0 ? ` with ${payments.formatCents(balance)} still owed` : ''}. Review it in Main Admin > Members > Member Delete Requests.`
+  );
   return row.id;
 }
 

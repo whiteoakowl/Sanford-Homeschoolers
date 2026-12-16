@@ -125,6 +125,7 @@ async function completeCheckoutSession(session) {
   }
   await clearHolds(items.map((i) => i.id));
   await confirmPaidEventTickets(items.map((i) => i.id), claimed.account_id);
+  await emailAdminsOnlinePayment(claimed, items);
   return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
 }
 
@@ -132,6 +133,23 @@ async function completeCheckoutSession(session) {
 // email confirmation." A ticket that has to be paid online sends the
 // family to Stripe before routes/events.js's own confirmation runs, so
 // the confirmation goes out here once the payment is recorded.
+// Settings > Website Settings > Transaction notifications.
+async function emailAdminsOnlinePayment(claimed, items) {
+  try {
+    const account = claimed.account_id ? await db.prepare('SELECT ma.email, m.name FROM member_accounts ma LEFT JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(claimed.account_id) : null;
+    const lines = [`Online payment received: ${payments.formatCents(claimed.amount_cents)}`, `From: ${(account && account.name) || 'Unknown'}${account && account.email ? ` (${account.email})` : ''}`];
+    if (claimed.fee_cents) lines.push(`Card fee paid by family: ${payments.formatCents(claimed.fee_cents)}`);
+    lines.push('', 'Charges paid:');
+    for (const it of items) {
+      const charge = await payments.getCharge(it.id).catch(() => null);
+      lines.push(`- ${(charge && charge.description) || `Charge #${it.id}`}: ${payments.formatCents(it.cents)}`);
+    }
+    await require('./websiteSettings').emailAdmins('transactions', `Online payment received - ${payments.formatCents(claimed.amount_cents)}`, lines.join('\n'), { linkUrl: null });
+  } catch (err) {
+    console.error('Admin payment email failed:', err.message);
+  }
+}
+
 async function confirmPaidEventTickets(chargeIds, fallbackAccountId) {
   if (!chargeIds.length) return;
   try {

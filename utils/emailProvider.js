@@ -71,7 +71,7 @@ function looksLikeHtml(text) {
 
 // Wraps the message in a simple, readable email layout. Plain-text
 // messages are escaped and keep their line breaks.
-function buildHtml(subject, message, { linkUrl = null, bannerUrl = null } = {}) {
+function buildHtml(subject, message, { linkUrl = null, bannerUrl = null, footer = '' } = {}) {
   // HTML is cleaned with the same allow-list the site uses for posts.
   const inner = looksLikeHtml(message) ? sanitizePostBody(String(message)) : escapeHtml(message || '').replace(/\n/g, '<br>');
   const button = linkUrl
@@ -81,7 +81,7 @@ function buildHtml(subject, message, { linkUrl = null, bannerUrl = null } = {}) 
 <div style="max-width:620px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">
 ${bannerUrl ? `<p style="margin:0 0 16px"><img src="${escapeHtml(bannerUrl)}" alt="" style="display:block;width:100%;height:auto;border-radius:6px"></p>` : ''}<h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(subject || '')}</h1>
 <div style="font-size:15px;line-height:1.5">${inner}</div>${button}
-</div></body></html>`;
+</div>${footer ? `<p style="max-width:620px;margin:12px auto 0;text-align:center;font-size:12px;color:#777">${escapeHtml(footer)}</p>` : ''}</body></html>`;
 }
 
 // Telnyx's error reply: { errors: [{ code, title, detail }] }.
@@ -110,12 +110,22 @@ async function currentBanner() {
   }
 }
 
+// Website name and City, State (Settings > Website Settings) under every email.
+async function currentFooter() {
+  try {
+    return await require('./websiteSettings').emailFooterLine();
+  } catch {
+    return '';
+  }
+}
+
 async function send(emailAddress, subject, message, { linkUrl = null, replyTo = null, banner = true, fetchImpl = fetch } = {}) {
   if (!emailAddress) return { status: 'skipped', detail: 'No email address on file.' };
   if (!isConfigured()) return { status: 'skipped', detail: 'No email provider configured.' };
   const text = htmlToText(looksLikeHtml(message) ? message : escapeHtml(message || '')) + (linkUrl ? `\n\nOpen in the portal: ${linkUrl}` : '');
   const reply = replyTo || String(process.env.EMAIL_REPLY_TO || '').trim() || null;
   const bannerUrl = banner ? await currentBanner() : null;
+  const footer = await currentFooter();
   try {
     const out = await telnyx('/email_messages', {
       method: 'POST',
@@ -124,7 +134,7 @@ async function send(emailAddress, subject, message, { linkUrl = null, replyTo = 
         from: { email: fromAddress(), name: fromName() },
         to: [emailAddress],
         subject: subject || '(no subject)',
-        html_body: buildHtml(subject, message, { linkUrl, bannerUrl }),
+        html_body: buildHtml(subject, message, { linkUrl, bannerUrl, footer }),
         text_body: text,
         ...(reply ? { reply_to: reply } : {}),
       },

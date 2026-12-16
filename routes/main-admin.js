@@ -129,6 +129,39 @@ router.get('/settings', (req, res) => {
   res.render('main-admin-settings-hub', { title: 'Settings' });
 });
 
+// A real request: "Website settings should be a card under main admin
+// portal settings gear and co-op admin portal settings gear" - website
+// name, city/state, and where admin notice emails go (utils/websiteSettings.js).
+router.get('/settings/website-settings', requirePortalPermission('manage_website'), async (req, res) => {
+  const websiteSettings = require('../utils/websiteSettings');
+  res.render('website-settings', {
+    title: 'Website Settings',
+    portal: 'main_admin',
+    backHref: '/main-admin/settings',
+    actionHref: '/main-admin/settings/website-settings',
+    values: await websiteSettings.getWebsiteSettings(),
+    notice: req.query.notice || null,
+    error: null,
+  });
+});
+
+router.post('/settings/website-settings', requirePortalPermission('manage_website'), async (req, res) => {
+  const websiteSettings = require('../utils/websiteSettings');
+  const result = await websiteSettings.saveWebsiteSettings(req.body);
+  if (!result.ok) {
+    return res.status(400).render('website-settings', {
+      title: 'Website Settings',
+      portal: 'main_admin',
+      backHref: '/main-admin/settings',
+      actionHref: '/main-admin/settings/website-settings',
+      values: { ...req.body },
+      notice: null,
+      error: result.error,
+    });
+  }
+  res.redirect('/main-admin/settings/website-settings?notice=' + encodeURIComponent('Website settings saved.'));
+});
+
 // A real request: "Social media links are setup under main admin portal" -
 // shown in every portal's top bar and the public site footer.
 router.get('/settings/social', requirePortalPermission('manage_website'), async (req, res) => {

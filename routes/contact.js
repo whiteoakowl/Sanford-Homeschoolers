@@ -9,11 +9,11 @@
 const express = require('express');
 const router = express.Router();
 const supportRequests = require('../utils/supportRequests');
-const emailProvider = require('../utils/emailProvider');
 const { createRateLimiter } = require('../utils/rateLimit');
 
 const limiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 8 });
-const CONTACT_INBOX = 'info@sanfordhomeschoolers.com';
+const websiteSettings = require('../utils/websiteSettings');
+const CONTACT_INBOX = websiteSettings.DEFAULT_CONTACT_EMAIL;
 const TOPICS = ['Membership', 'Co-op Classes', 'Events & Activities', 'Volunteering', 'Something else'];
 
 function safeBack(value) {
@@ -40,12 +40,9 @@ router.post('/send', async (req, res) => {
   const lines = [`Name: ${name}`, `Email: ${email}`];
   if (phone) lines.push(`Phone: ${phone}`);
   lines.push(`Topic: ${topic}`, '', message);
-  try {
-    const out = await emailProvider.send(CONTACT_INBOX, `Website contact: ${topic} - ${name}`, lines.join('\n'), { replyTo: email, banner: false });
-    if (out.status === 'failed') console.error('Contact message email failed:', out.detail);
-  } catch (err) {
-    console.error('Contact message email failed:', err.message);
-  }
+  // Sent to the address(es) set under Settings > Website Settings
+  // (info@ until someone changes it).
+  await websiteSettings.emailAdmins('contact', `Website contact: ${topic} - ${name}`, lines.join('\n'), { replyTo: email });
   res.redirect(303, back + sep + 'sent=1#contact-form');
 });
 

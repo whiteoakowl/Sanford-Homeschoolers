@@ -18,6 +18,13 @@ async function requestRefund({ chargeId, amountCents, reason, source = 'automati
   const row = await db
     .prepare('INSERT INTO refund_requests (charge_id, member_id, amount_cents, reason, source, requested_by_account_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
     .get(chargeId, charge.member_id, amountCents, reason || null, source, accountId);
+  // Settings > Website Settings > Transaction notifications.
+  const member = charge.member_id ? await db.prepare('SELECT name FROM members WHERE id = ?').get(charge.member_id) : null;
+  await require('./websiteSettings').emailAdmins(
+    'transactions',
+    `Refund request - ${payments.formatCents(amountCents)}`,
+    [`A refund of ${payments.formatCents(amountCents)} is waiting for approval.`, `Member: ${(member && member.name) || 'Unknown'}`, `Charge: ${charge.description || `#${chargeId}`}`, reason ? `Reason: ${reason}` : null, '', 'Approve or decline it under Main Admin > Accounting > Pending Refunds.'].filter((l) => l !== null).join('\n')
+  );
   return row.id;
 }
 
