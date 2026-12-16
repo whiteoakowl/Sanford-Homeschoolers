@@ -104,17 +104,15 @@ test('GET /register shows a phone field, an unchecked SMS opt-in checkbox, and a
   assert.match(res.text, /<script src="\/js\/portal-register-form\.js">/);
 });
 
-// A later real request trimmed the SMS paragraph down and moved its
-// Privacy Policy/Terms and Conditions link into its own required
-// checkboxes: "Remove msg and data rate may apply. Remove see our at
-// the end. Remove optional wording message. Remove texting: enter your
-// phone number above. Next section. Privacy Policy with a check box,
-// next row terms and conditions with checkbox."
-test('GET /register has a trimmed SMS paragraph and its own required Privacy Policy/Terms and Conditions checkboxes', async () => {
+// A later real request trimmed the SMS paragraph and gave Privacy
+// Policy/Terms and Conditions their own required checkboxes. A Telnyx
+// campaign rejection then needed the carrier opt-in language back on the
+// checkbox itself: "Msg & data rates may apply" plus Privacy Policy and
+// Terms links in the SMS paragraph.
+test('GET /register SMS paragraph has the carrier opt-in language, plus its own required Privacy Policy/Terms and Conditions checkboxes', async () => {
   const res = await request(app).get('/register');
   assert.equal(res.status, 200);
-  assert.doesNotMatch(res.text, /Msg &amp; data rates may apply/);
-  assert.doesNotMatch(res.text, /See our/);
+  assert.match(res.text, /Message frequency varies\. Msg &amp; data rates may apply\. Reply STOP to opt out or HELP for help\. See our <a href="\/privacy-policy" target="_blank">Privacy Policy<\/a> and <a href="\/terms-and-conditions" target="_blank">Terms and Conditions<\/a>\./);
   assert.doesNotMatch(res.text, /Optional - you can still register without opting in to SMS/);
   assert.doesNotMatch(res.text, /sms-opt-in-phone-echo/);
   assert.match(res.text, /<input type="checkbox" name="privacyPolicyRead" value="1" required \/>/);
