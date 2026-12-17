@@ -78,7 +78,7 @@ router.get('/', async (req, res) => {
     member,
     ...(overview || {}),
     invoicesTotalCents: overview ? sumCents(overview.invoices, 'amount_cents') : 0,
-    paymentsTotalCents: overview ? sumCents(overview.paymentRows, 'amount_cents') : 0,
+    paymentsTotalCents: overview ? sumCents(overview.paymentRows, 'totalCents') : 0,
     adjustmentsTotalCents: overview ? sumCents(overview.refundRows, 'amount_cents') + sumCents(overview.cancelledCharges, 'amount_cents') : 0,
     formatCents: payments.formatCents,
   });

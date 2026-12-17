@@ -448,6 +448,30 @@ async function receiptHistoryForMember(memberId) {
 // icons for choosing a fiscal year, including all." `yearFilter` can also
 // be 'fy<id>' (a fiscal_years row). 'current' means the fiscal year that
 // holds today when one exists, otherwise this calendar year.
+// A real request: "Payments should just say stripe for the method. It
+// should also include the total amount with card processing fee as a
+// column." An online checkout's card fee is charged once for the whole
+// checkout, so it's shown on the first payment it covered (no double
+// counting when one checkout paid several invoices).
+const METHOD_LABELS = { stripe: 'Stripe', stripe_placeholder: 'Stripe', manual: 'Manual' };
+async function addPaymentMethodAndFee(rows) {
+  const feeByIntent = new Map();
+  for (const p of rows) {
+    p.methodLabel = METHOD_LABELS[p.method] || 'Manual';
+    p.feeCents = 0;
+    const intent = p.stripe_payment_intent;
+    if (!intent) continue;
+    if (!feeByIntent.has(intent)) {
+      const co = await db.prepare('SELECT fee_cents FROM stripe_checkouts WHERE payment_intent = ?').get(intent);
+      const first = await db.prepare('SELECT MIN(id) AS id FROM payment_payments WHERE stripe_payment_intent = ?').get(intent);
+      feeByIntent.set(intent, { fee: (co && co.fee_cents) || 0, firstId: first && first.id });
+    }
+    const f = feeByIntent.get(intent);
+    if (p.id === f.firstId) p.feeCents = f.fee;
+  }
+  for (const p of rows) p.totalCents = p.amount_cents + p.feeCents;
+}
+
 async function accountOverviewForMember(memberId, yearFilter = 'current') {
   const fiscalYears = await db.prepare('SELECT * FROM fiscal_years ORDER BY start_date DESC').all();
   const today = new Date().toISOString().slice(0, 10);
@@ -472,6 +496,7 @@ async function accountOverviewForMember(memberId, yearFilter = 'current') {
   const invoices = allCharges.filter((c) => inYear(c.created_at));
   const history = await receiptHistoryForMember(memberId);
   const paymentRows = history.filter((p) => p.amount_cents > 0 && inYear(p.created_at));
+  await addPaymentMethodAndFee(paymentRows);
   const refundRows = history.filter((p) => p.amount_cents < 0 && inYear(p.created_at));
   const cancelledCharges = allCharges.filter((c) => c.status === 'cancelled' && inYear(c.created_at));
 

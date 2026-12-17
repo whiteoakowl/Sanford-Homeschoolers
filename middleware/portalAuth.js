@@ -74,6 +74,18 @@ async function loadPortalSession(req, res, next) {
   // account. main_admin is now one of those portals too.
   const SHARED_PORTALS = ['parent', 'student', 'teacher', 'main_admin'];
   if (req.method === 'GET' && SHARED_PORTALS.includes(req.query.portal) && req.session) req.session.sharedPortal = req.query.portal;
+  // A real request: "the orange bar at the top of every page should always
+  // say the portal the member is on. Right now it is switching to the page
+  // name." Opening any page of a portal remembers that portal, so a shared
+  // page reached afterward (Notifications, Accounting, Forms, Search...)
+  // keeps the same portal's title and tabs.
+  else if (req.method === 'GET' && req.session && req.session.portalAccountId) {
+    const fromPath = /^\/main-admin(\/|$)/.test(req.path) ? 'main_admin'
+      : /^\/parent(\/|$)/.test(req.path) ? 'parent'
+        : /^\/student(\/|$)/.test(req.path) ? 'student'
+          : /^\/teacher(\/|$)/.test(req.path) ? 'teacher' : null;
+    if (fromPath && req.session.sharedPortal !== fromPath) req.session.sharedPortal = fromPath;
+  }
   res.locals.sharedPortalTitle = function (fallback) {
     const roles = res.locals.portalRoles || [];
     const hasParent = roles.some((r) => r.key === 'parent');
@@ -96,6 +108,7 @@ async function loadPortalSession(req, res, next) {
     if (hasParent) return 'Parent Portal';
     if (hasStudent) return 'Student Portal';
     if (hasTeacher) return 'Co-op Teacher Portal';
+    if (hasMainAdmin) return 'Main Admin';
     return fallback;
   };
 

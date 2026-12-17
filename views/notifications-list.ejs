@@ -5,7 +5,7 @@
 </head>
 <body>
   <%- include('partials/portal-nav', {
-    portalTitle: 'Notifications',
+    portalTitle: sharedPortalTitle('Notifications'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/notifications', icon: 'bell', label: 'Notifications' },
@@ -38,12 +38,17 @@
                 actually shows, while every other notification type's body
                 (often built from user-submitted text, e.g. a forum reply
                 preview) stays plain-text-escaped as before. %>
+            <%# A real report (screenshot): the paid-invoice notification
+                showed its email's raw HTML code. richText() (utils/
+                richText.js) shows formatted HTML - always passed through
+                the site's sanitizer, so nothing unsafe survives - and
+                escapes plain text as before. %>
             <% if (i.type_key === 'membership_approved' || i.type_key === 'membership_denied') { %>
               <div><%- i.body %></div>
             <% } else { %>
-              <p><%= i.body %></p>
+              <div class="rich-text notification-body"><%- richText(i.body) %></div>
             <% } %>
-            <p class="hint"><%= i.created_at %></p>
+            <p class="hint"><%= trainingDateTime(i.created_at) || i.created_at %></p>
             <div class="roster-btn-row">
               <% if (i.link_url) { %><a class="roster-action-btn" href="<%= i.link_url %>">View</a><% } %>
               <% if (!i.read_at) { %>

@@ -210,17 +210,22 @@
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>Method</th>
                   <th>Status</th>
                   <th class="acct-log-money">Amount</th>
+                  <th class="acct-log-money">Total</th>
                 </tr>
               </thead>
-              <% paymentRows.forEach(function(p) { %>
+              <% paymentRows.forEach(function(p) {
+                   var autoNote = p.method === 'stripe' && /^Paid online by card/.test(p.note || ''); %>
                 <tbody class="acct-log-entry">
-                  <tr class="acct-log-for"><td colspan="3"><%= p.chargeDescription %><% if (p.note) { %> &middot; <span class="acct-log-note"><%= p.note %></span><% } %></td></tr>
+                  <tr class="acct-log-for"><td colspan="5"><%= p.chargeDescription %><% if (p.note && !autoNote) { %> &middot; <span class="acct-log-note"><%= p.note %></span><% } %></td></tr>
                   <tr>
                     <td><%= String(p.dateLabel || '').split(' ')[0] %></td>
+                    <td><%= p.methodLabel %></td>
                     <td><span class="acct-status acct-status-paid"><svg class="icon" aria-hidden="true"><use href="#icon-check-circle"/></svg>Received</span></td>
                     <td class="acct-log-money"><%= formatCents(p.amount_cents) %></td>
+                    <td class="acct-log-money" title="<%= p.feeCents ? 'Includes card processing fee ' + formatCents(p.feeCents) : '' %>"><%= formatCents(p.totalCents) %></td>
                   </tr>
                 </tbody>
               <% }); %>

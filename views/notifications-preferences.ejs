@@ -11,7 +11,7 @@
   <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
   <% } else { %>
   <%- include('partials/portal-nav', {
-    portalTitle: 'Notifications',
+    portalTitle: sharedPortalTitle('Notifications'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/notifications', icon: 'bell', label: 'Notifications' },

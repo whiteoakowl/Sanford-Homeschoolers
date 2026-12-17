@@ -7,7 +7,7 @@
   <%# One announcement with its poll (routes/announcement-polls.js) - where
       a notification about an announcement poll opens. %>
   <%- include('partials/portal-nav', {
-    portalTitle: 'Announcements',
+    portalTitle: sharedPortalTitle('Announcements'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/notifications', icon: 'bell', label: 'Notifications' },

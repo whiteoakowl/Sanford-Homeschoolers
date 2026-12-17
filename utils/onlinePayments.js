@@ -437,22 +437,18 @@ async function receiptForSession(sessionId) {
   return checkoutReceipt(row);
 }
 
-// The site address Stripe sends the family back to. The same host they
-// paid from (www or not), so they come back still signed in; anything
-// else falls back to the site's configured address.
+// The site address Stripe sends the family back to: always the exact
+// address they're paying from. A real report: "Payment should not be
+// completed in a separate browser. It should simply be another page of
+// the site." The return used to go to the site's configured address
+// (the Netlify one); the installed app treats any other address as
+// outside itself and opened it in a separate browser window without the
+// member's login. Same address = same window, still signed in.
 function checkoutOrigin(req) {
-  const configured = process.env.URL || '';
-  const host = String(req.get('host') || '');
-  let configuredHost;
-  try {
-    configuredHost = configured ? new URL(configured).host : '';
-  } catch {
-    configuredHost = '';
-  }
-  const bare = (h) => h.replace(/^www\./, '');
-  if (!configuredHost) return `${req.protocol}://${host}`;
-  if (host && bare(host) === bare(configuredHost)) return `https://${host}`;
-  return configured.replace(/\/$/, '');
+  const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  if (!host) return String(process.env.URL || '').replace(/\/$/, '');
+  const local = /^(localhost|127\.|\[::1\])/.test(host);
+  return `${local ? req.protocol : 'https'}://${host}`;
 }
 
 async function completeBySessionId(sessionId) {

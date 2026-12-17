@@ -5,7 +5,7 @@
 </head>
 <body>
   <%- include('partials/portal-nav', {
-    portalTitle: typeof portalTitle !== 'undefined' ? portalTitle : 'Newsletter',
+    portalTitle: typeof portalTitle !== 'undefined' ? portalTitle : sharedPortalTitle('Newsletter'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/newsletter', icon: 'mail', label: 'Newsletter' },

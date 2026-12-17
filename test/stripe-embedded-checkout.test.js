@@ -135,6 +135,13 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   const acct = await phone.get('/accounting');
   assert.equal(acct.status, 200, 'back in the member account, no login page');
   assert.match(acct.text, /Spring Pottery/);
+  // Payments log: method just "Stripe", plus a Total column with the card fee.
+  assert.match(acct.text, /<th>Method<\/th>/);
+  assert.match(acct.text, /<td>Stripe<\/td>/);
+  assert.doesNotMatch(acct.text, /Paid online by card \(Stripe\)/);
+  const fee = (await db.prepare("SELECT fee_cents FROM stripe_checkouts WHERE session_id = ?").get(/session_id=([^&]+)/.exec(completeUrl)[1])).fee_cents;
+  assert.ok(fee > 0);
+  assert.ok(acct.text.includes(payments.formatCents(2500 + fee)), 'total with card fee shown');
   const again = await request(app).get(resumeUrl);
   assert.equal(again.headers.location, '/login?next=%2Faccounting', 'works only once');
   // A signed-in payer just goes straight to their account.
@@ -191,15 +198,15 @@ test('the Pay Online card: full-page form, amounts in pills, info note and Pay b
   assert.match(page.text, /class="pay-now-btn" data-pay-button/);
 });
 
-test('Stripe sends the family back to the same site address they paid from (www or not), never another host', () => {
+test('Stripe sends the family back to the exact site address they paid from, so the payment stays in the same app window', () => {
   const { checkoutOrigin } = require('../utils/onlinePayments');
   const req = (host) => ({ get: () => host, protocol: 'http' });
   const saved = process.env.URL;
-  process.env.URL = 'https://sanfordhomeschoolers.com';
+  process.env.URL = 'https://sanfordhomeschoolers.netlify.app';
   try {
+    assert.equal(checkoutOrigin(req('sanfordhomeschoolers.com')), 'https://sanfordhomeschoolers.com', 'not the Netlify address');
     assert.equal(checkoutOrigin(req('www.sanfordhomeschoolers.com')), 'https://www.sanfordhomeschoolers.com');
-    assert.equal(checkoutOrigin(req('sanfordhomeschoolers.com')), 'https://sanfordhomeschoolers.com');
-    assert.equal(checkoutOrigin(req('evil.example')), 'https://sanfordhomeschoolers.com');
+    assert.equal(checkoutOrigin(req('127.0.0.1:3000')), 'http://127.0.0.1:3000');
   } finally {
     if (saved === undefined) delete process.env.URL;
     else process.env.URL = saved;

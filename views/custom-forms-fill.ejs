@@ -12,7 +12,7 @@ var isPreview = typeof preview !== 'undefined' && preview;
 %>
 <body class="cf-fill-body">
   <%- include('partials/portal-nav', {
-    portalTitle: 'Forms',
+    portalTitle: sharedPortalTitle('Forms'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/forms', icon: 'clipboard-list', label: 'Forms' },

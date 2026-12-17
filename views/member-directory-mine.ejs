@@ -5,7 +5,7 @@
 </head>
 <body>
   <%- include('partials/portal-nav', {
-    portalTitle: 'Member Directory',
+    portalTitle: sharedPortalTitle('Member Directory'),
     navLinks: [
       { href: '/portal', icon: 'home', label: 'My Portals' },
       { href: '/member-directory', icon: 'users', label: 'Directory' },
