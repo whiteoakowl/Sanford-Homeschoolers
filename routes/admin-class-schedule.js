@@ -433,7 +433,12 @@ router.post('/class-schedule/:day/edit', requireFullAdmin, requireClassDay, asyn
   const existingCombo = allSchedules.find((cs) => cs.day_of_week === day && cs.semester_id === semesterId);
   if (existingCombo) {
     await updateClassSchedule(existingCombo.id, { title: existingCombo.title, dayOfWeek: day, semesterId, startDate, endDate });
-  } else {
+  } else if (semesterId == null) {
+    // A real bug report: "Spring Monday should not be in the dropdown. It
+    // has been deleted under semesters." Saving this popup from a
+    // semester's grid for a day that semester no longer has used to
+    // re-create that semester's day here. A semester's days are added and
+    // removed only under Settings > Semesters now.
     const semester = semesterId ? (await listSemesters()).find((s) => s.id === semesterId) : null;
     const title = semester ? `${semester.title} - ${CLASS_DAY_LABELS_FULL[day]}` : CLASS_DAY_LABELS_FULL[day];
     const visibility = semesterId ? semesterScheduleVisibility(semesterId, allSchedules) : {};

@@ -1518,7 +1518,12 @@ async function listScheduleCombos({ includeUnlabeledClasses = false } = {}) {
     if (c.semesterId == null && unlabeledDays.has(c.day)) c.label = `Unlabeled (No Semester) - ${CLASS_DAY_LABELS_FULL[c.day]}`;
   });
   return mapped
-    .filter((c) => c.semesterId != null || !daysWithSemester.has(c.day) || unlabeledDays.has(c.day))
+    // Same real bug report as above ("Spring Monday should not be in the
+    // dropdown. It has been deleted under semesters"): once any semester
+    // has days, a day no semester covers anymore doesn't come back as a
+    // plain no-semester "Monday" either - it only shows while a co-op has
+    // no semesters at all, or as "Unlabeled" when it has such classes.
+    .filter((c) => c.semesterId != null || unlabeledDays.has(c.day) || (!daysWithSemester.has(c.day) && daysWithSemester.size === 0))
     .sort((a, b) => {
       // Semester-tagged combos before untagged ones, newest semester
       // first (mirrors utils/semesterAssignment.js's own "most recently

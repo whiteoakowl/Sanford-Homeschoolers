@@ -244,6 +244,13 @@ router.get('/schedule', requireAdmin, async (req, res) => {
     const selectedDate = isValidISODate(req.query.date) ? req.query.date : defaultDateForClassDay(tab);
     const combos = await listScheduleCombos({ includeUnlabeledClasses: true });
     const resolvedSemesterId = await resolveSemesterId(comboSemesterId(req));
+    // A real bug report: "Spring Monday should not be in the dropdown. It
+    // has been deleted under semesters." A day the semester no longer has
+    // goes to that semester's first day instead of a grid that's gone.
+    if (resolvedSemesterId != null && !findComboId(combos, tab, resolvedSemesterId)) {
+      const firstDay = combos.find((c) => c.semesterId === resolvedSemesterId);
+      if (firstDay) return res.redirect(`/admin/schedule?tab=${firstDay.day}&semesterId=${resolvedSemesterId}`);
+    }
     return res.render('admin-schedule', {
       title: 'Schedules',
       tab,

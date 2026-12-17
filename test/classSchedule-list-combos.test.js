@@ -41,20 +41,18 @@ test('listScheduleCombos labels a semester-tagged combo "<Semester> - <Day>", ne
   assert.ok(springIdx < fallIdx, 'the newer semester (Spring 2027) sorts before the older one (Fall 2026)');
 });
 
-test('listScheduleCombos labels an untagged (no-semester) combo with just the day name, and sorts every untagged combo after every semester-tagged one', async () => {
+// A later real bug report: "Spring Monday should not be in the dropdown.
+// It has been deleted under semesters." Once any semester has days, a
+// plain no-semester day (e.g. the migration's seeded Monday/Wednesday, or
+// a day removed from every semester) stays out of the dropdown.
+test('listScheduleCombos leaves out an untagged (no-semester) combo once semesters have days', async () => {
   const fall = await createSemester('Fall 2026 Untagged Test');
   await createClassSchedule({ title: 'Thursday', dayOfWeek: 'thursday', semesterId: fall.id });
   await createClassSchedule({ title: 'Friday (no semester)', dayOfWeek: 'friday', semesterId: null });
 
   const combos = await listScheduleCombos();
-  const untagged = combos.find((c) => c.day === 'friday' && c.semesterId == null);
-  assert.ok(untagged, 'the untagged Friday combo exists');
-  assert.equal(untagged.label, 'Friday');
-
-  const untaggedIdx = combos.indexOf(untagged);
-  // Every combo with a semester (there's at least Fall 2026 Untagged Test's Thursday) sorts before this one.
-  const taggedAfter = combos.slice(untaggedIdx + 1).some((c) => c.semesterId != null);
-  assert.equal(taggedAfter, false, 'no semester-tagged combo sorts after an untagged one');
+  assert.ok(!combos.some((c) => c.day === 'friday' && c.semesterId == null), 'the untagged Friday combo is left out');
+  assert.ok(combos.every((c) => c.semesterId != null), 'only semester days are listed');
 });
 
 // A real bug report: "there is a Monday and Wednesday by themselves
@@ -64,7 +62,7 @@ test('listScheduleCombos labels an untagged (no-semester) combo with just the da
 // schedules_day_settings.sql) so a brand new, semester-less install
 // still has something to show - but once a real semester covers that
 // same day, the leftover untagged entry for it is just clutter.
-test('listScheduleCombos drops an untagged combo once the SAME day has a semester-tagged combo, but keeps it for an untouched day', async () => {
+test('listScheduleCombos drops an untagged combo once the SAME day has a semester-tagged combo, and for an untouched day too', async () => {
   const fall = await createSemester('Fall 2026 Same Day Test');
   const spring = await createSemester('Spring 2027 Same Day Test');
   // Monday is seeded untagged by the migration itself (semester_id null)
@@ -82,7 +80,7 @@ test('listScheduleCombos drops an untagged combo once the SAME day has a semeste
   assert.ok(combos.every((c) => !(c.day === 'saturday' && c.semesterId == null)), 'the untagged Saturday combo is gone');
   assert.ok(combos.some((c) => c.day === 'saturday' && c.semesterId === fall.id));
   assert.ok(combos.some((c) => c.day === 'saturday' && c.semesterId === spring.id));
-  assert.ok(combos.some((c) => c.day === 'sunday' && c.semesterId == null), 'Sunday\'s untagged combo stays - no semester covers it yet');
+  assert.ok(!combos.some((c) => c.day === 'sunday' && c.semesterId == null), 'Sunday\'s untagged combo is left out too, once semesters have days');
 });
 
 test('listScheduleCombos carries each combo\'s own id, startDate, and endDate through untouched', async () => {

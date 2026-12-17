@@ -89,7 +89,9 @@ test('a semester that has never added this day does not show up in the Edit Sche
 
 test('saving the popup for one semester customizes that semester\'s own hours/rooms/dates without touching the shared (No Semester) ones', async () => {
   const admin = await loginAsAdmin();
-  await request(app).post('/admin/schedule/semesters').set('Cookie', admin.cookie).type('form').send({ title: 'Grid Save Fall', _csrf: admin.csrfToken });
+  // Monday is added to the semester under Settings > Semesters - the
+  // grid popup only edits a semester's existing days.
+  await request(app).post('/admin/schedule/semesters').set('Cookie', admin.cookie).type('form').send({ title: 'Grid Save Fall', days: ['monday'], _csrf: admin.csrfToken });
   const semester = await db.prepare("SELECT * FROM semesters WHERE title = 'Grid Save Fall'").get();
 
   const res = await request(app)
