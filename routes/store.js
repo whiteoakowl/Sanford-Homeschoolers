@@ -19,7 +19,6 @@ const store = require('../utils/store');
 const payments = require('../utils/payments');
 const onlinePayments = require('../utils/onlinePayments');
 const stripeApi = require('../utils/stripe');
-const { publicOrigin } = require('../utils/pdfRender');
 
 const MAX_CART_LINES = 50;
 function cartOf(req) {
@@ -216,7 +215,7 @@ router.get('/checkout/pay', async (req, res) => {
       accountId: req.portalAccount.id,
       chargeIds,
       email: req.portalAccount.email,
-      baseUrl: publicOrigin(req),
+      baseUrl: onlinePayments.checkoutOrigin(req),
       successPath: '/store/orders',
       cancelPath: '/store/cart',
       held: true,

@@ -108,8 +108,12 @@ test('Pay Online -> Stripe Checkout -> webhook marks the charges paid once; refu
     assert.equal(ok.status, 200);
   }
   sessionPaid = true;
-  const back = await fam1.get(`/accounting/pay/return?session_id=cs_test_${checkoutId}`);
-  assert.equal(back.headers.location, '/accounting?payment=success');
+  const old = await fam1.get(`/accounting/pay/return?session_id=cs_test_${checkoutId}`);
+  assert.equal(old.headers.location, `/pay/complete?session_id=cs_test_${checkoutId}`, 'every payment ends on the Payment Complete page');
+  const back = await fam1.get(old.headers.location);
+  assert.equal(back.status, 200);
+  assert.match(back.text, /<h1>Payment Complete<\/h1>/);
+  assert.match(back.text, /href="\/accounting">Back to My Account</);
   assert.equal(await payments.amountPaidForCharge(c1), 2500, 'recorded once despite two webhooks and the return page');
   assert.equal(await payments.amountPaidForCharge(c2), 1000);
   assert.equal((await payments.getCharge(c1)).status, 'paid');

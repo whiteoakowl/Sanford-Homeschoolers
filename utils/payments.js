@@ -509,6 +509,7 @@ module.exports = {
   setChargeDetails,
   updateCharge,
   recalculateParkedStatus,
+  familyParentAccountIds,
   refreshAutoLocks,
   upgradeParkedToLocked,
   overdueAutoLockCharge,

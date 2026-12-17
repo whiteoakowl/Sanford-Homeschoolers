@@ -421,7 +421,7 @@ test('the Design tab form fields and the themed preview carry the data attribute
   assert.match(designHtml.text, /data-cf-stage/);
   assert.match(designHtml.text, /<div class="cf-hero" data-cf-hero>\s*<img class="cf-hero-img" data-cf-hero-img alt="" hidden \/>/);
   assert.match(designHtml.text, /<span data-cf-preview-title-text>Live Preview Markup Form<\/span>/);
-  assert.match(designHtml.text, /<p class="cf-description" data-cf-preview-description hidden>/);
+  assert.match(designHtml.text, /<div class="cf-description rich-text" data-cf-preview-description hidden>/);
   // Every header-picture theme (plus None) is offered, as a thumbnail.
   assert.equal((designHtml.text.match(/data-cfe-theme-radio/g) || []).length, customForms.THEME_PRESETS.length);
   assert.ok(customForms.THEME_PRESETS.length >= 31);

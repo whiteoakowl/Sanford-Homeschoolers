@@ -77,7 +77,7 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   const body = decodeURIComponent(calls.find((c) => c.url.endsWith('/checkout/sessions')).body);
   assert.match(body, /ui_mode=embedded_page/, 'Stripe renamed "embedded" to "embedded_page"');
   assert.equal(calls.find((c) => c.url.endsWith('/checkout/sessions')).method, 'POST');
-  assert.match(body, /return_url=http[^&]*\/accounting\/pay\/return\?session_id=\{CHECKOUT_SESSION_ID\}/);
+  assert.match(body, /return_url=http[^&]*\/pay\/complete\?session_id=\{CHECKOUT_SESSION_ID\}/);
   assert.doesNotMatch(body, /success_url|cancel_url/, 'embedded checkout takes return_url only');
 
   const checkout = await fam.agent.get(pay.headers.location);
@@ -100,10 +100,26 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   // Paid: the page hands off to the return step, which records it once.
   sessionStatus = 'complete';
   const done = await fam.agent.get(pay.headers.location);
-  assert.match(done.headers.location, /\/accounting\/pay\/return\?session_id=cs_test_\d+$/);
-  const back = await fam.agent.get(done.headers.location.replace(/^https?:\/\/[^/]+/, ''));
-  assert.equal(back.headers.location, '/accounting?payment=success');
+  assert.match(done.headers.location, /\/pay\/complete\?session_id=cs_test_\d+$/);
+  // A real report: the phone came back from paying on the login page.
+  // The Payment Complete page opens even without the login cookie.
+  const back = await request(app).get(done.headers.location.replace(/^https?:\/\/[^/]+/, ''));
+  assert.equal(back.status, 200);
+  assert.match(back.text, /<h1>Payment Complete<\/h1>/);
+  assert.match(back.text, /Spring Pottery/);
+  assert.match(back.text, /SH-0+\d+/);
+  assert.match(back.text, /emailed to your family/);
   assert.equal(await payments.amountPaidForCharge(c1), 2500);
+  // ...and the family gets their paid invoice by email, exactly once.
+  const sent = await db.prepare("SELECT * FROM email_campaigns WHERE subject LIKE 'Payment Received - Paid Invoice%'").all();
+  assert.equal(sent.length, 1);
+  assert.ok(JSON.parse(sent[0].recipient_account_ids).includes(fam.acct));
+  assert.match(sent[0].body_html, /Spring Pottery/);
+  assert.match(sent[0].body_html, /PAID/);
+  assert.match(sent[0].body_html, /\$25\.00/);
+  await request(app).get(done.headers.location.replace(/^https?:\/\/[^/]+/, ''));
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM email_campaigns WHERE subject LIKE 'Payment Received - Paid Invoice%'").get()).n, 1);
+  assert.equal((await request(app).get('/pay/complete?session_id=cs_test_nope')).status, 200, 'an unknown session shows a status page, nothing else');
   sessionStatus = 'open';
 });
 
@@ -154,4 +170,19 @@ test('the Pay Online card: full-page form, amounts in pills, info note and Pay b
   assert.match(page.text, /class="pay-now-total-pill" data-pay-total/);
   assert.match(page.text, /class="pay-now-info"/);
   assert.match(page.text, /class="pay-now-btn" data-pay-button/);
+});
+
+test('Stripe sends the family back to the same site address they paid from (www or not), never another host', () => {
+  const { checkoutOrigin } = require('../utils/onlinePayments');
+  const req = (host) => ({ get: () => host, protocol: 'http' });
+  const saved = process.env.URL;
+  process.env.URL = 'https://sanfordhomeschoolers.com';
+  try {
+    assert.equal(checkoutOrigin(req('www.sanfordhomeschoolers.com')), 'https://www.sanfordhomeschoolers.com');
+    assert.equal(checkoutOrigin(req('sanfordhomeschoolers.com')), 'https://sanfordhomeschoolers.com');
+    assert.equal(checkoutOrigin(req('evil.example')), 'https://sanfordhomeschoolers.com');
+  } finally {
+    if (saved === undefined) delete process.env.URL;
+    else process.env.URL = saved;
+  }
 });

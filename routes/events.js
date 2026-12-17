@@ -16,7 +16,6 @@ const events = require('../utils/events');
 const onlinePayments = require('../utils/onlinePayments');
 const payments = require('../utils/payments');
 const stripeApi = require('../utils/stripe');
-const { publicOrigin } = require('../utils/pdfRender');
 const signupLists = require('../utils/committeesAndSignupLists');
 const notifications = require('../utils/notifications');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
@@ -615,7 +614,7 @@ router.get('/:id/pay', requirePortalAuth, async (req, res) => {
       accountId: req.portalAccount.id,
       chargeIds,
       email: req.portalAccount.email,
-      baseUrl: publicOrigin(req),
+      baseUrl: onlinePayments.checkoutOrigin(req),
       successPath: back,
       cancelPath: back,
       held: true,

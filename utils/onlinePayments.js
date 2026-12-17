@@ -79,9 +79,10 @@ async function startCheckout({ memberId, accountId, chargeIds, email, baseUrl, s
   const row = await db
     .prepare('INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents) VALUES (?, ?, ?, ?, ?) RETURNING id')
     .get(accountId || null, memberId, JSON.stringify(charges.map((c) => ({ id: c.id, cents: c.owedCents }))), amount, fee);
-  const returnUrl = successPath
-    ? `${baseUrl}/pay/return?session_id={CHECKOUT_SESSION_ID}&next=${encodeURIComponent(successPath)}`
-    : `${baseUrl}/accounting/pay/return?session_id={CHECKOUT_SESSION_ID}`;
+  // A real request: "All payments across the entire site should go to the
+  // payment complete screen." Every checkout (Accounting, enrollment fee,
+  // event tickets, store) returns to /pay/complete (routes/pay.js).
+  const returnUrl = `${baseUrl}/pay/complete?session_id={CHECKOUT_SESSION_ID}${successPath ? `&next=${encodeURIComponent(successPath)}` : ''}`;
   const cancelUrl = cancelPath ? `/pay/cancel?checkout=${row.id}&next=${encodeURIComponent(cancelPath)}` : '/accounting?payment=cancelled';
   // A real request: "I don't want members to go to the stripe site to
   // pay. I want it fully built into the site and stay in my site." With
@@ -141,6 +142,7 @@ async function completeCheckoutSession(session) {
   await clearHolds(items.map((i) => i.id));
   await confirmPaidEventTickets(items.map((i) => i.id), claimed.account_id);
   await emailAdminsOnlinePayment(claimed, items);
+  await emailFamilyPaidInvoice(claimed);
   return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
 }
 
@@ -162,6 +164,96 @@ async function emailAdminsOnlinePayment(claimed, items) {
     await require('./websiteSettings').emailAdmins('transactions', `Online payment received - ${payments.formatCents(claimed.amount_cents)}`, lines.join('\n'), { linkUrl: null });
   } catch (err) {
     console.error('Admin payment email failed:', err.message);
+  }
+}
+
+// What a completed (or still-processing) checkout paid for: the Payment
+// Complete page and the family's emailed copy of their paid invoice both
+// read it. Each line shows the charge, what this payment put toward it
+// and anything still owed on it afterward.
+async function checkoutReceipt(row) {
+  if (!row) return null;
+  const items = JSON.parse(row.charges_json || '[]');
+  const lines = [];
+  for (const it of items) {
+    const charge = await payments.getCharge(it.id).catch(() => null);
+    const owed = charge ? await amountOwed(charge) : 0;
+    lines.push({
+      id: it.id,
+      description: (charge && charge.description) || 'Payment',
+      chargeCents: charge ? charge.amount_cents : it.cents,
+      paidCents: it.cents,
+      balanceCents: Math.max(0, owed),
+    });
+  }
+  const account = row.account_id
+    ? await db.prepare('SELECT ma.email, m.name FROM member_accounts ma LEFT JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(row.account_id)
+    : null;
+  const member = row.member_id ? await db.prepare('SELECT name FROM members WHERE id = ?').get(row.member_id) : null;
+  return {
+    id: row.id,
+    status: row.status,
+    lines,
+    amountCents: row.amount_cents || 0,
+    feeCents: row.fee_cents || 0,
+    totalCents: (row.amount_cents || 0) + (row.fee_cents || 0),
+    paidAt: row.completed_at || null,
+    confirmation: 'SH-' + String(row.id).padStart(6, '0'),
+    paidBy: (account && account.name) || (member && member.name) || '',
+    email: (account && account.email) || '',
+    memberId: row.member_id,
+  };
+}
+
+function escapeHtml(text) {
+  return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// A real request: "When payment is completed the family will receive an
+// email with a copy of their paid invoice." Sent once, when the payment
+// is first recorded (webhook or return page, whichever is first), to the
+// paying account and the family's other parents.
+async function emailFamilyPaidInvoice(claimed) {
+  try {
+    const receipt = await checkoutReceipt(claimed);
+    const ids = new Set(await payments.familyParentAccountIds(claimed.member_id));
+    if (claimed.account_id) ids.add(claimed.account_id);
+    if (!ids.size || !receipt) return;
+    const fc = payments.formatCents;
+    const { formatFriendlyTimestamp } = require('./dates');
+    const when = formatFriendlyTimestamp(receipt.paidAt) || '';
+    const cell = 'padding:8px 10px;border-bottom:1px solid #e6e0d4;';
+    const rows = receipt.lines
+      .map((l) => `<tr><td style="${cell}">${escapeHtml(l.description)}</td><td style="${cell}text-align:right;">${fc(l.chargeCents)}</td><td style="${cell}text-align:right;">${fc(l.paidCents)}</td><td style="${cell}text-align:right;">${fc(l.balanceCents)}</td></tr>`)
+      .join('');
+    const fee = receipt.feeCents
+      ? `<tr><td style="${cell}color:#5b6475;" colspan="2">Card processing fee</td><td style="${cell}text-align:right;color:#5b6475;">${fc(receipt.feeCents)}</td><td style="${cell}"></td></tr>`
+      : '';
+    const head = 'padding:8px 10px;background:#1f4e79;color:#fff;text-align:left;';
+    const bodyHtml = `
+<p>Thank you! Your payment was received. Here is a copy of your paid invoice.</p>
+<table style="border-collapse:collapse;margin:0 0 12px;">
+  <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Status</td><td style="padding:2px 0;"><strong style="color:#1e6b2e;">PAID</strong></td></tr>
+  <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Confirmation</td><td style="padding:2px 0;"><strong>${receipt.confirmation}</strong></td></tr>
+  ${when ? `<tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Date paid</td><td style="padding:2px 0;">${escapeHtml(when)}</td></tr>` : ''}
+  ${receipt.paidBy ? `<tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Paid by</td><td style="padding:2px 0;">${escapeHtml(receipt.paidBy)}</td></tr>` : ''}
+  <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Method</td><td style="padding:2px 0;">Card (paid online)</td></tr>
+</table>
+<table style="border-collapse:collapse;width:100%;max-width:560px;font-size:14px;">
+  <tr><th style="${head}">Item</th><th style="${head}text-align:right;">Amount</th><th style="${head}text-align:right;">Paid</th><th style="${head}text-align:right;">Balance</th></tr>
+  ${rows}${fee}
+  <tr><td style="padding:10px;font-weight:700;" colspan="2">Total paid</td><td style="padding:10px;text-align:right;font-weight:700;">${fc(receipt.totalCents)}</td><td></td></tr>
+</table>
+<p>You can see your full account anytime on the Accounting page in your portal.</p>`;
+    await require('./emailComposer').createAndSend({
+      subject: `Payment Received - Paid Invoice ${receipt.confirmation} (${fc(receipt.totalCents)})`,
+      bodyHtml,
+      recipientAccountIds: [...ids],
+      sentByAccountId: null,
+      sentByPortal: 'main_admin',
+    });
+  } catch (err) {
+    console.error('Family paid-invoice email failed:', err.message);
   }
 }
 
@@ -337,6 +429,32 @@ async function releaseHeldCharges(chargeIds) {
   for (const id of chargeIds) await releaseHeldCharge(id);
 }
 
+// For the Payment Complete page: the checkout behind a Stripe session id
+// (unguessable, only ever handed to the payer by Stripe's redirect).
+async function receiptForSession(sessionId) {
+  if (!sessionId) return null;
+  const row = await db.prepare('SELECT * FROM stripe_checkouts WHERE session_id = ?').get(sessionId);
+  return checkoutReceipt(row);
+}
+
+// The site address Stripe sends the family back to. The same host they
+// paid from (www or not), so they come back still signed in; anything
+// else falls back to the site's configured address.
+function checkoutOrigin(req) {
+  const configured = process.env.URL || '';
+  const host = String(req.get('host') || '');
+  let configuredHost;
+  try {
+    configuredHost = configured ? new URL(configured).host : '';
+  } catch {
+    configuredHost = '';
+  }
+  const bare = (h) => h.replace(/^www\./, '');
+  if (!configuredHost) return `${req.protocol}://${host}`;
+  if (host && bare(host) === bare(configuredHost)) return `https://${host}`;
+  return configured.replace(/\/$/, '');
+}
+
 async function completeBySessionId(sessionId) {
   const session = await stripe.retrieveCheckoutSession(sessionId);
   return completeCheckoutSession(session);
@@ -375,6 +493,10 @@ async function refundToCard({ chargeId, amountCents, adminAccountId, note }) {
 }
 
 module.exports = {
+  receiptForSession,
+  checkoutReceipt,
+  checkoutOrigin,
+  emailFamilyPaidInvoice,
   checkoutErrorMessage,
   HOLD_MINUTES,
   holdCharges,

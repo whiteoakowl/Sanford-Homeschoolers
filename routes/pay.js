@@ -13,6 +13,47 @@ const stripe = require('../utils/stripe');
 const db = require('../db');
 const payments = require('../utils/payments');
 
+// A real request: "When completing payment it went to [the login]
+// screen. It should go to a payment confirmation screen. All payments
+// across the entire site should go to the payment complete screen."
+// Stripe sends every checkout here. Open without signing in - a phone
+// browser can come back from the payment without its login - because
+// the Stripe session id in the link is the proof: it is unguessable and
+// only ever handed to the person who paid. Records the payment if the
+// webhook hasn't yet (which also emails the family their paid invoice).
+router.get('/complete', async (req, res) => {
+  const sessionId = String(req.query.session_id || '');
+  const next = safeNext(req.query.next);
+  let outcome = 'processing';
+  try {
+    const result = await onlinePayments.completeBySessionId(sessionId);
+    if (result.recorded || result.reason === 'already_recorded') outcome = 'success';
+  } catch (err) {
+    console.error('Stripe return check failed:', err.message);
+  }
+  const receipt = await onlinePayments.receiptForSession(sessionId).catch(() => null);
+  if (!receipt) outcome = 'unknown';
+  else if (receipt.status === 'completed') outcome = 'success';
+  const { formatFriendlyTimestamp } = require('../utils/dates');
+  res.set('Cache-Control', 'no-store');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.render('pay-complete', {
+    title: outcome === 'success' ? 'Payment Complete' : 'Payment Processing',
+    outcome,
+    receipt,
+    paidAtLabel: receipt && receipt.paidAt ? formatFriendlyTimestamp(receipt.paidAt) : '',
+    continueUrl: next === '/portal' ? '/accounting' : withParam(next, 'payment', outcome === 'success' ? 'success' : 'processing'),
+    continueLabel: next === '/portal' ? 'Back to My Account' : next.startsWith('/store') ? 'Back to the Store' : 'Back to Events',
+    signedIn: !!(req.session && req.session.portalAccountId),
+    formatCents: payments.formatCents,
+  });
+});
+
+// Older event/store checkouts were sent back here.
+router.get('/return', (req, res) => {
+  res.redirect('/pay/complete?session_id=' + encodeURIComponent(String(req.query.session_id || '')) + '&next=' + encodeURIComponent(safeNext(req.query.next)));
+});
+
 router.use(requirePortalAuth);
 
 // Only ever a local event/store path on this site - never an open redirect.
@@ -60,17 +101,6 @@ router.get('/checkout/:id', async (req, res) => {
   });
 });
 
-router.get('/return', async (req, res) => {
-  const next = safeNext(req.query.next);
-  let outcome = 'processing';
-  try {
-    const result = await onlinePayments.completeBySessionId(String(req.query.session_id || ''));
-    if (result.recorded || result.reason === 'already_recorded') outcome = 'success';
-  } catch (err) {
-    console.error('Stripe return check failed:', err.message);
-  }
-  res.redirect(withParam(next, 'payment', outcome));
-});
 
 // Backed out on Stripe's page: release the held ticket/order.
 router.get('/cancel', async (req, res) => {

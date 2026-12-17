@@ -93,7 +93,7 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   assert.match(res.headers.location, /^https:\/\/checkout\.stripe\.com\//);
   const body = decodeURIComponent(calls.at(-1).body);
   assert.match(body, /expires_at=\d+/);
-  assert.match(body, /success_url=[^&]*\/pay\/return\?session_id=/);
+  assert.match(body, /success_url=[^&]*\/pay\/complete\?session_id=/);
   let checkoutId = /cs_test_(\d+)/.exec(res.headers.location)[1];
   res = await agent.get(`/pay/cancel?checkout=${checkoutId}&next=${encodeURIComponent(`/events/${eventId}`)}`);
   assert.equal(res.headers.location, `/events/${eventId}?payment=cancelled`);
@@ -119,9 +119,11 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   const paid = await payments.getCharge(reg.charge_id);
   assert.equal(paid.status, 'paid');
   assert.equal(paid.hold_until, null);
-  res = await agent.get(`/pay/return?session_id=cs_test_${checkoutId}&next=${encodeURIComponent(`/events/${eventId}`)}`);
-  assert.equal(res.headers.location, `/events/${eventId}?payment=success`);
-  assert.match((await agent.get(res.headers.location)).text, /your ticket is booked/);
+  res = await agent.get(`/pay/complete?session_id=cs_test_${checkoutId}&next=${encodeURIComponent(`/events/${eventId}`)}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<h1>Payment Complete<\/h1>/);
+  assert.ok(res.text.includes(`href="/events/${eventId}?payment=success">Back to Events<`));
+  assert.match((await agent.get(`/events/${eventId}?payment=success`)).text, /your ticket is booked/);
 
   // Book a second ticket but never pay: released once the hold runs out,
   // or when Stripe reports the page expired.
@@ -211,6 +213,9 @@ test('the store cart is paid at checkout on a 10-minute hold: paid -> order plac
   assert.equal((await payments.getCharge(order.charge_id)).status, 'paid');
   assert.equal(await stock(), 3);
   res = await shopper.get(`/pay/return?session_id=cs_test_${checkoutId}&next=${encodeURIComponent('/store/orders')}`);
-  assert.equal(res.headers.location, '/store/orders?payment=success');
-  assert.match((await shopper.get(res.headers.location)).text, /Your payment went through/);
+  assert.equal(res.headers.location, `/pay/complete?session_id=cs_test_${checkoutId}&next=${encodeURIComponent('/store/orders')}`);
+  res = await shopper.get(res.headers.location);
+  assert.match(res.text, /<h1>Payment Complete<\/h1>/);
+  assert.ok(res.text.includes('href="/store/orders?payment=success">Back to the Store<'));
+  assert.match((await shopper.get('/store/orders?payment=success')).text, /Your payment went through/);
 });

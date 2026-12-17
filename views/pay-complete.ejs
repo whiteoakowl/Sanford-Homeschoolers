@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <meta name="robots" content="noindex" />
+</head>
+<body class="pay-complete-body">
+  <%- include('partials/icon-sprite') %>
+  <%# A real request: "When completing payment it went to [the login]
+      screen. It should go to a payment confirmation screen. All payments
+      across the entire site should go to the payment complete screen."
+      routes/pay.js GET /pay/complete - every online payment (Accounting,
+      enrollment fee, event tickets, store) lands here. %>
+  <main id="main-content" tabindex="-1" class="pay-complete">
+    <div class="pay-complete-card">
+      <% if (outcome === 'success') { %>
+        <div class="pay-complete-mark is-success" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></div>
+        <h1>Payment Complete</h1>
+        <p class="pay-complete-lead">Thank you! Your payment of <strong><%= formatCents(receipt.totalCents) %></strong> was received.</p>
+      <% } else if (outcome === 'processing') { %>
+        <div class="pay-complete-mark is-pending" aria-hidden="true"><svg class="icon"><use href="#icon-clock"/></svg></div>
+        <h1>Payment Processing</h1>
+        <p class="pay-complete-lead">Your payment is being confirmed. It will show on your account in a few minutes, and you'll get an email with your paid invoice once it clears.</p>
+      <% } else { %>
+        <div class="pay-complete-mark is-pending" aria-hidden="true"><svg class="icon"><use href="#icon-info-circle"/></svg></div>
+        <h1>Payment Status</h1>
+        <p class="pay-complete-lead">We couldn't find this payment. If you just paid, check your Accounting page in a few minutes.</p>
+      <% } %>
+
+      <% if (receipt) { %>
+        <dl class="pay-complete-facts">
+          <div><dt>Confirmation</dt><dd><%= receipt.confirmation %></dd></div>
+          <% if (paidAtLabel) { %><div><dt>Date</dt><dd><%= paidAtLabel %></dd></div><% } %>
+          <% if (receipt.paidBy) { %><div><dt>Paid by</dt><dd><%= receipt.paidBy %></dd></div><% } %>
+          <div><dt>Method</dt><dd>Card</dd></div>
+        </dl>
+
+        <table class="acct-log pay-complete-table">
+          <thead>
+            <tr><th>Item</th><th class="acct-log-money">Paid</th><th class="acct-log-money">Balance</th></tr>
+          </thead>
+          <% receipt.lines.forEach(function(l) { %>
+            <tbody class="acct-log-entry">
+              <tr>
+                <td class="pay-complete-item"><%= l.description %></td>
+                <td class="acct-log-money"><%= formatCents(l.paidCents) %></td>
+                <td class="acct-log-money"><%= formatCents(l.balanceCents) %></td>
+              </tr>
+            </tbody>
+          <% }); %>
+          <% if (receipt.feeCents) { %>
+            <tbody class="acct-log-entry">
+              <tr class="pay-complete-fee"><td>Card processing fee</td><td class="acct-log-money"><%= formatCents(receipt.feeCents) %></td><td></td></tr>
+            </tbody>
+          <% } %>
+          <tfoot>
+            <tr><td>Total paid</td><td class="acct-log-money"><%= formatCents(receipt.totalCents) %></td><td></td></tr>
+          </tfoot>
+        </table>
+
+        <% if (outcome === 'success') { %>
+          <p class="pay-complete-email"><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg> A copy of your paid invoice has been emailed to your family.</p>
+        <% } %>
+      <% } %>
+
+      <div class="pay-complete-actions">
+        <a class="primary-btn" href="<%= continueUrl %>"><%= continueLabel %></a>
+        <% if (continueUrl !== '/accounting') { %><a class="roster-action-btn" href="/accounting">My Account</a><% } %>
+      </div>
+      <% if (!signedIn) { %><p class="hint pay-complete-signin">You may be asked to log in again to see your account.</p><% } %>
+    </div>
+  </main>
+</body>
+</html>

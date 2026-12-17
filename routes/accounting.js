@@ -13,7 +13,7 @@ const { requirePortalAuth, blockTeacherOnlyAccounts, requireAnyPortalPermission 
 const { memberForAccount } = require('../utils/portalAuth');
 const { primaryParentForBilling } = require('../utils/members');
 const payments = require('../utils/payments');
-const { renderViewToPdf, publicOrigin } = require('../utils/pdfRender');
+const { renderViewToPdf } = require('../utils/pdfRender');
 const onlinePayments = require('../utils/onlinePayments');
 const stripe = require('../utils/stripe');
 const enrollmentFees = require('../utils/coopEnrollmentFees');
@@ -99,7 +99,7 @@ router.post('/pay', async (req, res) => {
       chargeIds: [].concat(req.body.chargeIds || []).filter((id) => !unsignedIds.has(Number(id))),
       amounts: Object.fromEntries(Object.entries(req.body).filter(([k]) => /^amount_\d+$/.test(k)).map(([k, v]) => [k.slice(7), v])),
       email: req.portalAccount.email,
-      baseUrl: publicOrigin(req),
+      baseUrl: onlinePayments.checkoutOrigin(req),
     });
     if (result.error) return res.redirect('/accounting?payError=' + encodeURIComponent(result.error));
     res.redirect(303, result.url);
@@ -171,14 +171,10 @@ router.post('/enrollment-policies/:chargeId', async (req, res) => {
 // Stripe sends the family back here after paying. The webhook normally
 // records the payment first; this records it too if the webhook hasn't
 // arrived yet (each Checkout is only ever recorded once).
-router.get('/pay/return', async (req, res) => {
-  try {
-    const result = await onlinePayments.completeBySessionId(String(req.query.session_id || ''));
-    return res.redirect('/accounting?payment=' + (result.recorded || result.reason === 'already_recorded' ? 'success' : 'processing'));
-  } catch (err) {
-    console.error('Stripe return check failed:', err.message);
-    return res.redirect('/accounting?payment=processing');
-  }
+// Older checkouts were sent back here; every payment now ends on the
+// one Payment Complete page (routes/pay.js).
+router.get('/pay/return', (req, res) => {
+  res.redirect('/pay/complete?session_id=' + encodeURIComponent(String(req.query.session_id || '')));
 });
 
 // Dedicated print-preview route for the Print button above - same
