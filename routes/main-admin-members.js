@@ -681,19 +681,21 @@ router.post('/import/confirm', async (req, res) => {
 const STARTUP_PASSWORD = 'changeme123';
 const STARTUP_BATCH = 8;
 
+// A real request: "Member startup button text will also include the
+// site web address" - the address the admin is using right now (so it's
+// the real site address, not an internal one).
 function startupSiteAddress(req) {
   const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
-  return host && !/^(localhost|127\.)/.test(host) ? host : '';
+  if (host && !/^(localhost|127\.|\[::1\])/.test(host)) return host;
+  return String(process.env.URL || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
 
 function startupMessage(email, site) {
-  const lines = ['Log into our new website using the information below.'];
-  if (site) lines.push(site);
-  lines.push(`Email: ${email}`, `Password: ${STARTUP_PASSWORD}`);
-  const text = lines.join('\n');
-  // Texts are capped at MAX_SMS_LENGTH - drop the site line first if a
-  // long email would push it over.
-  return text.length > smsProvider.MAX_SMS_LENGTH && site ? startupMessage(email, '') : text;
+  const build = (intro) => [intro, site, `Email: ${email}`, `Password: ${STARTUP_PASSWORD}`].filter(Boolean).join('\n');
+  const text = build('Log into our new website using the information below.');
+  // Texts are capped at MAX_SMS_LENGTH - a shorter first line keeps the
+  // web address in when a long email would push it over.
+  return text.length > smsProvider.MAX_SMS_LENGTH ? build('Log into our new website:') : text;
 }
 
 async function startupRecipients() {

@@ -58,15 +58,17 @@ test('Member Startup texts each parent their own email and changeme123, skipping
   assert.match(page.text, /data-member-startup-open>Member Startup<\/button>/);
   const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
 
-  const preview = await admin.post('/main-admin/members/startup-text/preview').set('X-CSRF-Token', csrf).type('form').send({ _csrf: csrf });
+  const preview = await admin.post('/main-admin/members/startup-text/preview').set('Host', 'sanfordhomeschoolers.com').set('X-CSRF-Token', csrf).type('form').send({ _csrf: csrf });
   assert.equal(preview.body.ok, true);
   assert.match(preview.body.sample, /^Log into our new website using the information below\./);
   assert.match(preview.body.sample, /Password: changeme123/);
+  // "Member startup button text will also include the site web address."
+  assert.match(preview.body.sample, /\nsanfordhomeschoolers\.com\n/);
 
   let offset = 0;
   const results = [];
   for (;;) {
-    const res = await admin.post('/main-admin/members/startup-text/send').set('X-CSRF-Token', csrf).type('form').send({ _csrf: csrf, offset: String(offset) });
+    const res = await admin.post('/main-admin/members/startup-text/send').set('Host', 'sanfordhomeschoolers.com').set('X-CSRF-Token', csrf).type('form').send({ _csrf: csrf, offset: String(offset) });
     results.push(...res.body.results);
     offset = res.body.nextOffset;
     if (res.body.done) break;
@@ -76,6 +78,7 @@ test('Member Startup texts each parent their own email and changeme123, skipping
   assert.ok(texts.some((t) => t.includes('Email: pam@example.com') && t.includes('Password: changeme123')));
   assert.ok(texts.some((t) => t.includes('Email: pete@example.com')));
   assert.ok(texts.every((t) => t.length <= 160));
+  assert.ok(texts.every((t) => t.includes('sanfordhomeschoolers.com')), 'every text has the web address');
   assert.deepEqual(sent.map((m) => m.to).sort(), ['+15552010001', '+15552010002']);
   assert.match(JSON.stringify(results), /Cara Changed","status":"skipped","detail":"Already changed their password/);
   assert.match(JSON.stringify(results), /Nora NoPhone","status":"skipped","detail":"No phone number on file/);
