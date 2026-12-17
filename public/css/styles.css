@@ -1841,6 +1841,12 @@ body.public-page .roster-empty {
 .class-settings-lock-title { font-weight: 700; }
 .class-settings-lock-desc { color: var(--muted-dark); line-height: 1.4; }
 .class-settings-form .class-settings-lock + .class-settings-lock { margin-top: -0.5rem; }
+/* A real request: "On registration schedule changes it shows the section
+   listed twice" - with a Section/Schedule Grid dropdown open, each choice
+   showed both as a blue chip and as the checked row right under it. The
+   chips step aside while the list is open (the checked boxes already
+   show the choice) and come back when it closes. */
+.registration-window-form .multi-select-trigger[aria-expanded="true"] + .multi-select-chips { display: none; }
 .semester-visibility { display: flex; flex-direction: column; gap: 0.9rem; }
 .semester-visibility .checkbox-option { align-items: flex-start; gap: 0.6rem; font-weight: 400; }
 .semester-visibility .checkbox-option input { margin-top: 0.2rem; }
