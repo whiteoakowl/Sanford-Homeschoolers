@@ -891,6 +891,7 @@ router.get('/settings', requirePortalPermission('view_accounting_settings'), asy
     stripeConfigured: stripeApi.isConfigured(),
     stripeMode: stripeApi.mode(),
     stripeWebhookSet: !!process.env.STRIPE_WEBHOOK_SECRET,
+    stripeEmbedded: stripeApi.embeddedEnabled(),
     onlineEnabled: await onlinePayments.isEnabled(),
     cardFee: stripeApi.feeConfig(),
     webhookUrl: `${require('../utils/pdfRender').publicOrigin(req)}/stripe/webhook`,

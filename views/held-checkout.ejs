@@ -31,7 +31,7 @@
         <div><span>Card processing fee</span><strong><%= formatCents(feeCents) %></strong></div>
         <div class="pay-now-total"><span>Total</span><strong><%= formatCents(totalCents) %></strong></div>
       </div>
-      <p class="hint">You'll pay on Stripe's secure checkout page. If you don't finish paying before the timer runs out, this is released and nothing is charged.</p>
+      <p class="hint">You'll pay by card on the secure payment page next. If you don't finish paying before the timer runs out, this is released and nothing is charged.</p>
       <div class="roster-btn-row held-checkout-actions">
         <a class="primary-btn" href="<%= payHref %>" data-hold-pay>Pay Now</a>
         <form method="POST" action="<%= cancelAction %>" class="inline-block-form">

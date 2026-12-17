@@ -47,7 +47,7 @@
           <% if (onlineEnabled) { %>
             <form method="POST" action="/accounting/pay">
               <input type="hidden" name="chargeIds" value="<%= charge.id %>" />
-              <p class="hint">You'll go to Stripe's secure checkout (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee).</p>
+              <p class="hint">You'll pay by card on the secure payment page (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee).</p>
               <button type="submit" class="primary-btn">Pay <%= formatCents(owedCents) %> &amp; Submit</button>
             </form>
           <% } else { %>

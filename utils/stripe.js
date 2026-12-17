@@ -8,6 +8,9 @@
 // configuration > Environment variables), never in the database or code:
 //   STRIPE_SECRET_KEY       rk_test_/rk_live_ (restricted, preferred) or sk_test_/sk_live_ (required)
 //   STRIPE_WEBHOOK_SECRET   whsec_...                   (required for webhooks)
+//   STRIPE_PUBLISHABLE_KEY  pk_test_/pk_live_ (public, safe in pages) - turns on the
+//                           payment form built into this site (Embedded Checkout);
+//                           without it members are sent to Stripe's own page
 //   STRIPE_FEE_PERCENT      card fee percent passed to members (default 2.9)
 //   STRIPE_FEE_FIXED_CENTS  card fee fixed cents passed to members (default 30)
 const crypto = require('crypto');
@@ -27,6 +30,19 @@ function mode() {
   if (/^[sr]k_live_/.test(key)) return 'live';
   if (/^[sr]k_test_/.test(key)) return 'test';
   return null;
+}
+
+// The publishable key is public by design (it only lets a page show
+// Stripe's form). Embedded Checkout needs one from the same mode (test or
+// live) as the secret key.
+function publishableKey() {
+  const key = (process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
+  const m = /^pk_(test|live)_/.exec(key);
+  return m && m[1] === mode() ? key : null;
+}
+
+function embeddedEnabled() {
+  return isConfigured() && !!publishableKey();
 }
 
 // Stripe's form encoding: nested objects/arrays as a[b][0][c]=...
@@ -137,6 +153,8 @@ module.exports = {
   retrieveAccount,
   isConfigured,
   mode,
+  publishableKey,
+  embeddedEnabled,
   encodeForm,
   feeConfig,
   cardFeeCents,

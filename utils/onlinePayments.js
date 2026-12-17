@@ -72,24 +72,32 @@ async function startCheckout({ memberId, accountId, chargeIds, email, baseUrl, s
   const row = await db
     .prepare('INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents) VALUES (?, ?, ?, ?, ?) RETURNING id')
     .get(accountId || null, memberId, JSON.stringify(charges.map((c) => ({ id: c.id, cents: c.owedCents }))), amount, fee);
+  const returnUrl = successPath
+    ? `${baseUrl}/pay/return?session_id={CHECKOUT_SESSION_ID}&next=${encodeURIComponent(successPath)}`
+    : `${baseUrl}/accounting/pay/return?session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = cancelPath ? `/pay/cancel?checkout=${row.id}&next=${encodeURIComponent(cancelPath)}` : '/accounting?payment=cancelled';
+  // A real request: "I don't want members to go to the stripe site to
+  // pay. I want it fully built into the site and stay in my site." With
+  // a publishable key set, Checkout is embedded in this site's own
+  // /pay/checkout/:id page (Stripe's secure card form in a frame - card
+  // details still never touch this server); without one it falls back
+  // to Stripe's hosted page.
+  const embedded = stripe.embeddedEnabled();
   const session = await stripe.createCheckoutSession(
     {
       mode: 'payment',
+      ...(embedded ? { ui_mode: 'embedded', return_url: returnUrl } : { success_url: returnUrl, cancel_url: `${baseUrl}${cancelUrl}` }),
       line_items: lineItems,
       customer_email: email || undefined,
       client_reference_id: String(row.id),
       metadata: { checkout_id: String(row.id), member_id: String(memberId) },
       payment_intent_data: { metadata: { checkout_id: String(row.id) } },
-      success_url: successPath
-        ? `${baseUrl}/pay/return?session_id={CHECKOUT_SESSION_ID}&next=${encodeURIComponent(successPath)}`
-        : `${baseUrl}/accounting/pay/return?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelPath ? `${baseUrl}/pay/cancel?checkout=${row.id}&next=${encodeURIComponent(cancelPath)}` : `${baseUrl}/accounting?payment=cancelled`,
       expires_at: held ? Math.floor(Date.now() / 1000) + HOLD_CHECKOUT_MINUTES * 60 : undefined,
     },
     `checkout-${row.id}`
   );
-  await db.prepare('UPDATE stripe_checkouts SET session_id = ? WHERE id = ?').run(session.id, row.id);
-  return { url: session.url, checkoutId: row.id };
+  await db.prepare('UPDATE stripe_checkouts SET session_id = ?, return_url = ?, cancel_url = ? WHERE id = ?').run(session.id, returnUrl, cancelUrl, row.id);
+  return { url: embedded ? `/pay/checkout/${row.id}` : session.url, checkoutId: row.id };
 }
 
 // Records a paid Checkout exactly once: the first caller to flip its row

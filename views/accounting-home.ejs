@@ -131,7 +131,7 @@
               <div><span>Card processing fee</span><strong data-pay-fee></strong></div>
               <div class="pay-now-total"><span>Total</span><strong data-pay-total></strong></div>
             </div>
-            <p class="hint">You'll pay on Stripe's secure checkout page. A card processing fee (<%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %>) is added so the co-op receives the full amount.</p>
+            <p class="hint">You'll pay by card on the secure payment page next. A card processing fee (<%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %>) is added so the co-op receives the full amount.</p>
             <button type="submit" class="primary-btn pay-now-btn" data-pay-button>Pay Now</button>
           </form>
         </section>

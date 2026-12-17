@@ -19890,3 +19890,12 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .enrollment-pay-amount { font-size: 1.15rem; margin: 0.75rem 0 0.25rem; }
 .enrollment-signed-details { margin-top: 1.5rem; }
 .enrollment-signed-details > summary { cursor: pointer; font-weight: 700; color: var(--brand); margin-bottom: 0.75rem; }
+
+/* Secure Payment page (routes/pay.js): the order summary, then Stripe's
+   embedded card form on this site. */
+.pay-checkout-lines { list-style: none; margin: 0; padding: 0; }
+.pay-checkout-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.pay-checkout-lines .pay-checkout-fee { color: var(--muted); }
+.pay-checkout-lines .pay-checkout-total { font-weight: 800; font-size: 1.1rem; border-bottom: 0; }
+.pay-checkout-frame { min-height: 320px; }
+.pay-checkout-cancel { margin-top: 1rem; }

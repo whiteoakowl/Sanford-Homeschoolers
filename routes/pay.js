@@ -9,6 +9,9 @@ const router = express.Router();
 const { requirePortalAuth } = require('../middleware/portalAuth');
 const { familyForAccount } = require('../utils/portalAuth');
 const onlinePayments = require('../utils/onlinePayments');
+const stripe = require('../utils/stripe');
+const db = require('../db');
+const payments = require('../utils/payments');
 
 router.use(requirePortalAuth);
 
@@ -21,6 +24,41 @@ function safeNext(value) {
 function withParam(path, key, value) {
   return path + (path.includes('?') ? '&' : '?') + key + '=' + encodeURIComponent(value);
 }
+
+// A real request: "I don't want members to go to the stripe site to pay.
+// I want it fully built into the site and stay in my site." The payment
+// page for every online payment (Accounting, enrollment fee, event
+// tickets, store): what's being paid, then Stripe's secure card form
+// embedded right here. Only the account that started it can open it.
+router.get('/checkout/:id', async (req, res) => {
+  const row = await db.prepare('SELECT * FROM stripe_checkouts WHERE id = ? AND account_id = ?').get(parseInt(req.params.id, 10), req.portalAccount.id);
+  if (!row || !row.session_id) return res.redirect('/accounting');
+  const cancelUrl = row.cancel_url || '/accounting?payment=cancelled';
+  const returnUrl = String(row.return_url || '/accounting/pay/return?session_id={CHECKOUT_SESSION_ID}').replace('{CHECKOUT_SESSION_ID}', encodeURIComponent(row.session_id));
+  if (row.status !== 'pending') return res.redirect(returnUrl);
+  let session;
+  try {
+    session = await stripe.retrieveCheckoutSession(row.session_id);
+  } catch (err) {
+    console.error('Stripe checkout lookup failed:', err.message);
+    return res.redirect(cancelUrl);
+  }
+  if (session.status === 'complete') return res.redirect(returnUrl);
+  if (session.status === 'expired' || !session.client_secret || !stripe.publishableKey()) return res.redirect(cancelUrl);
+  const items = JSON.parse(row.charges_json || '[]');
+  const descs = items.length ? await db.prepare('SELECT id, description FROM payment_charges WHERE id = ANY(?)').all(items.map((i) => i.id)) : [];
+  const byId = new Map(descs.map((d) => [d.id, d.description]));
+  res.render('pay-checkout', {
+    title: 'Secure Payment',
+    lines: items.map((i) => ({ label: byId.get(i.id) || 'Payment', cents: i.cents })),
+    feeCents: row.fee_cents || 0,
+    totalCents: (row.amount_cents || 0) + (row.fee_cents || 0),
+    formatCents: payments.formatCents,
+    publishableKey: stripe.publishableKey(),
+    clientSecret: session.client_secret,
+    cancelUrl,
+  });
+});
 
 router.get('/return', async (req, res) => {
   const next = safeNext(req.query.next);

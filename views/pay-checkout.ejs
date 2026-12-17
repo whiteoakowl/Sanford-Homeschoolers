@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', {
+    portalTitle: 'Secure Payment',
+    navLinks: [
+      { href: '/portal', icon: 'home', label: 'My Portals' },
+    ],
+  }) %>
+  <%# A real request: "I don't want members to go to the stripe site to
+      pay. I want it fully built into the site and stay in my site."
+      Stripe's Embedded Checkout: the card form is Stripe's own secure
+      frame (card details never reach this server), shown right here on
+      this page. routes/pay.js. %>
+  <main id="main-content" tabindex="-1" class="admin-main pay-checkout-page">
+    <h1>Secure Payment</h1>
+
+    <section class="manage-section pay-checkout-summary">
+      <div class="grid-box-header"><h2>You're paying</h2></div>
+      <ul class="pay-checkout-lines">
+        <% lines.forEach(function(l) { %>
+          <li><span><%= l.label %></span><span><%= formatCents(l.cents) %></span></li>
+        <% }); %>
+        <% if (feeCents > 0) { %>
+          <li class="pay-checkout-fee"><span>Card processing fee</span><span><%= formatCents(feeCents) %></span></li>
+        <% } %>
+        <li class="pay-checkout-total"><span>Total</span><span><%= formatCents(totalCents) %></span></li>
+      </ul>
+    </section>
+
+    <section class="manage-section pay-checkout-form-section">
+      <div id="pay-checkout" class="pay-checkout-frame" data-key="<%= publishableKey %>" data-secret="<%= clientSecret %>">
+        <p class="hint pay-checkout-loading">Loading the secure payment form…</p>
+      </div>
+      <p class="pay-checkout-error alert alert-error" hidden>The payment form couldn't load. Please check your connection and reload the page.</p>
+      <p class="pay-checkout-cancel"><a class="roster-action-btn" href="<%= cancelUrl %>">Cancel</a></p>
+    </section>
+  </main>
+  <script src="https://js.stripe.com/v3/"></script>
+  <script>
+    (function () {
+      var box = document.getElementById('pay-checkout');
+      function failed() {
+        var err = document.querySelector('.pay-checkout-error');
+        if (err) err.hidden = false;
+        var loading = box.querySelector('.pay-checkout-loading');
+        if (loading) loading.remove();
+      }
+      if (typeof window.Stripe !== 'function') return failed();
+      var stripe = window.Stripe(box.getAttribute('data-key'));
+      var secret = box.getAttribute('data-secret');
+      stripe
+        .initEmbeddedCheckout({ fetchClientSecret: function () { return Promise.resolve(secret); } })
+        .then(function (checkout) {
+          box.innerHTML = '';
+          checkout.mount(box);
+        })
+        .catch(failed);
+    })();
+  </script>
+</body>
+</html>

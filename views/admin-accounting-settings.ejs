@@ -24,6 +24,13 @@
       <% } else { %>
         <p><strong>Connected</strong> &middot; <%= stripeMode === 'live' ? 'Live mode - real cards are charged.' : 'Test mode - use Stripe test cards; no real money moves.' %></p>
         <% if (!stripeWebhookSet) { %><div class="alert alert-error">STRIPE_WEBHOOK_SECRET is missing - payments can't be confirmed automatically until it's added.</div><% } %>
+        <%# A real request: "I don't want members to go to the stripe site to
+            pay. I want it fully built into the site and stay in my site." %>
+        <% if (typeof stripeEmbedded !== 'undefined' && stripeEmbedded) { %>
+          <p class="hint">Members pay on this site's own Secure Payment page (Stripe's card form built in).</p>
+        <% } else { %>
+          <div class="alert alert-error">Members are sent to Stripe's own page to pay. To keep them on this site, add <code>STRIPE_PUBLISHABLE_KEY</code> (the <code>pk_<%= stripeMode === 'live' ? 'live' : 'test' %>_...</code> key from Stripe &gt; Developers &gt; API keys) to the site's environment variables, then redeploy.</div>
+        <% } %>
         <p class="hint">Webhook address for Stripe: <code><%= webhookUrl %></code> (event: <code>checkout.session.completed</code>)</p>
         <p class="hint">Card processing fee added for families: <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %></p>
         <form method="POST" action="/main-admin/accounting/settings/online-payments" class="roster-btn-row acct-settings-online-form">
