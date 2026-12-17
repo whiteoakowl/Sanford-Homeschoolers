@@ -625,7 +625,7 @@ router.get('/:id/pay', requirePortalAuth, async (req, res) => {
   } catch (err) {
     console.error('Event ticket checkout failed:', err.message);
     await onlinePayments.releaseHeldCharges(chargeIds);
-    return res.redirect(back + '?error=' + encodeURIComponent('Online payment is not available right now, so your ticket was not booked. Please try again later.'));
+    return res.redirect(back + '?error=' + encodeURIComponent(onlinePayments.checkoutErrorMessage(err, 'Online payment is not available right now, so your ticket was not booked. Please try again later.')));
   }
 });
 

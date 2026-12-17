@@ -226,7 +226,7 @@ router.get('/checkout/pay', async (req, res) => {
   } catch (err) {
     console.error('Store checkout failed:', err.message);
     await onlinePayments.releaseHeldCharges(chargeIds);
-    return res.redirect('/store/cart?error=' + encodeURIComponent('Online payment is not available right now, so your order was cancelled. Please try again later.'));
+    return res.redirect('/store/cart?error=' + encodeURIComponent(onlinePayments.checkoutErrorMessage(err, 'Online payment is not available right now, so your order was cancelled. Please try again later.')));
   }
 });
 

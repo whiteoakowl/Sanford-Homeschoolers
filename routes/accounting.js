@@ -105,7 +105,7 @@ router.post('/pay', async (req, res) => {
     res.redirect(303, result.url);
   } catch (err) {
     console.error('Stripe checkout failed:', err.message);
-    res.redirect('/accounting?payError=' + encodeURIComponent('Online payment is not available right now. Please try again later.'));
+    res.redirect('/accounting?payError=' + encodeURIComponent(onlinePayments.checkoutErrorMessage(err)));
   }
 });
 

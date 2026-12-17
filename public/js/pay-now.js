@@ -24,8 +24,12 @@
     form.querySelector('[data-pay-total]').textContent = money(subtotal + f);
     const btn = form.querySelector('[data-pay-button]');
     btn.disabled = subtotal <= 0;
-    btn.textContent = subtotal > 0 ? `Pay ${money(subtotal + f)}` : 'Pay Now';
+    const label = btn.querySelector('[data-pay-label]') || btn;
+    label.textContent = subtotal > 0 ? `Pay ${money(subtotal + f)}` : 'Pay Now';
   }
+  // Pages that update in place (public/js/background-save.js) re-render
+  // these lines - fill them in again.
+  document.addEventListener('background-save:updated', update);
   form.addEventListener('change', update);
   form.addEventListener('input', update);
   update();

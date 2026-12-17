@@ -88,7 +88,7 @@
       <% if (paymentNotice === 'success') { %><div class="alert alert-success">Thank you! Your payment went through and your account is updated.</div><% } %>
       <% if (paymentNotice === 'processing') { %><div class="alert alert-info">Thank you! Your payment is processing - your account will update in a few minutes.</div><% } %>
       <% if (paymentNotice === 'cancelled') { %><div class="alert alert-info">Payment cancelled - nothing was charged.</div><% } %>
-      <% if (paymentError) { %><div class="alert alert-error"><%= paymentError %></div><% } %>
+      <% if (paymentError) { %><div class="alert alert-error pay-error-alert"><span class="pay-error-mark" aria-hidden="true">!</span><span><%= paymentError %></span></div><% } %>
       <% if (typeof policiesSigned !== 'undefined' && policiesSigned) { %><div class="alert alert-success">Thank you! Your enrollment policies are signed. Your form is submitted once the enrollment fee is paid in full.</div><% } %>
       <% if (typeof policiesSubmitted !== 'undefined' && policiesSubmitted) { %><div class="alert alert-success">Thank you! Your enrollment policies are signed and the fee is paid, so your form is submitted.</div><% } %>
       <%# Co-op Enrollment Fee and Policies: sign the policies, then pay,
@@ -108,31 +108,48 @@
         </section>
       <% } %>
       <% if (onlineEnabled && payableCharges.length) { %>
-        <section class="manage-section pay-now no-print">
-          <div class="grid-box-header"><h2><svg class="icon"><use href="#icon-coin"/></svg> Pay Online</h2></div>
-          <form method="POST" action="/accounting/pay" class="pay-now-form" data-fee-percent="<%= cardFee.percent %>" data-fee-fixed="<%= cardFee.fixedCents %>">
+        <%# A real request (with a picture): the Pay Online card - navy title
+            bar with a card icon, each charge with its amount in a pill, the
+            totals, a blue info note and a big orange Pay button, with
+            adequate spacing between rows, lines and boxes. data-no-background:
+            Pay opens the Secure Payment page as a full page. %>
+        <section class="pay-now no-print">
+          <div class="pay-now-head">
+            <span class="pay-now-head-icon"><svg class="icon"><use href="#icon-credit-card"/></svg></span>
+            <h2>Pay Online</h2>
+            <svg class="pay-now-head-leaf" viewBox="0 0 60 60" aria-hidden="true"><path d="M8 56 C 22 40, 34 24, 52 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M26 36 C 14 34, 10 24, 14 16 C 24 20, 28 28, 26 36 Z M36 24 C 30 14, 34 6, 42 2 C 46 10, 44 20, 36 24 Z M34 40 C 42 32, 52 32, 58 38 C 52 46, 42 46, 34 40 Z" fill="currentColor"/></svg>
+            <svg class="pay-now-head-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>
+          </div>
+          <form method="POST" action="/accounting/pay" class="pay-now-form" data-no-background data-fee-percent="<%= cardFee.percent %>" data-fee-fixed="<%= cardFee.fixedCents %>">
             <ul class="pay-now-list">
               <% payableCharges.forEach(function(c) { %>
-                <li>
+                <li class="pay-now-row">
                   <label class="pay-now-item">
                     <input type="checkbox" name="chargeIds" value="<%= c.id %>" data-cents="<%= c.owedCents %>" checked />
-                    <span class="pay-now-desc"><%= c.description %><% if (c.due_date) { %> <span class="hint pay-now-due<%= isOverdue(c) ? ' is-overdue' : '' %>">Due <%= dueLabel(c.due_date) %></span><% } %></span>
+                    <span class="pay-now-desc"><strong><%= c.description %></strong><% if (c.due_date) { %> <span class="pay-now-due<%= isOverdue(c) ? ' is-overdue' : '' %>">Due <%= dueLabel(c.due_date) %></span><% } %></span>
                     <span class="pay-now-amount"><%= formatCents(c.owedCents) %></span>
                   </label>
-                  <label class="pay-now-partial">Pay $
-                    <input type="number" name="amount_<%= c.id %>" data-pay-amount-for="<%= c.id %>" min="0.50" max="<%= (c.owedCents / 100).toFixed(2) %>" step="0.01" value="<%= (c.owedCents / 100).toFixed(2) %>" aria-label="Amount to pay toward <%= c.description %>" />
-                    <span class="hint">pay part now, the rest later</span>
-                  </label>
+                  <div class="pay-now-partial">
+                    <label class="pay-now-partial-field">Pay $
+                      <input type="number" name="amount_<%= c.id %>" data-pay-amount-for="<%= c.id %>" min="0.50" max="<%= (c.owedCents / 100).toFixed(2) %>" step="0.01" value="<%= (c.owedCents / 100).toFixed(2) %>" aria-label="Amount to pay toward <%= c.description %>" />
+                    </label>
+                    <span class="pay-now-partial-hint">pay part now, the rest later</span>
+                  </div>
                 </li>
               <% }); %>
             </ul>
             <div class="pay-now-totals">
-              <div><span>Selected</span><strong data-pay-subtotal></strong></div>
-              <div><span>Card processing fee</span><strong data-pay-fee></strong></div>
-              <div class="pay-now-total"><span>Total</span><strong data-pay-total></strong></div>
+              <div class="pay-now-line"><span>Selected</span><strong data-pay-subtotal></strong></div>
+              <div class="pay-now-line pay-now-line-fee"><span>Card processing fee</span><strong data-pay-fee></strong></div>
+              <div class="pay-now-line pay-now-total"><span>Total</span><strong class="pay-now-total-pill" data-pay-total></strong></div>
             </div>
-            <p class="hint">You'll pay by card on the secure payment page next. A card processing fee (<%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %>) is added so the co-op receives the full amount.</p>
-            <button type="submit" class="primary-btn pay-now-btn" data-pay-button>Pay Now</button>
+            <div class="pay-now-info">
+              <svg class="icon"><use href="#icon-info-circle"/></svg>
+              <p>You'll pay by card on the secure payment page next. A card processing fee (<%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %>) is added so the co-op receives the full amount.</p>
+            </div>
+            <div class="pay-now-btn-wrap">
+              <button type="submit" class="pay-now-btn" data-pay-button><svg class="icon"><use href="#icon-credit-card"/></svg> <span data-pay-label>Pay Now</span></button>
+            </div>
           </form>
         </section>
         <script src="/js/pay-now.js"></script>

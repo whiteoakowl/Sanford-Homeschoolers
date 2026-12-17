@@ -19899,3 +19899,42 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .pay-checkout-lines .pay-checkout-total { font-weight: 800; font-size: 1.1rem; border-bottom: 0; }
 .pay-checkout-frame { min-height: 320px; }
 .pay-checkout-cancel { margin-top: 1rem; }
+
+/* Pay Online card (views/accounting-home.ejs) - a real request with a
+   picture: navy title bar, amount pills, info note, big orange Pay
+   button, and "adequate spacing between rows, lines and boxes". */
+.pay-now { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin: 1.25rem 0; box-shadow: 0 6px 18px rgba(31, 78, 122, 0.08); }
+.pay-now-head { position: relative; display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 3.4rem 0.6rem 1rem; background: var(--brand-darker); color: #fff; overflow: hidden; }
+.pay-now-head h2 { margin: 0; color: #fff; font-size: 1.15rem; white-space: nowrap; }
+.pay-now-head-icon { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: #fff; color: var(--brand-darker); flex: 0 0 auto; }
+.pay-now-head-icon .icon { width: 1.15rem; height: 1.15rem; }
+.pay-now-head-leaf { position: absolute; right: 0.5rem; bottom: -0.3rem; width: 2.6rem; height: 2.6rem; color: var(--brand); opacity: 0.85; }
+.pay-now-head-star { position: absolute; right: 2.5rem; top: 0.45rem; width: 0.85rem; height: 0.85rem; color: #f5b938; }
+.pay-now .pay-now-form { padding: 0.25rem 1rem 1.1rem; }
+.pay-now .pay-now-list { margin: 0; }
+.pay-now .pay-now-row { padding: 0.8rem 0 0.85rem; border-bottom: 1px solid var(--border); }
+.pay-now .pay-now-item { padding: 0; border: 0; gap: 0.7rem; align-items: center; }
+.pay-now .pay-now-item input[type="checkbox"] { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.pay-now .pay-now-desc strong { display: block; font-size: 0.95rem; }
+.pay-now .pay-now-due { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-style: italic; color: var(--brand-dark); }
+.pay-now .pay-now-due.is-overdue { color: var(--red); }
+.pay-now .pay-now-amount { padding: 0.3rem 0.65rem; border-radius: 10px; background: var(--brand-soft); font-size: 0.95rem; font-weight: 800; }
+.pay-now .pay-now-partial { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; margin: 0.7rem 0 0 1.8rem; font-size: 0.9rem; }
+.pay-now .pay-now-partial-field { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+.pay-now .pay-now-partial input { width: 6rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.pay-now .pay-now-partial-hint { font-size: 0.8rem; font-style: italic; color: var(--muted); }
+.pay-now .pay-now-totals { display: grid; gap: 0; max-width: none; margin: 0.4rem 0 0; }
+.pay-now .pay-now-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; font-size: 0.92rem; border-bottom: 1px solid var(--border); }
+.pay-now .pay-now-line-fee { color: var(--muted); }
+.pay-now .pay-now-total { border-top: 0; border-bottom: 0; padding-top: 0.75rem; font-size: 1rem; font-weight: 800; }
+.pay-now .pay-now-total-pill { padding: 0.3rem 0.7rem; border-radius: 10px; background: var(--brand-soft); font-size: 1.05rem; }
+.pay-now-info { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.9rem 0 1.1rem; padding: 0.7rem 0.85rem; border-radius: 12px; background: var(--brand-soft); }
+.pay-now-info .icon { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; color: var(--brand-dark); margin-top: 0.1rem; }
+.pay-now-info p { margin: 0; font-size: 0.82rem; line-height: 1.4; }
+.pay-now-btn-wrap { display: flex; justify-content: center; }
+.pay-now .pay-now-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; min-width: min(100%, 12rem); padding: 0.6rem 1.5rem; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f9a03f, #ec7a1c); color: #fff; font-size: 1.05rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 10px rgba(236, 122, 28, 0.35); }
+.pay-now .pay-now-btn .icon { width: 1.2rem; height: 1.2rem; }
+.pay-now .pay-now-btn:hover { filter: brightness(1.05); }
+.pay-now .pay-now-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+.pay-error-alert { display: flex; align-items: center; gap: 0.7rem; border-radius: 12px; font-size: 0.92rem; }
+.pay-error-mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--red, #dc2626); color: #fff; font-weight: 900; font-size: 1rem; }

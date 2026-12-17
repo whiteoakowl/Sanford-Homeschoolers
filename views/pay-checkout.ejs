@@ -39,7 +39,7 @@
       <p class="pay-checkout-cancel"><a class="roster-action-btn" href="<%= cancelUrl %>">Cancel</a></p>
     </section>
   </main>
-  <script src="https://js.stripe.com/v3/"></script>
+  <script src="https://js.stripe.com/endive/stripe.js"></script>
   <script>
     (function () {
       var box = document.getElementById('pay-checkout');
@@ -52,8 +52,10 @@
       if (typeof window.Stripe !== 'function') return failed();
       var stripe = window.Stripe(box.getAttribute('data-key'));
       var secret = box.getAttribute('data-secret');
-      stripe
-        .initEmbeddedCheckout({ fetchClientSecret: function () { return Promise.resolve(secret); } })
+      // createEmbeddedCheckoutPage is Stripe.js's current name for it
+      // (initEmbeddedCheckout on older releases).
+      var make = typeof stripe.createEmbeddedCheckoutPage === 'function' ? 'createEmbeddedCheckoutPage' : 'initEmbeddedCheckout';
+      stripe[make]({ fetchClientSecret: function () { return Promise.resolve(secret); } })
         .then(function (checkout) {
           box.innerHTML = '';
           checkout.mount(box);

@@ -34,7 +34,7 @@ global.fetch = async (url, opts = {}) => {
   const json = (data) => ({ ok: true, status: 200, json: async () => data });
   if (url.endsWith('/checkout/sessions') && opts.method === 'POST') {
     const ref = /client_reference_id=(\d+)/.exec(opts.body)[1];
-    const embedded = /ui_mode=embedded/.test(opts.body);
+    const embedded = /ui_mode=embedded_page/.test(opts.body);
     return json({ id: `cs_test_${ref}`, url: embedded ? null : `https://checkout.stripe.com/c/pay/cs_test_${ref}`, client_secret: embedded ? `cs_test_${ref}_secret_abc` : null });
   }
   if (/\/checkout\/sessions\/cs_test_/.test(url)) {
@@ -75,7 +75,8 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   assert.equal(pay.status, 303);
   assert.match(pay.headers.location, /^\/pay\/checkout\/\d+$/, 'stays on this site');
   const body = decodeURIComponent(calls.find((c) => c.url.endsWith('/checkout/sessions')).body);
-  assert.match(body, /ui_mode=embedded/);
+  assert.match(body, /ui_mode=embedded_page/, 'Stripe renamed "embedded" to "embedded_page"');
+  assert.equal(calls.find((c) => c.url.endsWith('/checkout/sessions')).method, 'POST');
   assert.match(body, /return_url=http[^&]*\/accounting\/pay\/return\?session_id=\{CHECKOUT_SESSION_ID\}/);
   assert.doesNotMatch(body, /success_url|cancel_url/, 'embedded checkout takes return_url only');
 
@@ -85,10 +86,10 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   assert.match(checkout.text, /Spring Pottery/);
   assert.match(checkout.text, /\$25\.00/);
   assert.match(checkout.text, /Card processing fee/);
-  assert.match(checkout.text, /<script src="https:\/\/js\.stripe\.com\/v3\/"><\/script>/);
+  assert.match(checkout.text, /<script src="https:\/\/js\.stripe\.com\/endive\/stripe\.js"><\/script>/);
   assert.match(checkout.text, /data-key="pk_test_fake"/);
   assert.match(checkout.text, /data-secret="cs_test_\d+_secret_abc"/);
-  assert.match(checkout.text, /initEmbeddedCheckout/);
+  assert.match(checkout.text, /createEmbeddedCheckoutPage/);
   assert.match(checkout.text, /href="\/accounting\?payment=cancelled"/);
 
   const other = await family('embedded-other@example.com');
@@ -117,4 +118,40 @@ test('without a publishable key members still go to Stripe\'s own page', async (
   } finally {
     process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_fake';
   }
+});
+
+test('every Stripe request pins the API version; a test-mode failure shows Stripe\'s reason', async () => {
+  const stripeApi = require('../utils/stripe');
+  const seen = [];
+  const prev = global.fetch;
+  global.fetch = async (url, opts = {}) => {
+    seen.push(opts.headers || {});
+    return { ok: false, status: 400, json: async () => ({ error: { message: 'The ui_mode value is no longer supported.' } }) };
+  };
+  try {
+    await assert.rejects(stripeApi.createCheckoutSession({ mode: 'payment' }));
+    assert.equal(seen[0]['Stripe-Version'], '2026-11-18.endive');
+    const fam = await family('error-payer@example.com');
+    const c1 = await payments.createCharge(fam.parent, fam.acct, 'manual', null, 'Error Fee', 1000);
+    global.fetch = prev;
+    const page = await fam.agent.get('/accounting');
+    global.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'The ui_mode value is no longer supported.' } }) });
+    const pay = await fam.agent.post('/accounting/pay').type('form').send({ _csrf: csrfOf(page.text), chargeIds: [String(c1)] });
+    const shown = await fam.agent.get(pay.headers.location);
+    assert.match(shown.text, /Test mode - Stripe said: The ui_mode value is no longer supported\./);
+  } finally {
+    global.fetch = prev;
+  }
+});
+
+test('the Pay Online card: full-page form, amounts in pills, info note and Pay button', async () => {
+  const fam = await family('card-payer@example.com');
+  await payments.createCharge(fam.parent, fam.acct, 'manual', null, 'Card Fee', 1000);
+  const page = await fam.agent.get('/accounting');
+  assert.match(page.text, /class="pay-now-form" data-no-background/);
+  assert.match(page.text, /class="pay-now-head"/);
+  assert.match(page.text, /#icon-credit-card/);
+  assert.match(page.text, /class="pay-now-total-pill" data-pay-total/);
+  assert.match(page.text, /class="pay-now-info"/);
+  assert.match(page.text, /class="pay-now-btn" data-pay-button/);
 });

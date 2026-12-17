@@ -16,6 +16,11 @@
 const crypto = require('crypto');
 
 const API = 'https://api.stripe.com/v1';
+// Pinned so a Stripe rename can't break payments without warning (a real
+// bug: newer API versions renamed Checkout's ui_mode "embedded" to
+// "embedded_page" and turned the old name down). Change it deliberately,
+// together with any renamed parameters.
+const API_VERSION = '2026-11-18.endive';
 
 function secretKey() {
   return (process.env.STRIPE_SECRET_KEY || '').trim();
@@ -66,7 +71,7 @@ function encodeForm(params, prefix, out = []) {
 
 async function stripeRequest(method, path, params, { idempotencyKey } = {}) {
   if (!isConfigured()) throw new Error('Stripe is not set up yet (STRIPE_SECRET_KEY is missing).');
-  const headers = { Authorization: `Bearer ${secretKey()}` };
+  const headers = { Authorization: `Bearer ${secretKey()}`, 'Stripe-Version': API_VERSION };
   let url = `${API}${path}`;
   let body;
   if (method === 'GET') {

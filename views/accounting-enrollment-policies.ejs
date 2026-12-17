@@ -45,7 +45,7 @@
           <p class="enrollment-pay-amount">Amount due: <strong><%= formatCents(owedCents) %></strong></p>
           <p class="hint">Your form is submitted once the enrollment fee is paid in full.</p>
           <% if (onlineEnabled) { %>
-            <form method="POST" action="/accounting/pay">
+            <form method="POST" action="/accounting/pay" data-no-background>
               <input type="hidden" name="chargeIds" value="<%= charge.id %>" />
               <p class="hint">You'll pay by card on the secure payment page (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee).</p>
               <button type="submit" class="primary-btn">Pay <%= formatCents(owedCents) %> &amp; Submit</button>
@@ -62,7 +62,7 @@
     <% } else { %>
       <h2>Step 1: Policy Agreement</h2>
       <p class="hint">Check every policy, then sign and date at the bottom.</p>
-      <form method="POST" action="/accounting/enrollment-policies/<%= charge.id %>" class="enrollment-policy-form" data-initials="<%= initials %>">
+      <form method="POST" action="/accounting/enrollment-policies/<%= charge.id %>" class="enrollment-policy-form" data-no-background data-initials="<%= initials %>">
         <ol class="enrollment-policy-list">
           <% policies.forEach(function(p) { %>
             <li class="enrollment-policy-item">

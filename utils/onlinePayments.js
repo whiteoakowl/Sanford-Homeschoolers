@@ -50,6 +50,13 @@ async function payableCharges(memberId) {
 // amounts (optional, Accounting's Pay Online): { chargeId: dollars } to
 // pay only part of a charge now and the rest later - never more than
 // what's owed, never less than 50 cents (Stripe's minimum).
+// What a family sees when Stripe turns a payment down before it starts.
+// In test mode Stripe's own reason is added, so whoever is testing can
+// see what to fix; in live mode members only get the plain message.
+function checkoutErrorMessage(err, base = 'Online payment is not available right now. Please try again later.') {
+  return stripe.mode() === 'test' && err && err.message ? `${base} (Test mode - Stripe said: ${err.message})` : base;
+}
+
 async function startCheckout({ memberId, accountId, chargeIds, email, baseUrl, successPath, cancelPath, held, amounts }) {
   if (!(await isEnabled())) return { error: 'Online payments are not turned on.' };
   const wanted = new Set((Array.isArray(chargeIds) ? chargeIds : [chargeIds]).map(Number).filter(Boolean));
@@ -86,7 +93,7 @@ async function startCheckout({ memberId, accountId, chargeIds, email, baseUrl, s
   const session = await stripe.createCheckoutSession(
     {
       mode: 'payment',
-      ...(embedded ? { ui_mode: 'embedded', return_url: returnUrl } : { success_url: returnUrl, cancel_url: `${baseUrl}${cancelUrl}` }),
+      ...(embedded ? { ui_mode: 'embedded_page', return_url: returnUrl } : { success_url: returnUrl, cancel_url: `${baseUrl}${cancelUrl}` }),
       line_items: lineItems,
       customer_email: email || undefined,
       client_reference_id: String(row.id),
@@ -368,6 +375,7 @@ async function refundToCard({ chargeId, amountCents, adminAccountId, note }) {
 }
 
 module.exports = {
+  checkoutErrorMessage,
   HOLD_MINUTES,
   holdCharges,
   clearHolds,
