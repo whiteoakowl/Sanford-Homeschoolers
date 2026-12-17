@@ -1834,7 +1834,25 @@ function parseClockMinutes(value) {
   const suffix = m[3] ? m[3].toLowerCase() : null;
   if (suffix === 'pm' && hour !== 12) hour += 12;
   if (suffix === 'am' && hour === 12) hour = 0;
+  // A real bug report: "Spring semester is missing all afternoon
+  // classes." A spreadsheet time like "1:30" with no am/pm was read as
+  // 1:30 in the morning, sorting it ahead of 10:00 and pushing later rows
+  // past the day's 4 columns (skipped). Co-op classes never meet 1-6am.
+  if (!suffix && hour >= 1 && hour <= 6) hour += 12;
   return hour * 60 + minute;
+}
+
+// Stores an imported time with its am/pm spelled out ("1:30" -> "1:30 PM")
+// so the grid (which reads a bare "1:30" as morning) puts it in the
+// afternoon too. Anything that isn't a clock time is kept as typed.
+function normalizeImportTime(value) {
+  const raw = String(value || '').trim();
+  if (!raw || /[AaPp][Mm]\s*$/.test(raw)) return raw;
+  const minutes = parseClockMinutes(raw);
+  if (minutes == null) return raw;
+  const h24 = Math.floor(minutes / 60);
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(minutes % 60).padStart(2, '0')} ${h24 >= 12 ? 'PM' : 'AM'}`;
 }
 
 // Hour is meant to be optional: a real external schedule export usually
@@ -1894,6 +1912,7 @@ router.post('/class-schedule/:day/import', requireFullAdmin, requireClassDay, up
   // (see utils/classDays.js's parseClassDayValue) - falls back to
   // whichever day tab Import was clicked from when the column's blank.
   rows.forEach((r) => { r.resolvedDay = r.day ? parseClassDayValue(r.day) : day; });
+  const importSemesterId = /^\d+$/.test(String(req.body.gridSemesterId || '')) ? parseInt(req.body.gridSemesterId, 10) : undefined;
   const autoHourPositions = buildAutoHourPositions(rows);
 
   // Looked up once instead of once per staff name per row - a real import
@@ -1915,7 +1934,7 @@ router.post('/class-schedule/:day/import', requireFullAdmin, requireClassDay, up
   for (const r of rows) {
     const rowDay = r.resolvedDay;
     if (!rowDay) { skipped++; continue; }
-    const rowStartTime = effectiveStartTime(r);
+    const rowStartTime = normalizeImportTime(effectiveStartTime(r));
     const hourPosition = parseExplicitHour(r.hour) ?? (autoHourPositions[rowDay] || {})[parseClockMinutes(rowStartTime)];
     if (!hourPosition) { skipped++; continue; }
     const classId = await createClass({
@@ -1932,8 +1951,12 @@ router.post('/class-schedule/:day/import', requireFullAdmin, requireClassDay, up
       // spans them into one cell - see colorForClassName's own comment.
       color: await colorForClassName(rowDay, r.room, r.className, r.ageGroup),
       startTime: rowStartTime,
-      endTime: r.endTime,
+      endTime: normalizeImportTime(r.endTime),
       description: r.description,
+      // Same real bug report: imported classes used to land in whatever
+      // semester was the current default, not the one being viewed - a
+      // Spring import done while Fall was the default went into Fall.
+      ...(importSemesterId !== undefined ? { semesterId: importSemesterId } : {}),
     });
     created++;
     touchedDays.add(rowDay);

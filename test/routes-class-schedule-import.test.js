@@ -410,3 +410,34 @@ test('a row whose Day column names a newly-activated day (Tuesday) is imported, 
     assert.ok(cls, 'the "Tue" abbreviation should resolve the same as "Tuesday"');
   });
 });
+
+// A real bug report: "Spring semester is missing all afternoon classes"
+// (Co-op Admin class schedule grid).
+test('importing into a chosen semester keeps every row there, with bare afternoon times read as pm', async () => {
+  const { cookie, csrfToken } = await loginAsAdmin();
+  const { lastInsertRowid: springId } = await db.prepare("INSERT INTO semesters (title) VALUES ('Import Spring')").run();
+  const buffer = buildImportBuffer([
+    ['Wed', '', 'Spring Morning', 'House 1', '', '10:00', '10:55', '', '', '', '', '', ''],
+    ['Wed', '', 'Spring Late Morning', 'House 1', '', '11:00', '11:55', '', '', '', '', '', ''],
+    ['Wed', '', 'Spring Lunch Hour', 'House 1', '', '12:30', '1:25', '', '', '', '', '', ''],
+    ['Wed', '', 'Spring Afternoon', 'House 1', '', '1:30', '2:25', '', '', '', '', '', ''],
+  ]);
+  const res = await request(app)
+    .post('/admin/class-schedule/wednesday/import?_csrf=' + encodeURIComponent(csrfToken))
+    .set('Cookie', cookie)
+    .field('gridSemesterId', String(springId))
+    .attach('file', buffer, 'spring.xlsx');
+  assert.equal(res.status, 302);
+  assert.ok(decodeURIComponent(res.headers.location).includes('Imported 4 class'), decodeURIComponent(res.headers.location));
+
+  const rows = await db.prepare("SELECT class_name, hour_position, semester_id, start_time, end_time FROM classes WHERE class_name LIKE 'Spring %' ORDER BY hour_position").all();
+  assert.deepEqual(rows.map((r) => r.class_name), ['Spring Morning', 'Spring Late Morning', 'Spring Lunch Hour', 'Spring Afternoon'], 'afternoon times sort after the morning ones');
+  assert.deepEqual(rows.map((r) => r.hour_position), [1, 2, 3, 4]);
+  assert.ok(rows.every((r) => r.semester_id === springId), 'every row went into the semester being viewed');
+  assert.equal(rows[3].start_time, '1:30 PM');
+  assert.equal(rows[2].end_time, '1:25 PM');
+
+  const { roomGridForDay } = require('../utils/classSchedule');
+  const grid = await roomGridForDay('wednesday', springId);
+  assert.deepEqual(grid.hours.map((h) => h.label).slice(0, 4).map((l) => /pm/i.test(l)), [false, false, true, true], JSON.stringify(grid.hours.map((h) => h.label)));
+});
