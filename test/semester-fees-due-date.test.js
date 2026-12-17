@@ -53,6 +53,6 @@ test('a semester fees due date is set on its class charges, moves with edits, an
   const family = request.agent(app);
   await family.post('/login').type('form').send({ email: 'due@example.com', password: 'testpassword123', next: '/accounting' });
   const acctPage = await family.get('/accounting');
-  assert.match(acctPage.text, /<th>Due<\/th>/);
+  assert.match(acctPage.text, /<th>Due Date<\/th>/);
   assert.match(acctPage.text, /10-1-2026/);
 });

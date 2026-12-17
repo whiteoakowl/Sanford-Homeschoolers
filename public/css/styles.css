@@ -19938,3 +19938,37 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .pay-now .pay-now-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 .pay-error-alert { display: flex; align-items: center; gap: 0.7rem; border-radius: 12px; font-size: 0.92rem; }
 .pay-error-mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--red, #dc2626); color: #fff; font-weight: 900; font-size: 1rem; }
+
+/* Account page invoice / payment / adjustment logs (views/accounting-home.ejs)
+   - a real request with a reference picture: navy header row, roomy cells
+   with light dividers, alternating cream rows, status pills with icons,
+   money right-aligned. Stays a real grid on phones (no stacking). */
+.acct-log-scroll { overflow-x: auto; border-radius: 12px; border: 1px solid #e6e0d4; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); background: #fff; }
+.acct-log { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.acct-log thead th { background: var(--brand-darker); color: #fff; font-weight: 700; text-align: left; padding: 0.65rem 0.75rem; white-space: nowrap; }
+.acct-log th.acct-log-money, .acct-log td.acct-log-money { text-align: right; }
+.acct-log td { padding: 0.55rem 0.75rem 0.65rem; white-space: nowrap; color: var(--text, #1f2a44); border-left: 1px solid #eee7da; vertical-align: middle; }
+.acct-log td:first-child { border-left: 0; }
+.acct-log-entry { border-top: 1px solid #eee7da; }
+.acct-log-entry:nth-of-type(even) td { background: #fdf8ef; }
+.acct-log tr.acct-log-for td { padding: 0.5rem 0.75rem 0; font-size: 0.78rem; font-weight: 600; color: var(--muted); white-space: normal; border-left: 0; }
+.acct-log-note { font-weight: 400; }
+.acct-log-overdue { display: block; font-size: 0.7rem; font-weight: 700; color: #b03a0a; text-transform: uppercase; letter-spacing: 0.03em; }
+.acct-status { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-weight: 600; font-size: 0.88rem; text-transform: capitalize; }
+.acct-status .icon { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.acct-status-paid { background: #d9f2dc; color: #1e6b2e; }
+.acct-status-pending { background: #fde3cc; color: #b03a0a; }
+.acct-status-gray { background: #eceff3; color: #4a5568; }
+@media (max-width: 520px) {
+  .acct-log { font-size: 0.75rem; }
+  .acct-log thead th { padding: 0.5rem 0.3rem; font-size: 0.75rem; }
+  .acct-log td { padding: 0.4rem 0.3rem 0.5rem; }
+  .acct-log tr.acct-log-for td { padding: 0.4rem 0.3rem 0; font-size: 0.7rem; }
+  .acct-status { padding: 0.12rem 0.35rem; font-size: 0.7rem; gap: 0.15rem; }
+  .acct-status .icon { width: 0.75rem; height: 0.75rem; }
+}
+@media (max-width: 520px) {
+  /* Lets the log use the card's full width on a phone so all five
+     columns fit without sideways scrolling. */
+  .manage-section > .acct-log-scroll { margin-left: -1rem; margin-right: -1rem; }
+}

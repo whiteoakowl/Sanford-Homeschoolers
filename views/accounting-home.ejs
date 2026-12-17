@@ -160,30 +160,40 @@
         <% if (invoices.length === 0) { %>
           <p class="roster-empty">No invoices for this period.</p>
         <% } else { %>
-          <div class="roster-scroll">
-            <table class="roster-table members-table condensed-table accounting-table-mobile-fit table-stack-mobile">
+          <%# A real request (with a reference picture): the account
+              page's invoice, payment and adjustment logs as a real grid -
+              navy header row, Date / Due Date / Status / Amount / Paid,
+              a green "Paid" or orange "Pending" pill with its icon, money
+              right-aligned, alternating cream rows. The charge it's for
+              sits on its own thin line above each entry so every column
+              still fits on a phone. %>
+          <div class="acct-log-scroll">
+            <table class="acct-log">
               <thead>
                 <tr>
-                  <th>Description</th>
-                  <th>Amount</th>
-                  <th>Paid</th>
-                  <th>Status</th>
-                  <th>Due</th>
                   <th>Date</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th class="acct-log-money">Amount</th>
+                  <th class="acct-log-money">Paid</th>
                 </tr>
               </thead>
-              <tbody>
-                <% invoices.forEach(function(c) { %>
+              <% invoices.forEach(function(c) {
+                   var partial = c.status === 'pending' && c.amountPaid > 0;
+                   var tone = c.status === 'paid' ? 'paid' : (c.status === 'cancelled' || c.status === 'refunded') ? 'gray' : 'pending';
+                   var label = partial ? 'Partial' : c.status === 'pending' ? 'Pending' : c.status === 'paid' ? 'Paid' : c.status.replace('_', ' ');
+                   var day = function (l) { return String(l || '').split(' ')[0]; }; %>
+                <tbody class="acct-log-entry">
+                  <tr class="acct-log-for"><td colspan="5"><%= c.description %></td></tr>
                   <tr>
-                    <td class="table-stack-heading"><%= c.description %></td>
-                    <td data-label="Amount"><%= formatCents(c.amount_cents) %></td>
-                    <td data-label="Paid"><%= formatCents(c.amountPaid) %></td>
-                    <td data-label="Status"><span class="badge-pill badge-pill-<%= c.status === 'paid' ? 'green' : c.status === 'cancelled' || c.status === 'refunded' ? 'gray' : 'orange' %>"><%= c.status === 'pending' && c.amountPaid > 0 ? 'partially paid' : c.status.replace('_', ' ') %></span></td>
-                    <td data-label="Due"><% if (c.due_date) { %><span class="<%= isOverdue(c) ? 'accounting-overdue' : '' %>"><%= dueLabel(c.due_date) %><%= isOverdue(c) ? ' (overdue)' : '' %></span><% } else { %>—<% } %></td>
-                    <td data-label="Date"><%= c.dateLabel %></td>
+                    <td><%= day(c.dateLabel) %></td>
+                    <td><% if (c.due_date) { %><span class="<%= isOverdue(c) ? 'accounting-overdue' : '' %>"><%= dueLabel(c.due_date) %></span><%- isOverdue(c) ? '<span class="acct-log-overdue">overdue</span>' : '' %><% } else { %>—<% } %></td>
+                    <td><span class="acct-status acct-status-<%= tone %>"<% if (partial) { %> title="partially paid"<% } %>><svg class="icon" aria-hidden="true"><use href="#icon-<%= tone === 'paid' ? 'check-circle' : tone === 'pending' ? 'clock' : 'x-circle' %>"/></svg><%= label %></span></td>
+                    <td class="acct-log-money"><%= formatCents(c.amount_cents) %></td>
+                    <td class="acct-log-money"><%= formatCents(c.amountPaid) %></td>
                   </tr>
-                <% }); %>
-              </tbody>
+                </tbody>
+              <% }); %>
             </table>
           </div>
           <p class="accounting-section-total">Total: <%= formatCents(invoicesTotalCents) %></p>
@@ -195,26 +205,25 @@
         <% if (paymentRows.length === 0) { %>
           <p class="roster-empty">No payments for this period.</p>
         <% } else { %>
-          <div class="roster-scroll">
-            <table class="roster-table members-table condensed-table accounting-table-mobile-fit table-stack-mobile">
+          <div class="acct-log-scroll">
+            <table class="acct-log">
               <thead>
                 <tr>
-                  <th>For</th>
-                  <th>Amount</th>
-                  <th>Note</th>
                   <th>Date</th>
+                  <th>Status</th>
+                  <th class="acct-log-money">Amount</th>
                 </tr>
               </thead>
-              <tbody>
-                <% paymentRows.forEach(function(p) { %>
+              <% paymentRows.forEach(function(p) { %>
+                <tbody class="acct-log-entry">
+                  <tr class="acct-log-for"><td colspan="3"><%= p.chargeDescription %><% if (p.note) { %> &middot; <span class="acct-log-note"><%= p.note %></span><% } %></td></tr>
                   <tr>
-                    <td class="table-stack-heading"><%= p.chargeDescription %></td>
-                    <td data-label="Amount"><%= formatCents(p.amount_cents) %></td>
-                    <td data-label="Note"><%= p.note || '' %></td>
-                    <td data-label="Date"><%= p.dateLabel %></td>
+                    <td><%= String(p.dateLabel || '').split(' ')[0] %></td>
+                    <td><span class="acct-status acct-status-paid"><svg class="icon" aria-hidden="true"><use href="#icon-check-circle"/></svg>Received</span></td>
+                    <td class="acct-log-money"><%= formatCents(p.amount_cents) %></td>
                   </tr>
-                <% }); %>
-              </tbody>
+                </tbody>
+              <% }); %>
             </table>
           </div>
           <p class="accounting-section-total">Total: <%= formatCents(paymentsTotalCents) %></p>
@@ -226,34 +235,35 @@
         <% if (refundRows.length === 0 && cancelledCharges.length === 0) { %>
           <p class="roster-empty">No adjustments for this period.</p>
         <% } else { %>
-          <div class="roster-scroll">
-            <table class="roster-table members-table condensed-table accounting-table-mobile-fit table-stack-mobile">
+          <div class="acct-log-scroll">
+            <table class="acct-log">
               <thead>
                 <tr>
-                  <th>Type</th>
-                  <th>For</th>
-                  <th>Amount</th>
                   <th>Date</th>
+                  <th>Type</th>
+                  <th class="acct-log-money">Amount</th>
                 </tr>
               </thead>
-              <tbody>
-                <% refundRows.forEach(function(p) { %>
+              <% refundRows.forEach(function(p) { %>
+                <tbody class="acct-log-entry">
+                  <tr class="acct-log-for"><td colspan="3"><%= p.chargeDescription %></td></tr>
                   <tr>
-                    <td class="table-stack-heading"><span class="badge-pill badge-pill-gray">Refund</span></td>
-                    <td data-label="For"><%= p.chargeDescription %></td>
-                    <td data-label="Amount"><%= formatCents(p.amount_cents) %></td>
-                    <td data-label="Date"><%= p.dateLabel %></td>
+                    <td><%= String(p.dateLabel || '').split(' ')[0] %></td>
+                    <td><span class="acct-status acct-status-gray"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg>Refund</span></td>
+                    <td class="acct-log-money"><%= formatCents(p.amount_cents) %></td>
                   </tr>
-                <% }); %>
-                <% cancelledCharges.forEach(function(c) { %>
+                </tbody>
+              <% }); %>
+              <% cancelledCharges.forEach(function(c) { %>
+                <tbody class="acct-log-entry">
+                  <tr class="acct-log-for"><td colspan="3"><%= c.description %></td></tr>
                   <tr>
-                    <td class="table-stack-heading"><span class="badge-pill badge-pill-gray">Cancelled Charge</span></td>
-                    <td data-label="For"><%= c.description %></td>
-                    <td data-label="Amount"><%= formatCents(c.amount_cents) %></td>
-                    <td data-label="Date"><%= c.dateLabel %></td>
+                    <td><%= String(c.dateLabel || '').split(' ')[0] %></td>
+                    <td><span class="acct-status acct-status-gray"><svg class="icon" aria-hidden="true"><use href="#icon-x-circle"/></svg>Cancelled</span></td>
+                    <td class="acct-log-money"><%= formatCents(c.amount_cents) %></td>
                   </tr>
-                <% }); %>
-              </tbody>
+                </tbody>
+              <% }); %>
             </table>
           </div>
           <p class="accounting-section-total">Total: <%= formatCents(adjustmentsTotalCents) %></p>

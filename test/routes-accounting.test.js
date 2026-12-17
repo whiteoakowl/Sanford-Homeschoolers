@@ -167,7 +167,7 @@ test('member Accounting page: tables are shrink-to-fit and each section shows it
 
   const memberView = await request(app).get('/accounting').set('Cookie', parent.cookie);
   assert.equal(memberView.status, 200);
-  assert.match(memberView.text, /accounting-table-mobile-fit/);
+  assert.match(memberView.text, /class="acct-log"/);
   // Invoices total: $12.00 + $8.00 = $20.00
   assert.match(memberView.text, /Total: \$20\.00/);
   // Payments total: $12.00 (the one payment recorded)
