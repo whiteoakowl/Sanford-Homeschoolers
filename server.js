@@ -393,6 +393,8 @@ app.use((req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+// Site Hits (Main Admin > Settings): people who opened the site, per day.
+app.use(require('./utils/siteHits').siteHitsMiddleware);
 // Toolbar markup for the document-style Description editor (public/js/
 // rich-description.js fetches it only on pages that have such a box).
 app.get('/editor/toolbar', (req, res) => {

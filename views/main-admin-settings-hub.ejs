@@ -59,6 +59,14 @@
         </a>
       </div>
 <% } %>
+<% if (canManage('manage_website_settings')) { %>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/settings/site-hits">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-calendar-check"/></svg></span>
+          <h3 class="team-info-title">Site Hits</h3>
+        </a>
+      </div>
+<% } %>
 <% if (canManage('manage_website')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/website">

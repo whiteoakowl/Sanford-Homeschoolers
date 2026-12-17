@@ -129,6 +129,41 @@ router.get('/settings', (req, res) => {
   res.render('main-admin-settings-hub', { title: 'Settings' });
 });
 
+// A real request: "In settings main admin portal add a card called site
+// hits. This will show a calendar and on each day it will show the number
+// of people who have gone to or opened the website." utils/siteHits.js.
+router.get('/settings/site-hits', requirePortalPermission('manage_website_settings'), async (req, res) => {
+  const { todayISO } = require('../utils/dates');
+  const today = todayISO();
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? req.query.month : today.slice(0, 7);
+  const [y, m] = month.split('-').map(Number);
+  const counts = await require('../utils/siteHits').countsForMonth(month);
+  const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const days = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${month}-${String(d).padStart(2, '0')}`;
+    days.push({ day: d, iso, count: counts[iso] || 0, isToday: iso === today, isFuture: iso > today });
+  }
+  const shift = (delta) => {
+    const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+  };
+  res.render('main-admin-site-hits', {
+    title: 'Site Hits',
+    month,
+    monthLabel: new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    firstWeekday,
+    days,
+    monthTotal: days.reduce((sum, d) => sum + d.count, 0),
+    todayCount: counts[today] || 0,
+    showToday: month === today.slice(0, 7),
+    prevMonth: shift(-1),
+    nextMonth: shift(1),
+    isCurrentMonth: month >= today.slice(0, 7),
+  });
+});
+
 // A real request: "Website settings should be a card under main admin
 // portal settings gear and co-op admin portal settings gear" - website
 // name, city/state, and where admin notice emails go (utils/websiteSettings.js).

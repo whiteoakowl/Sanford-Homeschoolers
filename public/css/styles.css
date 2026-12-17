@@ -20130,3 +20130,26 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .member-startup-preview { white-space: pre-wrap; font-family: inherit; background: var(--surface-muted, #f4f6f8); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; margin: 0 0 0.5rem; }
 .member-startup-progress { font-weight: 600; margin: 0.5rem 0; }
 .member-startup-results { max-height: 12rem; overflow-y: auto; font-size: 0.9rem; padding-left: 1.2rem; }
+
+/* Main Admin > Settings > Site Hits: month calendar with people per day. */
+.site-hits-summary { display: flex; gap: 0.75rem; margin: 1rem 0; flex-wrap: wrap; }
+.site-hits-stat { display: flex; flex-direction: column; padding: 0.6rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; min-width: 7rem; }
+.site-hits-stat span { font-size: 0.85rem; color: var(--muted, #5b6b7c); }
+.site-hits-stat strong { font-size: 1.5rem; }
+.site-hits-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.5rem 0; }
+.site-hits-nav .event-calendar-nav-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2rem; width: 2rem; min-width: 0; height: 2rem; padding: 0; font-size: 1rem; }
+.site-hits-nav-spacer { width: 2rem; }
+.site-hits-month { margin: 0; text-align: center; flex: 1 1 auto; font-size: 1.25rem; }
+.site-hits-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.site-hits-weekday { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted, #5b6b7c); padding: 0.25rem 0; }
+.site-hits-day { min-height: 4rem; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; padding: 0.3rem; display: flex; flex-direction: column; justify-content: space-between; }
+.site-hits-day-empty { border: none; background: transparent; }
+.site-hits-day.is-future { opacity: 0.45; }
+.site-hits-day.is-today { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.site-hits-date { font-size: 0.75rem; color: var(--muted, #5b6b7c); }
+.site-hits-count { align-self: center; font-size: 1.15rem; font-weight: 700; color: var(--muted, #5b6b7c); }
+.site-hits-day.has-hits .site-hits-count { color: var(--brand-dark, var(--brand)); }
+@media (max-width: 480px) {
+  .site-hits-day { min-height: 3.2rem; padding: 0.2rem; }
+  .site-hits-count { font-size: 1rem; }
+}

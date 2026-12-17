@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/main-admin/settings">&larr; Back to Settings</a></p>
+    <h1>Site Hits</h1>
+    <%# A real request: "a calendar and on each day it will show the number
+        of people who have gone to or opened the website." utils/siteHits.js. %>
+    <p class="hint">How many people opened the website each day. Each person counts once a day, however many pages they open. Visits from search engines and other bots aren't counted.</p>
+
+    <div class="site-hits-summary">
+      <% if (showToday) { %><div class="site-hits-stat"><span>Today</span><strong><%= todayCount %></strong></div><% } %>
+      <div class="site-hits-stat"><span><%= monthLabel.split(' ')[0] %> total</span><strong><%= monthTotal %></strong></div>
+    </div>
+
+    <div class="site-hits-nav no-print">
+      <a class="roster-action-btn event-calendar-nav-btn" href="/main-admin/settings/site-hits?month=<%= prevMonth %>" aria-label="Previous month" title="Previous month">&larr;</a>
+      <h2 class="site-hits-month"><%= monthLabel %></h2>
+      <% if (!isCurrentMonth) { %>
+        <a class="roster-action-btn event-calendar-nav-btn" href="/main-admin/settings/site-hits?month=<%= nextMonth %>" aria-label="Next month" title="Next month">&rarr;</a>
+      <% } else { %>
+        <span class="site-hits-nav-spacer"></span>
+      <% } %>
+    </div>
+
+    <div class="site-hits-calendar" role="table" aria-label="People who opened the website each day in <%= monthLabel %>">
+      <% ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function(w) { %>
+        <div class="site-hits-weekday" role="columnheader"><%= w %></div>
+      <% }); %>
+      <% for (var i = 0; i < firstWeekday; i++) { %><div class="site-hits-day site-hits-day-empty" aria-hidden="true"></div><% } %>
+      <% days.forEach(function(d) { %>
+        <div class="site-hits-day<%= d.isToday ? ' is-today' : '' %><%= d.isFuture ? ' is-future' : '' %><%= !d.isFuture && d.count > 0 ? ' has-hits' : '' %>" role="cell" data-day="<%= d.iso %>">
+          <span class="site-hits-date"><%= d.day %></span>
+          <% if (!d.isFuture) { %><span class="site-hits-count" aria-label="<%= d.count %> people"><%= d.count %></span><% } %>
+        </div>
+      <% }); %>
+    </div>
+  </main>
+</body>
+</html>
