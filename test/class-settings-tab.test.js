@@ -137,3 +137,21 @@ test('price_per only accepts students/students_and_staff now, defaulting to stud
   cls = await getClass(classId2);
   assert.equal(cls.price_per, 'students_and_staff');
 });
+
+test('Class schedule viewable to the public: the checkbox shows, and off hides every class from the public site', async () => {
+  const { saveClassGlobalSettings, publicShowcaseClasses, createClassSchedule } = require('../utils/classSchedule');
+  await saveClassGlobalSettings({ publicSchedule: true });
+  await createClassSchedule({ title: 'Public Friday', dayOfWeek: 'friday', semesterId: null, visibleToPublic: true });
+  await createClass({ day: 'friday', hourPosition: 1, className: 'Public Showcase Art' });
+  assert.ok((await publicShowcaseClasses()).some((c) => c.className === 'Public Showcase Art'));
+
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get('/admin/schedule?tab=settings').set('Cookie', cookie);
+  assert.match(page.text, /name="publicSchedule" value="1" checked/);
+  assert.match(page.text, /<strong class="class-settings-lock-title">Class schedule viewable to the public<\/strong>/);
+  assert.match(page.text, /<strong class="class-settings-lock-title">Lock all classes by age<\/strong><span class="class-settings-lock-desc">Restrict/);
+
+  await saveClassGlobalSettings({ publicSchedule: false });
+  assert.deepEqual(await publicShowcaseClasses(), []);
+  await saveClassGlobalSettings({ publicSchedule: true });
+});

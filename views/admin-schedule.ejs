@@ -74,6 +74,12 @@
 
         <section class="portal-dashboard-card portal-dashboard-card-wide">
           <form method="POST" action="/admin/schedule/class-settings" class="class-settings-form">
+            <%# A real request: "Under class settings there should be an
+                option for checking whether or not the class schedule can be
+                viewed publicly" - the co-op-wide switch over each day
+                schedule's own Viewable to Public box. %>
+            <label class="checkbox-option class-settings-row class-settings-lock"><input type="checkbox" name="publicSchedule" value="1" <%= classSettings.publicSchedule ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Class schedule viewable to the public</strong><span class="class-settings-lock-desc">Show classes on the public website (the homepage Classes section). Each day schedule's own "Viewable to Public on Public Homepage" box picks which days show. Off, no classes show publicly at all.</span></span></label>
+
             <div class="class-settings-question">
               <div class="class-settings-question-label">When a class is restricted by age(s):</div>
               <div class="class-settings-question-control">
@@ -100,8 +106,11 @@
                 whatever its own Lock class by age/grade box says; off,
                 each class's own box decides (utils/classSchedule.js's
                 CLASS_SETTINGS_DEFAULTS). %>
-            <label class="checkbox-option class-settings-row"><input type="checkbox" name="defaultLockByAge" value="1" <%= classSettings.defaultLockByAge ? 'checked' : '' %> /> <strong>Lock all classes by age</strong> - restrict every class's registration to its selected age(s), overriding each class's own setting.</label>
-            <label class="checkbox-option class-settings-row"><input type="checkbox" name="defaultLockByGrade" value="1" <%= classSettings.defaultLockByGrade ? 'checked' : '' %> /> <strong>Lock all classes by grade</strong> - restrict every class's registration to its selected grade(s), overriding each class's own setting.</label>
+            <%# A real request: "Lock options should have bold title in row
+                above description clean" - title on its own line, the
+                description under it, both lined up beside the checkbox. %>
+            <label class="checkbox-option class-settings-row class-settings-lock"><input type="checkbox" name="defaultLockByAge" value="1" <%= classSettings.defaultLockByAge ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Lock all classes by age</strong><span class="class-settings-lock-desc">Restrict every class's registration to its selected age(s), overriding each class's own setting.</span></span></label>
+            <label class="checkbox-option class-settings-row class-settings-lock"><input type="checkbox" name="defaultLockByGrade" value="1" <%= classSettings.defaultLockByGrade ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Lock all classes by grade</strong><span class="class-settings-lock-desc">Restrict every class's registration to its selected grade(s), overriding each class's own setting.</span></span></label>
             <p class="hint class-settings-row">Leave these off to lock grade or age class by class (each class's Details tab).</p>
 
             <div class="class-settings-question">

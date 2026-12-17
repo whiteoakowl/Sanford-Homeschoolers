@@ -1156,6 +1156,13 @@ const CLASS_SETTINGS_DEFAULTS = {
   // carries over.)
   defaultLockByAge: false,
   defaultLockByGrade: false,
+  // A real request: "Under class settings there should be an option for
+  // checking whether or not the class schedule can be viewed publicly."
+  // The co-op-wide switch over every day schedule's own "Viewable to
+  // Public on Public Homepage" box: off, no class shows on the public
+  // site at all, whatever those boxes say. On by default so the day
+  // schedules already marked public keep showing after this ships.
+  publicSchedule: true,
   cancellationPolicy: 'through_end', // 'through_end' | 'before_start' | 'never'
   autoCreditOnParentOrSystemRemoval: true,
   autoCreditOnAdminRemoval: false,
@@ -1337,6 +1344,7 @@ async function hideClassesNotVisibleToMembers(roomGrid) {
 // non-members still go through Member Registration/Login like today;
 // this is purely "what do you offer," not a new guest-checkout flow.
 async function publicShowcaseClasses() {
+  if (!(await classGlobalSettings()).publicSchedule) return [];
   const grids = await db.prepare('SELECT * FROM class_schedules WHERE visible_to_public = 1').all();
   const results = [];
   for (const grid of grids) {

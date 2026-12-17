@@ -30,7 +30,7 @@ module.exports = {
       title: 'Registration windows and class rules',
       summary: 'When families can register, who can register for what, age rules and cancellations.',
       audiences: ['coop_admin'],
-      keywords: ['teacher email', 'teacher text', 'registration window', 'registration schedule', 'open registration', 'close registration', 'age rule', 'lock by age', 'cancellation', 'class settings'],
+      keywords: ['teacher email', 'teacher text', 'registration window', 'registration schedule', 'open registration', 'close registration', 'age rule', 'lock by age', 'cancellation', 'class settings', 'public schedule', 'public class schedule'],
       body: [
         { h: 'Registration Schedule' },
         { p: '**Classes**, **Settings**, **Registration Schedule**. With no windows, every open class is available to every family right away.' },
@@ -42,7 +42,8 @@ module.exports = {
         ] },
         { h: 'General' },
         { list: [
-          '**Lock all classes by age**: restricts every class to its selected ages, overriding each class\'s own setting. Leave it off to lock grade or age class by class (each class\'s Details tab).',
+          '**Class schedule viewable to the public**: shows classes on the public website. Each day schedule\'s own **Viewable to Public on Public Homepage** box picks which days show. Turn it off to hide every class from the public site.',
+          '**Lock all classes by age** and **Lock all classes by grade**: restricts every class to its selected ages or grades, overriding each class\'s own setting. Leave them off to lock grade or age class by class (each class\'s Details tab).',
           '**When a class is restricted by age(s)**: whether to **Consider the student\'s age on the class start date**.',
           '**Allow families to cancel class registrations**: **Through the End of the Class**, **Only Prior to the Class Start Date**, or **Never**.',
           'Refund rules, for example crediting a family **When a student is removed from a class, or a class is cancelled or deleted, by an admin**.',

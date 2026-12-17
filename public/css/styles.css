@@ -1826,11 +1826,21 @@ body.public-page .roster-empty {
    without changing how a one-line label looks. */
 .class-settings-form > .class-settings-question,
 .class-settings-form > .class-settings-row {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
 }
 .class-settings-form > .class-settings-row:last-child { margin-bottom: 0; }
 .class-settings-question-label { margin-bottom: 0.5rem; font-weight: 700; }
-.class-settings-question-control { display: flex; flex-direction: column; gap: 0.5rem; }
+.class-settings-question-control { display: flex; flex-direction: column; gap: 0.9rem; }
+/* A real request: "Cleanup class settings. Adequate space between rows.
+   Lock options should have bold title in row above description clean."
+   Title on its own line, description below it, both in one column
+   beside the checkbox (no more title/description side-by-side columns
+   squeezing the title onto four lines on a phone). */
+.class-settings-form .class-settings-lock { gap: 0.6rem; font-weight: 400; }
+.class-settings-lock-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; white-space: normal; }
+.class-settings-lock-title { font-weight: 700; }
+.class-settings-lock-desc { color: var(--muted-dark); line-height: 1.4; }
+.class-settings-form .class-settings-lock + .class-settings-lock { margin-top: -0.5rem; }
 .class-settings-form .checkbox-option { align-items: flex-start; }
 .class-settings-form .checkbox-option input[type="checkbox"],
 .class-settings-form .checkbox-option input[type="radio"] {
