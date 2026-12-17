@@ -327,14 +327,20 @@ async function buildAdminRows() {
     if (leaders.length === 0) rows.push({ position: p, member: null });
     else for (const leader of leaders) rows.push({ position: p, member: leader });
   }
-  return { adminPositions, rows };
+  return { adminPositions, rows, leadersByPosition };
 }
 
 async function renderAdmins(req, res, error, notice) {
-  const [{ adminPositions, rows }, permissions] = await Promise.all([
+  const [{ adminPositions, rows, leadersByPosition }, permissions, memberOptions, memberContacts] = await Promise.all([
     buildAdminRows(),
     db.prepare('SELECT * FROM permissions ORDER BY label').all(),
+    activeMemberOptions(),
+    db.prepare('SELECT id, email, phone FROM members WHERE active = 1').all(),
   ]);
+  // Each option carries the member's own email/phone so picking someone
+  // in "Add another member" fills those boxes in (public/js/admin-position-member.js).
+  const contactById = new Map(memberContacts.map((m) => [m.id, m]));
+  const memberOptionsWithContact = memberOptions.map((m) => ({ ...m, email: (contactById.get(m.id) || {}).email || '', phone: (contactById.get(m.id) || {}).phone || '' }));
   // One permission-ids lookup per position, all independent of each
   // other - run concurrently instead of one at a time (a real N+1 when
   // there are more than a couple of admin positions).
@@ -363,8 +369,9 @@ async function renderAdmins(req, res, error, notice) {
     title: 'Admins',
     adminPositions,
     rows,
+    leadersByPosition,
     positionSections,
-    memberOptions: await activeMemberOptions(),
+    memberOptions: memberOptionsWithContact,
     error,
     notice,
   });
@@ -427,6 +434,16 @@ router.post('/admins/positions/:id/delete', requirePortalPermission('manage_user
 // already holds it is a harmless no-op, letting this same dropdown also
 // double as "update this existing leader's contact info" without a
 // separate control. Permissions replace the position's whole set.
+// A blank Email/Phone box leaves the member's saved one alone rather than
+// erasing it; Contact Email blank means "use their own email".
+async function saveAdminContact(memberId, positionId, email, phone, contactEmail) {
+  const e = String(email || '').trim();
+  const ph = String(phone || '').trim();
+  if (e) await db.prepare('UPDATE members SET email = ? WHERE id = ?').run(e, memberId);
+  if (ph) await db.prepare('UPDATE members SET phone = ? WHERE id = ?').run(ph, memberId);
+  await setMemberAdminPositionContactEmail(memberId, positionId, contactEmail);
+}
+
 router.post('/admins/positions/:id/update', requirePortalPermission('manage_users'), async (req, res) => {
   const positionId = parseInt(req.params.id, 10);
   // De-duplicated - see the identical fix and comment on POST
@@ -434,13 +451,27 @@ router.post('/admins/positions/:id/update', requirePortalPermission('manage_user
   const permissionIds = [...new Set([].concat(req.body.permissionIds || []).map((v) => parseInt(v, 10)).filter(Boolean))];
   await setPositionPermissions(positionId, permissionIds);
 
+  // A real request: "click on each admin position, it should show the
+  // member and contact information for that member and the ability to
+  // add another member. Adding an email for the contact email for
+  // contact admins is not saving" - every member already holding this
+  // position now has their own Email/Phone/Contact Email boxes (filled
+  // in with what's saved), so a contact email saves without re-picking
+  // the member from the dropdown.
+  const holderIds = [].concat(req.body.holderId || []);
+  const holderEmails = [].concat(req.body.holderEmail || []);
+  const holderPhones = [].concat(req.body.holderPhone || []);
+  const holderContactEmails = [].concat(req.body.holderContactEmail || []);
+  for (let i = 0; i < holderIds.length; i++) {
+    const holderId = parseInt(holderIds[i], 10);
+    if (!holderId) continue;
+    await saveAdminContact(holderId, positionId, holderEmails[i], holderPhones[i], holderContactEmails[i]);
+  }
+
   const memberId = req.body.memberId ? parseInt(req.body.memberId, 10) : null;
   if (memberId) {
     await addAdminPositionForMember(memberId, positionId);
-    const email = (req.body.email || '').trim();
-    const phone = (req.body.phone || '').trim();
-    await db.prepare('UPDATE members SET email = ?, phone = ? WHERE id = ?').run(email || null, phone || null, memberId);
-    await setMemberAdminPositionContactEmail(memberId, positionId, req.body.contactEmail);
+    await saveAdminContact(memberId, positionId, req.body.email, req.body.phone, req.body.contactEmail);
   }
 
   await renderAdmins(req, res, null, 'Saved.');
