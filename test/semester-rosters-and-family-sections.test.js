@@ -97,9 +97,11 @@ test('sections are per family: set, add and remove reach the whole family, and t
   assert.doesNotMatch(edit.text, new RegExp(`name="sectionIds_${fam.parent}"`));
 });
 
-test('a section can auto-add every family registered for classes in a chosen semester', async () => {
+test('a section can auto-add every family registered for classes on chosen schedule grids (a semester\'s days)', async () => {
   const sem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Spring 2028 Auto') RETURNING id").get()).id;
   const other = (await db.prepare("INSERT INTO semesters (title) VALUES ('Other Auto') RETURNING id").get()).id;
+  const grid = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Spring 2028 Auto - Monday', 'monday', ?) RETURNING id").get(sem)).id;
+  await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Other Auto - Monday', 'monday', ?)").run(other);
   const reg = await family('Autoreg');
   const teach = await family('Autoteach');
   const elsewhere = await family('Elsewhere');
@@ -112,9 +114,9 @@ test('a section can auto-add every family registered for classes in a chosen sem
 
   const cookie = (await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' })).headers['set-cookie'];
   const page = await request(app).get('/main-admin/sections').set('Cookie', cookie);
-  assert.match(page.text, /name="autoClassSemesterId"/);
-  assert.match(page.text, new RegExp(`<option value="${sem}">Spring 2028 Auto</option>`));
-  await request(app).post('/main-admin/sections/new').set('Cookie', cookie).type('form').send({ _csrf: csrfOf(page.text), name: 'Spring 28 Families', autoClassSemesterId: String(sem) });
+  assert.match(page.text, new RegExp(`name="autoClassScheduleIds" value="${grid}"`));
+  assert.match(page.text, /Monday \(Spring 2028 Auto\)/);
+  await request(app).post('/main-admin/sections/new').set('Cookie', cookie).type('form').send({ _csrf: csrfOf(page.text), name: 'Spring 28 Families', autoClassScheduleIds: String(grid) });
   const sectionId = (await db.prepare("SELECT id FROM sections WHERE name = 'Spring 28 Families'").get()).id;
   const inSection = async () => new Set((await db.prepare('SELECT member_id FROM member_sections WHERE section_id = ?').all(sectionId)).map((r) => r.member_id));
 
@@ -128,5 +130,5 @@ test('a section can auto-add every family registered for classes in a chosen sem
   assert.ok(members.has(late.parent) && members.has(late.kid));
 
   const detail = await request(app).get(`/main-admin/sections/${sectionId}`).set('Cookie', cookie);
-  assert.match(detail.text, new RegExp(`<option value="${sem}" selected>Spring 2028 Auto</option>`));
+  assert.match(detail.text, new RegExp(`name="autoClassScheduleIds" value="${grid}" checked`));
 });

@@ -28,15 +28,14 @@
             to a section if they register for a class that semester,
             should be drop down to choose which semester its pulling
             from." %>
-        <label class="member-form-full">Automatically add families registered for classes in
-          <select name="autoClassSemesterId">
-            <option value="">Off - add members by hand only</option>
-            <% semesters.filter(function(s) { return !s.archived_at || s.id === section.auto_class_semester_id; }).forEach(function(s) { %>
-              <option value="<%= s.id %>" <%= s.id === section.auto_class_semester_id ? 'selected' : '' %>><%= s.title %><%= s.archived_at ? ' (archived)' : '' %></option>
-            <% }); %>
-          </select>
-          <span class="hint">Any family with a student enrolled in, or a parent teaching or assisting, a class that semester is added to this section - now and whenever someone registers. Nobody is taken out automatically.</span>
-        </label>
+        <%# A real request: "choosing semester for automatic add should
+            show the semester and days like the schedule grid drop downs" -
+            each semester's days, pick any number. %>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically add families registered for classes on</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoClassScheduleIds', options: gridOptions, selected: (section.auto_class_schedule_ids || []).map(String), placeholder: 'Off - add members by hand only' }) %>
+          <span class="hint">Any family with a student enrolled in, or a parent teaching or assisting, a class on one of these days is added - now and whenever someone registers. Nobody is taken out automatically.</span>
+        </div>
         <%# A real request: a default section, grade/age auto-add and
             Co-op Teacher Portal access - see utils/sections.js. %>
         <div class="member-form-full">

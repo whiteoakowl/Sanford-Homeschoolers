@@ -9,7 +9,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { addFamilySections, removeFamilySection, applySectionClassSemesterRules, applySectionGradeAgeRules, syncSectionTeacherAccess } = require('../utils/sections');
-const { listSemesters, GRADE_LEVELS, AGE_OPTIONS } = require('../utils/classSchedule');
+const { listSemesters, listClassSchedules, CLASS_DAYS, CLASS_DAY_LABELS_FULL, GRADE_LEVELS, AGE_OPTIONS } = require('../utils/classSchedule');
 
 // A real request: a default section every new member joins, grade/age
 // auto-add, and Co-op Teacher Portal access for the section's parents.
@@ -32,11 +32,25 @@ async function saveSectionRules(id, body) {
   await syncSectionTeacherAccess();
 }
 
-// The "auto-add families registered for classes in" semester dropdown -
-// blank/invalid means off.
-function autoSemesterFrom(body) {
-  const n = parseInt(body.autoClassSemesterId, 10);
-  return Number.isNaN(n) ? null : n;
+// The "auto-add families registered for classes on" schedule grid
+// multi-select (a real request: "should show the semester and days like
+// the schedule grid drop downs") - none checked means off.
+function autoGridIdsFrom(body) {
+  return [...new Set([].concat(body.autoClassScheduleIds || []).map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+// Every non-archived semester's days, labeled "Wednesday (Spring 2027)",
+// newest semester first, days in calendar order.
+async function gridOptions() {
+  const semesters = await listSemesters();
+  const order = Object.fromEntries(CLASS_DAYS.map((d, i) => [d, i]));
+  const grids = (await listClassSchedules()).filter((cs) => semesters.some((s) => s.id === cs.semester_id));
+  return semesters.flatMap((s) =>
+    grids
+      .filter((cs) => cs.semester_id === s.id)
+      .sort((a, b) => (order[a.day_of_week] ?? 99) - (order[b.day_of_week] ?? 99))
+      .map((cs) => ({ value: cs.id, label: `${CLASS_DAY_LABELS_FULL[cs.day_of_week] || cs.day_of_week} (${s.title})` }))
+  );
 }
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { activeMemberOptions, byLastName } = require('../utils/members');
@@ -57,7 +71,7 @@ router.get('/', async (req, res) => {
   res.render('main-admin-sections', {
     title: 'Sections',
     sections: await sectionsWithCounts(),
-    semesters: await listSemesters(),
+    gridOptions: await gridOptions(),
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
@@ -69,8 +83,8 @@ router.post('/new', async (req, res) => {
   const exists = await db.prepare('SELECT 1 FROM sections WHERE LOWER(name) = LOWER(?)').get(name);
   if (exists) return res.redirect('/main-admin/sections?error=' + encodeURIComponent(`"${name}" already exists.`));
   const created = await db
-    .prepare('INSERT INTO sections (name, description, auto_class_semester_id) VALUES (?, ?, ?) RETURNING id')
-    .get(name, (req.body.description || '').trim() || null, autoSemesterFrom(req.body));
+    .prepare('INSERT INTO sections (name, description, auto_class_schedule_ids) VALUES (?, ?, ?) RETURNING id')
+    .get(name, (req.body.description || '').trim() || null, autoGridIdsFrom(req.body));
   await saveSectionRules(created.id, req.body);
   res.redirect('/main-admin/sections?notice=' + encodeURIComponent(`"${name}" created.`));
 });
@@ -81,7 +95,7 @@ router.post('/:id/edit', async (req, res) => {
   if (!name) return res.redirect('/main-admin/sections?error=' + encodeURIComponent('Section name is required.'));
   const clash = await db.prepare('SELECT 1 FROM sections WHERE LOWER(name) = LOWER(?) AND id != ?').get(name, id);
   if (clash) return res.redirect('/main-admin/sections?error=' + encodeURIComponent(`"${name}" already exists.`));
-  await db.prepare('UPDATE sections SET name = ?, description = ?, auto_class_semester_id = ? WHERE id = ?').run(name, (req.body.description || '').trim() || null, autoSemesterFrom(req.body), id);
+  await db.prepare('UPDATE sections SET name = ?, description = ?, auto_class_schedule_ids = ? WHERE id = ?').run(name, (req.body.description || '').trim() || null, autoGridIdsFrom(req.body), id);
   await saveSectionRules(id, req.body);
   res.redirect(`/main-admin/sections/${id}?notice=` + encodeURIComponent('Section updated.'));
 });
@@ -110,7 +124,7 @@ router.get('/:id', async (req, res) => {
   res.render('main-admin-section-detail', {
     title: section.name,
     section,
-    semesters: await listSemesters({ includeArchived: true }),
+    gridOptions: await gridOptions(),
     gradeLevels: GRADE_LEVELS,
     ageOptions: AGE_OPTIONS,
     members,

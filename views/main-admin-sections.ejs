@@ -40,12 +40,10 @@
         <label>Description
           <input type="text" name="description" placeholder="Optional" />
         </label>
-        <label>Automatically add families registered for classes in
-          <select name="autoClassSemesterId">
-            <option value="">Off - add members by hand only</option>
-            <% (semesters || []).forEach(function(s) { %><option value="<%= s.id %>"><%= s.title %></option><% }); %>
-          </select>
-        </label>
+        <div>
+          <span class="checkbox-group-label">Automatically add families registered for classes on</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoClassScheduleIds', options: gridOptions, selected: [], placeholder: 'Off - add members by hand only' }) %>
+        </div>
         <label class="checkbox-option"><input type="checkbox" name="isDefault" value="1" /> Default section (every new member is added)</label>
         <label class="checkbox-option"><input type="checkbox" name="grantsTeacherPortal" value="1" /> Give parents in this section the Co-op Teacher Portal</label>
         <p class="hint">Grade and age auto-add are set on the section after it's created.</p>
@@ -79,5 +77,6 @@
       </div>
     <% } %>
   </main>
+  <script src="/js/multi-select-checkbox.js"></script>
 </body>
 </html>

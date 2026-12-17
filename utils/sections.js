@@ -140,7 +140,7 @@ async function removeFamilySection(memberId, sectionId) {
 // A real request: "Be able to have members automatically added to a
 // section if they register for a class that semester, should be drop
 // down to choose which semester its pulling from." For each section with
-// a semester chosen (sections.auto_class_semester_id), every family with
+// schedule grids chosen (sections.auto_class_schedule_ids - a semester's days), every family with
 // anyone enrolled in, teaching or assisting a class in that semester is
 // added - the whole family, since sections are per family. Only ever
 // adds: someone an admin added by hand, or who later withdraws, is never
@@ -154,12 +154,13 @@ async function applySectionClassSemesterRules(sectionId) {
         `INSERT INTO member_sections (member_id, section_id)
          SELECT DISTINCT fm.id, s.id
          FROM sections s
-         JOIN classes c ON c.semester_id = s.auto_class_semester_id AND c.archived_at IS NULL
+         JOIN class_schedules cs ON cs.id = ANY(s.auto_class_schedule_ids)
+         JOIN classes c ON c.day = cs.day_of_week AND c.semester_id = cs.semester_id AND c.archived_at IS NULL
          JOIN (SELECT class_id, student_id AS member_id FROM class_enrollments
                UNION SELECT class_id, member_id FROM class_staff) reg ON reg.class_id = c.id
          JOIN members rm ON rm.id = reg.member_id
          JOIN members fm ON fm.id = rm.id OR (rm.family_id IS NOT NULL AND fm.family_id = rm.family_id)
-         WHERE s.auto_class_semester_id IS NOT NULL ${sectionId ? 'AND s.id = ?' : ''}
+         WHERE cardinality(s.auto_class_schedule_ids) > 0 ${sectionId ? 'AND s.id = ?' : ''}
          ON CONFLICT DO NOTHING`
       )
       .run(...(sectionId ? [sectionId] : []));

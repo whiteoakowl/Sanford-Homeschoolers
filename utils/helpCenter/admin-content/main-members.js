@@ -98,13 +98,21 @@ module.exports = {
       summary: 'Groups of members used to target classes, chats, forms and messages.',
       audiences: ['main_admin'],
       permission: 'manage_sections',
-      keywords: ['sections', 'groups', 'member groups', 'add section'],
+      keywords: ['sections', 'groups', 'member groups', 'add section', 'default section', 'teacher portal', 'grade', 'age', 'automatic'],
       body: [
         { steps: [
           'Open **Sections** and select **+ Add Section**. Enter a **Section Name** and **Description**.',
           'Open the section and use **+ Add** to add members, or **Remove** to take them out. Select **Save**.',
         ] },
         { p: 'Sections are used across the site, for example to limit a chat group, a registration window or a message to certain families. Members can also be added in bulk from **Members**, **Bulk Edit**.' },
+        { h: 'Automatic settings' },
+        { p: 'Open a section to set these, then select **Save**. Sections belong to a whole family, and nobody is taken out automatically.' },
+        { list: [
+          '**Automatically add families registered for classes on**: pick one or more semester days, like **Wednesday (Spring 2027)**. Families with a student in, or a parent teaching or assisting, a class on those days join.',
+          '**Automatically add families with a student in grade(s)** and **age(s)**: families with a student in a chosen grade or age join. Ages are checked every day.',
+          '**Default section**: every new member is added. Only one section can be the default.',
+          '**Give access to the Co-op Teacher Portal**: parents in the section get the Co-op Teacher Portal. Students listed with their family stay in the Student Portal only. A parent who leaves the section loses it again, unless an admin gave it to them by hand.',
+        ] },
       ],
     },
     {
