@@ -182,6 +182,15 @@ test('Sections count families, and a section lists families by the primary paren
   assert.match(page.text, /Families \(2\)/);
   const heads = [...page.text.matchAll(/<span class="section-family-name">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(heads, ['Zoe Adams', 'Amy Zimmer'], 'sorted by the primary parent\'s last name');
+
+  // A primary parent who is also an admin still heads their family.
+  const famM = await family();
+  await mk(famM, 'Al Moss', 'parent', false);
+  const adminPrimary = await mk(famM, 'Bea Moss', 'admin', true);
+  await request(app).post(`/main-admin/sections/${id}/members/add`).set('Cookie', a.cookie).type('form').send({ memberId: String(adminPrimary), _csrf: a.csrf });
+  const page2 = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
+  const heads2 = [...page2.text.matchAll(/<span class="section-family-name">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.ok(heads2.includes('Bea Moss') && !heads2.includes('Al Moss'));
   assert.match(page.text, /<details class="section-family">[^]*?Bob Zimmer[^]*?Cal Zimmer/);
 });
 

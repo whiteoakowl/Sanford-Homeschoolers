@@ -1515,7 +1515,20 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   // another member already has - saving any other edit (family, grade,
   // address...) on a member who shares a name with someone works.
   const nameChanged = !existing || String(existing.name || '').trim().toLowerCase() !== f.name.trim().toLowerCase();
-  const clash = nameChanged && (await db.prepare('SELECT id FROM members WHERE LOWER(name) = LOWER(?) AND id != ?').get(f.name, id));
+  // A real request: "Im trying to switch first parent name with 2nd
+  // parent name so the correct parent is the primary and it says this
+  // person is already in the member list... Allow me to switch names." A
+  // name another member of the SAME family has (e.g. two parents trading
+  // names in one save) never blocks - only someone in another family.
+  const clash =
+    nameChanged &&
+    (await db
+      .prepare(
+        `SELECT m.id FROM members m
+         WHERE LOWER(m.name) = LOWER(?) AND m.id != ?
+           AND NOT (m.family_id IS NOT NULL AND m.family_id = (SELECT family_id FROM members WHERE id = ?))`
+      )
+      .get(f.name, id, id));
   if (clash) return res.redirect(`/main-admin/members/${id}/edit?error=` + encodeURIComponent(`"${f.name}" is already in the member list.`));
   // multer.any() (uploadIntakePhotos) replaces the old single-file
   // uploadMemberPhoto middleware now that this same submission can also

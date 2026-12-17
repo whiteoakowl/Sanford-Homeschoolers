@@ -135,10 +135,13 @@ router.get('/:id', async (req, res) => {
     if (!familyGroups.has(key)) familyGroups.set(key, []);
     familyGroups.get(key).push(m);
   }
-  const typeOrder = { parent: 0, admin: 1, student: 2 };
+  const typeOrder = { parent: 0, admin: 0, student: 2 };
   const families = [...familyGroups.values()]
     .map((list) => {
-      const head = list.find((m) => m.is_primary_parent && m.member_type === 'parent') || list.find((m) => m.member_type === 'parent') || list[0];
+      // "Even if someone is listed as admin they should still be listed as
+      // the first in sections if they are the primary."
+      const isAdult = (m) => m.member_type === 'parent' || m.member_type === 'admin';
+      const head = list.find((m) => m.is_primary_parent && isAdult(m)) || list.find(isAdult) || list[0];
       const others = list.filter((m) => m !== head).sort((a, b) => (typeOrder[a.member_type] ?? 3) - (typeOrder[b.member_type] ?? 3) || byLastName(a, b));
       return { head, others };
     })

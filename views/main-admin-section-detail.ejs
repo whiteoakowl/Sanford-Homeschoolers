@@ -89,7 +89,7 @@
             </summary>
             <ul class="section-family-members">
               <% [f.head].concat(f.others).forEach(function(m) { %>
-                <li><%= m.name %> <span class="hint">(<%= m.member_type === 'student' ? 'Student' : m.member_type === 'parent' ? 'Parent' : m.member_type %>)</span></li>
+                <li><%= m.name %> <span class="hint">(<%= m.member_type === 'student' ? 'Student' : 'Parent' %>)</span></li>
               <% }); %>
             </ul>
             <form method="POST" action="/main-admin/sections/<%= section.id %>/members/<%= f.head.id %>/remove" class="section-family-remove" data-confirm="Remove the <%= f.head.name %> family from this section?">

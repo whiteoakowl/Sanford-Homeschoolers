@@ -190,6 +190,27 @@ test('editing a member who shares a name with another member still saves; renami
   assert.equal((await db.prepare('SELECT name FROM members WHERE id = ?').get(id)).name, 'Sam Same');
 });
 
+// A real request: "Im trying to switch first parent name with 2nd parent
+// name so the correct parent is the primary and it says this person is
+// already in the member list... Allow me to switch names."
+test('two parents in one family can trade names in one save', async () => {
+  const { cookie } = await login();
+  const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Swap Fam') RETURNING id").get()).id;
+  const first = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, is_primary_parent) VALUES ('Pat Swap', 'swap-1', 'parent', ?, 1) RETURNING id").get(fam)).id;
+  const second = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id) VALUES ('Lee Swap', 'swap-2', 'parent', ?) RETURNING id").get(fam)).id;
+  const page = await request(app).get(`/main-admin/members/${first}/edit`).set('Cookie', cookie);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  const save = await request(app)
+    .post(`/main-admin/members/${first}/edit`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ name: 'Lee Swap', memberType: 'parent', familyId: String(fam), 'additionalParents[0][id]': String(second), 'additionalParents[0][name]': 'Pat Swap', _csrf: csrf });
+  assert.equal(save.status, 302);
+  assert.doesNotMatch(decodeURIComponent(save.headers.location), /already in the member list/);
+  assert.equal((await db.prepare('SELECT name FROM members WHERE id = ?').get(first)).name, 'Lee Swap');
+  assert.equal((await db.prepare('SELECT name FROM members WHERE id = ?').get(second)).name, 'Pat Swap');
+});
+
 // Same request, found while reproducing it: the edit page still lists the
 // OLD family's parent and siblings when a member is moved to another
 // family, and saving used to re-create them as new copies in the new one.
