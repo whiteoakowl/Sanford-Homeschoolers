@@ -18,18 +18,50 @@
     <p class="hint"><%= semester ? semester.title : '' %> &middot; <%= charge.description %> &middot; <%= formatCents(charge.amount_cents) %></p>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
+    <%# A real request: "It should show it in two steps. Step one policy
+        agreement, step two payment" - and "The form cannot be submitted
+        unless all policies are checked, it is signed and the invoice is
+        fully paid." Signing (step 1) brings the family back here for
+        step 2. %>
+    <% var stepTwo = !!agreement; var submitted = stepTwo && owedCents <= 0; %>
+    <ol class="enrollment-steps" aria-label="Steps">
+      <li class="enrollment-step <%= stepTwo ? 'is-done' : 'is-current' %>"<%- stepTwo ? '' : ' aria-current="step"' %>>
+        <span class="enrollment-step-num"><% if (stepTwo) { %><svg class="icon"><use href="#icon-check"/></svg><% } else { %>1<% } %></span>
+        <span class="enrollment-step-label">Step 1<br><strong>Policy Agreement</strong></span>
+      </li>
+      <li class="enrollment-step <%= submitted ? 'is-done' : stepTwo ? 'is-current' : '' %>"<%- stepTwo && !submitted ? ' aria-current="step"' : '' %>>
+        <span class="enrollment-step-num"><% if (submitted) { %><svg class="icon"><use href="#icon-check"/></svg><% } else { %>2<% } %></span>
+        <span class="enrollment-step-label">Step 2<br><strong>Payment</strong></span>
+      </li>
+    </ol>
+
     <% if (agreement) { %>
-      <div class="alert alert-success">Signed <%= agreement.signedLabel %>.<% if (owedCents > 0) { %> Pay the enrollment fee to submit your form.<% } else { %> Your form is submitted.<% } %></div>
-      <%- include('partials/enrollment-policy-signed', { agreement }) %>
-      <% if (owedCents > 0 && onlineEnabled) { %>
-        <form method="POST" action="/accounting/pay">
-          <input type="hidden" name="chargeIds" value="<%= charge.id %>" />
-          <button type="submit" class="primary-btn">Pay <%= formatCents(owedCents) %> &amp; Submit</button>
-        </form>
-      <% } else if (owedCents > 0) { %>
-        <p class="hint">Online payment isn't turned on. Please pay the co-op directly; your form is submitted once the payment is recorded.</p>
-      <% } %>
+      <section class="enrollment-step-panel">
+        <h2>Step 2: Payment</h2>
+        <div class="alert alert-success">Step 1 done: every policy agreed to and signed <%= agreement.signedLabel %>.</div>
+        <% if (submitted) { %>
+          <div class="alert alert-success">Paid in full. Your form is submitted.</div>
+        <% } else { %>
+          <p class="enrollment-pay-amount">Amount due: <strong><%= formatCents(owedCents) %></strong></p>
+          <p class="hint">Your form is submitted once the enrollment fee is paid in full.</p>
+          <% if (onlineEnabled) { %>
+            <form method="POST" action="/accounting/pay">
+              <input type="hidden" name="chargeIds" value="<%= charge.id %>" />
+              <p class="hint">You'll go to Stripe's secure checkout (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee).</p>
+              <button type="submit" class="primary-btn">Pay <%= formatCents(owedCents) %> &amp; Submit</button>
+            </form>
+          <% } else { %>
+            <p class="hint">Online payment isn't turned on. Please pay the co-op directly; your form is submitted once the payment is recorded in full.</p>
+          <% } %>
+        <% } %>
+        <details class="enrollment-signed-details"<%= submitted ? ' open' : '' %>>
+          <summary>View your signed policies</summary>
+          <%- include('partials/enrollment-policy-signed', { agreement }) %>
+        </details>
+      </section>
     <% } else { %>
+      <h2>Step 1: Policy Agreement</h2>
+      <p class="hint">Check every policy, then sign and date at the bottom.</p>
       <form method="POST" action="/accounting/enrollment-policies/<%= charge.id %>" class="enrollment-policy-form" data-initials="<%= initials %>">
         <ol class="enrollment-policy-list">
           <% policies.forEach(function(p) { %>
@@ -63,12 +95,11 @@
           </label>
         </fieldset>
 
-        <% if (owedCents > 0 && onlineEnabled) { %>
-          <p class="hint">Signing takes you to Stripe's secure checkout to pay <%= formatCents(owedCents) %> (plus a <%= cardFee.percent %>% + <%= (cardFee.fixedCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) %> card fee). Your form is submitted once it's paid.</p>
-          <button type="submit" class="primary-btn">Sign &amp; Pay <%= formatCents(owedCents) %></button>
+        <% if (owedCents > 0) { %>
+          <button type="submit" class="primary-btn">Sign &amp; Continue to Step 2: Payment</button>
         <% } else { %>
-          <p class="hint">Your form is submitted once the enrollment fee is paid.</p>
-          <button type="submit" class="primary-btn">Sign</button>
+          <p class="hint">Your enrollment fee is paid - signing submits your form.</p>
+          <button type="submit" class="primary-btn">Sign &amp; Submit</button>
         <% } %>
       </form>
       <script>

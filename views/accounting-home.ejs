@@ -89,15 +89,21 @@
       <% if (paymentNotice === 'processing') { %><div class="alert alert-info">Thank you! Your payment is processing - your account will update in a few minutes.</div><% } %>
       <% if (paymentNotice === 'cancelled') { %><div class="alert alert-info">Payment cancelled - nothing was charged.</div><% } %>
       <% if (paymentError) { %><div class="alert alert-error"><%= paymentError %></div><% } %>
-      <% if (typeof policiesSigned !== 'undefined' && policiesSigned) { %><div class="alert alert-success">Thank you! Your enrollment policies are signed. Your form is submitted once the enrollment fee is paid.</div><% } %>
+      <% if (typeof policiesSigned !== 'undefined' && policiesSigned) { %><div class="alert alert-success">Thank you! Your enrollment policies are signed. Your form is submitted once the enrollment fee is paid in full.</div><% } %>
+      <% if (typeof policiesSubmitted !== 'undefined' && policiesSubmitted) { %><div class="alert alert-success">Thank you! Your enrollment policies are signed and the fee is paid, so your form is submitted.</div><% } %>
       <%# Co-op Enrollment Fee and Policies: sign the policies, then pay,
           to submit the form (routes/accounting.js). %>
       <% if (typeof needsSignature !== 'undefined' && needsSignature.length) { %>
         <section class="manage-section enrollment-policies-callout no-print">
           <div class="grid-box-header"><h2>Action Needed: Enrollment Policies</h2></div>
           <% needsSignature.forEach(function(c) { %>
-            <p><strong><%= c.description %></strong> - please read and agree to the co-op's policies, sign, then pay to submit your enrollment.</p>
-            <a class="primary-btn" href="/accounting/enrollment-policies/<%= c.id %>">Sign Policies &amp; Pay</a>
+            <% if (c.status === 'paid') { %>
+              <p><strong><%= c.description %></strong> - paid. Please read and agree to the co-op's policies and sign to submit your enrollment.</p>
+              <a class="primary-btn" href="/accounting/enrollment-policies/<%= c.id %>">Sign Policies</a>
+            <% } else { %>
+              <p><strong><%= c.description %></strong> - please read and agree to every one of the co-op's policies, sign, then pay in full to submit your enrollment.</p>
+              <a class="primary-btn" href="/accounting/enrollment-policies/<%= c.id %>">Sign Policies &amp; Pay</a>
+            <% } %>
           <% }); %>
         </section>
       <% } %>

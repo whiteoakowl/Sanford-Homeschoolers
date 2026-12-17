@@ -64,6 +64,7 @@ router.get('/', async (req, res) => {
   res.render('accounting-home', {
     needsSignature,
     policiesSigned: req.query.policies === 'signed',
+    policiesSubmitted: req.query.policies === 'submitted',
     title: 'Accounting',
     locked: req.query.locked === '1',
     // Locked by an overdue Auto-Lock invoice (utils/payments.js) rather
@@ -160,18 +161,11 @@ router.post('/enrollment-policies/:chargeId', async (req, res) => {
     signedDate: req.body.signedDate,
   });
   if (signed.error) return res.redirect(back(signed.error));
-  // Paying submits the form: straight on to Stripe when online payments
-  // are on and something is still owed.
-  if (await onlinePayments.isEnabled()) {
-    try {
-      const result = await onlinePayments.startCheckout({ memberId, accountId: req.portalAccount.id, chargeIds: [chargeId], email: req.portalAccount.email, baseUrl: publicOrigin(req) });
-      if (result.url) return res.redirect(303, result.url);
-    } catch (err) {
-      console.error('Stripe checkout failed:', err.message);
-      return res.redirect('/accounting?policies=signed&payError=' + encodeURIComponent('Online payment is not available right now. Please try again later.'));
-    }
-  }
-  res.redirect('/accounting?policies=signed');
+  // Step 1 done: on to step 2 (Payment) on the same form - or, when the
+  // fee is already paid in full, the form is submitted.
+  const owed = (await onlinePayments.payableCharges(memberId)).find((c) => c.id === chargeId);
+  if (!owed || !(owed.owedCents > 0)) return res.redirect('/accounting?policies=submitted');
+  res.redirect(`/accounting/enrollment-policies/${chargeId}`);
 });
 
 // Stripe sends the family back here after paying. The webhook normally

@@ -142,6 +142,7 @@ async function billedList(semesterId) {
     .prepare("SELECT DISTINCT c.member_id FROM coop_enrollment_fee_billing b JOIN payment_charges c ON c.id = b.charge_id WHERE c.status = 'pending' AND c.auto_park_family = true")
     .all();
   for (const p of pending) await payments.recalculateParkedStatus(p.member_id);
+  await clearStaleAgreements();
   const rows = await db
     .prepare(
       `SELECT b.id, b.semester_id, b.member_id, b.charge_id, b.billed_at, m.name AS member_name, m.parked, s.title AS semester_title,
@@ -167,7 +168,9 @@ async function billedList(semesterId) {
     r.billedLabel = mdy(r.billed_at);
     r.dueLabel = mdy(r.due_date);
     r.paidLabel = r.status === 'paid' && lastPaid ? mdy(lastPaid) : '';
-    r.policiesLabel = r.policies_signed_date ? 'Signed ' + mdy(r.policies_signed_date) : '';
+    // Submitted = every policy checked and signed AND the fee paid in full.
+    r.policiesSubmitted = !!r.policies_signed_date && r.status === 'paid';
+    r.policiesLabel = !r.policies_signed_date ? '' : r.policiesSubmitted ? 'Submitted ' + (r.paidLabel || mdy(r.policies_signed_date)) : 'Signed ' + mdy(r.policies_signed_date) + ', awaiting payment';
     r.statusLabel = !r.charge_id ? 'Invoice deleted' : r.status === 'paid' ? 'Paid' : r.status === 'cancelled' ? 'Cancelled' : paidCents > 0 ? 'Partly paid' : 'Unpaid';
   }
   return rows;
@@ -257,7 +260,28 @@ async function getAgreement(semesterId, memberId) {
 
 // The enrollment fee charge plus everything its form needs, or null if
 // the charge isn't an enrollment fee of this family.
+// A real request: "The form cannot be submitted unless all policies are
+// checked, it is signed and the invoice is fully paid." A signature on a
+// still-unpaid invoice that is missing a policy added since (the family
+// never checked it) no longer counts - they check and sign again before
+// paying. A paid form is never touched (it keeps what they agreed to).
+async function clearStaleAgreements(memberId = null) {
+  await db
+    .prepare(
+      `DELETE FROM coop_enrollment_policy_agreements a
+       WHERE ${memberId ? 'a.member_id = ? AND' : ''}
+         NOT EXISTS (SELECT 1 FROM payment_charges c WHERE c.id = a.charge_id AND c.status IN ('paid', 'partially_refunded'))
+         AND EXISTS (
+           SELECT 1 FROM coop_enrollment_policies p
+           WHERE p.semester_id = a.semester_id
+             AND NOT EXISTS (SELECT 1 FROM json_array_elements(a.policies_json::json) e WHERE (e->>'id')::int = p.id)
+         )`
+    )
+    .run(...(memberId ? [memberId] : []));
+}
+
 async function formForCharge(chargeId, memberId) {
+  await clearStaleAgreements(memberId);
   const charge = await db.prepare("SELECT * FROM payment_charges WHERE id = ? AND member_id = ? AND source_type = 'coop_enrollment_fee'").get(chargeId, memberId);
   if (!charge) return null;
   const semester = await db.prepare('SELECT id, title FROM semesters WHERE id = ?').get(charge.source_id);
@@ -269,13 +293,15 @@ async function formForCharge(chargeId, memberId) {
   };
 }
 
-// Open enrollment fee invoices that still need their policies signed
-// before they can be paid.
+// Enrollment fee invoices that still need their policies signed - open
+// ones before they can be paid, and paid ones too (e.g. an admin recorded
+// the payment by hand): the form isn't submitted until it's signed.
 async function chargesNeedingSignature(memberId) {
+  await clearStaleAgreements(memberId);
   const rows = await db
     .prepare(
-      `SELECT c.id, c.source_id, c.description FROM payment_charges c
-       WHERE c.member_id = ? AND c.source_type = 'coop_enrollment_fee' AND c.status IN ('pending', 'partially_refunded')
+      `SELECT c.id, c.source_id, c.description, c.status FROM payment_charges c
+       WHERE c.member_id = ? AND c.source_type = 'coop_enrollment_fee' AND c.status IN ('pending', 'partially_refunded', 'paid')
          AND EXISTS (SELECT 1 FROM coop_enrollment_policies p WHERE p.semester_id = c.source_id)
          AND NOT EXISTS (SELECT 1 FROM coop_enrollment_policy_agreements a WHERE a.semester_id = c.source_id AND a.member_id = c.member_id)
        ORDER BY c.id`
@@ -323,6 +349,7 @@ module.exports = {
   deletePolicy,
   reorderPolicies,
   getAgreement,
+  clearStaleAgreements,
   formForCharge,
   chargesNeedingSignature,
   signAgreement,

@@ -19876,3 +19876,17 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .policy-drag-handle .icon { width: 1.1rem; height: 1.1rem; }
 .policy-drag-handle:active { cursor: grabbing; }
 .enrollment-policy-admin-item.policy-row-dragging { opacity: 0.55; background: var(--brand-soft); border-radius: 8px; }
+
+/* Co-op Enrollment Fee and Policies (family side): two steps - Policy
+   Agreement, then Payment. */
+.enrollment-steps { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0 1.5rem; padding: 0; }
+.enrollment-step { display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.9rem; border: 2px solid var(--border); border-radius: 12px; background: var(--surface, #fff); color: var(--muted); line-height: 1.25; }
+.enrollment-step-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--border); color: var(--text); font-weight: 800; }
+.enrollment-step-num .icon { width: 1.1rem; height: 1.1rem; }
+.enrollment-step strong { color: var(--text); }
+.enrollment-step.is-current { border-color: var(--brand); background: var(--brand-soft); }
+.enrollment-step.is-current .enrollment-step-num { background: var(--brand); color: #fff; }
+.enrollment-step.is-done .enrollment-step-num { background: #2f855a; color: #fff; }
+.enrollment-pay-amount { font-size: 1.15rem; margin: 0.75rem 0 0.25rem; }
+.enrollment-signed-details { margin-top: 1.5rem; }
+.enrollment-signed-details > summary { cursor: pointer; font-weight: 700; color: var(--brand); margin-bottom: 0.75rem; }

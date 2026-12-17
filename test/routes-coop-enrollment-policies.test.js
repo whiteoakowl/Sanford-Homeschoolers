@@ -143,7 +143,11 @@ test('family must check every policy, sign and date before paying; signing recor
     .type('form')
     .send({ _csrf: csrf, policyIds: policies.map((p) => p.id), signatureName: 'Jane Marie Policy', signatureStyle: 'greatvibes', signedDate: '2026-12-13' });
   assert.equal(ok.status, 302);
-  assert.equal(ok.headers.location, '/accounting?policies=signed');
+  assert.equal(ok.headers.location, `/accounting/enrollment-policies/${charge.id}`, 'step 1 done: on to step 2');
+  const step2 = await request(app).get(ok.headers.location).set('Cookie', fam.cookie);
+  assert.match(step2.text, /Step 2: Payment/);
+  assert.match(step2.text, /Step 1 done/);
+  assert.match(step2.text, /Amount due: <strong>\$40\.00<\/strong>/);
   const agreement = await fees.getAgreement(semesterId, fam.parentId);
   assert.equal(agreement.signature_name, 'Jane Marie Policy');
   assert.equal(agreement.signature_style, 'greatvibes');
@@ -159,7 +163,7 @@ test('family must check every policy, sign and date before paying; signing recor
 
   const cookie = await loginAsAdmin();
   const adminPage = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
-  assert.match(adminPage.text, /Signed 12-13-2026/);
+  assert.match(adminPage.text, /Signed 12-13-2026, awaiting payment/, 'not submitted until paid in full');
   const signed = await request(app).get(`/admin/coop-accounting/enrollment-fees/signed/${semesterId}/${fam.parentId}`).set('Cookie', cookie);
   assert.equal(signed.status, 200);
   assert.match(signed.text, /Jane Marie Policy/);
@@ -172,4 +176,61 @@ test('a semester without policies needs no signature', async () => {
   await fees.saveSettings(semesterId, { enabled: true, description: 'No Policy Fee', amountCents: 1000, dueDate: '2099-01-01', lockUnpaid: false });
   await fees.runForSemester(semesterId);
   assert.deepEqual(await fees.chargesNeedingSignature(fam.parentId), []);
+});
+
+// A real request: "The form cannot be submitted unless all policies are
+// checked, it is signed and the invoice is fully paid."
+test('a form is submitted only once signed AND paid in full; a policy added before paying needs a new signature', async () => {
+  const semesterId = (await db.prepare('INSERT INTO semesters (title) VALUES (?) RETURNING id').get('Policy Fall D')).id;
+  const p1 = await fees.addPolicy(semesterId, { title: 'Safety' });
+  const fam = await familyWithLogin(semesterId);
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee D', amountCents: 3000, dueDate: '2099-01-01', lockUnpaid: false });
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
+
+  const step1 = await request(app).get(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie);
+  assert.match(step1.text, /Step 1: Policy Agreement/);
+  assert.match(step1.text, /Sign &amp; Continue to Step 2: Payment/);
+  const sign = (ids) => fees.signAgreement({ chargeId: charge.id, memberId: fam.parentId, checkedPolicyIds: ids, signatureName: 'Pat Doe', signatureStyleKey: 'print', signedDate: '2026-12-14' });
+  assert.deepEqual(await sign([p1]), { ok: true });
+
+  // A new policy before paying: the old signature no longer counts.
+  const p2 = await fees.addPolicy(semesterId, { title: 'Photos' });
+  assert.deepEqual((await fees.chargesNeedingSignature(fam.parentId)).map((c) => c.id), [charge.id]);
+  assert.equal(await fees.getAgreement(semesterId, fam.parentId), null);
+  assert.match((await sign([p1])).error, /every policy/);
+  assert.deepEqual(await sign([p1, p2]), { ok: true });
+
+  let row = (await fees.billedList(semesterId)).find((r) => r.member_id === fam.parentId);
+  assert.equal(row.policiesSubmitted, false);
+  assert.match(row.policiesLabel, /awaiting payment/);
+
+  // Paid in full: submitted, and a later policy doesn't undo it.
+  await db.prepare("INSERT INTO payment_payments (charge_id, amount_cents) VALUES (?, 3000)").run(charge.id);
+  await db.prepare("UPDATE payment_charges SET status = 'paid' WHERE id = ?").run(charge.id);
+  await fees.addPolicy(semesterId, { title: 'Late Policy' });
+  row = (await fees.billedList(semesterId)).find((r) => r.member_id === fam.parentId);
+  assert.equal(row.policiesSubmitted, true);
+  assert.match(row.policiesLabel, /^Submitted /);
+  const done = await request(app).get(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie);
+  assert.match(done.text, /Paid in full\. Your form is submitted\./);
+});
+
+test('paid by hand before signing: the family is still asked to sign, and signing submits the form', async () => {
+  const semesterId = (await db.prepare('INSERT INTO semesters (title) VALUES (?) RETURNING id').get('Policy Fall E')).id;
+  const p1 = await fees.addPolicy(semesterId, { title: 'Rules' });
+  const fam = await familyWithLogin(semesterId);
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee E', amountCents: 2000, dueDate: '2099-01-01', lockUnpaid: false });
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
+  await db.prepare("INSERT INTO payment_payments (charge_id, amount_cents) VALUES (?, 2000)").run(charge.id);
+  await db.prepare("UPDATE payment_charges SET status = 'paid' WHERE id = ?").run(charge.id);
+
+  const acct = await request(app).get('/accounting').set('Cookie', fam.cookie);
+  assert.match(acct.text, />Sign Policies</);
+  const form = await request(app).get(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie);
+  assert.match(form.text, /Sign &amp; Submit/);
+  const res = await request(app).post(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie).type('form')
+    .send({ _csrf: extractCsrf(form.text), policyIds: [p1], signatureName: 'Pat Doe', signatureStyle: 'print', signedDate: '2026-12-14' });
+  assert.equal(res.headers.location, '/accounting?policies=submitted');
 });
