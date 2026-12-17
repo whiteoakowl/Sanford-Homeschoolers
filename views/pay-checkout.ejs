@@ -17,6 +17,13 @@
       this page. routes/pay.js. %>
   <main id="main-content" tabindex="-1" class="admin-main pay-checkout-page">
     <h1>Secure Payment</h1>
+    <% if (typeof holdUntil !== 'undefined' && holdUntil) { %>
+      <div class="held-checkout-timer" data-hold-until="<%= holdUntil %>" data-expired-href="<%= cancelUrl %>" role="timer" aria-live="polite">
+        <svg class="icon"><use href="#icon-clock"/></svg>
+        <span>Time left to pay: <strong data-hold-remaining>10:00</strong></span>
+      </div>
+      <p class="hint" data-hold-expired-msg hidden>Time's up - your hold was released. Taking you back…</p>
+    <% } %>
 
     <section class="manage-section pay-checkout-summary">
       <div class="grid-box-header"><h2>You're paying</h2></div>
@@ -39,6 +46,7 @@
       <p class="pay-checkout-cancel"><a class="roster-action-btn" href="<%= cancelUrl %>">Cancel</a></p>
     </section>
   </main>
+  <% if (typeof holdUntil !== 'undefined' && holdUntil) { %><script src="/js/hold-countdown.js"></script><% } %>
   <script src="https://js.stripe.com/endive/stripe.js"></script>
   <script>
     (function () {

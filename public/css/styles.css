@@ -13774,6 +13774,55 @@ input.forum-editor-color-input { position: absolute; width: 1px !important; heig
   }
 }
 
+/* A real request: "back arrow for month on the same row, listed first.
+   Both arrow buttons should fit to icon clean. Should be able to read
+   full month name in dropdown. Shrink year drop down to year size." -
+   Main Admin / shared calendar row: [<-] [Month] [Year] [->], arrows are
+   square icon buttons (overrides .roster-action-btn's own min-width and
+   its mobile width: 100%), the month select is sized to its longest
+   name and the year select to four digits. */
+.event-calendar-nav-row-simple {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.event-calendar-nav-row .event-calendar-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 2rem;
+  width: 2rem;
+  min-width: 0;
+  height: 2rem;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+/* The buttons' own text is the arrow now, so the older phone-width
+   ::before arrows (which stood in for hidden "Prev"/"Next" text) would
+   just draw a second arrow. */
+.event-calendar-nav-row .event-calendar-nav-btn[data-nav-dir]::before { content: none; }
+.event-calendar-nav-row-simple .event-month-select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 7.5rem;
+}
+.event-calendar-nav-row-simple .event-year-select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .event-calendar-nav-row-unified .event-calendar-nav-btn {
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.8rem;
+  }
+}
+
 /* Babysitter Directory - profile photo thumbnail, shown both on a
    parent's own edit form (their current photo, before they replace it)
    and on the directory's own cards. */

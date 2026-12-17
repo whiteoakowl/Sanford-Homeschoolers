@@ -134,7 +134,12 @@ router.get('/checkout/:id', async (req, res) => {
   const items = JSON.parse(row.charges_json || '[]');
   const descs = items.length ? await db.prepare('SELECT id, description FROM payment_charges WHERE id = ANY(?)').all(items.map((i) => i.id)) : [];
   const byId = new Map(descs.map((d) => [d.id, d.description]));
+  // Held tickets/orders keep their 10-minute pay-by countdown here, now
+  // that event Register comes straight to this page.
+  const holds = items.length ? await db.prepare('SELECT hold_until FROM payment_charges WHERE id = ANY(?) AND hold_until IS NOT NULL').all(items.map((i) => i.id)) : [];
+  const holdUntil = holds.map((h) => h.hold_until).sort()[0] || null;
   res.render('pay-checkout', {
+    holdUntil,
     title: 'Secure Payment',
     lines: items.map((i) => ({ label: byId.get(i.id) || 'Payment', cents: i.cents })),
     feeCents: row.fee_cents || 0,

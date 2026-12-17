@@ -71,7 +71,8 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   const { parent, kid, agent } = await family();
   const eventId = (await db.prepare("INSERT INTO events (title, starts_at, status, price_cents) VALUES ('Zoo Trip', to_char(now() + interval '10 days', 'YYYY-MM-DD HH24:MI:SS'), 'published', 1500) RETURNING id").get()).id;
   const page = await agent.get(`/events/${eventId}`);
-  assert.match(page.text, /Continue to Payment/);
+  // No in-page Payment popup: Register goes straight to the Secure Payment page.
+  assert.doesNotMatch(page.text, /Continue to Payment/);
   const csrf = csrfOf(page.text);
   const regOf = (m) => db.prepare('SELECT * FROM event_registrations WHERE event_id = ? AND member_id = ? ORDER BY id DESC LIMIT 1').get(eventId, m);
 
@@ -81,7 +82,7 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   let reg = await regOf(parent);
   assert.equal(reg.status, 'confirmed');
   assert.ok((await payments.getCharge(reg.charge_id)).hold_until, 'charge held while paying');
-  assert.equal(res.body.payUrl, `/events/${eventId}/checkout`);
+  assert.equal(res.body.payUrl, `/events/${eventId}/pay`);
   const checkoutPage = await agent.get(`/events/${eventId}/checkout`);
   assert.match(checkoutPage.text, /data-hold-until="\d{4}-/);
   assert.match(checkoutPage.text, /Time left to pay/);
@@ -218,4 +219,18 @@ test('the store cart is paid at checkout on a 10-minute hold: paid -> order plac
   assert.match(res.text, /<h1>Payment Complete<\/h1>/);
   assert.ok(res.text.includes('href="/store/orders?payment=success">Back to the Store<'));
   assert.match((await shopper.get('/store/orders?payment=success')).text, /Your payment went through/);
+});
+
+test('a parent can register their child even when kids cannot sign themselves up', async () => {
+  const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Kidreg') RETURNING id").get()).id;
+  const parent = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, is_primary_parent, active) VALUES ('Kara Reg', 'KR1', 'parent', ?, 1, 1) RETURNING id").get(fam)).id;
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, family_id, active) VALUES ('Kip Reg', 'KR2', 'student', ?, 1) RETURNING id").get(fam)).id;
+  const acct = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'kidreg@example.com', ?, 'active', now_text()) RETURNING id").get(parent, hashPassword('testpassword123'))).id;
+  await db.prepare("INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, (SELECT id FROM roles WHERE key = 'parent'))").run(acct);
+  const agent = request.agent(app);
+  await agent.post('/login').type('form').send({ email: 'kidreg@example.com', password: 'testpassword123' });
+  const eventId = (await db.prepare("INSERT INTO events (title, starts_at, status, allow_child_register) VALUES ('Park Day', to_char(now() + interval '10 days', 'YYYY-MM-DD HH24:MI:SS'), 'published', 0) RETURNING id").get()).id;
+  const page = await agent.get(`/events/${eventId}`);
+  const res = await agent.post(`/events/${eventId}/register`).set('Accept', 'application/json').type('form').send({ _csrf: csrfOf(page.text), memberId: kid });
+  assert.equal(res.body.ok, true, JSON.stringify(res.body));
 });

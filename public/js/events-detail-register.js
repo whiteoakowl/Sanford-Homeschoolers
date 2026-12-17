@@ -534,6 +534,12 @@
         perMemberData[memberId] = perMemberData[memberId] || {};
         perMemberData[memberId].ticketTypeId = select.value;
       });
+      // Card payments on: no Payment popup - straight to the Secure
+      // Payment page (finishRegistration follows the returned payUrl).
+      if (!hasPayment) {
+        finishRegistration();
+        return;
+      }
       buildPaymentStep();
       showStep('payment');
     });

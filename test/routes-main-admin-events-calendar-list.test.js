@@ -76,8 +76,8 @@ test('Calendar tab: Calendar/List toggle shares a row with Print/PDF/Export/Impo
   assert.ok(toolbarStart >= 0, 'expected the calendar toolbar to be present');
   const toolbarEnd = page.text.indexOf('</table>', toolbarStart);
   const toolbarHtml = page.text.slice(toolbarStart, toolbarEnd);
-  assert.match(toolbarHtml, /&larr; Prev/);
-  assert.match(toolbarHtml, /Next &rarr;/);
+  assert.match(toolbarHtml, /aria-label="Previous month"/);
+  assert.match(toolbarHtml, /aria-label="Next month"/);
   assert.match(toolbarHtml, /id="event-month-select"/);
   assert.match(toolbarHtml, /id="event-year-select"/);
   // A real request: "mobile view. the row should be small left arrow,
@@ -90,7 +90,7 @@ test('Calendar tab: Calendar/List toggle shares a row with Print/PDF/Export/Impo
   // buttons should be half the size" - data-fixed-column-widths gives
   // Prev/Next half the column width of Month/Year instead of an equal
   // quarter each.
-  assert.match(toolbarHtml, /<div class="roster-btn-row event-calendar-nav-row" data-fixed-column-widths="1fr 2fr 2fr 1fr">/);
+  assert.match(toolbarHtml, /<div class="event-calendar-nav-row event-calendar-nav-row-simple">/);
 });
 
 test('Calendar tab: List/Calendar view toggle switches rendering and preserves the month in the URL', async () => {

@@ -174,5 +174,5 @@ test('Parent Portal and Main Admin calendar views are unaffected - no unified ro
   assert.equal(page.status, 200);
   assert.match(page.text, /<h1>Event Calendar<\/h1>/);
   assert.doesNotMatch(page.text, /event-calendar-nav-row-unified/);
-  assert.match(page.text, /class="roster-btn-row event-calendar-nav-row" data-fixed-column-widths="1fr 2fr 2fr 1fr"/);
+  assert.match(page.text, /class="event-calendar-nav-row event-calendar-nav-row-simple"/);
 });

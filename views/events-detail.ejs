@@ -216,10 +216,12 @@
               var needsDialog = (event.ticketTypes && event.ticketTypes.length > 0) || (event.extraFields && event.extraFields.length > 0) ||
                 (event.volunteers_enabled && event.volunteerRoles && event.volunteerRoles.length > 0) ||
                 (event.donations_enabled && event.donationItems && event.donationItems.length > 0) ||
-                (event.food_enabled && event.foodItems && event.foodItems.length > 0) ||
-                // Paid at booking (online payments on): show the payment
-                // step so the price is clear before going to Stripe.
-                (typeof onlinePayNow !== 'undefined' && onlinePayNow && event.price_cents != null && event.price_cents > 0);
+                (event.food_enabled && event.foodItems && event.foodItems.length > 0);
+              // A real request: "When paying/registering for an event this
+              // [Payment popup] is not needed. When parent clicks register
+              // it should go to the next page with payment information and
+              // entering card information below." - with online payments
+              // on, Register goes straight to the Secure Payment page.
               // A real request: "register selected, [but] if all members
               // from that family are selected [and already registered],
               // will say unregister selected" - the bulk button now
@@ -302,7 +304,7 @@
                     (event.donations_enabled && event.donationItems && event.donationItems.length) ||
                     (event.food_enabled && event.foodItems && event.foodItems.length));
                   var dialogHasTicket = !!(event.ticketTypes && event.ticketTypes.length);
-                  var dialogHasPayment = dialogHasTicket || event.price_cents != null;
+                  var dialogHasPayment = !(typeof onlinePayNow !== 'undefined' && onlinePayNow) && (dialogHasTicket || event.price_cents != null);
                 %>
                 <%# A real request: "when signing up multiple members, if it
                     requires questions/food signups/volunteer signups or

@@ -526,7 +526,11 @@ router.post('/:id/register', requirePortalAuth, async (req, res) => {
     const charge = await db.prepare('SELECT * FROM payment_charges WHERE id = ?').get(result.chargeId);
     if (charge && (await onlinePayments.amountOwed(charge)) > 0) {
       await onlinePayments.holdCharges([charge.id]);
-      const payUrl = `/events/${eventId}/checkout`;
+      // A real request: "When parent clicks register it should go to the
+      // next page with payment information and entering card information
+      // below." - straight to /pay (the Secure Payment page), skipping the
+      // separate Pay for Your Tickets summary page.
+      const payUrl = `/events/${eventId}/pay`;
       if (wantsJson(req)) return res.json({ ok: true, needsPayment: true, payUrl, notice: 'Ticket held - finish paying to book it.' });
       return res.redirect(payUrl);
     }

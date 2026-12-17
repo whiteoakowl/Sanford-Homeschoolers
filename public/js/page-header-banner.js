@@ -100,6 +100,8 @@
       var a = links[i];
       if (!/^\s*←/.test(a.textContent)) continue;
       if (a.closest('.ph-banner, .portal-back-link')) continue;
+      // A calendar's own previous-month arrow is not a page Back link.
+      if (a.hasAttribute('data-nav-dir')) continue;
       // Links before the title, or just under it (within a few lines).
       if (a.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING) return a;
       var gap = a.getBoundingClientRect().top - h1.getBoundingClientRect().bottom;

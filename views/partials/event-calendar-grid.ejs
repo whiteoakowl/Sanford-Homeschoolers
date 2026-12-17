@@ -41,7 +41,7 @@
 <div class="event-calendar-toolbar no-print">
   <% if (typeof leadingViewToggle !== 'undefined' && leadingViewToggle) { %>
     <div class="event-calendar-nav-row event-calendar-nav-row-unified">
-      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="prev" href="<%= monthLinkBase %>&month=<%= calendar.prevParam %>">&larr; Prev</a>
+      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="prev" href="<%= monthLinkBase %>&month=<%= calendar.prevParam %>" aria-label="Previous month" title="Previous month">&larr;</a>
       <select id="event-month-select" class="event-month-select" onchange="window.location.href='<%- monthLinkBase %>&month='+document.getElementById('event-year-select').value+'-'+this.value;">
         <% for (let m = 1; m <= 12; m++) { %>
           <option value="<%= String(m).padStart(2, '0') %>" <%= calendar.month === m ? 'selected' : '' %>><%= new Date(Date.UTC(2000, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }) %></option>
@@ -52,7 +52,7 @@
           <option value="<%= y %>" <%= calendar.year === y ? 'selected' : '' %>><%= y %></option>
         <% } %>
       </select>
-      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="next" href="<%= monthLinkBase %>&month=<%= calendar.nextParam %>">Next &rarr;</a>
+      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="next" href="<%= monthLinkBase %>&month=<%= calendar.nextParam %>" aria-label="Next month" title="Next month">&rarr;</a>
       <% if (typeof trailingIcons !== 'undefined' && trailingIcons) { %>
         <% trailingIcons.forEach(function(b) { %>
           <a class="icon-btn event-calendar-nav-trailing-icon" href="<%= b.href %>"<% if (b.target) { %> target="<%= b.target %>"<% } %> aria-label="<%= b.label %>" title="<%= b.label %>"><svg class="icon"><use href="#<%= b.icon %>"/></svg></a>
@@ -78,8 +78,13 @@
         escape hatch (its default grid only counts .roster-action-btn
         children, never the two <select>s below, so left to its own
         default it split these 4 controls into two rows instead of one). %>
-    <div class="roster-btn-row event-calendar-nav-row" data-fixed-column-widths="1fr 2fr 2fr 1fr">
-      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="prev" href="<%= monthLinkBase %>&month=<%= calendar.prevParam %>">&larr; Prev</a>
+    <%# A later real request: "back arrow for month on the same row, listed
+        first. Both arrow buttons should fit to icon clean. Should be able
+        to read full month name in dropdown. Shrink year drop down to year
+        size." - a plain flex row now (no .roster-btn-row grid, whose
+        equal columns squeezed the month and stretched the arrows). %>
+    <div class="event-calendar-nav-row event-calendar-nav-row-simple">
+      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="prev" href="<%= monthLinkBase %>&month=<%= calendar.prevParam %>" aria-label="Previous month" title="Previous month">&larr;</a>
       <select id="event-month-select" class="event-month-select" onchange="window.location.href='<%- monthLinkBase %>&month='+document.getElementById('event-year-select').value+'-'+this.value;">
         <% for (let m = 1; m <= 12; m++) { %>
           <option value="<%= String(m).padStart(2, '0') %>" <%= calendar.month === m ? 'selected' : '' %>><%= new Date(Date.UTC(2000, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }) %></option>
@@ -90,7 +95,7 @@
           <option value="<%= y %>" <%= calendar.year === y ? 'selected' : '' %>><%= y %></option>
         <% } %>
       </select>
-      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="next" href="<%= monthLinkBase %>&month=<%= calendar.nextParam %>">Next &rarr;</a>
+      <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="next" href="<%= monthLinkBase %>&month=<%= calendar.nextParam %>" aria-label="Next month" title="Next month">&rarr;</a>
     </div>
   <% } %>
 </div>

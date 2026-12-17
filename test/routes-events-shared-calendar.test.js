@@ -86,7 +86,7 @@ test('Parent Portal Events calendar renders the same month/year-dropdown calenda
 
   // Both pages render the exact same calendar nav row markup.
   for (const html of [parentPage.text, adminPage.text]) {
-    assert.match(html, /class="roster-btn-row event-calendar-nav-row" data-fixed-column-widths="1fr 2fr 2fr 1fr"/);
+    assert.match(html, /class="event-calendar-nav-row event-calendar-nav-row-simple"/);
     assert.match(html, /id="event-month-select"/);
     assert.match(html, /id="event-year-select"/);
     assert.match(html, /class="roster-table condensed-table event-calendar-table"/);

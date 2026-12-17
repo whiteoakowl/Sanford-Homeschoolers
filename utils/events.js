@@ -1469,7 +1469,13 @@ async function registerForEvent({ eventId, memberId, accountId, family, answers 
   const member = family.find((m) => m.id === memberId);
   if (!member) return { ok: false, error: 'You can only register yourself or your own family.' };
   if (memberIsAdult(member) && !event.allow_adult_register) return { ok: false, error: 'Adults cannot register for that event.' };
-  if (!memberIsAdult(member) && !event.allow_child_register) return { ok: false, error: 'Kids cannot register for that event.' };
+  // "Allow children access to the signup page?" only limits a child
+  // signing THEMSELVES up. A real request: "Parents can always register
+  // their students for an event if the event is open to members."
+  if (!memberIsAdult(member) && !event.allow_child_register) {
+    const own = accountId ? await db.prepare('SELECT member_id FROM member_accounts WHERE id = ?').get(accountId) : null;
+    if (!own || own.member_id === member.id) return { ok: false, error: 'Kids cannot register themselves for that event - a parent can register them.' };
+  }
   if (!ageGroupAllowsMember(event, member)) return { ok: false, error: `That event is limited to specific grades - ${member.name}'s grade isn't included.` };
   if (!ageBucketAllowsMember(event, member)) return { ok: false, error: `That event is limited to specific ages - ${member.name}'s age isn't included.` };
 
