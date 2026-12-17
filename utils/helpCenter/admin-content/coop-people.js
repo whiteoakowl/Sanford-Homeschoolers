@@ -59,6 +59,7 @@ module.exports = {
         { steps: [
           'Open **Training** and select **+ New Training**. Enter a **Title**, **Description**, **Estimated Time (minutes)** and **Passing Score (%)**, then select **Create**.',
           'In the builder, add lessons and quiz questions.',
+          'To assign it automatically, pick semesters under **Automatically assign parents who register for classes in**, or events and ticket options under **Automatically assign parents who register for**, then select **Save Settings**. Parents (never students) are assigned as soon as they or their family sign up.',
           'Assign it: check **Members** (or **Select All**), set an optional **Due Date**, and select **Assign Training**.',
           'Select **View Report** to see each member\'s **Status**, scores and **Attempts**.',
         ] },

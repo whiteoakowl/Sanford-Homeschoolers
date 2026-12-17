@@ -193,12 +193,16 @@ async function createTraining(data) {
 async function updateTraining(id, data) {
   const title = (data.title || '').trim();
   if (!title) throw new Error('Title is required.');
+  const eventPicks = [].concat(data.autoEventOptions || []).map(String);
+  const autoEventIds = idList(eventPicks.filter((v) => v.startsWith('e:')).map((v) => v.slice(2)));
+  const autoTicketIds = idList(eventPicks.filter((v) => v.startsWith('t:')).map((v) => v.slice(2)));
   await db
     .prepare(
       `UPDATE trainings SET
         title = ?, description = ?, estimated_minutes = ?, passing_score = ?,
         sequential_lessons = ?, require_video_completion = ?, video_completion_threshold = ?,
         require_retake_after_failure = ?, allow_skipping_lessons = ?, require_manager_approval = ?,
+        auto_semester_ids = ?, auto_event_ids = ?, auto_event_ticket_type_ids = ?,
         updated_at = now_text()
        WHERE id = ?`
     )
@@ -213,8 +217,61 @@ async function updateTraining(id, data) {
       data.requireRetakeAfterFailure ? 1 : 0,
       data.allowSkippingLessons ? 1 : 0,
       data.requireManagerApproval ? 1 : 0,
+      idList(data.autoSemesterIds),
+      autoEventIds,
+      autoTicketIds,
       id
     );
+  await applyTrainingAutoRules();
+}
+
+// A real request: "Add a condition in trainings that if a parent signs up
+// for a particular semester or an option for a particular event. They
+// will be assigned to that training automatically." The rule lives in SQL
+// (supabase/migrations/20261231650000_training_auto_assign.sql), run by
+// triggers the moment someone signs up; this runs it for everyone, e.g.
+// right after a training's rules are saved.
+async function applyTrainingAutoRules() {
+  try {
+    await db.prepare('SELECT public.apply_training_auto_rules(NULL)').get();
+  } catch (err) {
+    console.error('applyTrainingAutoRules failed:', err.message);
+  }
+}
+
+function idList(raw) {
+  return [...new Set([].concat(raw || []).map((v) => parseInt(v, 10)).filter((n) => n > 0))];
+}
+
+// The Builder's two dropdowns: semesters (not archived, or already
+// picked) and events with each of their options - "e:<id>" means any
+// option of that event, "t:<id>" one ticket option. Past and cancelled
+// events drop off unless already picked.
+async function autoRuleOptions(training) {
+  const pickedSem = new Set((training.auto_semester_ids || []).map(Number));
+  const pickedEv = new Set((training.auto_event_ids || []).map(Number));
+  const pickedTk = new Set((training.auto_event_ticket_type_ids || []).map(Number));
+  const semesters = (await db.prepare('SELECT id, title, archived_at FROM semesters ORDER BY id DESC').all())
+    .filter((s) => !s.archived_at || pickedSem.has(s.id))
+    .map((s) => ({ value: String(s.id), label: s.title }));
+  const today = new Date().toISOString().slice(0, 10);
+  const events = await db.prepare('SELECT id, title, starts_at, status FROM events ORDER BY starts_at, id').all();
+  const tickets = await db.prepare('SELECT id, event_id, title FROM event_ticket_types ORDER BY position, id').all();
+  const eventOptions = [];
+  for (const e of events) {
+    const mine = tickets.filter((t) => t.event_id === e.id);
+    const current = e.status !== 'cancelled' && String(e.starts_at || '').slice(0, 10) >= today;
+    if (!current && !pickedEv.has(e.id) && !mine.some((t) => pickedTk.has(t.id))) continue;
+    const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.starts_at || '');
+    const when = d ? ` (${Number(d[2])}-${Number(d[3])}-${d[1]})` : '';
+    eventOptions.push({ value: `e:${e.id}`, label: `${e.title}${when} - any option` });
+    mine.forEach((t) => eventOptions.push({ value: `t:${t.id}`, label: `${e.title}${when} - ${t.title}` }));
+  }
+  return {
+    semesterOptions: semesters,
+    eventOptions,
+    selectedEventValues: [...[...pickedEv].map((id) => `e:${id}`), ...[...pickedTk].map((id) => `t:${id}`)],
+  };
 }
 
 // publish/archive/back-to-draft. Publishing with zero lessons is refused
@@ -944,6 +1001,8 @@ async function maybeFinalizeAttempt(attemptId) {
 }
 
 module.exports = {
+  applyTrainingAutoRules,
+  autoRuleOptions,
   setTrainingImage,
   LESSON_TYPES,
   TRAINING_STATUSES,

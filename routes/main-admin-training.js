@@ -71,6 +71,7 @@ router.get('/training/:id/builder', async (req, res) => {
   res.render('main-admin-training-builder', {
     title: training.title,
     training,
+    autoRules: await T.autoRuleOptions(training),
     LESSON_TYPES: T.LESSON_TYPES,
     error: req.query.error || null,
     notice: req.query.notice || null,
@@ -91,6 +92,8 @@ router.post('/training/:id/update', async (req, res) => {
       requireRetakeAfterFailure: !!req.body.requireRetakeAfterFailure,
       allowSkippingLessons: !!req.body.allowSkippingLessons,
       requireManagerApproval: !!req.body.requireManagerApproval,
+      autoSemesterIds: req.body.autoSemesterIds,
+      autoEventOptions: req.body.autoEventOptions,
     });
     backToBuilder(res, id, { notice: 'Training settings saved.' });
   } catch (e) {

@@ -89,6 +89,18 @@
           </div>
         </div>
 
+        <%# A real request: "Add a condition in trainings that if a parent
+            signs up for a particular semester or an option for a particular
+            event. They will be assigned to that training automatically." %>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically assign parents who register for classes in</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoSemesterIds', options: autoRules.semesterOptions, selected: (training.auto_semester_ids || []).map(String), placeholder: 'Off' }) %>
+        </div>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically assign parents who register for</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoEventOptions', options: autoRules.eventOptions, selected: autoRules.selectedEventValues, placeholder: 'Off' }) %>
+        </div>
+
         <div class="member-form-full">
           <button type="submit" class="primary-btn">Save Settings</button>
         </div>
@@ -224,5 +236,6 @@
     </dialog>
   </main>
   <script src="/js/training-builder.js"></script>
+  <script src="/js/multi-select-checkbox.js"></script>
 </body>
 </html>

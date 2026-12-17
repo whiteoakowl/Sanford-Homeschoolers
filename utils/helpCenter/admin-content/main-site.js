@@ -133,6 +133,7 @@ module.exports = {
           'Open **Training**, select **+ New Training**, and fill in **Title**, **Description**, **Estimated Time (minutes)** and **Passing Score (%)**. Select **Create**.',
           'In the builder: **Save Settings**, add a **Card Photo**, then **+ Add Lesson** for each lesson and **+ Add Question** for quiz questions. Use the arrows to reorder.',
           'Select **Publish**. (**Move to Draft**, **Archive** and **Delete** are there too.)',
+          'To assign it automatically, pick semesters under **Automatically assign parents who register for classes in**, or events and ticket options under **Automatically assign parents who register for**, then select **Save Settings**. Parents (never students) are assigned as soon as they or their family sign up.',
           'Select **Assign More** (or open **Assign**): check **Members**, set an optional **Due Date**, and select **Assign Training**.',
           'Open **Report** to see each member\'s **Status**, **Latest Score**, **Best Score**, **Attempts** and when they **Completed**.',
         ] },
