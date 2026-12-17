@@ -20125,3 +20125,8 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .suggested-fee-form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 600; }
 .suggested-fee-form input[name="amount"] { max-width: 10rem; }
 .suggested-fee-form textarea { width: 100%; }
+
+/* Main Admin > Members > Member Startup popup (temporary, for launch). */
+.member-startup-preview { white-space: pre-wrap; font-family: inherit; background: var(--surface-muted, #f4f6f8); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; margin: 0 0 0.5rem; }
+.member-startup-progress { font-weight: 600; margin: 0.5rem 0; }
+.member-startup-results { max-height: 12rem; overflow-y: auto; font-size: 0.9rem; padding-left: 1.2rem; }

@@ -27,6 +27,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('../utils/stagedMulter');
 const db = require('../db');
+const bcrypt = require('bcryptjs');
 const payments = require('../utils/payments');
 const { primaryParentForBilling } = require('../utils/members');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
@@ -667,6 +668,71 @@ router.post('/import/confirm', async (req, res) => {
 // with no email can't get one (member_accounts.email is required) -
 // skipped, not silently dropped, so the admin sees exactly how many still
 // need an email added before they can log in.
+// A real request (temporary, for launch): "Add a temporary button on the
+// member page in main admin portal called member startup. This will show
+// a pop up of a text message that reads log into our new website using
+// the information below. It will include the parent's email address and
+// the password: changeme123. This will send a text to all parents."
+// Recipients: active parents with an active login and a phone. A parent
+// who already changed their password is skipped (the text would give
+// them a password that no longer works). Sent in small batches - the
+// popup keeps calling until done - so a long parent list never runs past
+// the server's request time limit.
+const STARTUP_PASSWORD = 'changeme123';
+const STARTUP_BATCH = 8;
+
+function startupSiteAddress(req) {
+  const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  return host && !/^(localhost|127\.)/.test(host) ? host : '';
+}
+
+function startupMessage(email, site) {
+  const lines = ['Log into our new website using the information below.'];
+  if (site) lines.push(site);
+  lines.push(`Email: ${email}`, `Password: ${STARTUP_PASSWORD}`);
+  const text = lines.join('\n');
+  // Texts are capped at MAX_SMS_LENGTH - drop the site line first if a
+  // long email would push it over.
+  return text.length > smsProvider.MAX_SMS_LENGTH && site ? startupMessage(email, '') : text;
+}
+
+async function startupRecipients() {
+  return db
+    .prepare(
+      `SELECT ma.id AS account_id, ma.email, ma.password_hash, m.id AS member_id, m.name, m.phone
+         FROM members m JOIN member_accounts ma ON ma.member_id = m.id
+        WHERE m.active = 1 AND m.member_type = 'parent' AND ma.status = 'active'
+        ORDER BY m.name, m.id`
+    )
+    .all();
+}
+
+router.post('/startup-text/preview', async (req, res) => {
+  const all = await startupRecipients();
+  const withPhone = all.filter((r) => r.phone);
+  res.json({ ok: true, total: all.length, withPhone: withPhone.length, sample: startupMessage('parent@example.com', startupSiteAddress(req)) });
+});
+
+router.post('/startup-text/send', async (req, res) => {
+  const offset = Math.max(0, parseInt((req.body && req.body.offset) || 0, 10) || 0);
+  const all = await startupRecipients();
+  const batch = all.slice(offset, offset + STARTUP_BATCH);
+  const site = startupSiteAddress(req);
+  const results = [];
+  for (const r of batch) {
+    if (!r.phone) {
+      results.push({ name: r.name, status: 'skipped', detail: 'No phone number on file.' });
+    } else if (!bcrypt.compareSync(STARTUP_PASSWORD, r.password_hash || '')) {
+      results.push({ name: r.name, status: 'skipped', detail: 'Already changed their password.' });
+    } else {
+      const result = await smsProvider.send(r.phone, startupMessage(r.email, site));
+      results.push({ name: r.name, status: result.status, detail: result.detail || null });
+    }
+  }
+  const nextOffset = offset + batch.length;
+  res.json({ ok: true, results, nextOffset, total: all.length, done: nextOffset >= all.length });
+});
+
 router.post('/bulk-create-accounts', async (req, res) => {
   // Students are left out - a student only gets a login when their parent
   // creates an email and password for them (a real request).

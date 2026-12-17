@@ -113,7 +113,24 @@
           <%# A real request: "Add a button that's says grade level
               report." %>
           <a class="roster-action-btn" href="/main-admin/members/grade-level-report">Grade Level Report</a>
+          <%# A real request (temporary, for launch): "Add a temporary button
+              ... called member startup." Texts every parent their login. %>
+          <button type="button" class="roster-action-btn" data-member-startup-open>Member Startup</button>
         </div>
+        <dialog id="member-startup-dialog" class="member-picker-dialog member-startup-dialog">
+          <h3>Member Startup Text</h3>
+          <p class="hint">Texts every parent with a login their own email address and the password <strong>changeme123</strong>. Parents who already changed their password, or have no phone on file, are skipped.</p>
+          <p><strong>The text each parent gets:</strong></p>
+          <pre class="member-startup-preview" data-member-startup-preview>Loading…</pre>
+          <p class="hint" data-member-startup-count></p>
+          <div class="member-startup-progress" data-member-startup-progress hidden></div>
+          <ul class="member-startup-results" data-member-startup-results hidden></ul>
+          <div class="notes-dialog-actions">
+            <button type="button" class="btn-secondary" data-member-startup-close>Close</button>
+            <button type="button" class="primary-btn" data-member-startup-send>Send to All Parents</button>
+          </div>
+        </dialog>
+        <script src="/js/member-startup-text.js"></script>
         <dialog id="main-admin-import-dialog" class="member-picker-dialog">
           <form method="POST" action="/main-admin/members/import" enctype="multipart/form-data">
             <h3>Import</h3>
