@@ -71,6 +71,17 @@
 
   document.querySelectorAll('[data-multi-select]').forEach(rebuildChips);
 
+  // A real bug report: "Its still listing things twice on section settings
+  // for each choice" (and earlier, Registration Schedule's Section list).
+  // After a background save (public/js/background-save.js) the page's
+  // content is refreshed from the server - which renders its own chips -
+  // and then puts back what scripts had added, i.e. the chips built here,
+  // so every choice showed twice. Rebuild each chip row from its checkboxes
+  // once that refresh is done (rebuildChips empties the row first).
+  document.addEventListener('background-save:updated', function () {
+    document.querySelectorAll('[data-multi-select]').forEach(rebuildChips);
+  });
+
   document.addEventListener('change', function (e) {
     if (e.target.type !== 'checkbox') return;
     var panel = e.target.closest('[data-multi-select-panel]');
