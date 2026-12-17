@@ -38,13 +38,13 @@
         </div>
         <%# A real request: a default section, grade/age auto-add and
             Co-op Teacher Portal access - see utils/sections.js. %>
-        <%# A real request: "automatically add member to teacher portal if
-            registered to teach a class that semester" - replaced the
-            old Give access checkbox. %>
+        <%# A real request: "The dropdown teacher selection is for adding
+            members to that section if they register as a teacher for
+            that semester." %>
         <div class="member-form-full">
-          <span class="checkbox-group-label">Automatically give the Co-op Teacher Portal to parents teaching a class on</span>
+          <span class="checkbox-group-label">Automatically add parents registered to teach a class on</span>
           <%- include('partials/multi-select-checkbox', { name: 'autoTeacherScheduleIds', options: gridOptions, selected: (section.auto_teacher_schedule_ids || []).map(String), placeholder: 'Off' }) %>
-          <span class="hint">A parent registered to teach a class on one of these days gets the Co-op Teacher Portal and joins this section with their family. Students never get it. A parent who stops teaching there loses it again, unless an admin gave it to them by hand.</span>
+          <span class="hint">A parent registered as a teacher for a class on one of these days joins this section with their family, now and whenever someone registers to teach. Nobody is taken out automatically.</span>
         </div>
         <div class="member-form-full">
           <span class="checkbox-group-label">Automatically add families with a student in grade(s)</span>
@@ -57,6 +57,7 @@
         </div>
         <div class="member-form-full section-rule-checks">
           <label class="checkbox-option"><input type="checkbox" name="isDefault" value="1" <%= section.is_default ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Default section</strong><span class="class-settings-lock-desc">Every new member is added to this section. Only one section can be the default.</span></span></label>
+          <label class="checkbox-option"><input type="checkbox" name="grantsTeacherPortal" value="1" <%= section.grants_teacher_portal ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Give access to the Co-op Teacher Portal</strong><span class="class-settings-lock-desc">Parents in this section get the Co-op Teacher Portal. Students listed with their family stay in the Student Portal only. A parent who leaves the section loses it again, unless an admin gave it to them by hand.</span></span></label>
         </div>
       </div>
       <div class="member-form-footer">

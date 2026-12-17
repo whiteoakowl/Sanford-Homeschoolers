@@ -78,7 +78,7 @@ test('grade/age rules add the student\'s whole family', async () => {
   const page = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
   assert.match(page.text, /name="autoGradeLevels" value="6th"/);
   assert.match(page.text, /name="autoAges" value="12"/);
-  assert.match(page.text, /Automatically give the Co-op Teacher Portal to parents teaching a class on/);
+  assert.match(page.text, /Give access to the Co-op Teacher Portal/);
   assert.match(page.text, /Default section/);
 
   const famA = await family();
@@ -103,18 +103,22 @@ test('grade/age rules add the student\'s whole family', async () => {
   assert.equal(await inSection(parentC, id), true);
 });
 
-test('parents registered to teach on a section\'s chosen days get the teacher portal (never students), and lose it when they stop', async () => {
-  const { createClass, addStaff, removeStaff, setEnrollment } = require('../utils/classSchedule');
+test('teacher dropdown adds parents registered to teach on chosen days; the checkbox gives the section\'s parents (never students) the teacher portal', async () => {
+  const { createClass, addStaff, setEnrollment } = require('../utils/classSchedule');
   const a = await admin();
   const sem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Teach Spring') RETURNING id").get()).id;
   const grid = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Teach Spring - Wednesday', 'wednesday', ?) RETURNING id").get(sem)).id;
   const page = await request(app).get('/main-admin/sections').set('Cookie', a.cookie);
-  assert.doesNotMatch(page.text, /name="grantsTeacherPortal"/, 'the old checkbox is gone');
+  assert.match(page.text, /name="grantsTeacherPortal"/, 'the checkbox stays');
   assert.match(page.text, new RegExp(`name="autoTeacherScheduleIds" value="${grid}"`));
+
+  // Dropdown only: teachers join the section, nobody gets the portal.
   await request(app).post('/main-admin/sections/new').set('Cookie', a.cookie).type('form').send({ name: 'Spring Teachers', autoTeacherScheduleIds: String(grid), _csrf: a.csrf });
   const id = (await db.prepare("SELECT id FROM sections WHERE name = 'Spring Teachers'").get()).id;
   const detail = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
   assert.match(detail.text, new RegExp(`name="autoTeacherScheduleIds" value="${grid}" checked`));
+  assert.match(detail.text, /Automatically add parents registered to teach a class on/);
+  assert.match(detail.text, /Give access to the Co-op Teacher Portal/);
 
   const fam = await family();
   const parent = await addMember('parent', fam);
@@ -123,19 +127,23 @@ test('parents registered to teach on a section\'s chosen days get the teacher po
   const kidAcct = await login(kid);
   const assistantFam = await family();
   const assistant = await addMember('parent', assistantFam);
-  const assistantAcct = await login(assistant);
 
   const cls = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Teach Art', semesterId: sem });
   await addStaff(cls, parent, 'teacher');
   await addStaff(cls, assistant, 'assistant');
   await setEnrollment(cls, [kid]);
-  assert.equal(await hasTeacher(parentAcct), true);
   assert.equal(await inSection(parent, id), true);
   assert.equal(await inSection(kid, id), true, 'listed with their family');
-  assert.equal(await hasTeacher(kidAcct), false, 'a student never gets the teacher portal');
-  assert.equal(await hasTeacher(assistantAcct), false, 'only parents registered to teach');
+  assert.equal(await inSection(assistant, id), false, 'only parents registered to teach');
+  assert.equal(await hasTeacher(parentAcct), false, 'the dropdown alone gives no portal');
 
-  await removeStaff(cls, parent);
+  // Checkbox on: the section's parents get the teacher portal, students never.
+  await request(app).post(`/main-admin/sections/${id}/edit`).set('Cookie', a.cookie).type('form').send({ name: 'Spring Teachers', autoTeacherScheduleIds: String(grid), grantsTeacherPortal: '1', _csrf: a.csrf });
+  assert.equal(await hasTeacher(parentAcct), true);
+  assert.equal(await hasTeacher(kidAcct), false, 'a student never gets the teacher portal');
+
+  // Leaving the section takes it back.
+  await request(app).post(`/main-admin/sections/${id}/members/${parent}/remove`).set('Cookie', a.cookie).type('form').send({ _csrf: a.csrf });
   assert.equal(await hasTeacher(parentAcct), false);
 
   // A teacher login an admin gave by hand is never taken away.
@@ -144,8 +152,8 @@ test('parents registered to teach on a section\'s chosen days get the teacher po
   const acct2 = await login(p2);
   const role = await db.prepare("SELECT id FROM roles WHERE key = 'teacher'").get();
   await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(acct2, role.id);
-  await addStaff(cls, p2, 'teacher');
-  await removeStaff(cls, p2);
+  await request(app).post(`/main-admin/sections/${id}/members/add`).set('Cookie', a.cookie).type('form').send({ memberId: String(p2), _csrf: a.csrf });
+  await request(app).post(`/main-admin/sections/${id}/members/${p2}/remove`).set('Cookie', a.cookie).type('form').send({ _csrf: a.csrf });
   assert.equal(await hasTeacher(acct2), true);
 });
 

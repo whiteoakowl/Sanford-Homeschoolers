@@ -17,7 +17,7 @@ function ruleFieldsFrom(body) {
   const grades = [].concat(body.autoGradeLevels || []).filter((g) => GRADE_LEVELS.includes(g));
   const ages = [].concat(body.autoAges || []).filter((a) => AGE_OPTIONS.includes(String(a))).map(String);
   const teacherGrids = [...new Set([].concat(body.autoTeacherScheduleIds || []).map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0))];
-  return { isDefault: body.isDefault === '1', grades, ages, teacherGrids };
+  return { isDefault: body.isDefault === '1', grades, ages, teacherGrids, teacher: body.grantsTeacherPortal === '1' };
 }
 
 // Saves a section's rule fields, keeps only one default section, and
@@ -26,8 +26,8 @@ async function saveSectionRules(id, body) {
   const f = ruleFieldsFrom(body);
   if (f.isDefault) await db.prepare('UPDATE sections SET is_default = false WHERE id != ?').run(id);
   await db
-    .prepare('UPDATE sections SET is_default = ?, auto_grade_levels = ?, auto_ages = ?, auto_teacher_schedule_ids = ? WHERE id = ?')
-    .run(f.isDefault, f.grades, f.ages, f.teacherGrids, id);
+    .prepare('UPDATE sections SET is_default = ?, auto_grade_levels = ?, auto_ages = ?, auto_teacher_schedule_ids = ?, grants_teacher_portal = ? WHERE id = ?')
+    .run(f.isDefault, f.grades, f.ages, f.teacherGrids, f.teacher, id);
   await applySectionClassSemesterRules(id);
   await applySectionGradeAgeRules();
   await syncSectionTeacherAccess();
