@@ -163,7 +163,7 @@ module.exports = {
       keywords: ['pricing', 'prices', 'membership fee', 'co-op fee', 'public pricing'],
       body: [
         { steps: [
-          'Open **Settings**, then **Pricing**.',
+          'Open **Settings**, then **Membership Pricing**.',
           'For each price card, set the **Label above the title**, **Title**, **Price ($)**, **Period**, **Note** and **What\'s included (one per line)**.',
           'Add a **Note under the prices** if needed, and select **Save Pricing**.',
         ] },

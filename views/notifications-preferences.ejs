@@ -22,7 +22,7 @@
 
   <main id="main-content" tabindex="-1" class="admin-main">
     <% if (navPortal) { %><p class="subtitle no-print"><a href="<%= navPortal === 'coop_admin' ? '/admin/settings' : '/main-admin/settings' %>">&larr; Back to Settings</a></p><% } %>
-    <h1>Notification Preferences</h1>
+    <h1><%= title %></h1>
     <%- include('partials/help/link', { slug: 'notification-preferences', label: 'Notification help' }) %>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

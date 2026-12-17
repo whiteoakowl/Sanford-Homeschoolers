@@ -263,13 +263,14 @@ test('sending a newsletter issue notifies every active member account', async ()
 test('Main Admin and Co-op Admin Settings each have a Notifications card opening Notification Preferences inside that portal', async () => {
   const { cookie, csrfToken } = await loginAsMainAdmin();
   const mainHub = await request(app).get('/main-admin/settings').set('Cookie', cookie);
-  assert.match(mainHub.text, /href="\/notifications\/preferences\?portal=main_admin"[\s\S]*?icon-bell[\s\S]*?>Notifications</);
+  assert.match(mainHub.text, /href="\/notifications\/preferences\?portal=main_admin"[\s\S]*?icon-bell[\s\S]*?>Push Notifications</);
   const coopHub = await request(app).get('/admin/settings').set('Cookie', cookie);
-  assert.match(coopHub.text, /href="\/notifications\/preferences\?portal=coop_admin"[\s\S]*?icon-bell[\s\S]*?>Notifications</);
+  assert.match(coopHub.text, /href="\/notifications\/preferences\?portal=coop_admin"[\s\S]*?icon-bell[\s\S]*?>Push Notifications</);
 
   const mainPage = await request(app).get('/notifications/preferences?portal=main_admin').set('Cookie', cookie);
   assert.equal(mainPage.status, 200);
-  assert.match(mainPage.text, /Notification Preferences/);
+  assert.match(mainPage.text, /<h1>Push Notifications<\/h1>/);
+  assert.match(mainPage.text, /<title>Push Notifications/);
   assert.match(mainPage.text, /href="\/main-admin\/settings">&larr; Back to Settings/);
   assert.match(mainPage.text, /name="portal" value="main_admin"/);
 

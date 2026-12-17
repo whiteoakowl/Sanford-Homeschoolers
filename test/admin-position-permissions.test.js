@@ -73,7 +73,7 @@ test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each pa
   assert.deepEqual(sectionTitles, ['Main Admin Portal', 'Co-op Admin Portal']);
 
   const pageTitles = [...html.matchAll(/<p class="permission-page-title">([^<]*)<\/p>/g)].map((m) => m[1].trim());
-  for (const title of ['Members', 'Accounting', 'Events', 'Support', 'Pricing', 'Text/Email Notifications', 'Attendance', 'Floater Assignments', 'Classes', 'Teachers/Assistants', 'Logs', 'Library', 'Orientation']) {
+  for (const title of ['Members', 'Accounting', 'Events', 'Support', 'Membership Pricing', 'Text/Email Notifications', 'Attendance', 'Floater Assignments', 'Classes', 'Teachers/Assistants', 'Logs', 'Library', 'Orientation']) {
     assert.ok(pageTitles.includes(title), `expected a "${title}" page title`);
   }
 

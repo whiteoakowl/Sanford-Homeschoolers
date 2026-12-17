@@ -141,7 +141,7 @@ const MAIN_ADMIN_PAGES = [
   // manage_communications, every existing grant copied over - see
   // db/bootstrapPg.js's splitFrom).
   { key: 'manage_website', label: 'Edit Website Pages & FAQ' },
-  { key: 'manage_pricing', label: 'Pricing' },
+  { key: 'manage_pricing', label: 'Membership Pricing' },
   { key: 'manage_notification_settings', label: 'Text/Email Notifications' },
   { key: 'manage_documents', label: 'Documents' },
   { key: 'manage_sections', label: 'Sections' },

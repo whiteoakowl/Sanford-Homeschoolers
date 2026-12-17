@@ -55,9 +55,13 @@ function prefPortal(value) {
 
 router.get('/preferences', async (req, res) => {
   const preferences = await notifications.preferencesForAccount(req.portalAccount.id);
+  const navPortal = prefPortal(req.query.portal);
+  // A real request: "Notifications should say push notifications on the
+  // page title and card title" - the admin settings gear's card and the
+  // page it opens; members' own Preferences page keeps its name.
   res.render('notifications-preferences', {
-    title: 'Notification Preferences',
-    navPortal: prefPortal(req.query.portal),
+    title: navPortal ? 'Push Notifications' : 'Notification Preferences',
+    navPortal,
     preferences,
     notice: req.query.notice || null,
     pushConfigured: pushProvider.isConfigured(),
