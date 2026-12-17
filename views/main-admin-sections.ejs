@@ -45,7 +45,10 @@
           <%- include('partials/multi-select-checkbox', { name: 'autoClassScheduleIds', options: gridOptions, selected: [], placeholder: 'Off - add members by hand only' }) %>
         </div>
         <label class="checkbox-option"><input type="checkbox" name="isDefault" value="1" /> Default section (every new member is added)</label>
-        <label class="checkbox-option"><input type="checkbox" name="grantsTeacherPortal" value="1" /> Give parents in this section the Co-op Teacher Portal</label>
+        <div>
+          <span class="checkbox-group-label">Automatically give the Co-op Teacher Portal to parents teaching a class on</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoTeacherScheduleIds', options: gridOptions, selected: [], placeholder: 'Off' }) %>
+        </div>
         <p class="hint">Grade and age auto-add are set on the section after it's created.</p>
         <div class="notes-dialog-actions">
           <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
@@ -59,12 +62,12 @@
     <% } else { %>
       <div class="roster-scroll">
         <table class="roster-table condensed-table sections-table">
-          <thead><tr><th>Name</th><th>Members</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Families</th><th></th></tr></thead>
           <tbody>
             <% sections.forEach(function(s) { %>
               <tr>
-                <td class="roster-name-col"><a href="/main-admin/sections/<%= s.id %>"><%= s.name %></a><% if (s.is_default) { %> <span class="badge-pill badge-pill-green">Default</span><% } %><% if (s.grants_teacher_portal) { %> <span class="badge-pill">Teacher Portal</span><% } %></td>
-                <td><%= s.memberCount %></td>
+                <td class="roster-name-col"><a href="/main-admin/sections/<%= s.id %>"><%= s.name %></a><% if (s.is_default) { %> <span class="badge-pill badge-pill-green">Default</span><% } %><% if (s.auto_teacher_schedule_ids && s.auto_teacher_schedule_ids.length) { %> <span class="badge-pill">Teacher Portal</span><% } %></td>
+                <td><%= s.familyCount %></td>
                 <td class="actions-cell">
                   <form method="POST" action="/main-admin/sections/<%= s.id %>/delete" class="inline-block-form" onsubmit="return confirm('Delete this section? Event/class restrictions using it will no longer apply.');">
                     <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete <%= s.name %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>

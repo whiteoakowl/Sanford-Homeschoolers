@@ -2728,8 +2728,10 @@ async function syncDayMemberRosters(day) {
     await syncDayMemberRostersForSemester(day, semesterId);
   }
   await syncMemberSchedulesForDay(day);
-  // Sections set to auto-add a semester's registered families.
+  // Sections set to auto-add a semester's registered families, and the
+  // Co-op Teacher Portal for parents teaching on a section's chosen days.
   await require('./sections').applySectionClassSemesterRules();
+  await require('./sections').syncSectionTeacherAccess();
 }
 
 // Every live (not archived) semester a day's rosters belong to: any with

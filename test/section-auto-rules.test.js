@@ -78,7 +78,7 @@ test('grade/age rules add the student\'s whole family', async () => {
   const page = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
   assert.match(page.text, /name="autoGradeLevels" value="6th"/);
   assert.match(page.text, /name="autoAges" value="12"/);
-  assert.match(page.text, /Give access to the Co-op Teacher Portal/);
+  assert.match(page.text, /Automatically give the Co-op Teacher Portal to parents teaching a class on/);
   assert.match(page.text, /Default section/);
 
   const famA = await family();
@@ -103,22 +103,39 @@ test('grade/age rules add the student\'s whole family', async () => {
   assert.equal(await inSection(parentC, id), true);
 });
 
-test('teacher portal access goes to parents only, and is taken back when they leave the section', async () => {
+test('parents registered to teach on a section\'s chosen days get the teacher portal (never students), and lose it when they stop', async () => {
+  const { createClass, addStaff, removeStaff, setEnrollment } = require('../utils/classSchedule');
   const a = await admin();
-  await request(app).post('/main-admin/sections/new').set('Cookie', a.cookie).type('form').send({ name: 'Teachers', grantsTeacherPortal: '1', _csrf: a.csrf });
-  const id = (await db.prepare("SELECT id FROM sections WHERE name = 'Teachers'").get()).id;
+  const sem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Teach Spring') RETURNING id").get()).id;
+  const grid = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Teach Spring - Wednesday', 'wednesday', ?) RETURNING id").get(sem)).id;
+  const page = await request(app).get('/main-admin/sections').set('Cookie', a.cookie);
+  assert.doesNotMatch(page.text, /name="grantsTeacherPortal"/, 'the old checkbox is gone');
+  assert.match(page.text, new RegExp(`name="autoTeacherScheduleIds" value="${grid}"`));
+  await request(app).post('/main-admin/sections/new').set('Cookie', a.cookie).type('form').send({ name: 'Spring Teachers', autoTeacherScheduleIds: String(grid), _csrf: a.csrf });
+  const id = (await db.prepare("SELECT id FROM sections WHERE name = 'Spring Teachers'").get()).id;
+  const detail = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
+  assert.match(detail.text, new RegExp(`name="autoTeacherScheduleIds" value="${grid}" checked`));
+
   const fam = await family();
   const parent = await addMember('parent', fam);
   const kid = await addMember('student', fam);
   const parentAcct = await login(parent);
   const kidAcct = await login(kid);
+  const assistantFam = await family();
+  const assistant = await addMember('parent', assistantFam);
+  const assistantAcct = await login(assistant);
 
-  await request(app).post(`/main-admin/sections/${id}/members/add`).set('Cookie', a.cookie).type('form').send({ memberId: String(parent), _csrf: a.csrf });
-  assert.equal(await inSection(kid, id), true, 'the student is listed with their family');
+  const cls = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Teach Art', semesterId: sem });
+  await addStaff(cls, parent, 'teacher');
+  await addStaff(cls, assistant, 'assistant');
+  await setEnrollment(cls, [kid]);
   assert.equal(await hasTeacher(parentAcct), true);
-  assert.equal(await hasTeacher(kidAcct), false, 'a student never gets the teacher portal from a section');
+  assert.equal(await inSection(parent, id), true);
+  assert.equal(await inSection(kid, id), true, 'listed with their family');
+  assert.equal(await hasTeacher(kidAcct), false, 'a student never gets the teacher portal');
+  assert.equal(await hasTeacher(assistantAcct), false, 'only parents registered to teach');
 
-  await request(app).post(`/main-admin/sections/${id}/members/${parent}/remove`).set('Cookie', a.cookie).type('form').send({ _csrf: a.csrf });
+  await removeStaff(cls, parent);
   assert.equal(await hasTeacher(parentAcct), false);
 
   // A teacher login an admin gave by hand is never taken away.
@@ -127,7 +144,35 @@ test('teacher portal access goes to parents only, and is taken back when they le
   const acct2 = await login(p2);
   const role = await db.prepare("SELECT id FROM roles WHERE key = 'teacher'").get();
   await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(acct2, role.id);
-  await request(app).post(`/main-admin/sections/${id}/members/add`).set('Cookie', a.cookie).type('form').send({ memberId: String(p2), _csrf: a.csrf });
-  await request(app).post(`/main-admin/sections/${id}/members/${p2}/remove`).set('Cookie', a.cookie).type('form').send({ _csrf: a.csrf });
+  await addStaff(cls, p2, 'teacher');
+  await removeStaff(cls, p2);
   assert.equal(await hasTeacher(acct2), true);
+});
+
+test('Sections count families, and a section lists families by the primary parent\'s last name with the rest in a dropdown', async () => {
+  const a = await admin();
+  await request(app).post('/main-admin/sections/new').set('Cookie', a.cookie).type('form').send({ name: 'Family Count', _csrf: a.csrf });
+  const id = (await db.prepare("SELECT id FROM sections WHERE name = 'Family Count'").get()).id;
+  const mk = async (fam, name, type, primary) => {
+    const code = await generateMemberCode();
+    return (await db.prepare('INSERT INTO members (name, barcode, member_code, member_type, family_id, is_primary_parent, active) VALUES (?, ?, ?, ?, ?, ?, 1) RETURNING id').get(name, code, code, type, fam, primary ? 1 : 0)).id;
+  };
+  const famZ = await family();
+  const zed = await mk(famZ, 'Amy Zimmer', 'parent', true);
+  await mk(famZ, 'Bob Zimmer', 'parent', false);
+  await mk(famZ, 'Cal Zimmer', 'student', false);
+  const famA = await family();
+  const abe = await mk(famA, 'Zoe Adams', 'parent', true);
+  await mk(famA, 'Kid Adams', 'student', false);
+  for (const m of [zed, abe]) await request(app).post(`/main-admin/sections/${id}/members/add`).set('Cookie', a.cookie).type('form').send({ memberId: String(m), _csrf: a.csrf });
+
+  const list = await request(app).get('/main-admin/sections').set('Cookie', a.cookie);
+  assert.match(list.text, /<th>Families<\/th>/);
+  assert.match(list.text, new RegExp(`href="/main-admin/sections/${id}">Family Count</a>[^]*?<td>2</td>`));
+
+  const page = await request(app).get(`/main-admin/sections/${id}`).set('Cookie', a.cookie);
+  assert.match(page.text, /Families \(2\)/);
+  const heads = [...page.text.matchAll(/<span class="section-family-name">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(heads, ['Zoe Adams', 'Amy Zimmer'], 'sorted by the primary parent\'s last name');
+  assert.match(page.text, /<details class="section-family">[^]*?Bob Zimmer[^]*?Cal Zimmer/);
 });

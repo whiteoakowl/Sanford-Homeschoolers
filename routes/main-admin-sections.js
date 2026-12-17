@@ -16,7 +16,8 @@ const { listSemesters, listClassSchedules, CLASS_DAYS, CLASS_DAY_LABELS_FULL, GR
 function ruleFieldsFrom(body) {
   const grades = [].concat(body.autoGradeLevels || []).filter((g) => GRADE_LEVELS.includes(g));
   const ages = [].concat(body.autoAges || []).filter((a) => AGE_OPTIONS.includes(String(a))).map(String);
-  return { isDefault: body.isDefault === '1', grades, ages, teacher: body.grantsTeacherPortal === '1' };
+  const teacherGrids = [...new Set([].concat(body.autoTeacherScheduleIds || []).map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n) && n > 0))];
+  return { isDefault: body.isDefault === '1', grades, ages, teacherGrids };
 }
 
 // Saves a section's rule fields, keeps only one default section, and
@@ -25,8 +26,8 @@ async function saveSectionRules(id, body) {
   const f = ruleFieldsFrom(body);
   if (f.isDefault) await db.prepare('UPDATE sections SET is_default = false WHERE id != ?').run(id);
   await db
-    .prepare('UPDATE sections SET is_default = ?, auto_grade_levels = ?, auto_ages = ?, grants_teacher_portal = ? WHERE id = ?')
-    .run(f.isDefault, f.grades, f.ages, f.teacher, id);
+    .prepare('UPDATE sections SET is_default = ?, auto_grade_levels = ?, auto_ages = ?, auto_teacher_schedule_ids = ? WHERE id = ?')
+    .run(f.isDefault, f.grades, f.ages, f.teacherGrids, id);
   await applySectionClassSemesterRules(id);
   await applySectionGradeAgeRules();
   await syncSectionTeacherAccess();
@@ -60,8 +61,13 @@ router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermissi
 async function sectionsWithCounts() {
   return db
     .prepare(
-      `SELECT s.*, COUNT(ms.member_id) AS "memberCount"
-       FROM sections s LEFT JOIN member_sections ms ON ms.section_id = s.id
+      // A real request: "Sections count shows family count and counts the
+      // number of families only." Active members only; a member with no
+      // family counts as their own.
+      `SELECT s.*, COUNT(DISTINCT COALESCE('f' || m.family_id, 'm' || m.id)) AS "familyCount"
+       FROM sections s
+       LEFT JOIN member_sections ms ON ms.section_id = s.id
+       LEFT JOIN members m ON m.id = ms.member_id AND m.active = 1
        GROUP BY s.id ORDER BY LOWER(s.name)`
     )
     .all();
@@ -119,6 +125,24 @@ router.get('/:id', async (req, res) => {
       .all(id)
   ).sort(byLastName);
   const memberIds = new Set(members.map((m) => m.id));
+  // A real request: "The member list for each section should be organized
+  // alphabetically by the primary parent last name. Students and other
+  // parents become a dropdown from each family." One row per family,
+  // headed by its primary parent (or first parent, or first member).
+  const familyGroups = new Map();
+  for (const m of members) {
+    const key = m.family_id != null ? `f${m.family_id}` : `m${m.id}`;
+    if (!familyGroups.has(key)) familyGroups.set(key, []);
+    familyGroups.get(key).push(m);
+  }
+  const typeOrder = { parent: 0, admin: 1, student: 2 };
+  const families = [...familyGroups.values()]
+    .map((list) => {
+      const head = list.find((m) => m.is_primary_parent && m.member_type === 'parent') || list.find((m) => m.member_type === 'parent') || list[0];
+      const others = list.filter((m) => m !== head).sort((a, b) => (typeOrder[a.member_type] ?? 3) - (typeOrder[b.member_type] ?? 3) || byLastName(a, b));
+      return { head, others };
+    })
+    .sort((a, b) => byLastName(a.head, b.head));
   const available = (await activeMemberOptions()).filter((m) => !memberIds.has(m.id));
 
   res.render('main-admin-section-detail', {
@@ -128,6 +152,7 @@ router.get('/:id', async (req, res) => {
     gradeLevels: GRADE_LEVELS,
     ageOptions: AGE_OPTIONS,
     members,
+    families,
     available,
     error: req.query.error || null,
     notice: req.query.notice || null,

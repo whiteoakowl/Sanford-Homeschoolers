@@ -164,6 +164,22 @@ async function applySectionClassSemesterRules(sectionId) {
          ON CONFLICT DO NOTHING`
       )
       .run(...(sectionId ? [sectionId] : []));
+    // Parents registered to TEACH a class on a section's teacher-portal
+    // days join it too (with their family) - see syncSectionTeacherAccess.
+    await db
+      .prepare(
+        `INSERT INTO member_sections (member_id, section_id)
+         SELECT DISTINCT fm.id, s.id
+         FROM sections s
+         JOIN class_schedules cs ON cs.id = ANY(s.auto_teacher_schedule_ids)
+         JOIN classes c ON c.day = cs.day_of_week AND c.semester_id = cs.semester_id AND c.archived_at IS NULL
+         JOIN class_staff st ON st.class_id = c.id AND st.role = 'teacher'
+         JOIN members rm ON rm.id = st.member_id AND rm.member_type = 'parent'
+         JOIN members fm ON fm.id = rm.id OR (rm.family_id IS NOT NULL AND fm.family_id = rm.family_id)
+         WHERE cardinality(s.auto_teacher_schedule_ids) > 0 ${sectionId ? 'AND s.id = ?' : ''}
+         ON CONFLICT DO NOTHING`
+      )
+      .run(...(sectionId ? [sectionId] : []));
   } catch (err) {
     console.error('applySectionClassSemesterRules failed:', err.message);
   }
@@ -185,16 +201,18 @@ async function applySectionGradeAgeRules() {
   }
 }
 
-// "Add being able to choose giving automatically access to teacher
-// portal... A parent who is a teacher and placed in the teacher section
-// shouldn't give that student access to the teacher portal too. The
-// section settings apply to parent's only." Every active PARENT in a
-// section with grants_teacher_portal gets the Co-op Teacher Portal role
-// on their own login (never a student, even though students are listed
-// in their family's sections). A grant made here is remembered in
-// section_teacher_grants, so a parent who leaves every such section loses
-// it again - a teacher login an admin gave by hand is never taken away.
-// memberId limits it to one member (e.g. at login).
+// A real request: "Sections add another setting, automatically add
+// member to teacher portal if registered to teach a class that semester.
+// Take off the check box for give access to teacher portal." (Replacing
+// the earlier per-section checkbox.) Every active PARENT registered to
+// teach a class (class_staff role 'teacher') on one of a section's
+// teacher-portal days (sections.auto_teacher_schedule_ids, e.g.
+// "Wednesday (Spring 2027)") gets the Co-op Teacher Portal role on their
+// own login - never a student ("A parent who is a teacher... shouldn't
+// give that student access to the teacher portal too"). A grant made
+// here is remembered in section_teacher_grants, so a parent who stops
+// teaching there loses it again - a teacher login an admin gave by hand
+// is never taken away. memberId limits it to one member (e.g. at login).
 async function syncSectionTeacherAccess({ memberId = null } = {}) {
   try {
     const role = await db.prepare("SELECT id FROM roles WHERE key = 'teacher'").get();
@@ -204,11 +222,13 @@ async function syncSectionTeacherAccess({ memberId = null } = {}) {
     const desired = await db
       .prepare(
         `SELECT DISTINCT m.id AS member_id, ma.id AS account_id
-         FROM member_sections ms
-         JOIN sections s ON s.id = ms.section_id AND s.grants_teacher_portal
-         JOIN members m ON m.id = ms.member_id AND m.member_type = 'parent' AND m.active = 1
+         FROM sections s
+         JOIN class_schedules cs ON cs.id = ANY(s.auto_teacher_schedule_ids)
+         JOIN classes c ON c.day = cs.day_of_week AND c.semester_id = cs.semester_id AND c.archived_at IS NULL
+         JOIN class_staff st ON st.class_id = c.id AND st.role = 'teacher'
+         JOIN members m ON m.id = st.member_id AND m.member_type = 'parent' AND m.active = 1
          JOIN member_accounts ma ON ma.member_id = m.id
-         WHERE 1 = 1${filter}`
+         WHERE cardinality(s.auto_teacher_schedule_ids) > 0${filter}`
       )
       .all(...args);
     const want = new Set(desired.map((r) => r.member_id));
