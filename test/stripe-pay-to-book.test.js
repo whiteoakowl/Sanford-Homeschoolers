@@ -99,8 +99,9 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   res = await agent.get(`/pay/cancel?checkout=${checkoutId}&next=${encodeURIComponent(`/events/${eventId}`)}`);
   assert.equal(res.headers.location, `/events/${eventId}?payment=cancelled`);
   assert.ok(calls.some((c) => c.url.endsWith(`/checkout/sessions/cs_test_${checkoutId}/expire`)), 'Stripe page closed so it cannot be paid later');
-  assert.equal((await regOf(parent)).status, 'cancelled', 'seat released');
-  assert.equal((await payments.getCharge(reg.charge_id)).status, 'cancelled');
+  // Unpaid hold: the registration and its invoice are deleted outright.
+  assert.equal(await regOf(parent), undefined, 'seat released, registration deleted');
+  assert.equal(await payments.getCharge(reg.charge_id), undefined, 'invoice deleted');
 
   // Book again -> pay -> booked, and the family gets its confirmation
   // (email/text/in-app) only once the payment goes through.
@@ -132,13 +133,14 @@ test('a priced event ticket is paid at booking: held, then booked when paid or r
   const kidCharge = (await regOf(kid)).charge_id;
   await db.prepare("UPDATE payment_charges SET hold_until = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(kidCharge);
   await agent.get(`/events/${eventId}`);
-  assert.equal((await regOf(kid)).status, 'cancelled');
+  assert.equal(await regOf(kid), undefined);
+  assert.equal(await payments.getCharge(kidCharge), undefined);
   assert.equal((await regOf(parent)).status, 'confirmed', 'the paid ticket is untouched');
 
   await agent.post(`/events/${eventId}/register`).set('Accept', 'application/json').type('form').send({ _csrf: csrf, memberId: kid });
   res = await agent.get(`/events/${eventId}/pay`);
   await webhook('checkout.session.expired', /cs_test_(\d+)/.exec(res.headers.location)[1]);
-  assert.equal((await regOf(kid)).status, 'cancelled');
+  assert.equal(await regOf(kid), undefined);
 
   // Online payments off: booked straight away, owed on the account.
   await onlinePayments.setEnabled(false);

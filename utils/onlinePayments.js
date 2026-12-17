@@ -370,11 +370,19 @@ async function releaseHeldCharge(chargeId) {
   if (!claimed) return false;
   if ((await payments.netCashForCharge(chargeId)) > 0) return false;
   if (claimed.source_type === 'event_registration') {
+    // A real request: "When timer is up it deletes their registration/
+    // invoice" - an unpaid held ticket leaves nothing behind: the
+    // registration and its invoice are removed, not kept as Cancelled.
     const events = require('./events');
+    const parts = await payments.chargeParts(chargeId);
     const regs = await db
-      .prepare("SELECT event_id, member_id FROM event_registrations WHERE charge_id = ? AND status IN ('confirmed', 'waitlisted')")
+      .prepare("SELECT id FROM event_registrations WHERE charge_id = ? AND status IN ('confirmed', 'waitlisted')")
       .all(chargeId);
-    for (const r of regs) await events.cancelRegistration(r.event_id, r.member_id);
+    for (const r of regs) await events.deleteRegistrationCompletely(r.id);
+    for (const id of parts) {
+      if ((await payments.netCashForCharge(id)) <= 0) await payments.deleteCharge(id);
+    }
+    return true;
   } else if (claimed.source_type === 'store_order' && claimed.source_id) {
     await require('./store').cancelOrder(claimed.source_id);
   }

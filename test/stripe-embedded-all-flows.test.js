@@ -108,8 +108,13 @@ test('event ticket: Pay Now uses the in-site checkout, books the ticket and ends
   const fam = await family();
   const eventId = (await db.prepare("INSERT INTO events (title, starts_at, status, price_cents) VALUES ('Museum Day', to_char(now() + interval '10 days', 'YYYY-MM-DD HH24:MI:SS'), 'published', 1500) RETURNING id").get()).id;
   const page = await fam.agent.get(`/events/${eventId}`).set('Host', HOST);
-  await fam.agent.post(`/events/${eventId}/register`).set('Host', HOST).set('Accept', 'application/json').type('form').send({ _csrf: csrfOf(page.text), memberId: fam.parent });
+  const reg0 = await fam.agent.post(`/events/${eventId}/register`).set('Host', HOST).set('Accept', 'application/json').type('form').send({ _csrf: csrfOf(page.text), memberId: fam.parent });
+  // Register goes straight to the Secure Payment page (no popup, no extra summary page).
+  assert.equal(reg0.body.payUrl, `/events/${eventId}/pay`);
   const res = await fam.agent.get(`/events/${eventId}/pay`).set('Host', HOST);
+  const payPage = await fam.agent.get(res.headers.location.replace(/^https:\/\/[^/]+/, '')).set('Host', HOST);
+  assert.match(payPage.text, /Time left to pay/);
+  assert.match(payPage.text, /data-expired-href="\/pay\/cancel\?checkout=\d+&amp;next=%2Fevents%3Fview%3Dcalendar"/);
   assert.equal(res.status, 303);
   await payThroughSite(fam.agent, res.headers.location, { next: `/events/${eventId}`, label: 'event ticket' });
   const reg = await db.prepare('SELECT * FROM event_registrations WHERE event_id = ? AND member_id = ?').get(eventId, fam.parent);

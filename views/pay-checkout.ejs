@@ -18,7 +18,7 @@
   <main id="main-content" tabindex="-1" class="admin-main pay-checkout-page">
     <h1>Secure Payment</h1>
     <% if (typeof holdUntil !== 'undefined' && holdUntil) { %>
-      <div class="held-checkout-timer" data-hold-until="<%= holdUntil %>" data-expired-href="<%= cancelUrl %>" role="timer" aria-live="polite">
+      <div class="held-checkout-timer" data-hold-until="<%= holdUntil %>" data-expired-href="<%= typeof expiredUrl !== 'undefined' ? expiredUrl : cancelUrl %>" role="timer" aria-live="polite">
         <svg class="icon"><use href="#icon-clock"/></svg>
         <span>Time left to pay: <strong data-hold-remaining>10:00</strong></span>
       </div>
