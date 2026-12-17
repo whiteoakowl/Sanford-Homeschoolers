@@ -19,7 +19,10 @@
     <% var classItselfArchived = !!cls.archived_at;
        var isArchivedClass = classItselfArchived || (typeof archivedSemester !== 'undefined' && !!archivedSemester); %>
     <div class="roster-toolbar">
-      <div><h1><%= cls.class_name %></h1></div>
+      <%# Which semester this class belongs to - each semester's copy of a
+          class is its own separate class, so this tells them apart. %>
+      <% var clsSemester = cls.semester_id == null ? null : (semesters || []).find(function(sm) { return sm.id === cls.semester_id; }); %>
+      <div><h1><%= cls.class_name %></h1><p class="hint class-manage-semester">Semester: <%= clsSemester ? clsSemester.title : 'No Semester' %></p></div>
       <div class="roster-btn-row no-print">
         <%# A real request: "it should have a print roster button at the
             top. Pop up asks if you want to include medical/allergy

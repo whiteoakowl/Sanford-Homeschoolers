@@ -73,8 +73,11 @@ test('the Details tab has a Duplicate Class button and dialog with 4 independent
   assert.match(page.text, /name="copyFinance" value="1"/);
   assert.doesNotMatch(page.text, /name="copyStaff"/, 'the old combined checkbox should be gone');
   assert.match(page.text, /<select name="targetComboId" required>/);
-  assert.match(page.text, />Monday</);
-  assert.match(page.text, />Wednesday</);
+  // A no-semester day reads "Unlabeled (No Semester) - Monday" when it
+  // still has classes with no semester.
+  assert.match(page.text, /(>|- )Monday</);
+  assert.match(page.text, /(>|- )Wednesday</);
+  assert.match(page.text, /<option value="" selected disabled>Choose a semester\/day\.\.\.<\/option>/, 'nothing is preselected - the admin always picks');
 });
 
 test('duplicating a class onto a different day always copies every Details/Slots/Sections field except description, finance settings, staff, and enrollment', async () => {

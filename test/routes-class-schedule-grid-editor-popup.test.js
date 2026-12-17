@@ -125,7 +125,10 @@ test('saving the popup for one semester customizes that semester\'s own hours/ro
   assert.match(page.text, /Studio 1/, 'a declared room with no classes yet still shows its own row');
 });
 
-test('a class with no semester tag still shows up on a real semester\'s grid, but only the untagged ones show on "No Semester"', async () => {
+// A later real request ("If copying or duplicating a class it should
+// become an entirely new class not attached to the old one") changed this:
+// an untagged class no longer shows on every semester's grid.
+test('a class with no semester tag shows only on "No Semester", not on a real semester\'s grid', async () => {
   const admin = await loginAsAdmin();
   await request(app).post('/admin/schedule/semesters').set('Cookie', admin.cookie).type('form').send({ title: 'Untagged Visibility Fall', _csrf: admin.csrfToken });
   const semester = await db.prepare("SELECT * FROM semesters WHERE title = 'Untagged Visibility Fall'").get();
@@ -137,7 +140,7 @@ test('a class with no semester tag still shows up on a real semester\'s grid, bu
 
   const semesterGrid = await classSchedule.gridForDay('wednesday', semester.id);
   const semesterNames = semesterGrid.flatMap((h) => h.classes.map((c) => c.class_name));
-  assert.ok(semesterNames.includes('Nobody Tagged Me'), 'untagged classes show up on a real semester\'s grid too');
+  assert.ok(!semesterNames.includes('Nobody Tagged Me'), 'untagged classes stay off a real semester\'s grid');
   assert.ok(semesterNames.includes('Tagged To This Semester'));
 
   const noSemesterGrid = await classSchedule.gridForDay('wednesday', null);

@@ -242,7 +242,7 @@ router.get('/schedule', requireAdmin, async (req, res) => {
 
   if (CLASS_DAYS.includes(tab)) {
     const selectedDate = isValidISODate(req.query.date) ? req.query.date : defaultDateForClassDay(tab);
-    const combos = await listScheduleCombos();
+    const combos = await listScheduleCombos({ includeUnlabeledClasses: true });
     const resolvedSemesterId = await resolveSemesterId(comboSemesterId(req));
     return res.render('admin-schedule', {
       title: 'Schedules',

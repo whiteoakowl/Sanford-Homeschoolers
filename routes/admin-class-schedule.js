@@ -732,7 +732,7 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     // request) - every class_schedules combo this class could be copied
     // onto, including the one it's already on (duplicating onto the
     // exact same grid is allowed, same as any other target).
-    combos: await listScheduleCombos(),
+    combos: await listScheduleCombos({ includeUnlabeledClasses: true }),
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
@@ -1378,8 +1378,9 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
   if (!cls) return res.status(404).send('Not found');
   const back = `/admin/class-schedule/classes/${id}/manage`;
 
-  const targetComboId = parseInt(req.body.targetComboId, 10);
-  const target = (await listScheduleCombos()).find((c) => c.id === targetComboId);
+  const rawTarget = String(req.body.targetComboId || '');
+  const targetComboId = /^none-/.test(rawTarget) ? rawTarget : parseInt(rawTarget, 10);
+  const target = (await listScheduleCombos({ includeUnlabeledClasses: true })).find((c) => c.id === targetComboId);
   if (!target) {
     return res.redirect(withMsg(back, 'error', 'Choose a semester/day to duplicate into.'));
   }

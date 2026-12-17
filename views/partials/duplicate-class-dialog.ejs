@@ -18,7 +18,10 @@
     <label class="checkbox-option"><input type="checkbox" name="copyFinance" value="1" /> Keep the same finance settings (price, charged per, account category)</label>
     <label><%= archived ? 'Active semester/day for the new class' : 'Add the duplicate to' %>
       <select name="targetComboId" required>
-        <% if (archived) { %><option value="" selected disabled>Choose an active semester...</option><% } %>
+        <%# A real request: "When duplicating a class make sure it asks for
+            which semester/day to add it to" - nothing is preselected, so
+            the admin always picks one. %>
+        <option value="" selected disabled><%= archived ? 'Choose an active semester...' : 'Choose a semester/day...' %></option>
         <% combos.forEach(function(combo) { %>
           <option value="<%= combo.id %>"><%= combo.label %></option>
         <% }); %>

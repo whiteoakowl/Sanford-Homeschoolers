@@ -337,7 +337,13 @@ async function classesForDaySemester(day, semesterId) {
   if (semesterId === null) {
     return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id IS NULL AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day);
   }
-  return db.prepare('SELECT * FROM classes WHERE day = ? AND (semester_id = ? OR semester_id IS NULL) AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
+  // A real request: "If copying or duplicating a class it should become an
+  // entirely new class not attached to the old one." A class with no
+  // semester used to show in EVERY semester's grid, so Fall and Spring
+  // shared one record (editing it in one changed the other). Now a
+  // semester's grid shows only its own classes; no-semester ones show
+  // under No Semester (Settings > Semesters' Assign Missing tags them).
+  return db.prepare('SELECT * FROM classes WHERE day = ? AND semester_id = ? AND archived_at IS NULL ORDER BY hour_position, LOWER(class_name)').all(day, semesterId);
 }
 
 // A real request: archiving a semester means its classes, rosters, class
@@ -1456,7 +1462,7 @@ async function listMemberClassDays(semesterId) {
 // URL) - it never touches Settings > Kiosk's own site-wide active
 // semester, by explicit decision (the public Kiosk screens are
 // deliberately unaffected by what an admin is currently looking at here).
-async function listScheduleCombos() {
+async function listScheduleCombos({ includeUnlabeledClasses = false } = {}) {
   const rows = await db
     .prepare(
       `SELECT cs.id AS id, cs.day_of_week AS day, cs.semester_id AS semester_id, cs.start_date AS start_date, cs.end_date AS end_date, cs.visible_to_members AS visible_to_members, cs.visible_to_public AS visible_to_public, s.title AS semester_title
@@ -1490,8 +1496,29 @@ async function listScheduleCombos() {
   // underlying row (which stays, harmlessly unused, as the fallback for
   // if every semester covering that day is ever removed).
   const daysWithSemester = new Set(mapped.filter((c) => c.semesterId != null).map((c) => c.day));
+  // A real request: "add a dropdown in the semester picker on class co-op
+  // page for un labeled classes." A day that still has classes with no
+  // semester keeps (or gets) its own "Unlabeled (No Semester)" choice, so
+  // those classes can be found now that a semester's grid shows only its
+  // own classes. id 'none-<day>' when no untagged class_schedules row
+  // exists for that day (routes/admin-class-schedule.js's duplicate route
+  // understands it too).
+  // Only the Co-op class pages ask for this (Floaters, Setup/Cleanup and
+  // the member portals keep their own lists as before).
+  const unlabeledDays = includeUnlabeledClasses
+    ? new Set((await db.prepare('SELECT DISTINCT day FROM classes WHERE semester_id IS NULL AND archived_at IS NULL').all()).map((r) => r.day))
+    : new Set();
+  for (const day of unlabeledDays) {
+    if (!(day in CLASS_DAY_ORDER)) continue;
+    if (!mapped.some((c) => c.semesterId == null && c.day === day)) {
+      mapped.push({ id: `none-${day}`, day, semesterId: null, semesterTitle: null, startDate: null, endDate: null, visibleToMembers: false, visibleToPublic: false });
+    }
+  }
+  mapped.forEach((c) => {
+    if (c.semesterId == null && unlabeledDays.has(c.day)) c.label = `Unlabeled (No Semester) - ${CLASS_DAY_LABELS_FULL[c.day]}`;
+  });
   return mapped
-    .filter((c) => c.semesterId != null || !daysWithSemester.has(c.day))
+    .filter((c) => c.semesterId != null || !daysWithSemester.has(c.day) || unlabeledDays.has(c.day))
     .sort((a, b) => {
       // Semester-tagged combos before untagged ones, newest semester
       // first (mirrors utils/semesterAssignment.js's own "most recently
