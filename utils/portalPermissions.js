@@ -113,6 +113,9 @@ async function setMemberRoles(memberId, roleIds, grantedByAccountId) {
       await tx.prepare('INSERT INTO member_account_roles (member_account_id, role_id, granted_by_account_id) VALUES (?, ?, ?)').run(account.id, roleId, grantedByAccountId || null);
     }
   });
+  // Family School Management stays on every non-student's login no matter
+  // which portals were picked (utils/portalAuth.js's ensureFamilySchoolRole).
+  await require('./portalAuth').ensureFamilySchoolRole(account.id);
   return true;
 }
 

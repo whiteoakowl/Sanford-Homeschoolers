@@ -87,7 +87,7 @@ test('a student member\'s edit page shows a single Allow Student Portal checkbox
     // this member's own field name, only the Student role should ever be
     // storable here - there is no OTHER field name (e.g. a sibling's) in
     // this submit for the route to apply it through.
-    .send({ name: 'Checkbox Kid', email: 'checkboxkid@example.com', [`roleIds_${studentId}`]: [String(studentRoleId), String(mainAdminRoleId)], _csrf: csrfToken });
+    .send({ name: 'Checkbox Kid', email: 'checkboxkid@example.com', birthday: '2016-01-01', [`roleIds_${studentId}`]: [String(studentRoleId), String(mainAdminRoleId)], _csrf: csrfToken });
   assert.equal(res.status, 302);
 
   assert.deepEqual(await memberRoleKeys(studentId), ['main_admin', 'student'], 'both submitted role ids were saved - the route itself does not filter by key, only the view never offers Main Admin for a student');
@@ -129,7 +129,7 @@ test('editing a parent lists every family member with their own portal role fiel
     });
   assert.equal(res.status, 302);
 
-  assert.deepEqual(await memberRoleKeys(parentId), ['coop_admin'], 'the parent (self) role saved from the same submit that also set the child');
+  assert.deepEqual(await memberRoleKeys(parentId), ['coop_admin', 'parent'], 'the parent (self) role saved (plus Family School Management, always on for non-students) from the same submit that also set the child');
   assert.deepEqual(await memberRoleKeys(childId), ['student'], 'the OTHER family member\'s role also saved, from its own roleIds_<id> field');
 });
 
@@ -161,6 +161,6 @@ test('unchecking every role for a family member (nothing submitted under their f
     .send({ name: 'Clear Parent', email: 'clearparent@example.com', familyId: String(familyId), _csrf: csrfToken });
   assert.equal(res.status, 302);
 
-  assert.deepEqual(await memberRoleKeys(parentId), [], 'the parent\'s previously-held role was cleared, not left unchanged');
+  assert.deepEqual(await memberRoleKeys(parentId), ['parent'], 'the parent\'s previously-held role was cleared, not left unchanged - only the always-on Family School Management (parent) role remains');
   assert.deepEqual(await memberRoleKeys(childId), [], 'the child never had any roles and still has none');
 });

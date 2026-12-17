@@ -14,6 +14,8 @@
 // leaving a teacher-AND-parent account (the real "self-signed-up to also
 // teach a class" case) fully unaffected, and never touching logged-out/
 // public access to Events/Directory/Classifieds' own public-visibility items.
+// Every non-student login now always holds the parent (Family School
+// Management) role, so a teacher-ONLY login is a student-type member here.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -61,7 +63,7 @@ async function loginTeacherOnly(email) {
   const classId = await makeClass();
   const code = await generateMemberCode();
   const memberId = (
-    await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Teacher Only Member', ?, ?, 'parent', 1) RETURNING id").get(code, code)
+    await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Teacher Only Member', ?, ?, 'student', 1) RETURNING id").get(code, code)
   ).id;
   await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher')").run(classId, memberId);
   const accountId = (

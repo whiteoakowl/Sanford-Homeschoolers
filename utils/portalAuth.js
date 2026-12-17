@@ -50,16 +50,36 @@ function sortByPortalSwitcherOrder(items, keyOf) {
 // {key:'teacher',...}] - the source of truth for both the portal
 // switcher (one entry per role whose key is a real portal) and every
 // requirePortalRole check.
-async function rolesForAccount(accountId) {
-  return db
-    .prepare(
-      `SELECT r.id, r.key, r.label, r.description
+const ROLES_FOR_ACCOUNT_SQL = `SELECT r.id, r.key, r.label, r.description
        FROM roles r
        JOIN member_account_roles mar ON mar.role_id = r.id
        WHERE mar.member_account_id = ?
-       ORDER BY r.label`
+       ORDER BY r.label`;
+
+// A real request: "Make sure all member have homeschool management portal
+// access. This should automatically be on everyone's account, except
+// students." Family School Management comes with the 'parent' role
+// (routes/portal-auth.js's own expandPortalRoles), so any non-student
+// member's login that's missing it gets it back here - whichever way the
+// login was made, and even if its portals were edited by hand.
+async function ensureFamilySchoolRole(accountId) {
+  const info = await db
+    .prepare(
+      `INSERT INTO member_account_roles (member_account_id, role_id)
+       SELECT ma.id, r.id FROM member_accounts ma JOIN members m ON m.id = ma.member_id, roles r
+        WHERE ma.id = ? AND m.member_type <> 'student' AND r.key = 'parent'
+       ON CONFLICT DO NOTHING`
     )
-    .all(accountId);
+    .run(accountId);
+  return Number(info.changes) > 0;
+}
+
+async function rolesForAccount(accountId) {
+  const roles = await db.prepare(ROLES_FOR_ACCOUNT_SQL).all(accountId);
+  // Students never get it; everyone else already holding 'parent' needs nothing.
+  if (roles.some((r) => r.key === 'parent' || r.key === 'student')) return roles;
+  if (await ensureFamilySchoolRole(accountId)) return db.prepare(ROLES_FOR_ACCOUNT_SQL).all(accountId);
+  return roles;
 }
 
 // Every permission key granted by ANY role this account holds, UNIONED
@@ -271,6 +291,7 @@ async function syncLoginEmail(memberId, email) {
 }
 
 module.exports = {
+  ensureFamilySchoolRole,
   mainAdminCandidates,
   setMasterAccountId,
   greetingNameForAccount,

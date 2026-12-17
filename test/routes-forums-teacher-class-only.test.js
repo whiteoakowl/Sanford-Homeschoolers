@@ -6,6 +6,8 @@
 // only ever sees/reaches 'class' scope chat categories through the one
 // shared /forums route - never 'general' ones, whether from the Chat
 // list or a direct URL to a general category/thread.
+// Every non-student login now always holds the parent (Family School
+// Management) role, so a teacher-ONLY login is a student-type member here.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -48,7 +50,7 @@ async function loginTeacher(email, { alsoParent = false } = {}) {
   const classId = await makeClass(`${email} Class`);
   const code = await generateMemberCode();
   const memberId = (
-    await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Class Chat Teacher', ?, ?, 'parent', 1) RETURNING id").get(code, code)
+    await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Class Chat Teacher', ?, ?, 'student', 1) RETURNING id").get(code, code)
   ).id;
   await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher')").run(classId, memberId);
   const accountId = (
