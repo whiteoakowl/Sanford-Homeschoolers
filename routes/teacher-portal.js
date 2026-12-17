@@ -71,6 +71,7 @@ const { teacherLessonPlanBlock } = require('../utils/lessonPlans');
 const { mountSubstitutePlanRoutes } = require('./substitutePlanRoutes');
 const { lessonPlanSummary } = require('../utils/lessonPlanSummary');
 const { submitSubstitutePlansForClass, unsubmittedSubstitutePlanCount, substitutePlansForClass } = require('../utils/substitutePlans');
+const suggestedFees = require('../utils/suggestedFees');
 
 // Same per-device throttle shape as the kiosk's own Class Check-In scan
 // (routes/kiosk-class-checkin.js's own classScanLimiter) - its own
@@ -664,10 +665,33 @@ router.get('/classes/:id/lesson-plan{/:lessonId}', requirePortalPermission('view
     lessons,
     openLessonId,
     unsubmittedSubPlans: await unsubmittedSubstitutePlanCount(cls.id),
-    canSubmit: lessons.some((l) => l.approval_status === 'draft' || l.approval_status === 'rejected') || (await unsubmittedSubstitutePlanCount(cls.id)) > 0,
+    unsubmittedFee: await suggestedFees.hasUnsubmittedSuggestedFee(cls.id),
+    canSubmit:
+      lessons.some((l) => l.approval_status === 'draft' || l.approval_status === 'rejected') ||
+      (await unsubmittedSubstitutePlanCount(cls.id)) > 0 ||
+      (await suggestedFees.hasUnsubmittedSuggestedFee(cls.id)),
     notice: req.query.notice || null,
     error: req.query.error || null,
   });
+});
+
+// A real request: "Teacher is creating lesson plans they can also add a
+// suggested per student fee that is submitted for approval." Saved as a
+// draft here; Submit for Admin Approval sends it with the lessons.
+router.post('/classes/:id/lesson-plan/suggested-fee', requirePortalPermission('view_teacher_assignments'), async (req, res) => {
+  const cls = await ownClassForTeacher(req);
+  if (!cls) return notYourClass(res);
+  const back = `/teacher/classes/${cls.id}/lesson-plan`;
+  const raw = String(req.body.amount || '').replace(/[$,\s]/g, '');
+  if (cls.suggested_fee_status === 'pending') return res.redirect(back + '?error=' + encodeURIComponent('Your suggested fee is waiting for admin approval and can\'t be changed right now.'));
+  if (req.body.remove === '1' || raw === '') {
+    await suggestedFees.saveSuggestedFee(cls.id, { cents: null });
+    return res.redirect(back + '?notice=' + encodeURIComponent('Suggested fee removed.'));
+  }
+  const amount = Number(raw);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || !(amount >= 0) || amount > 10000) return res.redirect(back + '?error=' + encodeURIComponent('Enter the fee as a dollar amount, like 15 or 12.50.'));
+  await suggestedFees.saveSuggestedFee(cls.id, { cents: Math.round(amount * 100), note: String(req.body.note || '').trim().slice(0, 1000) });
+  res.redirect(back + '?notice=' + encodeURIComponent('Suggested fee saved. Click Submit for Admin Approval to send it.'));
 });
 
 // One Submit for Admin Approval for the whole plan: every draft or
@@ -697,11 +721,20 @@ router.post('/classes/:id/lesson-plan/submit', requirePortalPermission('view_tea
     }
     subCount = await submitSubstitutePlansForClass(cls.id, carrierId, req.portalAccount.id);
   }
+  // The suggested per-student fee rides along the same way.
+  let feeSent = false;
+  if (await suggestedFees.hasUnsubmittedSuggestedFee(cls.id)) {
+    const carrierId = submittedIds[0] || (lessons.length ? lessons[lessons.length - 1].id : null);
+    if (!carrierId) return res.redirect(back + '?error=' + encodeURIComponent('Add a lesson first - the suggested fee is sent for approval together with a lesson.'));
+    feeSent = await suggestedFees.submitSuggestedFee(cls.id, carrierId, req.portalAccount.id);
+  }
   const count = submittedIds.length;
-  if (!count && !subCount) return res.redirect(back + '?error=' + encodeURIComponent('There are no draft or rejected lessons or substitute plans to submit.'));
+  if (!count && !subCount && !feeSent) return res.redirect(back + '?error=' + encodeURIComponent('There are no draft or rejected lessons, substitute plans or fees to submit.'));
   const parts = [];
   if (count) parts.push(`${count} lesson${count === 1 ? '' : 's'}`);
   if (subCount) parts.push(`${subCount} substitute plan${subCount === 1 ? '' : 's'}`);
+  if (feeSent) parts.push('the suggested per-student fee');
+  if (!count && !subCount) return res.redirect(back + '?notice=' + encodeURIComponent('Submitted the suggested per-student fee for admin approval.'));
   res.redirect(back + '?notice=' + encodeURIComponent(`Submitted ${parts.join(' and ')} for admin approval. ${count && subCount ? 'Students and substitutes' : count ? 'Students' : 'Substitutes'} will see ${count + subCount === 1 ? 'it' : 'them'} once approved.`));
 });
 

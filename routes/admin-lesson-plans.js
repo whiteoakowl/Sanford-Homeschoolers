@@ -13,6 +13,8 @@
 const express = require('express');
 const router = express.Router();
 const { substitutePlansSubmittedWith, reviewSubstitutePlansWith } = require('../utils/substitutePlans');
+const suggestedFees = require('../utils/suggestedFees');
+const payments = require('../utils/payments');
 const db = require('../db');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
 const {
@@ -135,6 +137,7 @@ router.get('/lesson-plans/approval/:id', async (req, res) => {
     reviewedAtLabel: assignment.reviewed_at ? formatFriendlyTimestamp(assignment.reviewed_at) : null,
     contentItems,
     subPlans: await substitutePlansSubmittedWith(assignment.id),
+    suggestedFee: await suggestedFees.suggestedFeeSubmittedWith(assignment.id),
     events: await approvalEventsForAssignment(assignment.id),
     notice: req.query.notice || null,
     error: req.query.error || null,
@@ -179,6 +182,24 @@ async function notifySubPlanSubmitters(assignment, plans, approved, note) {
   }
 }
 
+// The teacher who suggested a per-student fee hears the decision.
+async function notifyFeeSubmitter(cls, approved, note) {
+  if (!cls.suggested_fee_submitted_by_account_id) return;
+  const amount = payments.formatCents(cls.suggested_fee_cents);
+  try {
+    await notifications.notify(cls.suggested_fee_submitted_by_account_id, 'lesson_plan_review', {
+      title: approved ? `Class fee approved: ${cls.class_name}` : `Class fee rejected: ${cls.class_name}`,
+      body: approved
+        ? `Your suggested fee of ${amount} per student for ${cls.class_name} was approved and is now the class fee.`
+        : `Your suggested fee of ${amount} per student for ${cls.class_name} was rejected. Message: ${note} You can change it and resubmit.`,
+      linkUrl: `/teacher/classes/${cls.id}/lesson-plan`,
+    });
+  } catch (err) {
+    console.error('Suggested fee review notification failed:', err);
+    logError('suggested fee review notification', err);
+  }
+}
+
 function reviewSummary(assignment, lessonChanged, subPlans, approved) {
   const parts = [];
   if (lessonChanged) parts.push(`"${assignment.title}"`);
@@ -194,10 +215,14 @@ router.post('/lesson-plans/approval/:id/approve', async (req, res) => {
   const reviewerId = req.portalAccount ? req.portalAccount.id : null;
   const changed = await reviewAssignment(assignment.id, { approve: true, accountId: reviewerId });
   const subPlans = await reviewSubstitutePlansWith(assignment.id, { approve: true });
-  if (!changed && !subPlans.length) return res.redirect('/admin/lesson-plans/approval?error=' + encodeURIComponent(`"${assignment.title}" isn't pending approval.`));
+  const fee = await suggestedFees.reviewSuggestedFeeWith(assignment.id, { approve: true });
+  if (!changed && !subPlans.length && !fee) return res.redirect('/admin/lesson-plans/approval?error=' + encodeURIComponent(`"${assignment.title}" isn't pending approval.`));
   if (changed) await notifySubmitter(assignment, true, null);
-  else await notifySubPlanSubmitters(assignment, subPlans, true, null);
-  res.redirect('/admin/lesson-plans/approval?notice=' + encodeURIComponent(`${reviewSummary(assignment, changed, subPlans, true)} ${changed ? 'Enrolled students' : 'Substitutes'} can see ${changed ? 'it' : 'them'} now.`));
+  else if (subPlans.length) await notifySubPlanSubmitters(assignment, subPlans, true, null);
+  if (fee) await notifyFeeSubmitter(fee, true, null);
+  const feeNote = fee ? ` The ${payments.formatCents(fee.suggested_fee_cents)} per-student fee is now the class fee.` : '';
+  if (!changed && !subPlans.length) return res.redirect('/admin/lesson-plans/approval?notice=' + encodeURIComponent(`Approved the suggested fee for ${fee.class_name}.${feeNote}`));
+  res.redirect('/admin/lesson-plans/approval?notice=' + encodeURIComponent(`${reviewSummary(assignment, changed, subPlans, true)} ${changed ? 'Enrolled students' : 'Substitutes'} can see ${changed ? 'it' : 'them'} now.${feeNote}`));
 });
 
 // A real request: rejection works "just like for teacher reimbursements"
@@ -212,9 +237,12 @@ router.post('/lesson-plans/approval/:id/reject', async (req, res) => {
   const reviewerId = req.portalAccount ? req.portalAccount.id : null;
   const changed = await reviewAssignment(assignment.id, { approve: false, note: message, accountId: reviewerId });
   const subPlans = await reviewSubstitutePlansWith(assignment.id, { approve: false, note: message });
-  if (!changed && !subPlans.length) return res.redirect(back + '?error=' + encodeURIComponent(`"${assignment.title}" isn't pending approval.`));
+  const fee = await suggestedFees.reviewSuggestedFeeWith(assignment.id, { approve: false, note: message });
+  if (!changed && !subPlans.length && !fee) return res.redirect(back + '?error=' + encodeURIComponent(`"${assignment.title}" isn't pending approval.`));
   if (changed) await notifySubmitter(assignment, false, message);
-  else await notifySubPlanSubmitters(assignment, subPlans, false, message);
+  else if (subPlans.length) await notifySubPlanSubmitters(assignment, subPlans, false, message);
+  if (fee) await notifyFeeSubmitter(fee, false, message);
+  if (!changed && !subPlans.length) return res.redirect('/admin/lesson-plans/approval?notice=' + encodeURIComponent(`Rejected the suggested fee for ${fee.class_name}. The teacher can change it and resubmit.`));
   res.redirect('/admin/lesson-plans/approval?notice=' + encodeURIComponent(`${reviewSummary(assignment, changed, subPlans, false)} The teacher can edit and resubmit.`));
 });
 

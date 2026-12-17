@@ -413,3 +413,56 @@ test('a teacher deletes their own draft lesson (and its assignments), but not a 
   const notTheirs = await request(app).post(`/teacher/assignments/${mine.id}/delete`).set('Cookie', otherTeacher.cookie).type('form').send({ _csrf: otherTeacher.csrfToken });
   assert.equal(notTheirs.status, 403);
 });
+
+// A real request: "Teacher is creating lesson plans they can also add a
+// suggested per student fee that is submitted for approval."
+test('a suggested per-student fee is sent with the lesson plan; approving it sets the class fee, rejecting returns it to the teacher', async () => {
+  const classId = await createClass({ day: 'monday', hourPosition: 3, className: 'Approval Fee Class' });
+  const teacher = await makeTeacher(classId);
+  const { lesson } = await teacherCreatesLesson(teacher, classId, 'Fee Lesson');
+  const planUrl = `/teacher/classes/${classId}/lesson-plan`;
+  const feeOf = () => db.prepare('SELECT price_cents, suggested_fee_cents, suggested_fee_status, suggested_fee_review_note FROM classes WHERE id = ?').get(classId);
+
+  let page = await request(app).get(planUrl).set('Cookie', teacher.cookie);
+  assert.match(page.text, /Suggested Per-Student Fee/);
+  let res = await request(app).post(`${planUrl}/suggested-fee`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken, amount: 'abc' });
+  assert.match(decodeURIComponent(res.headers.location), /dollar amount/);
+  await request(app).post(`${planUrl}/suggested-fee`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken, amount: '$12.50', note: 'Paint and canvas' });
+  assert.equal((await feeOf()).suggested_fee_cents, 1250);
+  assert.equal((await feeOf()).suggested_fee_status, 'draft');
+  page = await request(app).get(planUrl).set('Cookie', teacher.cookie);
+  assert.match(page.text, /Your suggested fee is waiting to be sent/);
+
+  await request(app).post(`${planUrl}/submit`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken });
+  assert.equal((await feeOf()).suggested_fee_status, 'pending');
+  assert.equal(await statusOf(lesson.id), 'pending');
+
+  const admin = await loginAsAdmin();
+  const review = await request(app).get(`/admin/lesson-plans/approval/${lesson.id}`).set('Cookie', admin.cookie);
+  assert.match(review.text, /Suggested Per-Student Fee/);
+  assert.match(review.text, /\$12\.50<\/strong> per student/);
+  assert.match(review.text, /Paint and canvas/);
+
+  // Reject: back to the teacher with the message, class fee unchanged.
+  await request(app).post(`/admin/lesson-plans/approval/${lesson.id}/reject`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken, message: 'Too high' });
+  let fee = await feeOf();
+  assert.equal(fee.suggested_fee_status, 'rejected');
+  assert.equal(fee.suggested_fee_review_note, 'Too high');
+  assert.equal(fee.price_cents, null);
+  page = await request(app).get(planUrl).set('Cookie', teacher.cookie);
+  assert.match(page.text, /Rejection message: Too high/);
+
+  // Change and resubmit (the fee alone, riding with the latest lesson); approve sets the class fee.
+  await request(app).post(`${planUrl}/suggested-fee`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken, amount: '10' });
+  await request(app).post(`${planUrl}/submit`).set('Cookie', teacher.cookie).type('form').send({ _csrf: teacher.csrfToken });
+  assert.equal((await feeOf()).suggested_fee_status, 'pending');
+  const queue = await request(app).get('/admin/lesson-plans/approval?status=pending').set('Cookie', admin.cookie);
+  assert.match(queue.text, /Fee Lesson/);
+  res = await request(app).post(`/admin/lesson-plans/approval/${lesson.id}/approve`).set('Cookie', admin.cookie).type('form').send({ _csrf: admin.csrfToken });
+  assert.equal(res.status, 302);
+  fee = await feeOf();
+  assert.equal(fee.suggested_fee_status, 'approved');
+  assert.equal(fee.price_cents, 1000, 'approved fee becomes the class fee');
+  const note = await db.prepare("SELECT * FROM notifications WHERE member_account_id = ? AND type_key = 'lesson_plan_review' AND title LIKE 'Class fee approved%'").get(teacher.accountId);
+  assert.ok(note, 'teacher told the fee was approved');
+});

@@ -95,6 +95,23 @@
       <% }); %>
     </div>
 
+    <%# A real request: "Teacher is creating lesson plans they can also add
+        a suggested per student fee that is submitted for approval." Sent
+        with this lesson; Approve/Reject below decides it too. %>
+    <% var feePending = suggestedFee && suggestedFee.suggested_fee_status === 'pending'; %>
+    <% if (suggestedFee) { %>
+      <div class="manage-section">
+        <div class="grid-box-header">
+          <h2>Suggested Per-Student Fee</h2>
+          <%- include('partials/lesson-approval-badge', { status: suggestedFee.suggested_fee_status }) %>
+        </div>
+        <p><strong>$<%= (suggestedFee.suggested_fee_cents / 100).toFixed(2) %></strong> per student for <%= suggestedFee.class_name %>.
+          Current class fee: <%= suggestedFee.price_cents != null ? '$' + (suggestedFee.price_cents / 100).toFixed(2) : 'none' %>.</p>
+        <% if (suggestedFee.suggested_fee_note) { %><p class="plain-text-display"><%= suggestedFee.suggested_fee_note %></p><% } %>
+        <% if (feePending) { %><p class="hint">Approving sets this as the class fee each student is charged when they register.</p><% } %>
+      </div>
+    <% } %>
+
     <div class="manage-section">
       <h2>Approval History</h2>
       <% if (events.length === 0) { %>
@@ -122,9 +139,12 @@
       <% } %>
     </div>
 
-    <% if (assignment.approval_status === 'pending' || pendingSubPlans.length) { %>
+    <% if (assignment.approval_status === 'pending' || pendingSubPlans.length || feePending) { %>
       <div class="manage-section">
         <h2>Decision</h2>
+        <% if (feePending) { %>
+          <p class="hint">Approve or Reject also decides the suggested per-student fee.</p>
+        <% } %>
         <% if (pendingSubPlans.length) { %>
           <p class="hint"><%= assignment.approval_status === 'pending' ? 'Approves or rejects this lesson and its ' : 'Approves or rejects the ' %><%= pendingSubPlans.length %> substitute plan<%= pendingSubPlans.length === 1 ? '' : 's' %> together.</p>
         <% } %>

@@ -119,8 +119,12 @@ const APPROVAL_QUEUE_FILTERS = ['pending', 'approved', 'rejected', 'all'];
 // waiting on it counts as pending here even when the lesson itself was
 // already approved (plans added later ride along with the class's most
 // recent lesson).
-const HAS_PENDING_SUB_PLANS = "EXISTS (SELECT 1 FROM class_substitute_plans sp WHERE sp.submitted_with_assignment_id = ca.id AND sp.approval_status = 'pending')";
-const HAS_SUB_PLANS = 'EXISTS (SELECT 1 FROM class_substitute_plans sp WHERE sp.submitted_with_assignment_id = ca.id)';
+// A suggested per-student fee (utils/suggestedFees.js) rides along the
+// same way, so it counts too.
+const HAS_PENDING_SUB_PLANS =
+  "(EXISTS (SELECT 1 FROM class_substitute_plans sp WHERE sp.submitted_with_assignment_id = ca.id AND sp.approval_status = 'pending') OR EXISTS (SELECT 1 FROM classes fc WHERE fc.suggested_fee_submitted_with_assignment_id = ca.id AND fc.suggested_fee_status = 'pending'))";
+const HAS_SUB_PLANS =
+  '(EXISTS (SELECT 1 FROM class_substitute_plans sp WHERE sp.submitted_with_assignment_id = ca.id) OR EXISTS (SELECT 1 FROM classes fc WHERE fc.suggested_fee_submitted_with_assignment_id = ca.id))';
 
 async function lessonsForApprovalQueue(status) {
   const statusClause = {

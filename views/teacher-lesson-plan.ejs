@@ -32,6 +32,39 @@
       <div class="alert alert-info"><%= unsubmittedSubPlans %> substitute plan<%= unsubmittedSubPlans === 1 ? ' is' : 's are' %> waiting to be sent. Click Submit for Admin Approval to send <%= unsubmittedSubPlans === 1 ? 'it' : 'them' %> with your lessons.</div>
     <% } %>
 
+    <%# A real request: "Teacher is creating lesson plans they can also add
+        a suggested per student fee that is submitted for approval." %>
+    <% var feeStatus = cls.suggested_fee_status; %>
+    <div class="manage-section suggested-fee-section no-print">
+      <div class="grid-box-header">
+        <h2>Suggested Per-Student Fee</h2>
+        <% if (feeStatus) { %><%- include('partials/lesson-approval-badge', { status: feeStatus }) %><% } %>
+      </div>
+      <p class="hint">Suggest a supply fee for each student in this class. It's sent with your lessons when you click Submit for Admin Approval; once approved it becomes the class fee.<% if (cls.price_cents != null) { %> Current class fee: <strong>$<%= (cls.price_cents / 100).toFixed(2) %></strong> per student.<% } %></p>
+      <% if (feeStatus === 'rejected' && cls.suggested_fee_review_note) { %>
+        <div class="alert alert-error plain-text-display">Rejection message: <%= cls.suggested_fee_review_note %></div>
+      <% } %>
+      <% if (unsubmittedFee) { %>
+        <div class="alert alert-info">Your suggested fee is waiting to be sent. Click Submit for Admin Approval to send it.</div>
+      <% } %>
+      <% if (feeStatus === 'pending') { %>
+        <p><strong>$<%= (cls.suggested_fee_cents / 100).toFixed(2) %></strong> per student is waiting for admin approval.<% if (cls.suggested_fee_note) { %><br /><span class="plain-text-display"><%= cls.suggested_fee_note %></span><% } %></p>
+      <% } else { %>
+        <form method="POST" action="/teacher/classes/<%= cls.id %>/lesson-plan/suggested-fee" class="suggested-fee-form">
+          <label>Fee per student ($)
+            <input type="text" name="amount" inputmode="decimal" placeholder="0.00" value="<%= cls.suggested_fee_cents != null ? (cls.suggested_fee_cents / 100).toFixed(2) : '' %>" />
+          </label>
+          <label class="member-form-full">What it covers (optional)
+            <textarea name="note" rows="2" maxlength="1000" data-plain-text placeholder="e.g. art supplies, workbook"><%= cls.suggested_fee_note || '' %></textarea>
+          </label>
+          <div class="roster-btn-row member-form-full">
+            <button type="submit" class="roster-action-btn">Save Suggested Fee</button>
+            <% if (cls.suggested_fee_cents != null) { %><button type="submit" name="remove" value="1" class="btn-secondary">Remove</button><% } %>
+          </div>
+        </form>
+      <% } %>
+    </div>
+
     <% if (lessons.length === 0) { %>
       <p class="roster-empty">No lessons yet. Click Add Lesson to add the first one.</p>
     <% } %>
