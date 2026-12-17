@@ -139,7 +139,12 @@ router.get('/checkout/:id', async (req, res) => {
   const holds = items.length ? await db.prepare('SELECT hold_until FROM payment_charges WHERE id = ANY(?) AND hold_until IS NOT NULL').all(items.map((i) => i.id)) : [];
   const holdUntil = holds.map((h) => h.hold_until).sort()[0] || null;
   // "When timer is up it ... takes them back to the event calendar."
-  const expiredUrl = holdUntil ? cancelUrl.replace(/([?&]next=)%2Fevents%2F\d+(?=&|$)/, '$1' + encodeURIComponent('/events?view=calendar')) : cancelUrl;
+  // Store: back to the Store's main page, the same way.
+  const expiredUrl = holdUntil
+    ? cancelUrl
+      .replace(/([?&]next=)%2Fevents%2F\d+(?=&|$)/, '$1' + encodeURIComponent('/events?view=calendar'))
+      .replace(/([?&]next=)%2Fstore%2Fcart(?=&|$)/, '$1' + encodeURIComponent('/store'))
+    : cancelUrl;
   res.render('pay-checkout', {
     holdUntil,
     expiredUrl,

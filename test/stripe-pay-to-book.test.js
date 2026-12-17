@@ -181,27 +181,33 @@ test('the store cart is paid at checkout on a 10-minute hold: paid -> order plac
   assert.match(cartPage.text, /10 minutes to pay/);
   assert.equal(await stock(), 5);
 
-  // Checkout -> held order, countdown page -> Cancel: cancelled and restocked.
+  // Checkout -> held order -> straight to the Secure Payment page
+  // (timer there) -> Cancel: restocked, order and invoice deleted.
   res = await shopper.post('/store/cart/checkout').type('form').send({ _csrf: csrf });
-  assert.equal(res.headers.location, '/store/checkout');
+  assert.equal(res.headers.location, '/store/checkout/pay');
   assert.equal(await stock(), 3, 'stock reserved while paying');
-  let page = await shopper.get('/store/checkout');
-  assert.match(page.text, /Time left to pay/);
-  assert.match(page.text, /Store order #\d+/);
-  await shopper.post('/store/checkout/cancel').type('form').send({ _csrf: csrf });
-  assert.equal(await stock(), 5);
   let order = await db.prepare('SELECT * FROM store_orders WHERE member_id = ? ORDER BY id DESC LIMIT 1').get(parent);
-  assert.equal(order.status, 'cancelled');
+  res = await shopper.get('/store/checkout/pay');
+  assert.equal(res.status, 303);
+  const cancelHref = (await db.prepare('SELECT cancel_url FROM stripe_checkouts ORDER BY id DESC LIMIT 1').get()).cancel_url;
+  res = await shopper.get(cancelHref);
+  assert.equal(res.headers.location, '/store/cart?payment=cancelled');
+  assert.equal(await stock(), 5);
+  assert.equal(await db.prepare('SELECT * FROM store_orders WHERE id = ?').get(order.id), undefined, 'order deleted');
+  assert.equal(await payments.getCharge(order.charge_id), undefined, 'invoice deleted');
   assert.equal((await shopper.get('/store/cart')).text.includes('Your cart is empty'), true, 'cart cleared');
 
-  // Checkout, then the 10 minutes run out: released, cart stays cleared.
+  // Checkout, then the 10 minutes run out: released and deleted, and the
+  // timer's own redirect lands on the Store.
   await addTwo();
   await shopper.post('/store/cart/checkout').type('form').send({ _csrf: csrf });
   order = await db.prepare('SELECT * FROM store_orders WHERE member_id = ? ORDER BY id DESC LIMIT 1').get(parent);
+  res = await shopper.get('/store/checkout/pay');
+  const expiredCheckout = /cs_test_(\d+)/.exec(res.headers.location)[1];
   await db.prepare("UPDATE payment_charges SET hold_until = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(order.charge_id);
-  res = await shopper.get('/store/checkout?expired=1');
-  assert.match(decodeURIComponent(res.headers.location), /Time ran out/);
-  assert.equal((await db.prepare('SELECT status FROM store_orders WHERE id = ?').get(order.id)).status, 'cancelled');
+  res = await shopper.get(`/pay/cancel?checkout=${expiredCheckout}&next=%2Fstore`);
+  assert.equal(res.headers.location, '/store?payment=cancelled');
+  assert.equal(await db.prepare('SELECT * FROM store_orders WHERE id = ?').get(order.id), undefined);
   assert.equal(await stock(), 5);
 
   // Checkout and pay: order paid, charge paid, stock stays taken.

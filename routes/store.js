@@ -169,38 +169,21 @@ router.post('/cart/checkout', async (req, res) => {
   if (await onlinePayments.isEnabled()) {
     const orders = await Promise.all(placed.map((id) => store.getOrder(id)));
     await onlinePayments.holdCharges(orders.map((o) => o.charge_id));
-    return res.redirect('/store/checkout');
+    // A real request: "Make sure the store works the same way as event
+    // ticket purchasing. Same page sequence, timer, and redirect when
+    // expired." - Checkout goes straight to the Secure Payment page.
+    return res.redirect('/store/checkout/pay');
   }
   res.redirect('/store/orders?notice=' + encodeURIComponent('Order placed - the total has been added to your account.'));
 });
 
+// The old Checkout summary page - Checkout now goes straight to the
+// Secure Payment page; an old link forwards there.
 router.get('/checkout', async (req, res) => {
   await onlinePayments.releaseExpiredHolds();
   const held = await heldStoreCharges(await billedMemberFor(req));
   if (!held.length) return res.redirect('/store/cart' + (req.query.expired ? '?error=' + encodeURIComponent(CART_EXPIRED_MSG) : ''));
-  const items = [];
-  for (const c of held) items.push({ description: c.description, cents: await onlinePayments.amountOwed(c) });
-  const subtotalCents = items.reduce((sum, it) => sum + it.cents, 0);
-  const feeCents = stripeApi.cardFeeCents(subtotalCents);
-  res.render('held-checkout', {
-    title: 'Checkout',
-    heading: 'Checkout',
-    portalTitle: res.locals.sharedPortalTitle ? res.locals.sharedPortalTitle('Store') : 'Store',
-    navLinks: [
-      { href: '/portal', icon: 'home', label: 'My Portals' },
-      { href: '/store', icon: 'tag', label: 'Store' },
-      { href: '/store/orders', icon: 'file-text', label: 'My Orders' },
-    ],
-    items,
-    subtotalCents,
-    feeCents,
-    totalCents: subtotalCents + feeCents,
-    holdUntil: held.map((c) => c.hold_until).sort()[0],
-    payHref: '/store/checkout/pay',
-    cancelAction: '/store/checkout/cancel',
-    expiredHref: '/store/checkout?expired=1',
-    formatCents: payments.formatCents,
-  });
+  res.redirect('/store/checkout/pay');
 });
 
 router.get('/checkout/pay', async (req, res) => {

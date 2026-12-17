@@ -135,9 +135,15 @@ test('store purchase: checkout uses the in-site checkout, places the order and e
   const fam = await family();
   const csrf = csrfOf((await fam.agent.get('/store').set('Host', HOST)).text);
   await fam.agent.post(`/store/${productId}/buy`).set('Host', HOST).type('form').send({ _csrf: csrf, memberId: fam.parent, quantity: '1' });
-  await fam.agent.post('/store/cart/checkout').set('Host', HOST).type('form').send({ _csrf: csrf });
+  const placed = await fam.agent.post('/store/cart/checkout').set('Host', HOST).type('form').send({ _csrf: csrf });
+  // Same sequence as event tickets: Checkout goes straight to the Secure
+  // Payment page, with the timer, and back to the Store when it runs out.
+  assert.equal(placed.headers.location, '/store/checkout/pay');
   const res = await fam.agent.get('/store/checkout/pay').set('Host', HOST);
   assert.equal(res.status, 303);
+  const payPage = await fam.agent.get(res.headers.location.replace(/^https:\/\/[^/]+/, '')).set('Host', HOST);
+  assert.match(payPage.text, /Time left to pay/);
+  assert.match(payPage.text, /data-expired-href="\/pay\/cancel\?checkout=\d+&amp;next=%2Fstore"/);
   await payThroughSite(fam.agent, res.headers.location, { next: '/store/orders', label: 'store order' });
   const order = await db.prepare('SELECT * FROM store_orders WHERE member_id = ? ORDER BY id DESC LIMIT 1').get(fam.parent);
   assert.equal((await payments.getCharge(order.charge_id)).status, 'paid');

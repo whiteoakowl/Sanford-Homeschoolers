@@ -384,7 +384,14 @@ async function releaseHeldCharge(chargeId) {
     }
     return true;
   } else if (claimed.source_type === 'store_order' && claimed.source_id) {
+    // Same as event tickets: an unpaid held order is put back in stock,
+    // then the order and its invoice are deleted outright.
     await require('./store').cancelOrder(claimed.source_id);
+    if ((await payments.netCashForCharge(chargeId)) <= 0) {
+      await db.prepare('DELETE FROM store_orders WHERE id = ?').run(claimed.source_id);
+      await payments.deleteCharge(chargeId);
+      return true;
+    }
   }
   const after = await payments.getCharge(chargeId);
   if (after && after.status === 'pending') await payments.cancelCharge(chargeId);
