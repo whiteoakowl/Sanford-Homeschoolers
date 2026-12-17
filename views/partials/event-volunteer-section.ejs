@@ -23,7 +23,7 @@
                 <% if (role.time_label) { %> &middot; <%= role.time_label %><% } %>
                 <% if (role.location) { %> &middot; <%= role.location %><% } %>
               </span>
-              <% if (role.description) { %><span class="hint"><%= role.description %></span><% } %>
+              <% if (role.description) { %><span class="hint"><%= plainText(role.description) %></span><% } %>
             </div>
             <div class="training-lesson-actions roster-btn-row roster-btn-row-fit-text">
               <% family.forEach(function(m) { %>

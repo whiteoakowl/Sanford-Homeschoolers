@@ -29,7 +29,7 @@
           <div class="team-info-card">
             <span class="team-info-icon"><svg class="icon"><use href="#icon-clipboard-list"/></svg></span>
             <h3 class="team-info-title"><a href="/admin/lesson-plans/<%= p.id %>"><%= p.title %></a></h3>
-            <% if (p.description) { %><p class="hint"><%= p.description %></p><% } %>
+            <% if (p.description) { %><p class="hint"><%= plainText(p.description) %></p><% } %>
             <div class="roster-btn-row">
               <a class="roster-action-btn" href="/admin/lesson-plans/<%= p.id %>">Edit</a>
               <form method="POST" action="/admin/lesson-plans/<%= p.id %>/delete" onsubmit="return confirm('Delete the lesson plan &quot;<%= p.title %>&quot;? Any class it was already assigned to keeps its own independent copy.');" class="inline-block-form">

@@ -454,7 +454,7 @@
                 </span>
               </summary>
               <div class="lesson-plan-bar-body">
-                <% if (a.description) { %><p class="hint plain-text-display"><%= a.description %></p><% } %>
+                <% if (a.description) { %><div class="hint rich-text"><%- richText(a.description) %></div><% } %>
                 <div class="roster-btn-row no-print">
                   <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-lesson-dialog-<%= a.id %>').showModal()">Edit Lesson</button>
                   <% if (a.approval_status === 'pending') { %>

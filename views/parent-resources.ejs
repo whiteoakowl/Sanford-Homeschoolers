@@ -26,7 +26,7 @@
               <svg class="icon"><use href="#icon-book"/></svg>
               <div class="training-lesson-info">
                 <strong><a href="<%= l.url %>" target="_blank" rel="noopener"><%= l.title %></a></strong>
-                <% if (l.description) { %><span class="hint"><%= l.description %></span><% } %>
+                <% if (l.description) { %><span class="hint"><%= plainText(l.description) %></span><% } %>
               </div>
             </div>
           </div>

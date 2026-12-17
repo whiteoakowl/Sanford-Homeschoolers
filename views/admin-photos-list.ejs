@@ -106,7 +106,7 @@
                 <h3><%= a.title %></h3>
                 <span class="badge-pill badge-pill-<%= a.visibility === 'public' ? 'orange' : 'gray' %>"><%= a.visibility === 'public' ? 'Public' : 'Members Only' %></span>
               </div>
-              <% if (a.description) { %><p class="event-card-location"><%= a.description %></p><% } %>
+              <% if (a.description) { %><p class="event-card-location"><%= plainText(a.description) %></p><% } %>
             </div>
           </a>
           <%# A real request: "Manage button becomes edit icon... add

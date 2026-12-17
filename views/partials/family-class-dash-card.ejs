@@ -15,7 +15,7 @@
       <div class="class-dash-card-text">
         <h3 class="class-dash-card-title"><%= c.class_name %></h3>
         <p class="class-dash-card-meta">Homeschool Class</p>
-        <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>
+        <% if (c.description) { %><p class="class-dash-card-meta"><%= plainText(c.description) %></p><% } %>
       </div>
     </div>
   </a>

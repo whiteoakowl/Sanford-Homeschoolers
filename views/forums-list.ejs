@@ -59,7 +59,7 @@
                   <% if (c.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
                   <%# A chat a parent can read but not post in (their child's grade/age-locked or student chat). %>
                   <% if (c._viewOnly) { %><span class="badge-pill badge-pill-gray">View Only</span><% } %>
-                  <% if (c.description) { %><p class="hint"><%= c.description %></p><% } %>
+                  <% if (c.description) { %><p class="hint"><%= plainText(c.description) %></p><% } %>
                 </div>
               </div>
             <% }); %>

@@ -26,7 +26,7 @@
                 <td data-label="Class" class="table-stack-heading"><%= a.class_name %></td>
                 <td data-label="Assignment">
                   <strong><%= a.title %></strong>
-                  <% if (a.description) { %><div class="hint plain-text-display"><%= a.description %></div><% } %>
+                  <% if (a.description) { %><div class="hint rich-text"><%- richText(a.description) %></div><% } %>
                 </td>
                 <td data-label="Due"><%= a.dueDateLabel || '—' %></td>
                 <td data-label="Grade">

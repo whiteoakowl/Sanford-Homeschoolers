@@ -39,7 +39,7 @@
                       <%= a.completed ? '☑' : '☐' %>
                       <% if (a.subject) { %><strong><%= a.subject %>:</strong> <% } %><%= a.title %>
                       <% if (a.grade) { %> (Grade: <%= a.grade %>)<% } %>
-                      <% if (a.description) { %><br /><span class="hint"><%= a.description %></span><% } %>
+                      <% if (a.description) { %><br /><span class="hint"><%= plainText(a.description) %></span><% } %>
                     </li>
                   <% }); %>
                 </ul>

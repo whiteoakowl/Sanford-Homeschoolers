@@ -15,7 +15,7 @@
     <% if (lesson.openDateLabel || lesson.closeDateLabel) { %>
       <p class="kiosk-plan-lesson-dates"><% if (lesson.openDateLabel) { %>Opens <%= lesson.openDateLabel %><% } %><% if (lesson.openDateLabel && lesson.closeDateLabel) { %> &middot; <% } %><% if (lesson.closeDateLabel) { %>Closes <%= lesson.closeDateLabel %><% } %></p>
     <% } %>
-    <% if (lesson.description) { %><p class="kiosk-plan-lesson-desc"><%= lesson.description %></p><% } %>
+    <% if (lesson.description) { %><div class="kiosk-plan-lesson-desc rich-text"><%- richText(lesson.description) %></div><% } %>
     <% if (lesson.contentItems.length) { %>
       <ul class="kiosk-plan-items">
         <% lesson.contentItems.forEach(function(item) { %>

@@ -130,9 +130,16 @@ const Embed = Node.create({
 // discovery/guard shape the old editor used.
 // ---------------------------------------------------------------------
 function initEditor(wrapper) {
+  // Safe to call more than once (public/js/rich-description.js starts
+  // editors on boxes that appear after the page loads).
+  if (wrapper.dataset.forumEditorReady) return wrapper._forumEditor || null;
   const editable = wrapper.querySelector('[data-forum-editable]');
-  const hidden = wrapper.querySelector('[data-forum-body-input]');
-  if (!editable || !hidden) return;
+  // The submitted field: normally inside the wrapper; a description box
+  // upgraded by rich-description.js keeps its original (now hidden)
+  // <textarea> outside it and passes it in as wrapper._forumBodyInput.
+  const hidden = wrapper.querySelector('[data-forum-body-input]') || wrapper._forumBodyInput;
+  if (!editable || !hidden) return null;
+  wrapper.dataset.forumEditorReady = '1';
 
   const initialHtml = editable.innerHTML.trim();
   // TipTap mounts its own contenteditable .ProseMirror div INSIDE the
@@ -143,8 +150,22 @@ function initEditor(wrapper) {
   editable.innerHTML = '';
   editable.removeAttribute('contenteditable');
 
+  const external = !wrapper.querySelector('[data-forum-body-input]');
   function sync() {
-    hidden.value = editor.getHTML();
+    if (!external) {
+      hidden.value = editor.getHTML();
+      return;
+    }
+    // A Description box upgraded by rich-description.js: an empty
+    // document saves as an empty field (not "<p></p>"), and the original
+    // <textarea> hears an input event so live previews, character
+    // counters and unsaved-change checks keep working.
+    const html = editor.isEmpty ? '' : editor.getHTML();
+    if (hidden.value === html) return;
+    wrapper._forumSyncing = true;
+    hidden.value = html;
+    wrapper._forumSyncing = false;
+    hidden.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   const editor = new Editor({
@@ -186,6 +207,9 @@ function initEditor(wrapper) {
 
   const form = wrapper.closest('form');
   if (form) form.addEventListener('submit', sync);
+  wrapper._forumEditor = editor;
+  wrapper._forumSync = sync;
+  addExpandButton(wrapper);
   sync();
 
   // -------------------------------------------------------------------
@@ -373,7 +397,7 @@ function initEditor(wrapper) {
       editor.view.dom.spellcheck = !editor.view.dom.spellcheck;
     },
     toggleDirection: () => editor.chain().focus().toggleTextDirection().run(),
-    toggleFullscreen: () => wrapper.classList.toggle('forum-editor-fullscreen'),
+    toggleFullscreen: () => setExpanded(wrapper, !wrapper.classList.contains('forum-editor-fullscreen')),
     findReplace: () => togglePopup('findreplace'),
     insertSymbol: () => togglePopup('symbol'),
     insertTable,
@@ -467,4 +491,64 @@ function initEditor(wrapper) {
   });
 }
 
+// ---------------------------------------------------------------------
+// A real request: "click expand to edit in more realistic document
+// editing". Every editor (except the compact chat box) gets an Expand
+// button; expanded, the editor fills the screen as a sheet of paper on a
+// gray desk with the toolbar pinned on top, like a word processor. The
+// toolbar's own Fullscreen icon does the same thing. Esc or Done closes.
+// ---------------------------------------------------------------------
+function setExpanded(wrapper, on) {
+  wrapper.classList.toggle('forum-editor-fullscreen', on);
+  document.documentElement.classList.toggle('forum-editor-open', !!document.querySelector('.forum-editor-fullscreen'));
+  const btn = wrapper.querySelector(':scope > .forum-editor-expand');
+  if (btn) {
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.lastChild.textContent = on ? 'Done' : 'Expand';
+  }
+  if (on && wrapper._forumEditor) wrapper._forumEditor.commands.focus();
+}
+
+function addExpandButton(wrapper) {
+  if (wrapper.closest('[data-chat-room-form]') || wrapper.hasAttribute('data-no-expand')) return;
+  if (wrapper.querySelector(':scope > .forum-editor-expand')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'forum-editor-expand';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.title = 'Open a full-page document editor';
+  btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-maximize"/></svg><span>Expand</span>';
+  btn.addEventListener('click', () => setExpanded(wrapper, !wrapper.classList.contains('forum-editor-fullscreen')));
+  const toolbar = wrapper.querySelector('.forum-editor-toolbar');
+  if (toolbar) toolbar.before(btn);
+  else wrapper.prepend(btn);
+}
+
+let escClosedAt = 0;
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = document.querySelector('[data-forum-editor].forum-editor-fullscreen');
+  if (open) {
+    e.preventDefault();
+    e.stopPropagation();
+    escClosedAt = Date.now();
+    setExpanded(open, false);
+  }
+}, true);
+// An expanded editor inside a pop-up: Esc closes the full page view only,
+// not the pop-up (and the form in it) as well.
+document.addEventListener('cancel', (e) => {
+  if (Date.now() - escClosedAt < 500 || (e.target.querySelector && e.target.querySelector('.forum-editor-fullscreen'))) e.preventDefault();
+}, true);
+// Browsers may refuse to cancel that close (Chrome's close-watcher rules),
+// so a pop-up shut by that same Esc press is simply opened again.
+document.addEventListener('close', (e) => {
+  const d = e.target;
+  if (Date.now() - escClosedAt < 500 && d instanceof HTMLDialogElement && !d.open) {
+    try { d.showModal(); } catch (err) { d.show(); }
+  }
+}, true);
+
+window.ForumEditor = { init: initEditor, setExpanded };
 document.querySelectorAll('[data-forum-editor]').forEach(initEditor);
+document.dispatchEvent(new CustomEvent('forum-editor:ready'));

@@ -62,7 +62,7 @@
                           <span class="fs-weekly-plan-assignment-text">
                             <%= a.completed ? '☑' : '☐' %>
                             <% if (a.subject) { %><strong><%= a.subject %>:</strong> <% } %><%= a.title %>
-                            <% if (a.description) { %><br /><span class="hint"><%= a.description %></span><% } %>
+                            <% if (a.description) { %><br /><span class="hint"><%= plainText(a.description) %></span><% } %>
                             <% if (a.link_url) { %> &middot; <a href="<%= a.link_url %>" target="_blank" rel="noopener">Link</a><% } %>
                             <% if (a.fileUrl) { %> &middot; <a href="<%= a.fileUrl %>" target="_blank" rel="noopener"><%= a.file_name %></a><% } %>
                             <% if (a.grade) { %> <span class="badge-pill">Grade: <%= a.grade %></span><% } %>

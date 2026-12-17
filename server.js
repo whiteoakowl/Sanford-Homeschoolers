@@ -284,6 +284,10 @@ app.locals.todayISO = require('./utils/dates').todayISO;
 // Security audit: views embed JSON with <%- jsonScriptSafe(x) %>, never
 // a bare JSON.stringify (see utils/json.js).
 app.locals.jsonScriptSafe = require('./utils/json').jsonScriptSafe;
+// Description boxes are document-style editors now (utils/richText.js):
+// richText() shows the saved formatting, plainText() a one-line summary.
+app.locals.richText = require('./utils/richText').richText;
+app.locals.plainText = require('./utils/richText').plainText;
 // A real request: "All dates and times for trainings should be August 1,
 // 2025 and 4:45pm where applicable." A date alone reads "August 1, 2025";
 // a saved date+time reads "August 1, 2025 4:45pm" (Eastern time).
@@ -389,6 +393,12 @@ app.use((req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+// Toolbar markup for the document-style Description editor (public/js/
+// rich-description.js fetches it only on pages that have such a box).
+app.get('/editor/toolbar', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.render('partials/rich-doc-toolbar-fragment', { sprite: req.query.sprite === '1' });
+});
 // The site footer for every public page (views/partials/public-footer.ejs).
 app.use(require('./utils/socialLinks').socialLinksMiddleware);
 app.use(require('./utils/siteAppPages').publicFooterMiddleware);

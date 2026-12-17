@@ -21,7 +21,7 @@
       <div class="site-section-inner">
         <p><a href="/portal">&larr; My Portals</a></p>
         <h1><%= list.title %></h1>
-        <% if (list.description) { %><p class="hint"><%= list.description %></p><% } %>
+        <% if (list.description) { %><div class="hint rich-text"><%- richText(list.description) %></div><% } %>
 
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

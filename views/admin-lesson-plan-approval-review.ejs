@@ -23,7 +23,7 @@
 
     <div class="manage-section">
       <h2>Lesson Details</h2>
-      <% if (assignment.description) { %><p class="plain-text-display"><%= assignment.description %></p><% } else { %><p class="hint">No description.</p><% } %>
+      <% if (assignment.description) { %><div class="rich-text"><%- richText(assignment.description) %></div><% } else { %><p class="hint">No description.</p><% } %>
       <p class="hint">
         Opens: <%= assignment.open_date || '—' %> &middot; Closes: <%= assignment.close_date || '—' %>
         <% if (assignment.points_possible != null) { %> &middot; <%= assignment.points_possible %> points<% } %>
@@ -40,12 +40,12 @@
           <h3><%= idx + 1 %>. <%= item.title || 'Untitled' %> <span class="badge-pill badge-pill-gray"><%= { video: 'Video', text: 'Text', file: 'File', quiz: 'Quiz', assignment_upload: 'Assignment', assignment_submission: 'Assignment Submission' }[item.type] || item.type %></span><% if (item.teacher_only) { %> <span class="badge-pill badge-pill-gray teacher-only-badge">Teacher only</span><% } %></h3>
           <% if (item.dueDateLabel) { %><p class="hint">Due <%= item.dueDateLabel %></p><% } %>
           <% if (item.type === 'video') { %>
-            <% if (item.description) { %><p><%= item.description %></p><% } %>
+            <% if (item.description) { %><div class="rich-text"><%- richText(item.description) %></div><% } %>
             <% if (item.video_url) { %><p><a href="<%= item.video_url %>" target="_blank" rel="noopener"><%= item.video_url %></a></p><% } %>
           <% } else if (item.type === 'text') { %>
             <% if (item.body) { %><div class="plain-text-display"><%= item.body %></div><% } %>
           <% } else if (item.type === 'file') { %>
-            <% if (item.description) { %><p><%= item.description %></p><% } %>
+            <% if (item.description) { %><div class="rich-text"><%- richText(item.description) %></div><% } %>
             <% if (item.file_url) { %><p><a href="<%= item.file_url %>" target="_blank" rel="noopener"><%= item.file_url %></a></p><% } %>
           <% } else if (item.type === 'assignment_upload' || item.type === 'assignment_submission') { %>
             <% if (item.body) { %><div class="forum-editable-display"><%- item.body %></div><% } %>

@@ -1,0 +1,6 @@
+<%# Served at GET /editor/toolbar for public/js/rich-description.js, which
+    turns every Description box into the shared document editor and needs
+    this toolbar's markup on pages that never rendered it themselves.
+    ?sprite=1 adds the icon set too, for the few pages without it. %>
+<% if (sprite) { %><%- include('icon-sprite') %><% } %>
+<%- include('forum-editor-toolbar') %>

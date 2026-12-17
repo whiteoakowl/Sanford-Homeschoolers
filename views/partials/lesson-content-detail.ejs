@@ -34,7 +34,7 @@
 
 <div class="manage-section">
   <% if (item.type === 'video') { %>
-    <% if (item.description) { %><p><%= item.description %></p><% } %>
+    <% if (item.description) { %><div class="rich-text"><%- richText(item.description) %></div><% } %>
     <% if (videoEmbedUrl) { %>
       <div class="lesson-video-embed">
         <iframe src="<%= videoEmbedUrl %>" title="<%= item.title || 'Video' %>" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
@@ -44,7 +44,7 @@
   <% } else if (item.type === 'text') { %>
     <% if (item.body) { %><div class="plain-text-display"><%= item.body %></div><% } %>
   <% } else if (item.type === 'file') { %>
-    <% if (item.description) { %><p><%= item.description %></p><% } %>
+    <% if (item.description) { %><div class="rich-text"><%- richText(item.description) %></div><% } %>
     <% if (item.file_url) { %><p><a href="<%= item.file_url %>" target="_blank" rel="noopener">Open File</a></p><% } %>
   <% } else if (item.type === 'assignment_upload') { %>
     <% if (item.body) { %><div class="forum-editable-display"><%- item.body %></div><% } %>

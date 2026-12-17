@@ -67,7 +67,7 @@
           <% policies.forEach(function(p) { %>
             <li class="enrollment-policy-item">
               <h2 class="enrollment-policy-title"><%= p.title %></h2>
-              <% if (p.description) { %><p class="enrollment-policy-desc"><%= p.description %></p><% } %>
+              <% if (p.description) { %><div class="enrollment-policy-desc rich-text"><%- richText(p.description) %></div><% } %>
               <label class="enrollment-policy-check">
                 <input type="checkbox" name="policyIds" value="<%= p.id %>" required />
                 <span>I have read and agree to this policy</span>

@@ -85,7 +85,7 @@
                   <% if (familyClassImageUrl(c)) { %><img class="class-dash-card-image" src="<%= familyClassImageUrl(c) %>" alt="" /><% } else { %><span class="class-dash-card-image class-dash-card-image-placeholder"><svg class="icon"><use href="#icon-home-heart"/></svg></span><% } %>
                   <div class="class-dash-card-text">
                     <h3 class="class-dash-card-title"><%= c.class_name %></h3>
-                    <% if (c.description) { %><p class="class-dash-card-meta"><%= c.description %></p><% } %>
+                    <% if (c.description) { %><p class="class-dash-card-meta"><%= plainText(c.description) %></p><% } %>
                     <p class="class-dash-card-meta"><%= c.lessonCount %> lesson<%= c.lessonCount === 1 ? '' : 's' %></p>
                     <p class="class-dash-card-meta"><%= c.students.length === 0 ? 'Not assigned to any student yet' : c.students.map(function(s) { return s.name; }).join(', ') %></p>
                   </div>
@@ -151,7 +151,7 @@
                 <span class="team-info-icon"><svg class="icon"><use href="#icon-book"/></svg></span>
                 <h3 class="team-info-title"><%= p.title %></h3>
                 <% if (p.family_id) { %><p class="hint">Your family's own copy</p><% } %>
-                <% if (p.description) { %><p class="hint"><%= p.description %></p><% } %>
+                <% if (p.description) { %><div class="hint rich-text"><%- richText(p.description) %></div><% } %>
                 <div class="roster-btn-row roster-btn-row-fit-text">
                   <a class="roster-action-btn" href="/parent/family-school/lesson-plans/<%= p.id %>">View</a>
                   <% if (p.family_id) { %>

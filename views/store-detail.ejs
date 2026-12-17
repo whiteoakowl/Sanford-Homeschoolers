@@ -33,7 +33,7 @@
       <p class="site-hero-meta">$<%= (product.price_cents / 100).toFixed(2) %></p>
       <% if (product.inventory_count != null) { %><p class="hint"><%= product.inventory_count %> left in stock</p><% } %>
     <% } %>
-    <% if (product.description) { %><p><%= product.description %></p><% } %>
+    <% if (product.description) { %><div class="rich-text"><%- richText(product.description) %></div><% } %>
 
     <form method="POST" action="/store/<%= product.id %>/buy" class="member-form-grid">
       <label class="member-form-full">Buying for

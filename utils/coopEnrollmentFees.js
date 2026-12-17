@@ -216,14 +216,14 @@ async function addPolicy(semesterId, { title, description }) {
   const max = await db.prepare('SELECT COALESCE(MAX(position), 0) AS p FROM coop_enrollment_policies WHERE semester_id = ?').get(semesterId);
   const row = await db
     .prepare('INSERT INTO coop_enrollment_policies (semester_id, title, description, position) VALUES (?, ?, ?, ?) RETURNING id')
-    .get(semesterId, t, String(description || '').trim().slice(0, 5000), Number(max.p) + 1);
+    .get(semesterId, t, String(description || '').trim().slice(0, 50000), Number(max.p) + 1);
   return row.id;
 }
 
 async function updatePolicy(id, { title, description }) {
   const t = String(title || '').trim().slice(0, 200);
   if (!t) return false;
-  await db.prepare('UPDATE coop_enrollment_policies SET title = ?, description = ? WHERE id = ?').run(t, String(description || '').trim().slice(0, 5000), id);
+  await db.prepare('UPDATE coop_enrollment_policies SET title = ?, description = ? WHERE id = ?').run(t, String(description || '').trim().slice(0, 50000), id);
   return true;
 }
 

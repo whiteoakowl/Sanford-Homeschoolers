@@ -32,6 +32,24 @@
     return input.value;
   }
 
+  // The description box is the document editor now (rich-description.js),
+  // so its value is HTML: shown formatted, minus anything scriptable.
+  function setRich(stage, selector, html) {
+    var node = stage.querySelector(selector);
+    if (!node) return;
+    var doc = new DOMParser().parseFromString('<div>' + (html || '') + '</div>', 'text/html');
+    doc.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(function (n) { n.remove(); });
+    doc.querySelectorAll('*').forEach(function (n) {
+      Array.prototype.slice.call(n.attributes).forEach(function (a) {
+        if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+      });
+    });
+    var isHtml = /^\s*</.test(html || '');
+    if (isHtml) node.innerHTML = doc.body.firstChild.innerHTML;
+    else node.textContent = html || '';
+    node.hidden = !(node.textContent.trim() || node.querySelector('img'));
+  }
+
   function setText(stage, selector, text) {
     var node = stage.querySelector(selector);
     if (!node) return;
@@ -79,7 +97,7 @@
     var titleEl = stage.querySelector('[data-cf-preview-title-text]');
     if (titleEl && val(form, 'title') !== null) titleEl.textContent = val(form, 'title');
     if (val(form, 'subtitle') !== null) setText(stage, '[data-cf-preview-subtitle]', val(form, 'subtitle').trim());
-    if (val(form, 'description') !== null) setText(stage, '[data-cf-preview-description]', val(form, 'description').trim());
+    if (val(form, 'description') !== null) setRich(stage, '[data-cf-preview-description]', val(form, 'description').trim());
 
   }
 

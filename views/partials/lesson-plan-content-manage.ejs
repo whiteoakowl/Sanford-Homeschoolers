@@ -82,7 +82,7 @@ var showDetails = typeof showDetailsForm === 'undefined' || showDetailsForm;
           <span class="lesson-plan-bar-meta"><span class="hint"><%= lesson.contentItems.length %> assignment<%= lesson.contentItems.length === 1 ? '' : 's' %></span></span>
         </summary>
         <div class="lesson-plan-bar-body">
-          <% if (lesson.description) { %><p class="hint plain-text-display"><%= lesson.description %></p><% } %>
+          <% if (lesson.description) { %><div class="hint rich-text"><%- richText(lesson.description) %></div><% } %>
           <div class="roster-btn-row no-print">
             <button type="button" class="roster-action-btn" onclick="document.getElementById('edit-plan-lesson-dialog-<%= lesson.id %>').showModal()">Edit Lesson</button>
             <form method="POST" action="<%= lpBase %>/lessons/<%= lesson.id %>/delete" data-confirm="Delete the lesson &quot;<%= lesson.title %>&quot; and its assignments?">

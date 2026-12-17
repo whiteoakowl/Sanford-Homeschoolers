@@ -57,7 +57,7 @@
               for family photos for yearbook." %>
           <h1>Yearbook</h1>
           <% if (yearbook.description) { %>
-            <p class="yearbook-description"><%= yearbook.description %></p>
+            <div class="yearbook-description rich-text"><%- richText(yearbook.description) %></div>
           <% } else { %>
             <p class="roster-empty">Yearbook details haven't been posted yet.</p>
           <% } %>
@@ -97,7 +97,7 @@
                 <% } %>
                 <div class="event-card-body">
                   <h3><%= a.title %></h3>
-                  <% if (a.description) { %><p class="event-card-location"><%= a.description %></p><% } %>
+                  <% if (a.description) { %><p class="event-card-location"><%= plainText(a.description) %></p><% } %>
                 </div>
               </a>
             <% }); %>

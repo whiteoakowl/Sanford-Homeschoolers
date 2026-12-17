@@ -19972,3 +19972,58 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
      columns fit without sideways scrolling. */
   .manage-section > .acct-log-scroll { margin-left: -1rem; margin-right: -1rem; }
 }
+
+/* Document-style Description editor (public/js/rich-description.js, and
+   the Expand button public/js/forum-editor.js adds to every editor). A
+   real request: "Description box should be like creating a real
+   document. Formatting titles, paragraphs, sections, click expand to edit
+   in more realistic document editing." In a form the box shows only the
+   everyday controls (Paragraph/Heading, bold/italic, colors, alignment,
+   lists); Expand opens the whole toolbar over a sheet of paper. */
+.rich-doc { position: relative; margin: 0.35rem 0 0.75rem; }
+.rich-doc .forum-editable { min-height: 8rem; padding: 0.85rem 1rem; }
+.rich-doc:not(.forum-editor-fullscreen) .forum-editor-toolbar-row:nth-child(1),
+.rich-doc:not(.forum-editor-fullscreen) .forum-editor-toolbar-row:nth-child(2),
+.rich-doc:not(.forum-editor-fullscreen) .forum-editor-toolbar-row:nth-child(n+6) { display: none; }
+textarea.rich-doc-source[hidden] { display: none !important; }
+
+.forum-editor-expand { display: inline-flex; align-items: center; gap: 0.35rem; float: right; margin: 0 0 0.35rem 0.5rem; padding: 0.3rem 0.75rem; border: 1px solid var(--brand); border-radius: 999px; background: var(--surface); color: var(--brand-darker, var(--brand)); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.forum-editor-expand:hover, .forum-editor-expand:focus-visible { background: var(--brand); color: #fff; }
+.forum-editor-expand .icon { width: 0.95rem; height: 0.95rem; }
+[data-forum-editor] > .forum-editor-toolbar { clear: both; }
+
+/* Expanded: a page on a desk, toolbar pinned on top. */
+html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
+[data-forum-editor].forum-editor-fullscreen { position: fixed; inset: 0; z-index: 2000; margin: 0; padding: 0 0 2rem; overflow-y: auto; background: #e8eaee; box-shadow: none; }
+[data-forum-editor].forum-editor-fullscreen > .forum-editor-toolbar { position: sticky; top: 0; z-index: 2; box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 0.5rem 7rem 0.5rem 0.75rem; align-items: center; background: var(--surface); border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+[data-forum-editor].forum-editor-fullscreen > .forum-editor-expand { position: fixed; top: 0.55rem; right: 0.9rem; z-index: 3; float: none; margin: 0; border-color: var(--brand-darker); background: var(--brand-darker); color: #fff; }
+.rich-doc:not(.forum-editor-fullscreen) .forum-editor-hint { display: none; }
+[data-forum-editor].forum-editor-fullscreen .forum-editable { box-sizing: border-box; width: calc(100% - 2rem); max-width: 8.5in; min-height: 11in; margin: 1.5rem auto 0; padding: 1in 1in; border: 0; border-radius: 3px; background: #fff; color: #1f2430; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.16); font-size: 1.05rem; line-height: 1.65; }
+[data-forum-editor].forum-editor-fullscreen .forum-editable:focus-within { outline: none; }
+[data-forum-editor].forum-editor-fullscreen .forum-editor-source-view { width: calc(100% - 2rem); max-width: 8.5in; margin: 1.5rem auto 0; display: block; }
+@media (max-width: 640px) {
+  [data-forum-editor].forum-editor-fullscreen > .forum-editor-toolbar { padding-right: 0.75rem; padding-top: 2.9rem; }
+  [data-forum-editor].forum-editor-fullscreen .forum-editor-toolbar-row:nth-child(2),
+  [data-forum-editor].forum-editor-fullscreen .forum-editor-hint { display: none; }
+  [data-forum-editor].forum-editor-fullscreen .forum-editable { width: calc(100% - 1rem); margin-top: 0.75rem; padding: 1.5rem 1.25rem; min-height: calc(100vh - 6rem); }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-forum-editor].forum-editor-fullscreen { background: #15181d; }
+}
+
+/* Headings and paragraphs inside the editor and wherever a saved
+   description is shown (utils/richText.js -> .rich-text). */
+.forum-editable h1, .rich-text h1 { font-size: 1.6em; margin: 0.6em 0 0.35em; line-height: 1.25; }
+.forum-editable h2, .rich-text h2 { font-size: 1.35em; margin: 0.6em 0 0.3em; line-height: 1.3; }
+.forum-editable h3, .rich-text h3 { font-size: 1.15em; margin: 0.55em 0 0.25em; }
+.forum-editable h4, .forum-editable h5, .forum-editable h6, .rich-text h4, .rich-text h5, .rich-text h6 { font-size: 1em; margin: 0.5em 0 0.2em; }
+.forum-editable hr, .rich-text hr { border: 0; border-top: 1px solid var(--border); margin: 1em 0; }
+.rich-text > :first-child { margin-top: 0; }
+.rich-text > :last-child { margin-bottom: 0; }
+.rich-text p { margin: 0 0 0.6em; }
+.rich-text ul, .rich-text ol { margin: 0 0 0.6em; padding-left: 1.4em; }
+.rich-text img { max-width: 100%; height: auto; }
+.rich-text table { border-collapse: collapse; margin: 0.5rem 0; }
+.rich-text td, .rich-text th { border: 1px solid var(--border); padding: 0.35rem 0.55rem; }
+.rich-text blockquote { border-left: 3px solid var(--border); margin: 0.5rem 0; padding-left: 0.75rem; color: var(--muted); }
+.cf-description.rich-text { white-space: normal; }

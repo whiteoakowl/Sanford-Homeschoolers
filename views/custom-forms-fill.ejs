@@ -62,7 +62,7 @@ var isPreview = typeof preview !== 'undefined' && preview;
           <% if (pages.length > 1 && (page.title || page.description)) { %>
             <div class="member-form-full cf-page-heading">
               <% if (page.title) { %><h2><%= page.title %></h2><% } %>
-              <% if (page.description) { %><p class="hint"><%= page.description %></p><% } %>
+              <% if (page.description) { %><div class="hint rich-text"><%- richText(page.description) %></div><% } %>
             </div>
           <% } %>
 

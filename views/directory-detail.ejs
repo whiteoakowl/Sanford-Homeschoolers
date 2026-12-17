@@ -46,7 +46,7 @@
         <% if (listing.phone) { %><p class="site-hero-meta"><svg class="icon"><use href="#icon-phone"/></svg> <%= listing.phone %></p><% } %>
         <% if (listing.email) { %><p class="site-hero-meta"><svg class="icon"><use href="#icon-mail"/></svg> <%= listing.email %></p><% } %>
         <% if (listing.website) { %><p class="site-hero-meta"><a href="<%= listing.website %>" target="_blank" rel="noopener"><%= listing.website %></a></p><% } %>
-        <% if (listing.description) { %><p><%= listing.description %></p><% } %>
+        <% if (listing.description) { %><div class="rich-text"><%- richText(listing.description) %></div><% } %>
       </div>
     </section>
   </main>

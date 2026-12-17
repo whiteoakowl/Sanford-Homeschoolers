@@ -19,5 +19,5 @@ var cfBanner = theme.banner;
       </div>
       <p class="cf-subtitle" data-cf-preview-subtitle<%- form.subtitle ? '' : ' hidden' %>><%= form.subtitle || '' %></p>
       <hr class="cf-title-rule" />
-      <p class="cf-description" data-cf-preview-description<%- form.description ? '' : ' hidden' %>><%= form.description || '' %></p>
+      <div class="cf-description rich-text" data-cf-preview-description<%- form.description ? '' : ' hidden' %>><%- richText(form.description) %></div>
     </header>

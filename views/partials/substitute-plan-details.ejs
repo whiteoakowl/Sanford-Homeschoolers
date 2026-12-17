@@ -3,7 +3,7 @@
     Plan page. Locals: plan (utils/substitutePlans.js row). %>
 <div class="sub-plan-details">
   <% if (plan.description) { %>
-    <p class="plain-text-display"><%= plan.description %></p>
+    <div class="rich-text"><%- richText(plan.description) %></div>
   <% } %>
   <% if (plan.worksheetUrl || plan.media_url) { %>
     <div class="sub-plan-links">

@@ -39,7 +39,7 @@
     </div>
     <% if (category.is_locked) { %><span class="badge-pill badge-pill-gray">Locked</span><% } %>
     <% if (category.status === 'archived') { %><span class="badge-pill badge-pill-gray">Archived</span><% } %>
-    <% if (category.description) { %><p class="hint"><%= category.description %></p><% } %>
+    <% if (category.description) { %><div class="hint rich-text"><%- richText(category.description) %></div><% } %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <% if (committee.description) { %><p><%= committee.description %></p><% } %>
+    <% if (committee.description) { %><div class="rich-text"><%- richText(committee.description) %></div><% } %>
     <% if (committee.leaderName || committee.leaderEmail) { %>
       <p class="hint">
         <% if (committee.leaderName) { %>Leader: <%= committee.leaderName %><% } %>

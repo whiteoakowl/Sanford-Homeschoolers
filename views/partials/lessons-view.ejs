@@ -39,7 +39,7 @@
         <button type="button" class="lesson-accordion-trigger" data-lesson-accordion-trigger aria-expanded="false">
           <span class="lesson-accordion-info">
             <span class="lesson-accordion-title"><%= lesson.title %></span>
-            <% if (lesson.description) { %><span class="lesson-accordion-desc"><%= lesson.description %></span><% } %>
+            <% if (lesson.description) { %><span class="lesson-accordion-desc"><%= plainText(lesson.description) %></span><% } %>
           </span>
           <span class="lesson-accordion-meta">
             <% if (typeof showApprovalStatus !== 'undefined' && showApprovalStatus) { %><%- include('lesson-approval-badge', { status: lesson.approval_status }) %><% } %>

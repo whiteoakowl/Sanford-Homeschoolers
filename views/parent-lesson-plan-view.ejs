@@ -26,7 +26,7 @@
       <div class="grid-box-header">
         <h2><%= plan.title %></h2>
       </div>
-      <% if (plan.description) { %><p class="hint"><%= plan.description %></p><% } %>
+      <% if (plan.description) { %><div class="hint rich-text"><%- richText(plan.description) %></div><% } %>
       <form method="POST" action="/parent/family-school/classes/from-lesson-plan">
         <input type="hidden" name="lessonPlanId" value="<%= plan.id %>" />
         <button type="submit" class="primary-btn">Add to Family Class List</button>

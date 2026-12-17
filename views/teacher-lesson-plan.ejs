@@ -54,7 +54,7 @@
             <% if (lesson.approval_status === 'rejected' && lesson.review_note) { %>
               <div class="alert alert-error"><strong>Rejected by a Co-op Admin</strong><div class="plain-text-display"><%= lesson.review_note %></div></div>
             <% } %>
-            <% if (lesson.description) { %><p class="hint plain-text-display"><%= lesson.description %></p><% } %>
+            <% if (lesson.description) { %><div class="hint rich-text"><%- richText(lesson.description) %></div><% } %>
             <% if (lesson.lessonPlanBlock) { %>
               <div class="alert alert-info"><%= lesson.lessonPlanBlock %></div>
               <%- include('partials/lesson-plan-content-readonly', { contentItems: lesson.contentItems }) %>

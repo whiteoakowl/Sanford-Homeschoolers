@@ -194,7 +194,7 @@ function conditionSummary(rule) {
                   <% if (pages.length > 1 && (page.title || page.description)) { %>
                     <div class="member-form-full cf-page-heading">
                       <% if (page.title) { %><h3><%= page.title %></h3><% } %>
-                      <% if (page.description) { %><p class="hint"><%= page.description %></p><% } %>
+                      <% if (page.description) { %><div class="hint rich-text"><%- richText(page.description) %></div><% } %>
                     </div>
                   <% } %>
                   <%# disabled: these sit inside the Design form, so they must

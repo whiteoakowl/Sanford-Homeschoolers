@@ -76,7 +76,7 @@
       <div class="member-form-full">
         <label>Description <span class="hint">(Maximum 255 Characters)</span></label>
         <div class="class-form-textarea-wrap">
-          <textarea name="description" rows="3" maxlength="255" required oninput="this.nextElementSibling.textContent = (255 - this.value.length) + ' Characters Left'"><%= isEdit ? charge.description : '' %></textarea>
+          <textarea name="description" data-plain-text rows="3" maxlength="255" required oninput="this.nextElementSibling.textContent = (255 - this.value.length) + ' Characters Left'"><%= isEdit ? charge.description : '' %></textarea>
           <span class="class-form-char-count"><%= 255 - (isEdit ? charge.description.length : 0) %> Characters Left</span>
         </div>
       </div>

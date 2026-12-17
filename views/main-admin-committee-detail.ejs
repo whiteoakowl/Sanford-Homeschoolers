@@ -23,7 +23,7 @@
         <a class="icon-btn roster-action-btn-fit" href="/main-admin/volunteers/committees/<%= committee.id %>/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
       </div>
     </div>
-    <% if (committee.description) { %><p><%= committee.description %></p><% } %>
+    <% if (committee.description) { %><div class="rich-text"><%- richText(committee.description) %></div><% } %>
     <% if (committee.leaderName || committee.leaderEmail) { %>
       <p class="hint">
         <% if (committee.leaderName) { %>Leader: <%= committee.leaderName %><% } %>

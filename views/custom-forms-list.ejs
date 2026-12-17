@@ -24,7 +24,7 @@
             <div class="team-info-card">
               <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
               <h3 class="team-info-title"><a href="/forms/<%= f.id %>"><%= f.title %></a></h3>
-              <% if (f.description) { %><p class="hint"><%= f.description %></p><% } %>
+              <% if (f.description) { %><p class="hint"><%= plainText(f.description) %></p><% } %>
             </div>
           </div>
         <% }); %>

@@ -33,7 +33,7 @@
         <% committees.forEach(function(committee) { %>
           <div class="manage-section">
             <div class="grid-box-header"><h2><%= committee.name %></h2></div>
-            <% if (committee.description) { %><p><%= committee.description %></p><% } %>
+            <% if (committee.description) { %><div class="rich-text"><%- richText(committee.description) %></div><% } %>
             <% if (committee.leader_name) { %><p class="hint">Committee Leader: <%= committee.leader_name %><% if (committee.contact_info) { %> &middot; <%= committee.contact_info %><% } %></p><% } %>
 
             <% if (committee.positions.length === 0) { %>

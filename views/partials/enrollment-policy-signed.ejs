@@ -2,7 +2,7 @@
   <% agreement.policies.forEach(function(p) { %>
     <li class="enrollment-policy-item">
       <h2 class="enrollment-policy-title"><%= p.title %></h2>
-      <% if (p.description) { %><p class="enrollment-policy-desc"><%= p.description %></p><% } %>
+      <% if (p.description) { %><div class="enrollment-policy-desc rich-text"><%- richText(p.description) %></div><% } %>
       <div class="enrollment-policy-check is-checked"><span aria-hidden="true">&#10003;</span> <span>Agreed</span> <span class="enrollment-policy-initials"><%= p.initials %></span></div>
     </li>
   <% }); %>

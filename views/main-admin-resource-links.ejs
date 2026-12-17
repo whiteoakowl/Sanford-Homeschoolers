@@ -72,7 +72,7 @@
                           data-category-id="<%= l.category_id || '' %>"
                           data-role-keys='<%- jsonScriptSafe(l.roleKeys || []) %>'
                         ><%= l.title %></button>
-                        <% if (l.description) { %><span class="member-row-subline"><%= l.description %></span><% } %>
+                        <% if (l.description) { %><span class="member-row-subline"><%= plainText(l.description) %></span><% } %>
                       </td>
                       <td><a href="<%= l.url %>" target="_blank" rel="noopener"><%= l.url %></a></td>
                       <td><%= [l.city, l.state].filter(Boolean).join(', ') || '—' %></td>
@@ -103,7 +103,7 @@
             <tbody>
               <% pending.forEach(function(l) { %>
                 <tr>
-                  <td class="roster-name-col"><%= l.title %><% if (l.description) { %><span class="member-row-subline"><%= l.description %></span><% } %></td>
+                  <td class="roster-name-col"><%= l.title %><% if (l.description) { %><span class="member-row-subline"><%= plainText(l.description) %></span><% } %></td>
                   <td><a href="<%= l.url %>" target="_blank" rel="noopener"><%= l.url %></a></td>
                   <td><%= [l.city, l.state].filter(Boolean).join(', ') || '—' %></td>
                   <td><%= l.categoryTitle || 'Uncategorized' %></td>
@@ -250,8 +250,12 @@
     </form>
   </dialog>
   <script>
-    document.querySelectorAll('[data-edit-resource]').forEach(function (button) {
-      button.addEventListener('click', function () {
+    // One listener for the whole page, so rows added by a background save
+    // (a link just created) open their Edit dialog too.
+    document.addEventListener('click', function (e) {
+      var button = e.target.closest && e.target.closest('[data-edit-resource]');
+      if (!button) return;
+      (function () {
         document.getElementById('edit-resource-form').action = '/main-admin/resource-links/' + button.dataset.id;
         document.getElementById('edit-resource-title').value = button.dataset.title || '';
         document.getElementById('edit-resource-website').value = button.dataset.url || '';
@@ -264,7 +268,7 @@
         roleCheckboxes.forEach(function (cb) { cb.checked = roleKeys.indexOf(cb.value) !== -1; });
         if (roleCheckboxes.length) roleCheckboxes[0].dispatchEvent(new Event('change', { bubbles: true }));
         document.getElementById('edit-resource-dialog').showModal();
-      });
+      })();
     });
   </script>
   <script src="/js/multi-select-checkbox.js"></script>

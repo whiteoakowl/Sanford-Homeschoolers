@@ -38,7 +38,7 @@
         <a class="icon-btn" href="/main-admin/volunteers/signup-lists/<%= list.id %>/export.csv" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
       </div>
     </div>
-    <% if (list.description) { %><p><%= list.description %></p><% } %>
+    <% if (list.description) { %><div class="rich-text"><%- richText(list.description) %></div><% } %>
     <p class="hint">Attached event: <%= list.eventTitle || 'None' %></p>
     <p class="hint">Attached member: <%= list.memberName || 'None' %></p>
 

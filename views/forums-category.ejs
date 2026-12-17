@@ -31,7 +31,7 @@
       <% } %>
     </div>
     <p><a href="/forums<%= portalParam ? '?portal=' + portalParam : '' %>">&larr; All Chats</a></p>
-    <% if (category.description) { %><p class="hint"><%= category.description %></p><% } %>
+    <% if (category.description) { %><div class="hint rich-text"><%- richText(category.description) %></div><% } %>
     <% if (readOnly) { %><p class="hint chat-read-only-note">Only the students in this chat's grades can post here. Parents can read along.</p><% } %>
     <% if (category.is_locked) { %><p class="hint">This chat is locked - only moderators can start new threads.</p><% } %>
     <%# Chat moderation: a trigger word locked this chat (utils/chatModeration.js). %>

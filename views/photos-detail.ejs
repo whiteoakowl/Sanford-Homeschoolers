@@ -47,7 +47,7 @@
             </div>
           <% } %>
         </div>
-        <% if (album.description) { %><p><%= album.description %></p><% } %>
+        <% if (album.description) { %><div class="rich-text"><%- richText(album.description) %></div><% } %>
 
         <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>

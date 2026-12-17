@@ -684,7 +684,7 @@
           <% attachedSignUpLists.forEach(function(list) { %>
             <div class="manage-section">
               <div class="grid-box-header"><h2><%= list.title %><% if (!list.is_open) { %> <span class="badge-pill badge-pill-gray">Closed</span><% } %></h2></div>
-              <% if (list.description) { %><p class="hint"><%= list.description %></p><% } %>
+              <% if (list.description) { %><div class="hint rich-text"><%- richText(list.description) %></div><% } %>
               <div class="training-lesson-list">
                 <% list.items.forEach(function(item) { %>
                   <% var remaining = item.quantity_needed - item.quantityClaimed; %>
@@ -714,7 +714,7 @@
           <% attachedVolunteerLists.forEach(function(list) { %>
             <div class="manage-section">
               <div class="grid-box-header"><h2><%= list.title %><% if (!list.is_open) { %> <span class="badge-pill badge-pill-gray">Closed</span><% } %></h2></div>
-              <% if (list.description) { %><p class="hint"><%= list.description %></p><% } %>
+              <% if (list.description) { %><div class="hint rich-text"><%- richText(list.description) %></div><% } %>
               <div class="training-lesson-list">
                 <% list.shifts.forEach(function(shift) { %>
                   <% var mySignups = shift.signups.filter(function(s) { return familyIds.indexOf(s.member_id) !== -1; }); %>

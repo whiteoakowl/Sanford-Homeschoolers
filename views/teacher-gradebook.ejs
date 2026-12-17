@@ -21,7 +21,7 @@
         </div>
       </div>
     <% } %>
-    <% if (assignment.description) { %><p class="hint plain-text-display"><%= assignment.description %></p><% } %>
+    <% if (assignment.description) { %><div class="hint rich-text"><%- richText(assignment.description) %></div><% } %>
     <p class="hint">
       <% if (assignment.points_possible != null) { %>Out of <%= assignment.points_possible %> points<% } %>
     </p>
