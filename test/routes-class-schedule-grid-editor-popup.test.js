@@ -67,8 +67,9 @@ test('the Classes grid button is now "Edit Schedule Grids", with a Semester pick
   assert.match(page.text, /name="labels" value="Hour 1"/);
   assert.match(page.text, /data-grid-editor-add-room/);
   assert.match(page.text, /data-grid-editor-add-column/);
-  assert.match(page.text, /name="visibleToMembers" value="1" checked/);
-  assert.match(page.text, /name="visibleToPublic" value="1"\s*\/>/);
+  // Viewable to members/public moved to the semester's own settings.
+  assert.doesNotMatch(page.text, /grid-editor-visibility/);
+  assert.match(page.text, /Who can see this schedule \(members, public website\) is set on the semester/);
 });
 
 test('a semester that has never added this day does not show up in the Edit Schedule Grids popup\'s own Semester picker', async () => {

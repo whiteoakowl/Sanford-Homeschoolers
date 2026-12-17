@@ -40,6 +40,13 @@ function daysForSemester(semesterId) {
         <% }); %>
       </div>
     </div>
+    <%# A real request: "Show schedule on public side of the website
+        should be under each semester setting. Include a check box for
+        showing the schedule on the member side as well." %>
+    <div class="member-form-full semester-visibility">
+      <label class="checkbox-option"><input type="checkbox" name="visibleToMembers" value="1" checked /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Show schedule to members</strong><span class="class-settings-lock-desc">Members see this semester's classes in their portals and can register.</span></span></label>
+      <label class="checkbox-option"><input type="checkbox" name="visibleToPublic" value="1" /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Show schedule on the public website</strong><span class="class-settings-lock-desc">This semester's classes show in the Classes section of the public homepage.</span></span></label>
+    </div>
     <div class="member-form-full">
       <button type="submit" class="primary-btn">Add Semester</button>
     </div>
@@ -63,6 +70,7 @@ function daysForSemester(semesterId) {
         <tbody>
           <% semesters.forEach(function(s) { %>
             <% var semesterDays = daysForSemester(s.id); %>
+            <% var semesterVis = (function () { var rows = classSchedules.filter(function (cs) { return cs.semester_id === s.id; }); return rows.length ? { members: rows.every(function (r) { return !!r.visible_to_members; }), pub: rows.every(function (r) { return !!r.visible_to_public; }) } : { members: true, pub: false }; })(); %>
             <tr>
               <td class="roster-name-col">
                 <button type="button" class="semester-title-btn" data-semester-edit-toggle="semester-edit-<%= s.id %>"><%= s.title %></button>
@@ -111,6 +119,10 @@ function daysForSemester(semesterId) {
                         </label>
                       <% }); %>
                     </div>
+                  </div>
+                  <div class="member-form-full semester-visibility">
+                    <label class="checkbox-option"><input type="checkbox" name="visibleToMembers" value="1" <%= semesterVis.members ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Show schedule to members</strong><span class="class-settings-lock-desc">Members see this semester's classes in their portals and can register.</span></span></label>
+                    <label class="checkbox-option"><input type="checkbox" name="visibleToPublic" value="1" <%= semesterVis.pub ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Show schedule on the public website</strong><span class="class-settings-lock-desc">This semester's classes show in the Classes section of the public homepage.</span></span></label>
                   </div>
                   <div class="member-form-full semester-edit-actions">
                     <button type="submit" class="primary-btn">Save</button>

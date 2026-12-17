@@ -108,6 +108,7 @@ const {
   UNASSIGNED_ROOM,
   roomsForDay,
   listClassSchedules,
+  semesterScheduleVisibility,
   createClassSchedule,
   updateClassSchedule,
   getClass,
@@ -424,17 +425,19 @@ router.post('/class-schedule/:day/edit', requireFullAdmin, requireClassDay, asyn
 
   const startDate = isValidISODate(req.body.startDate) ? req.body.startDate : null;
   const endDate = isValidISODate(req.body.endDate) ? req.body.endDate : null;
-  // A real request: "Check box to lock grid to be viewable to members...
-  // Check box to be viewable to public on public homepage."
-  const visibleToMembers = req.body.visibleToMembers === '1';
-  const visibleToPublic = req.body.visibleToPublic === '1';
-  const existingCombo = (await listClassSchedules()).find((cs) => cs.day_of_week === day && cs.semester_id === semesterId);
+  // Viewable to members/public moved to each semester's own settings (a
+  // real request: "Show schedule on public side of the website should be
+  // under each semester setting...") - this popup leaves both alone, and a
+  // day it creates takes its semester's setting.
+  const allSchedules = await listClassSchedules();
+  const existingCombo = allSchedules.find((cs) => cs.day_of_week === day && cs.semester_id === semesterId);
   if (existingCombo) {
-    await updateClassSchedule(existingCombo.id, { title: existingCombo.title, dayOfWeek: day, semesterId, startDate, endDate, visibleToMembers, visibleToPublic });
+    await updateClassSchedule(existingCombo.id, { title: existingCombo.title, dayOfWeek: day, semesterId, startDate, endDate });
   } else {
     const semester = semesterId ? (await listSemesters()).find((s) => s.id === semesterId) : null;
     const title = semester ? `${semester.title} - ${CLASS_DAY_LABELS_FULL[day]}` : CLASS_DAY_LABELS_FULL[day];
-    await createClassSchedule({ title, dayOfWeek: day, semesterId, startDate, endDate, visibleToMembers, visibleToPublic });
+    const visibility = semesterId ? semesterScheduleVisibility(semesterId, allSchedules) : {};
+    await createClassSchedule({ title, dayOfWeek: day, semesterId, startDate, endDate, ...visibility });
   }
 
   // Every schedule row (class or floater) that falls back to the hour's

@@ -494,11 +494,6 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
     // always passes one) - stripped here so the Semester <select> below
     // can append its own without ending up with two.
     var gridEditorBasePath = gridBasePath.replace(/([?&])semesterId=[^&]*(&)?/, function (m, lead, trail) { return trail ? lead : ''; });
-    // Defaults a never-saved combo to visible to members (today's
-    // behavior everywhere else) and hidden from the public homepage
-    // (nothing was ever public before this checkbox existed).
-    var gridEditorVisibleToMembers = !gridEditorCombo || gridEditorCombo.visibleToMembers !== false;
-    var gridEditorVisibleToPublic = !!(gridEditorCombo && gridEditorCombo.visibleToPublic);
   %>
   <form method="POST" action="/admin/class-schedule/<%= day %>/edit" data-grid-editor-form>
     <%# A real request: "Semester, start date and end date should be on 3
@@ -532,18 +527,9 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       </label>
     </div>
 
-    <%# A real request: "Check box to lock grid to be viewable to
-        members. Check box to be viewable to public on public homepage.
-        If these boxes aren't checked then members or non-members can't
-        register" - grid-level gates (utils/classRegistration.js's own
-        registerForClass/joinClassAsStaff, Parent/Student Portal's own
-        browse-time hide, and the public homepage's new classes
-        showcase), on top of each class's own Close Registration
-        checkbox. %>
-    <div class="grid-editor-section grid-editor-visibility">
-      <label class="checkbox-option"><input type="checkbox" name="visibleToMembers" value="1" <%= gridEditorVisibleToMembers ? 'checked' : '' %> /> Viewable to Members (required to register)</label>
-      <label class="checkbox-option"><input type="checkbox" name="visibleToPublic" value="1" <%= gridEditorVisibleToPublic ? 'checked' : '' %> /> Viewable to Public on Public Homepage</label>
-    </div>
+    <%# Viewable to members / public now live on each semester's own
+        settings (Settings > Semesters > click a semester). %>
+    <p class="hint grid-editor-section">Who can see this schedule (members, public website) is set on the semester: Settings &gt; Semesters, then click the semester.</p>
 
     <div class="grid-editor-section">
       <div class="edit-hours-grid">

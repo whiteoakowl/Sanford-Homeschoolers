@@ -138,20 +138,37 @@ test('price_per only accepts students/students_and_staff now, defaulting to stud
   assert.equal(cls.price_per, 'students_and_staff');
 });
 
-test('Class schedule viewable to the public: the checkbox shows, and off hides every class from the public site', async () => {
-  const { saveClassGlobalSettings, publicShowcaseClasses, createClassSchedule } = require('../utils/classSchedule');
-  await saveClassGlobalSettings({ publicSchedule: true });
-  await createClassSchedule({ title: 'Public Friday', dayOfWeek: 'friday', semesterId: null, visibleToPublic: true });
-  await createClass({ day: 'friday', hourPosition: 1, className: 'Public Showcase Art' });
-  assert.ok((await publicShowcaseClasses()).some((c) => c.className === 'Public Showcase Art'));
-
+test('Class Settings lock rows: bold title on its own line, description under it', async () => {
   const cookie = await loginAsAdmin();
   const page = await request(app).get('/admin/schedule?tab=settings').set('Cookie', cookie);
-  assert.match(page.text, /name="publicSchedule" value="1" checked/);
-  assert.match(page.text, /<strong class="class-settings-lock-title">Class schedule viewable to the public<\/strong>/);
   assert.match(page.text, /<strong class="class-settings-lock-title">Lock all classes by age<\/strong><span class="class-settings-lock-desc">Restrict/);
+  assert.match(page.text, /<strong class="class-settings-lock-title">Lock all classes by grade<\/strong><span class="class-settings-lock-desc">Restrict/);
+  assert.doesNotMatch(page.text, /name="publicSchedule"/, 'the public switch lives on each semester, not here');
+});
 
-  await saveClassGlobalSettings({ publicSchedule: false });
-  assert.deepEqual(await publicShowcaseClasses(), []);
-  await saveClassGlobalSettings({ publicSchedule: true });
+test('each semester has Show schedule to members / on the public website boxes that set every one of its days', async () => {
+  const { publicShowcaseClasses, listClassSchedules } = require('../utils/classSchedule');
+  const db = require('../db');
+  const cookie = await loginAsAdmin();
+  let page = await request(app).get('/admin/settings?tab=semesters').set('Cookie', cookie);
+  const csrfToken = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  await request(app).post('/admin/schedule/semesters').set('Cookie', cookie).type('form')
+    .send({ title: 'Visibility Fall', days: ['friday', 'thursday'], visibleToMembers: '1', visibleToPublic: '1', _csrf: csrfToken });
+  const sem = await db.prepare("SELECT * FROM semesters WHERE title = 'Visibility Fall'").get();
+  let rows = (await listClassSchedules()).filter((cs) => cs.semester_id === sem.id);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((r) => r.visible_to_members && r.visible_to_public));
+  await createClass({ day: 'friday', hourPosition: 1, className: 'Visibility Art', semesterId: sem.id });
+  assert.ok((await publicShowcaseClasses()).some((c) => c.className === 'Visibility Art'));
+
+  page = await request(app).get('/admin/settings?tab=semesters').set('Cookie', cookie);
+  assert.match(page.text, /Show schedule to members/);
+  assert.match(page.text, /Show schedule on the public website/);
+
+  // Unchecked boxes on Save turn both off for every day.
+  await request(app).post(`/admin/schedule/semesters/${sem.id}/update`).set('Cookie', cookie).type('form')
+    .send({ title: 'Visibility Fall', days: ['friday', 'thursday'], _csrf: csrfToken });
+  rows = (await listClassSchedules()).filter((cs) => cs.semester_id === sem.id);
+  assert.ok(rows.every((r) => !r.visible_to_members && !r.visible_to_public));
+  assert.ok(!(await publicShowcaseClasses()).some((c) => c.className === 'Visibility Art'));
 });

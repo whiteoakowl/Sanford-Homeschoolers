@@ -22,6 +22,7 @@ const {
   CLASS_DAY_WEEKDAY_FULL,
   parseClassDayValue,
   listClassSchedules,
+  setSemesterScheduleVisibility,
   listActiveClassDays,
   createClassSchedule,
   updateClassSchedule,
@@ -502,8 +503,9 @@ router.post('/schedule/semesters', requireFullAdmin, async (req, res) => {
   try {
     const semester = await createSemester(req.body.title);
     await setSemesterFeesDueDate(semester.id, req.body.feesDueDate);
+    const visibility = { visibleToMembers: req.body.visibleToMembers === '1', visibleToPublic: req.body.visibleToPublic === '1' };
     for (const day of checkedClassDays(req)) {
-      await createClassSchedule({ title: `${semester.title} - ${CLASS_DAY_LABELS[day]}`, dayOfWeek: day, semesterId: semester.id });
+      await createClassSchedule({ title: `${semester.title} - ${CLASS_DAY_LABELS[day]}`, dayOfWeek: day, semesterId: semester.id, ...visibility });
     }
     // The Setup/Cleanup task list needs no copy - every semester shares
     // the same one (utils/taskList.js taskListSectionsForDay).
@@ -548,6 +550,9 @@ router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res)
     for (const cs of existing) {
       if (!days.includes(cs.day_of_week)) await deleteClassSchedule(cs.id);
     }
+    // Show schedule to members / on the public website - every day of
+    // this semester at once.
+    await setSemesterScheduleVisibility(semesterId, { visibleToMembers: req.body.visibleToMembers === '1', visibleToPublic: req.body.visibleToPublic === '1' });
   } catch (err) {
     return res.redirect(back + sep + 'error=' + encodeURIComponent(err.message));
   }
@@ -722,7 +727,6 @@ router.post('/schedule/class-settings', requireFullAdmin, async (req, res) => {
     ageRestrictionDay: req.body.ageRestrictionDay,
     defaultLockByAge: req.body.defaultLockByAge === '1',
     defaultLockByGrade: req.body.defaultLockByGrade === '1',
-    publicSchedule: req.body.publicSchedule === '1',
     cancellationPolicy: ['through_end', 'before_start', 'never'].includes(req.body.cancellationPolicy) ? req.body.cancellationPolicy : 'through_end',
     autoCreditOnParentOrSystemRemoval: req.body.autoCreditOnParentOrSystemRemoval === '1',
     autoCreditOnAdminRemoval: req.body.autoCreditOnAdminRemoval === '1',

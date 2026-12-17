@@ -74,12 +74,6 @@
 
         <section class="portal-dashboard-card portal-dashboard-card-wide">
           <form method="POST" action="/admin/schedule/class-settings" class="class-settings-form">
-            <%# A real request: "Under class settings there should be an
-                option for checking whether or not the class schedule can be
-                viewed publicly" - the co-op-wide switch over each day
-                schedule's own Viewable to Public box. %>
-            <label class="checkbox-option class-settings-row class-settings-lock"><input type="checkbox" name="publicSchedule" value="1" <%= classSettings.publicSchedule ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Class schedule viewable to the public</strong><span class="class-settings-lock-desc">Show classes on the public website (the homepage Classes section). Each day schedule's own "Viewable to Public on Public Homepage" box picks which days show. Off, no classes show publicly at all.</span></span></label>
-
             <div class="class-settings-question">
               <div class="class-settings-question-label">When a class is restricted by age(s):</div>
               <div class="class-settings-question-control">

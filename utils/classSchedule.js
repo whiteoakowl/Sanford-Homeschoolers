@@ -1156,13 +1156,6 @@ const CLASS_SETTINGS_DEFAULTS = {
   // carries over.)
   defaultLockByAge: false,
   defaultLockByGrade: false,
-  // A real request: "Under class settings there should be an option for
-  // checking whether or not the class schedule can be viewed publicly."
-  // The co-op-wide switch over every day schedule's own "Viewable to
-  // Public on Public Homepage" box: off, no class shows on the public
-  // site at all, whatever those boxes say. On by default so the day
-  // schedules already marked public keep showing after this ships.
-  publicSchedule: true,
   cancellationPolicy: 'through_end', // 'through_end' | 'before_start' | 'never'
   autoCreditOnParentOrSystemRemoval: true,
   autoCreditOnAdminRemoval: false,
@@ -1260,6 +1253,27 @@ async function setClassSemester(id, semesterId) {
 // in utils/classDays.js, a standalone leaf module, so utils/volunteers.js
 // can validate a day without a circular require back to this file (which
 // already depends on utils/volunteers.js for getListByDay et al).
+// A real request: "Show schedule on public side of the website should be
+// under each semester setting. Include a check box for showing the
+// schedule on the member side as well." Each semester's two boxes set
+// visible_to_members/visible_to_public on every one of that semester's
+// day schedules at once (the flags everything already enforces - the
+// public homepage Classes section, member browse and registration).
+async function setSemesterScheduleVisibility(semesterId, { visibleToMembers, visibleToPublic }) {
+  await db
+    .prepare('UPDATE class_schedules SET visible_to_members = ?, visible_to_public = ? WHERE semester_id = ?')
+    .run(visibleToMembers ? 1 : 0, visibleToPublic ? 1 : 0, semesterId);
+}
+
+// A semester's box state for its edit form: on only when every one of
+// its day schedules has it on. A semester with no days yet shows the
+// defaults a new day gets (members on, public off).
+function semesterScheduleVisibility(semesterId, classSchedules) {
+  const rows = classSchedules.filter((cs) => cs.semester_id === semesterId);
+  if (!rows.length) return { visibleToMembers: true, visibleToPublic: false };
+  return { visibleToMembers: rows.every((r) => !!r.visible_to_members), visibleToPublic: rows.every((r) => !!r.visible_to_public) };
+}
+
 async function listClassSchedules() {
   return db.prepare('SELECT * FROM class_schedules ORDER BY created_at DESC, id DESC').all();
 }
@@ -1344,7 +1358,6 @@ async function hideClassesNotVisibleToMembers(roomGrid) {
 // non-members still go through Member Registration/Login like today;
 // this is purely "what do you offer," not a new guest-checkout flow.
 async function publicShowcaseClasses() {
-  if (!(await classGlobalSettings()).publicSchedule) return [];
   const grids = await db.prepare('SELECT * FROM class_schedules WHERE visible_to_public = 1').all();
   const results = [];
   for (const grid of grids) {
@@ -3123,6 +3136,8 @@ module.exports = {
   isValidClassDay,
   requireClassDay,
   listClassSchedules,
+  setSemesterScheduleVisibility,
+  semesterScheduleVisibility,
   classScheduleIdsForClass,
   listActiveClassDays,
   listMemberClassDays,
