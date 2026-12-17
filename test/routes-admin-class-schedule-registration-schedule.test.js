@@ -168,14 +168,24 @@ test('Classes > Settings tab: Add a Window form has Schedule Grid, Section, and 
   // multiple") - views/partials/multi-select-checkbox.ejs, not a plain
   // <select>/always-open checkbox list.
   assert.match(page.text, /class="multi-select-checkbox"/);
-  assert.match(page.text, new RegExp(`name="classScheduleIds" value="${mondayScheduleId}"`));
+  // A real request: "Schedule grid choice under registration schedule
+  // still shows a blank Monday Wednesday not attached to a semester" -
+  // only semester grids are offered for a new window.
+  assert.doesNotMatch(page.text, new RegExp(`name="classScheduleIds" value="${mondayScheduleId}"`));
+  {
+    const semId = (await db.prepare("INSERT INTO semesters (title) VALUES ('Window Grid Fall') RETURNING id").get()).id;
+    const gridId = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Window Grid Fall - Friday', 'friday', ?) RETURNING id").get(semId)).id;
+    const page2 = await request(app).get('/admin/schedule?tab=settings&settingsTab=registration-schedule').set('Cookie', admin.cookie);
+    assert.match(page2.text, new RegExp(`name="classScheduleIds" value="${gridId}"`));
+    await db.prepare('DELETE FROM class_schedules WHERE id = ?').run(gridId);
+    await db.prepare('DELETE FROM semesters WHERE id = ?').run(semId);
+  }
   assert.match(page.text, /name="sectionIds" value="[^"]*"/);
   assert.match(page.text, /name="actionTypes" value="parent_teacher"/);
   assert.match(page.text, /name="actionTypes" value="parent_assistant"/);
   assert.match(page.text, /name="actionTypes" value="parent_register_student"/);
   assert.match(page.text, /name="actionTypes" value="student_register_self"/);
   assert.match(page.text, /Teen Co-op/);
-  assert.match(page.text, />\s*Monday\s*</);
 
   await request(app)
     .post('/admin/schedule/registration-windows')

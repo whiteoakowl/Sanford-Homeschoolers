@@ -47,7 +47,14 @@ const checkedScheduleIds = existing ? existing.scheduleIds : [];
     <span class="checkbox-group-label">Schedule Grid</span>
     <%- include('multi-select-checkbox', {
       name: 'classScheduleIds',
-      options: classSchedules.map(function(cs) {
+      // A real request: "Schedule grid choice under registration schedule
+      // still shows a blank Monday Wednesday not attached to a semester."
+      // Only grids that belong to a (non-archived) semester are offered -
+      // plus any this window already has picked, so editing it never
+      // silently drops one.
+      options: classSchedules.filter(function(cs) {
+        return semesters.some(function(s) { return s.id === cs.semester_id; }) || checkedScheduleIds.map(String).includes(String(cs.id));
+      }).map(function(cs) {
         var sem = semesters.find(function(s) { return s.id === cs.semester_id; });
         return { value: cs.id, label: cs.title + (sem ? ` (${sem.title})` : '') };
       }),
