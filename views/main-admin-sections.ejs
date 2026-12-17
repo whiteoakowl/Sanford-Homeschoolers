@@ -24,8 +24,8 @@
         section can still be given one, it's just not shown as a table
         column anymore). %>
     <h1>Sections</h1>
-    <div class="roster-btn-row no-print">
-      <button type="button" class="roster-action-btn" onclick="document.getElementById('add-section-dialog').showModal()">+ Add Section</button>
+    <div class="roster-btn-row roster-btn-row-fit-text no-print sections-add-row">
+      <button type="button" class="roster-action-btn sections-add-btn" onclick="document.getElementById('add-section-dialog').showModal()">+ Add Section</button>
     </div>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -50,7 +50,6 @@
           <%- include('partials/multi-select-checkbox', { name: 'autoTeacherScheduleIds', options: gridOptions, selected: [], placeholder: 'Off' }) %>
         </div>
         <label class="checkbox-option"><input type="checkbox" name="grantsTeacherPortal" value="1" /> Give parents in this section the Co-op Teacher Portal</label>
-        <p class="hint">Grade and age auto-add are set on the section after it's created.</p>
         <div class="notes-dialog-actions">
           <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
           <button type="submit" class="primary-btn">+ Add Section</button>
