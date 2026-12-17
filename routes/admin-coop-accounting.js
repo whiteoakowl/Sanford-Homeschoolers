@@ -134,6 +134,15 @@ router.post('/coop-accounting/enrollment-fees/policies', requireAdmin, async (re
   res.redirect(back(semesterId, id ? 'notice' : 'error', id ? 'Policy added.' : 'Enter a policy title.') + '#policies');
 });
 
+// Drag-and-drop order (public/js/policy-reorder.js). Registered before
+// /policies/:id so "reorder" isn't read as a policy id.
+router.post('/coop-accounting/enrollment-fees/policies/reorder', requireAdmin, async (req, res) => {
+  const semesterId = parseInt(req.body.semesterId, 10);
+  if (!semesterId) return res.status(400).json({ ok: false, error: 'Choose a semester first.' });
+  await fees.reorderPolicies(semesterId, req.body.ids);
+  res.json({ ok: true });
+});
+
 router.post('/coop-accounting/enrollment-fees/policies/:id', requireAdmin, async (req, res) => {
   const policy = await db.prepare('SELECT * FROM coop_enrollment_policies WHERE id = ?').get(parseInt(req.params.id, 10));
   if (!policy) return res.redirect(back('', 'error', 'That policy was not found.'));

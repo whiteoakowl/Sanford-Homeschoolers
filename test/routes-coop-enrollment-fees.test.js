@@ -288,3 +288,34 @@ test('Category page: add transactions to a category and take them back out', asy
   assert.equal((await transactions.getTransaction(t1)).accounting_category_id, catId);
   assert.equal((await transactions.getTransaction(t2)).accounting_category_id, null);
 });
+
+// A real request: "When deleting a policy it should disappear immediately.
+// Should also be able to move and reorder the policies just like moving
+// classes on the schedule grid" (and "Its not deleting at all" - the
+// background save was posting Delete to the form's Save address).
+test('policies: drag handles reorder them (saved right away) and Delete removes one', async () => {
+  const semesterId = await createSemester('Policy Order Fall');
+  const cookie = await loginAsAdmin();
+  const fees = require('../utils/coopEnrollmentFees');
+  const a = await fees.addPolicy(semesterId, { title: 'Order A' });
+  const b = await fees.addPolicy(semesterId, { title: 'Order B' });
+  const c = await fees.addPolicy(semesterId, { title: 'Order C' });
+  const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  const _csrf = extractCsrf(page.text);
+  assert.match(page.text, new RegExp(`data-policy-row="${a}"`));
+  assert.match(page.text, /class="policy-drag-handle"/);
+  assert.match(page.text, /\/js\/policy-reorder\.js/);
+
+  const res = await request(app).post('/admin/coop-accounting/enrollment-fees/policies/reorder').set('Cookie', cookie).set('X-CSRF-Token', _csrf)
+    .send({ semesterId: String(semesterId), ids: [String(c), String(a), String(b)] });
+  assert.equal(res.status, 200);
+  assert.deepEqual((await fees.listPolicies(semesterId)).map((p) => p.title), ['Order C', 'Order A', 'Order B']);
+
+  await request(app).post(`/admin/coop-accounting/enrollment-fees/policies/${a}/delete`).set('Cookie', cookie).type('form').send({ _csrf });
+  assert.deepEqual((await fees.listPolicies(semesterId)).map((p) => p.title), ['Order C', 'Order B']);
+});
+
+test('background save posts to the clicked button\'s own formaction (e.g. Delete inside an edit form)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'js', 'background-save.js'), 'utf8');
+  assert.match(src, /submitter && submitter\.hasAttribute\('formaction'\) \? submitter\.formAction : form\.action/);
+});

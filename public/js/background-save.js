@@ -220,7 +220,11 @@
     if (busy.has(form)) return;
     busy.add(form);
     showToast('Saving…');
-    const action = form.action;
+    // A button's own formaction (e.g. a Delete button inside an edit
+    // form) wins over the form's action - a real bug report: "When
+    // deleting a policy it should disappear immediately" (Delete was
+    // posting to the form's Save address instead).
+    const action = submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action;
     let data;
     try {
       data = submitter ? new FormData(form, submitter) : new FormData(form);
@@ -294,8 +298,10 @@
     if (e.defaultPrevented) return;
     const form = e.target;
     if (!eligible(form)) return;
-    e.preventDefault();
     const submitter = e.submitter && e.submitter.form === form ? e.submitter : null;
+    if (submitter && submitter.hasAttribute('formaction') && /print|pdf|export|download|\.csv|\.xlsx/i.test(submitter.getAttribute('formaction'))) return;
+    if (submitter && submitter.getAttribute('formtarget') && submitter.getAttribute('formtarget') !== '_self') return;
+    e.preventDefault();
     send(form, submitter, () => nativeSubmit.call(form));
   });
 

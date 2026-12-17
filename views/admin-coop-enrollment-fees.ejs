@@ -83,9 +83,13 @@
           <% if (policies.length === 0) { %>
             <p class="roster-empty">No policies yet. Add the first one below.</p>
           <% } else { %>
-            <ol class="enrollment-policy-admin-list">
+            <%# A real request: "be able to move and reorder the policies just
+                like moving classes on the schedule grid" - drag the handle;
+                public/js/policy-reorder.js saves the order on drop. %>
+            <ol class="enrollment-policy-admin-list" data-policy-list data-semester-id="<%= selectedSemesterId %>">
               <% policies.forEach(function(p) { %>
-                <li class="enrollment-policy-admin-item">
+                <li class="enrollment-policy-admin-item" data-policy-row="<%= p.id %>">
+                  <span class="policy-drag-handle" aria-label="Drag to reorder" title="Drag to reorder"><svg class="icon"><use href="#icon-menu"/></svg> Drag to move</span>
                   <form method="POST" action="/admin/coop-accounting/enrollment-fees/policies/<%= p.id %>" class="stack-form">
                     <label>Policy Title
                       <input type="text" name="title" value="<%= p.title %>" maxlength="200" required />
@@ -158,6 +162,6 @@
 
     <% if (printMode) { %></div><% } %>
   </main>
-  <% if (printMode) { %><script src="/js/print-auto.js"></script><% } %>
+  <% if (printMode) { %><script src="/js/print-auto.js"></script><% } else { %><script src="/js/policy-reorder.js"></script><% } %>
 </body>
 </html>

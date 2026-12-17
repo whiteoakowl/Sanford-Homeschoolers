@@ -224,6 +224,18 @@ async function updatePolicy(id, { title, description }) {
   return true;
 }
 
+// A real request: "be able to move and reorder the policies just like
+// moving classes on the schedule grid" - ids in their new order; only
+// that semester's own policies move.
+async function reorderPolicies(semesterId, ids) {
+  const list = [...new Set([].concat(ids || []).map((v) => parseInt(v, 10)).filter((n) => n > 0))];
+  await db.withTransaction(async (tx) => {
+    for (let i = 0; i < list.length; i += 1) {
+      await tx.prepare('UPDATE coop_enrollment_policies SET position = ? WHERE id = ? AND semester_id = ?').run(i + 1, list[i], semesterId);
+    }
+  });
+}
+
 async function deletePolicy(id) {
   await db.prepare('DELETE FROM coop_enrollment_policies WHERE id = ?').run(id);
 }
@@ -309,6 +321,7 @@ module.exports = {
   addPolicy,
   updatePolicy,
   deletePolicy,
+  reorderPolicies,
   getAgreement,
   formForCharge,
   chargesNeedingSignature,
