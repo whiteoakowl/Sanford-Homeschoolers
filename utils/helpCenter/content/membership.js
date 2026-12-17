@@ -32,12 +32,12 @@ module.exports = {
       keywords: ['status', 'pending', 'approved', 'locked', 'suspended', 'membership status', 'renew', 'renewal', 'expire'],
       body: [
         { table: { head: ['What you see', 'What it means'], rows: [
-          ['"Your registration is still awaiting admin approval" when signing in', 'Your membership request hasn\'t been approved yet.'],
+          ['"Your registration is still awaiting admin approval" when signing in', 'Your membership request hasn\'t been approved yet. You\'ll get an email when it\'s approved or denied.'],
           ['You sign in normally', 'Your membership is active.'],
           ['"Your account has been locked by an administrator"', 'The co-op has locked your account. You can still view your balance on **Accounting**. Use **Contact Admins** for anything else.'],
         ] } },
         { p: 'Your account details, including its status, are shown at the bottom of **My Profile**, **Edit**.' },
-        { note: 'The website doesn\'t have a membership renewal form. Ask a co-op admin with **Contact Admins** about renewing. To close your account, see **Deleting your account**.' },
+        { note: 'When it\'s time to renew, the co-op sends a membership renewal invoice to your family\'s **Accounting** page. Ask a co-op admin with **Contact Admins** about anything else. To close your account, see **Deleting your account**.' },
       ],
       related: ['how-membership-works', 'view-your-account-balance'],
     },

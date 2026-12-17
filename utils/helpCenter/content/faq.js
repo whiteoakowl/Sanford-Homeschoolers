@@ -29,7 +29,7 @@ module.exports = [
   { q: 'Can I send a private message to another member?', a: 'No. The site doesn\'t have private messages. Use **Chat**, **Contact Admins**, or the **Member Directory**.', article: 'no-direct-messages', audiences: ['member'] },
   { q: 'How do I find announcements?', a: 'On your portal **Home** page, and in your **Notifications** inbox.', article: 'find-announcements', audiences: ['member'] },
   { q: 'How do I change my password?', a: 'Open **My Profile**, select **Edit**, enter and confirm a new password, and select **Save**.', article: 'change-password', audiences: ['member'] },
-  { q: 'I forgot my password. What do I do?', a: 'Ask the co-op, or another parent in your family, to set a new one for you.', article: 'forgot-password', audiences: ['member'] },
+  { q: 'I forgot my password. What do I do?', a: 'On the login page, select **Forgot password?** and we\'ll email you a link to set a new one.', article: 'forgot-password', audiences: ['member'] },
   { q: 'How do I update my profile?', a: 'Open **My Profile**, select **Edit**, make changes, and select **Save**.', article: 'edit-your-profile', audiences: ['member'] },
   { q: 'How do I change my notification settings?', a: 'Open **Settings**, then **Notifications**, check Email, Text or Push for each type, and select **Save**.', article: 'notification-preferences', audiences: ['member'] },
   { q: 'How do I get notifications on my phone?', a: 'Open **Notification Preferences** on your phone and select **Turn on for this device**.', article: 'push-notifications', audiences: ['member'] },

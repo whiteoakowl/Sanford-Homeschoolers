@@ -24,17 +24,18 @@ module.exports = {
     {
       slug: 'forgot-password',
       title: 'I forgot my password',
-      summary: 'Ask the co-op, or another parent in your family, to reset it.',
+      summary: 'Use Forgot password? on the login page to get a reset link by email.',
       audiences: ['member'],
-      keywords: ['forgot password', 'reset password', 'locked out', 'can\'t sign in', 'password recovery'],
+      keywords: ['forgot password', 'reset password', 'locked out', 'can\'t sign in', 'password recovery', 'reset link'],
       body: [
-        { p: 'The website doesn\'t have a "forgot password" email. To get back in:' },
-        { list: [
-          'Ask the co-op to reset your password. Talk to a co-op leader in person, or have a family member send a request with **Contact Admins**.',
-          'If another parent in your family can sign in, they can set a new password for you on their **My Profile**, **Edit** page, under **Additional Parents / Guardians**.',
-          'Students: ask your parent. They can reset your password the same way.',
+        { steps: [
+          'On the **Member Login** page, select **Forgot password?**.',
+          'Enter the email you log in with and select **Send Reset Link**.',
+          'Open the email **Reset your password** (check your spam folder too) and select the link.',
+          'Type a **New Password** (at least 8 characters) twice and select **Reset Password**, then log in with it.',
         ] },
-        { p: 'After you\'re back in, change your password to one only you know.' },
+        { note: 'The link works once and expires after 60 minutes. Asking for a new link cancels any older one.' },
+        { p: 'No email? Make sure you typed the email your account uses. You can also ask the co-op, or another parent in your family can set a new password for you on their **My Profile**, **Edit** page, under **Additional Parents / Guardians**. Students: ask your parent.' },
       ],
       related: ['change-password', 'sign-in'],
     },

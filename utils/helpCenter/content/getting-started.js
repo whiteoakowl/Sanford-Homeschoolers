@@ -142,6 +142,7 @@ module.exports = {
             'Select **Submit Message**.',
           ],
         },
+        { p: 'Your message is emailed to the admin in charge of that department, and their reply comes to **Your Email**.' },
         { tip: 'To report a problem with the website itself, use **Website Feedback and Support** on the Parent Portal Home page instead.' },
       ],
       related: ['website-feedback'],

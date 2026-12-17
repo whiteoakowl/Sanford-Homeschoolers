@@ -51,6 +51,7 @@ module.exports = {
           'The child\'s status changes to show they\'re signed up.',
         ] },
         { p: 'If the class has a price, the charge is added to your family\'s **Accounting** page (billed to the Primary Parent).' },
+        { p: 'You get an email when the registration is confirmed, or when the class is full and your child is added to the waitlist (and again if a spot opens up).' },
         { note: 'You can only register while the class is **Open**. Classes outside their registration window show **Closed**.' },
       ],
       related: ['class-registration-statuses', 'withdraw-from-a-class', 'view-your-account-balance'],

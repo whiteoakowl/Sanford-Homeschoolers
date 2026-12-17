@@ -17,7 +17,7 @@ module.exports = [
   { q: 'How do I record a payment?', a: '**Accounting**, **Payments**, **+ Add Payment**, choose the method and member, and **Collect Payment**.', article: 'main-admin-payments', audiences: ['main_admin'] },
   { q: 'Does the site take credit cards?', a: 'No. Credit Card only records a card payment taken elsewhere; card details are never stored.', article: 'main-admin-payments', audiences: ['main_admin'] },
   { q: 'How do I create an event?', a: '**Events**, **+ New Event**, fill it in, **Create Draft**, build it, then **Publish**.', article: 'main-admin-events', audiences: ['main_admin'] },
-  { q: 'How do I turn off text messages for a notification?', a: '**Settings**, **Text/Email Notifications**, select the type, uncheck **Text**, and **Save**.', article: 'main-admin-notifications', audiences: ['main_admin'] },
+  { q: 'How do I turn off text messages for a notification?', a: '**Settings**, **Text/Email Notifications**, click the category to open it, uncheck **Text**, and **Save**.', article: 'main-admin-notifications', audiences: ['main_admin'] },
   { q: 'How do I change the public website?', a: '**Settings**, **Public Homepage**, **Edit Site** on a computer, then **Publish**.', article: 'main-admin-public-website', audiences: ['main_admin'] },
   { q: 'How do I lock a family that hasn\'t paid?', a: '**Members**, use the lock icon. They can only see **Accounting** until unlocked.', article: 'main-admin-archive-lock', audiences: ['main_admin'] },
 ];

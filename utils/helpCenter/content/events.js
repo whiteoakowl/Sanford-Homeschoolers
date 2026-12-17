@@ -41,6 +41,7 @@ module.exports = {
           'When registration is closed (past its deadline, or full), the event shows it as **Closed**.',
           'Fees are added to your family\'s **Accounting** page and billed to the Primary Parent. See **How do I pay?**',
           'Your registrations appear under **My Registration** on the event, on **My Event Registrations**, and on **My Profile**, **Event Signups**.',
+          'You get a confirmation email when you\'re registered. For a paid ticket paid online, it comes once the payment goes through.',
         ] },
       ],
       related: ['my-event-registrations', 'event-guests-and-signups', 'view-your-account-balance'],
