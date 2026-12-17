@@ -66,3 +66,17 @@ test('Admin uploads a card photo in the builder; the member card shows it; remov
   assert.equal((await db.prepare('SELECT image_key FROM trainings WHERE id = ?').get(trainingId)).image_key, null);
   assert.match((await teacher.get('/teacher/training')).text, /class="training-card-scene"/);
 });
+
+// A real request: "Main admin portal. Trainings. When archived the button
+// should change to archive[d]."
+test('an archived training shows its Archive button as "Archived" (click to un-archive)', async () => {
+  const trainingId = await T.createTraining({ title: 'Archive Me', estimatedMinutes: 5 });
+  const admin = request.agent(app);
+  await admin.post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123', next: '/main-admin' });
+  let page = await admin.get(`/main-admin/training/${trainingId}/builder`);
+  assert.match(page.text, />Archive<\/button>/);
+  await T.setTrainingStatus(trainingId, 'archived');
+  page = await admin.get(`/main-admin/training/${trainingId}/builder`);
+  assert.match(page.text, /<input type="hidden" name="status" value="draft" \/>\s*(<%#[\s\S]*?%>)?\s*<button type="submit" class="roster-action-btn roster-action-btn-on" aria-pressed="true"[^>]*>Archived<\/button>/);
+  assert.doesNotMatch(page.text, /Move to Draft/);
+});

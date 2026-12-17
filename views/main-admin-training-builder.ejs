@@ -35,7 +35,10 @@
         <% } else { %>
           <form method="POST" action="/main-admin/training/<%= training.id %>/status" class="inline-block-form">
             <input type="hidden" name="status" value="draft" />
-            <button type="submit" class="roster-action-btn">Move to Draft</button>
+            <%# A real request: "When archived the button should change to
+                archive[d]." Same button, now showing the state; clicking
+                it un-archives (back to Draft). %>
+            <button type="submit" class="roster-action-btn roster-action-btn-on" aria-pressed="true" title="Archived - click to un-archive (back to Draft)">Archived</button>
           </form>
         <% } %>
         <% if (training.status === 'draft') { %>

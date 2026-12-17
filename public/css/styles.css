@@ -20115,3 +20115,7 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .view-toggle-icons-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 0.4rem; }
 .view-toggle-icons-row .class-schedule-view-toggle,
 .view-toggle-icons-row .acct-page-icons { margin: 0; }
+
+/* A pressed state for a toolbar button that shows a setting is on (e.g.
+   a training's "Archived" button - click again to undo). */
+.roster-action-btn.roster-action-btn-on { background: var(--brand-dark, var(--brand)); color: #fff; border-color: var(--brand-dark, var(--brand)); }
