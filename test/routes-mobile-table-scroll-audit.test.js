@@ -57,12 +57,12 @@ test('Every real (non-print) page whose table had no .roster-scroll wrapper now 
   const adminCookie = await loginAsAdmin();
   const mainAdminCookie = await loginAsMainAdmin();
 
+  // (Main Admin > Notifications is now an expandable list, not a table.)
   // notifications/publications always have at least one real row (seeded
   // notification types / no rows needed to prove the wrapper exists in
   // the template); Library's own two tabs can legitimately render empty
   // in a fresh test db, so those accept either outcome.
   const alwaysRendered = [
-    { url: '/main-admin/notifications', cookie: mainAdminCookie },
     { url: '/main-admin/publications', cookie: mainAdminCookie },
     { url: '/notifications/preferences', cookie: mainAdminCookie },
   ];

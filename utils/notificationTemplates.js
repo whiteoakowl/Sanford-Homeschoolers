@@ -16,80 +16,95 @@ const db = require('../db');
 // settings page's own section heading; `placeholders` is shown there as
 // a hint, never enforced - an admin can leave one out or use it twice,
 // same as membership_letter_templates' own {{name}} today.
+// typeKey: the notification type (Main Admin > Notifications row) each
+// message is listed under.
 const TEMPLATE_DEFINITIONS = {
   floater_assignment_default: {
+    typeKey: 'floater_assignment',
     label: 'Starting text (editable before every send)',
     group: 'Floater Assignments',
     hasSubject: false,
     placeholders: ['position', 'hour', 'room'],
   },
   setup_cleanup_assignment_default: {
+    typeKey: 'setup_cleanup_assignment',
     label: 'Starting text (editable before every send)',
     group: 'Setup/Cleanup Assignments',
     hasSubject: false,
     placeholders: ['team', 'tasks'],
   },
   class_waitlist_promoted: {
+    typeKey: 'class_waitlist_promoted',
     label: 'Moved off the waitlist',
     group: 'Class Waitlist',
     hasSubject: true,
     placeholders: ['className', 'studentName'],
   },
   class_registration_confirmed: {
+    typeKey: 'class_registration',
     label: 'Registration confirmed',
     group: 'Class Registration',
     hasSubject: true,
     placeholders: ['className', 'studentName'],
   },
   class_registration_waitlisted: {
+    typeKey: 'class_registration',
     label: 'Class full - added to waitlist',
     group: 'Class Registration',
     hasSubject: true,
     placeholders: ['className', 'studentName', 'waitlistPosition'],
   },
   event_registration_confirmed: {
+    typeKey: 'event_registration',
     label: 'Registration confirmed',
     group: 'Event Registration',
     hasSubject: true,
     placeholders: ['eventTitle', 'memberName'],
   },
   event_registration_waitlisted: {
+    typeKey: 'event_registration',
     label: 'Event full - added to waitlist',
     group: 'Event Registration',
     hasSubject: true,
     placeholders: ['eventTitle', 'memberName', 'waitlistPosition'],
   },
   event_waitlist_promoted: {
+    typeKey: 'event_waitlist_promoted',
     label: 'Moved off the waitlist',
     group: 'Event Waitlist',
     hasSubject: true,
     placeholders: ['eventTitle', 'memberName'],
   },
   event_submission_decided_approved: {
+    typeKey: 'event_submission_decided',
     label: 'Submitted event approved',
     group: 'Event Submissions',
     hasSubject: true,
     placeholders: ['eventTitle'],
   },
   event_submission_decided_rejected: {
+    typeKey: 'event_submission_decided',
     label: 'Submitted event not approved',
     group: 'Event Submissions',
     hasSubject: true,
     placeholders: ['eventTitle'],
   },
   event_cancelled: {
+    typeKey: 'event_cancelled',
     label: 'Event cancelled',
     group: 'Event Cancellation',
     hasSubject: true,
     placeholders: ['eventTitle'],
   },
   babysitter_submission_decided_approved: {
+    typeKey: 'babysitter_submission_decided',
     label: 'Babysitter profile approved',
     group: 'Babysitter Profiles',
     hasSubject: true,
     placeholders: [],
   },
   babysitter_submission_decided_rejected: {
+    typeKey: 'babysitter_submission_decided',
     label: 'Babysitter profile not approved',
     group: 'Babysitter Profiles',
     hasSubject: true,

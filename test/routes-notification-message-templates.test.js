@@ -77,7 +77,11 @@ test('Main Admin: /main-admin/notifications shows every template grouped, and sa
   const admin = await loginAsMainAdmin();
   const page = await request(app).get('/main-admin/notifications').set('Cookie', admin.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /Floater Assignments/);
+  // Each default message sits inside its own notification type's drop-down.
+  assert.match(page.text, /<details class="notification-type" id="notify-floater_assignment">[\s\S]*?\{\{position\}\}[\s\S]*?<\/details>/);
+  assert.match(page.text, /<details class="notification-type" id="notify-class_registration">[\s\S]*?templates\/class_registration_confirmed[\s\S]*?templates\/class_registration_waitlisted[\s\S]*?<\/details>/);
+  assert.match(page.text, /<details class="notification-type" id="notify-membership_approved">[\s\S]*?Approval\/Denial Letters[\s\S]*?<\/details>/);
+  assert.doesNotMatch(page.text, /<dialog id="notify-dialog-/);
   assert.match(page.text, /Class Registration/);
   assert.match(page.text, /Event Registration/);
   assert.match(page.text, /\{\{position\}\}/);
@@ -89,12 +93,14 @@ test('Main Admin: /main-admin/notifications shows every template grouped, and sa
     .type('form')
     .send({ subject: 'Cancelled: {{eventTitle}}', body: 'We had to cancel {{eventTitle}} - sorry!', _csrf: csrfToken });
   assert.equal(saveRes.status, 302);
+  assert.match(saveRes.headers.location, /\?open=event_cancelled&.*#notify-event_cancelled$/);
 
   const row = await db.prepare("SELECT * FROM notification_message_templates WHERE template_key = 'event_cancelled'").get();
   assert.equal(row.subject, 'Cancelled: {{eventTitle}}');
   assert.equal(row.body, 'We had to cancel {{eventTitle}} - sorry!');
 
-  const after = await request(app).get('/main-admin/notifications').set('Cookie', admin.cookie);
+  const after = await request(app).get('/main-admin/notifications?open=event_cancelled').set('Cookie', admin.cookie);
+  assert.match(after.text, /<details class="notification-type" id="notify-event_cancelled" open>/);
   assert.match(after.text, /We had to cancel \{\{eventTitle\}\} - sorry!/);
 });
 
@@ -177,4 +183,26 @@ test('a class_waitlist_promoted notification actually sent uses the stored (poss
   assert.ok(notif, 'expected a class_waitlist_promoted notification to have been created');
   assert.equal(notif.title, 'Spot opened: Template Test Class');
   assert.equal(notif.body, 'Waitlisted Kid, you are in for Template Test Class now!');
+});
+
+// A real request: "Email settings under site settings should also go on
+// the notifications page under each category title."
+test('Main Admin Notifications shows the Website Settings admin emails under their categories and saves them', async () => {
+  const admin = await loginAsMainAdmin();
+  const page = await request(app).get('/main-admin/notifications').set('Cookie', admin.cookie);
+  for (const kind of ['transactions', 'contact', 'account']) {
+    assert.match(page.text, new RegExp(`id="notify-admin-${kind}"[\\s\\S]*?action="/main-admin/notifications/admin-email/${kind}"`));
+  }
+  assert.match(page.text, /id="notify-website_contact_message"[\s\S]*?admin-email\/contact[\s\S]*?<\/details>/);
+  assert.match(page.text, /id="notify-member_delete_request"[\s\S]*?admin-email\/account[\s\S]*?<\/details>/);
+
+  const csrfToken = extractCsrf(page.text);
+  const saved = await request(app).post('/main-admin/notifications/admin-email/transactions').set('Cookie', admin.cookie).type('form')
+    .send({ _csrf: csrfToken, emails: 'treasurer@example.com, board@example.com', open: 'admin-transactions' });
+  assert.match(saved.headers.location, /open=admin-transactions&notice=/);
+  assert.deepEqual(await require('../utils/websiteSettings').adminEmailsFor('transactions'), ['treasurer@example.com', 'board@example.com']);
+
+  const bad = await request(app).post('/main-admin/notifications/admin-email/contact').set('Cookie', admin.cookie).type('form').send({ _csrf: csrfToken, emails: 'nope' });
+  assert.match(bad.headers.location, /error=/);
+  assert.deepEqual(await require('../utils/websiteSettings').adminEmailsFor('contact'), ['info@sanfordhomeschoolers.com']);
 });

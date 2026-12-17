@@ -1748,9 +1748,28 @@ body.public-page .roster-empty {
 
 /* Main Admin > Notifications table: "click to view the popup and edit" -
    each row opens its own type's dialog instead of an inline toggle. */
-.notification-type-row { cursor: pointer; }
-.notification-type-row:hover td,
-.notification-type-row:focus-visible td { background: var(--orange-bg); }
+/* Main Admin > Notifications: each type opens in place to show its
+   send options and default messages. */
+.notification-type-list { display: flex; flex-direction: column; gap: 0.5rem; max-width: 46rem; }
+.notification-type { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.notification-type-summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; cursor: pointer; list-style: none; }
+.notification-type-summary::-webkit-details-marker { display: none; }
+.notification-type-summary:hover,
+.notification-type-summary:focus-visible { background: var(--orange-bg); border-radius: 8px; }
+.notification-type-label { font-weight: 600; flex: 1 1 auto; min-width: 0; }
+.notification-type-meta { color: var(--muted-dark); font-size: 0.85rem; text-align: right; }
+.notification-type-chevron { flex: 0 0 auto; width: 1rem; height: 1rem; transition: transform 0.15s ease; }
+.notification-type[open] .notification-type-chevron { transform: rotate(180deg); }
+.notification-type-body { padding: 0 0.9rem 0.9rem; border-top: 1px solid var(--border); }
+.notification-channels-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0.75rem 0; }
+.notification-channels-title { font-weight: 600; width: 100%; }
+.notification-messages-title { font-size: 1rem; margin: 1rem 0 0.5rem; }
+.notification-template-form { padding: 0.75rem 0; border-top: 1px dashed var(--border); }
+.notification-template-label { font-weight: 600; }
+@media (max-width: 600px) {
+  .notification-type-summary { flex-wrap: wrap; }
+  .notification-type-meta { order: 3; width: 100%; text-align: left; }
+}
 
 /* A real bug report: Co-op Class Settings (General tab) forced the whole
    page wider than a phone screen. One contributor: the "Consider the
@@ -19781,3 +19800,5 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 
 /* "Hello, [name]" above a portal home page's own title. */
 .portal-greeting { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 600; color: var(--muted-dark); }
+.notification-list-heading { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
+.notification-admin-email-form { padding: 0.75rem 0 0; }

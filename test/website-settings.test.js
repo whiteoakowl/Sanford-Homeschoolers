@@ -47,35 +47,39 @@ test('both settings gears show a Website Settings card that opens the form', asy
   for (const url of ['/main-admin/settings/website-settings', '/admin/settings/website-settings']) {
     const page = await agent.get(url);
     assert.equal(page.status, 200, url);
-    for (const name of ['siteName', 'city', 'state', 'transactionsEmail', 'contactEmail', 'accountEmail']) assert.match(page.text, new RegExp(`name="${name}"`), `${url} ${name}`);
-    assert.match(page.text, /value="info@sanfordhomeschoolers\.com"/);
+    for (const name of ['siteName', 'city', 'state']) assert.match(page.text, new RegExp(`name="${name}"`), `${url} ${name}`);
+    // "The admin email address settings shouldn't be under site settings at all."
+    assert.doesNotMatch(page.text, /name="(transactionsEmail|contactEmail|accountEmail|emails)"/, url);
   }
 });
 
-test('saving sets the website name, location and admin email addresses; bad emails are rejected', async () => {
+test('saving sets the website name and location; admin emails are set on Notifications', async () => {
   const agent = await login();
   const page = await agent.get('/main-admin/settings/website-settings');
-  const bad = await agent.post('/main-admin/settings/website-settings').type('form').send({ _csrf: csrfOf(page.text), siteName: 'X', contactEmail: 'not-an-email' });
+  const bad = await agent.post('/main-admin/settings/website-settings').type('form').send({ _csrf: csrfOf(page.text), siteName: '' });
   assert.equal(bad.status, 400);
-  assert.match(bad.text, /Public contact form: enter valid email/);
+  assert.match(bad.text, /Enter a website name/);
 
   const ok = await agent.post('/admin/settings/website-settings').type('form').send({
     _csrf: csrfOf(page.text),
     siteName: 'Sanford Co-op',
     city: 'Sanford',
     state: 'NC',
-    transactionsEmail: 'treasurer@example.com, Board@Example.com',
-    contactEmail: 'hello@example.com',
-    accountEmail: 'admin@example.com',
   });
   assert.equal(ok.status, 302);
   const s = await websiteSettings.getWebsiteSettings();
   assert.equal(s.siteName, 'Sanford Co-op');
   assert.equal(s.city, 'Sanford');
   assert.equal(s.state, 'NC');
+  const notifPage = await agent.get('/main-admin/notifications');
+  for (const [kind, emails] of [['transactions', 'treasurer@example.com, Board@Example.com'], ['contact', 'hello@example.com'], ['account', 'admin@example.com']]) {
+    const res = await agent.post(`/main-admin/notifications/admin-email/${kind}`).type('form').send({ _csrf: csrfOf(notifPage.text), emails });
+    assert.match(res.headers.location, /notice=/, kind);
+  }
   assert.deepEqual(await websiteSettings.adminEmailsFor('transactions'), ['treasurer@example.com', 'board@example.com']);
   assert.equal((await db.prepare('SELECT org_name FROM site_settings WHERE id = 1').get()).org_name, 'Sanford Co-op');
-  assert.equal(await websiteSettings.emailFooterLine(), 'Sanford Co-op - Sanford, NC');
+  // City and state are saved but never added to emails.
+  assert.equal(await websiteSettings.emailFooterLine(), 'Sanford Co-op');
 });
 
 test('contact form, membership requests and refund requests email the addresses set', async () => {

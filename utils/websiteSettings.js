@@ -1,8 +1,7 @@
-// Website Settings (Main Admin and Co-op Admin settings gear) - a real
-// request: "add email address for where transaction email notifications
-// are sent to admins, add email for where public contact form emails are
-// sent, add email for where website and account information is sent to
-// admins. Set website name, city and state location."
+// Website Settings (Main Admin and Co-op Admin settings gear) - website
+// name, city and state. This module also holds the admin notice email
+// addresses (transactions, public contact form, website & account
+// information), which are edited on Main Admin > Notifications.
 //
 // The website name lives in site_settings.org_name (read app-wide), and
 // is also written into the website editor's draft and published Site
@@ -65,23 +64,33 @@ async function saveWebsiteSettings(body) {
   const city = String(body.city || '').trim().slice(0, 80);
   const state = String(body.state || '').trim().slice(0, 40);
   if (!siteName) return { ok: false, error: 'Enter a website name.' };
-  const emails = {};
-  const labels = { transactions: 'Transaction notifications', contact: 'Public contact form', account: 'Website & account information' };
-  for (const kind of Object.keys(EMAIL_KEYS)) {
-    const list = parseEmailList(body[`${kind}Email`]);
-    if (!list) return { ok: false, error: `${labels[kind]}: enter valid email addresses, separated by commas.` };
-    emails[kind] = list.join(', ');
-  }
-  if (!emails.contact) return { ok: false, error: 'Public contact form: enter at least one email address.' };
   await setSiteNameEverywhere(siteName);
   await setAppSetting('site_city', city);
   await setAppSetting('site_state', state);
-  for (const [kind, key] of Object.entries(EMAIL_KEYS)) await setAppSetting(key, emails[kind]);
   try {
     require('./siteAppPages').clearPublicFooterCache();
   } catch {
     // cache module optional
   }
+  return { ok: true };
+}
+
+// The three admin email boxes - set on Main Admin > Notifications under
+// each category (real requests: "Email settings ... should also go on the
+// notifications page under each category title" and "The admin email
+// address settings shouldn't be under site settings at all").
+const ADMIN_EMAIL_KINDS = {
+  transactions: { label: 'Transaction notifications', covers: 'Online payments received and refund requests.', required: false },
+  contact: { label: 'Public contact form', covers: "Messages sent from the website's Contact page.", required: true },
+  account: { label: 'Website & account information', covers: 'New membership requests and deleted accounts.', required: false },
+};
+
+async function saveAdminEmail(kind, value) {
+  if (!ADMIN_EMAIL_KINDS[kind]) return { ok: false, error: 'Unknown email setting.' };
+  const list = parseEmailList(value);
+  if (!list) return { ok: false, error: `${ADMIN_EMAIL_KINDS[kind].label}: enter valid email addresses, separated by commas.` };
+  if (ADMIN_EMAIL_KINDS[kind].required && !list.length) return { ok: false, error: `${ADMIN_EMAIL_KINDS[kind].label}: enter at least one email address.` };
+  await setAppSetting(EMAIL_KEYS[kind], list.join(', '));
   return { ok: true };
 }
 
@@ -109,12 +118,15 @@ async function emailAdmins(kind, subject, message, opts = {}) {
   return results;
 }
 
-// "Sanford Homeschoolers - Sanford, NC" for the bottom of every email.
+// The website name for the bottom of every email. City and state stay off
+// emails (a real request: "City and state under site settings does not go
+// on the email").
 async function emailFooterLine() {
   const site = (await db.prepare('SELECT org_name FROM site_settings WHERE id = 1').get()) || {};
-  const place = [await appSetting('site_city', ''), await appSetting('site_state', '')].filter(Boolean).join(', ');
-  return [site.org_name || DEFAULT_SITE_NAME, place].filter(Boolean).join(' - ');
+  return site.org_name || DEFAULT_SITE_NAME;
 }
 
 module.exports = {
+  ADMIN_EMAIL_KINDS,
+  saveAdminEmail,
   emailFooterLine, getWebsiteSettings, saveWebsiteSettings, adminEmailsFor, emailAdmins, parseEmailList, DEFAULT_CONTACT_EMAIL };

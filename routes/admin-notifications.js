@@ -28,7 +28,19 @@ router.get('/', async (req, res) => {
   // it from anywhere before this - the Settings hub card added for this
   // feature is its first real entry point).
   const templates = await notificationTemplates.allTemplates();
-  res.render('admin-notifications', { title: 'Notifications', types, templates, notice: req.query.notice || null });
+  const websiteSettings = require('../utils/websiteSettings');
+  const site = await websiteSettings.getWebsiteSettings();
+  const adminEmails = { transactions: site.transactionsEmail, contact: site.contactEmail, account: site.accountEmail };
+  res.render('admin-notifications', {
+    title: 'Notifications',
+    types,
+    templates,
+    adminEmailKinds: websiteSettings.ADMIN_EMAIL_KINDS,
+    adminEmails,
+    notice: req.query.notice || null,
+    error: req.query.error || null,
+    openKey: String(req.query.open || ''),
+  });
 });
 
 router.post('/:key/auto-send', async (req, res) => {
@@ -37,14 +49,23 @@ router.post('/:key/auto-send', async (req, res) => {
   const push = req.body.push === '1';
   await notifications.setAutoSend(req.params.key, { email, sms, push });
   await auditLog.record(req.portalAccount.id, 'notification_auto_send_toggled', 'notification_type', null, `${req.params.key}: email ${email ? 'on' : 'off'}, text ${sms ? 'on' : 'off'}, push ${push ? 'on' : 'off'}`);
-  res.redirect('/main-admin/notifications?notice=' + encodeURIComponent('Saved.'));
+  res.redirect(`/main-admin/notifications?open=${encodeURIComponent(req.params.key)}&notice=${encodeURIComponent('Saved.')}#notify-${encodeURIComponent(req.params.key)}`);
+});
+
+// Same admin email boxes as Settings > Website Settings.
+router.post('/admin-email/:kind', async (req, res) => {
+  const result = await require('../utils/websiteSettings').saveAdminEmail(req.params.kind, req.body.emails || '');
+  const open = encodeURIComponent(String(req.body.open || `admin-${req.params.kind}`));
+  const msg = result.ok ? `notice=${encodeURIComponent('Email saved.')}` : `error=${encodeURIComponent(result.error)}`;
+  res.redirect(`/main-admin/notifications?open=${open}&${msg}#notify-${open}`);
 });
 
 router.post('/templates/:templateKey', async (req, res) => {
   if (!notificationTemplates.TEMPLATE_DEFINITIONS[req.params.templateKey]) return res.status(404).send('Not found');
   await notificationTemplates.updateTemplate(req.params.templateKey, req.body.subject || '', req.body.body || '');
   await auditLog.record(req.portalAccount.id, 'notification_message_template_updated', 'notification_message_template', null, req.params.templateKey);
-  res.redirect('/main-admin/notifications?notice=' + encodeURIComponent('Message saved.'));
+  const typeKey = notificationTemplates.TEMPLATE_DEFINITIONS[req.params.templateKey].typeKey || '';
+  res.redirect(`/main-admin/notifications?open=${encodeURIComponent(typeKey)}&notice=${encodeURIComponent('Message saved.')}#notify-${encodeURIComponent(typeKey)}`);
 });
 
 // A real request: "I need the instructions for setting up email" / "I

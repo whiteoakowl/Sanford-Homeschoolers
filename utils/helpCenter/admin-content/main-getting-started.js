@@ -43,7 +43,7 @@ module.exports = {
       body: [
         { p: 'Select **Settings** (gear icon). Each card:' },
         { table: { head: ['Card', 'What it does'], rows: [
-          ['**Website Settings**', 'Website name, city and state, and the email addresses for transaction notices (online payments, refund requests), public contact form messages, and website & account notices (membership requests, deleted accounts). Also on the Co-op Admin settings gear.'],
+          ['**Website Settings**', 'Website name, city and state. Also on the Co-op Admin settings gear.'],
           ['**Portal Permissions**', 'Which pages each portal role can see.'],
           ['**Admin Login**', 'Change your own login email and password.'],
           ['**Admins**', 'Admin positions, who holds them, their contact details and what each can manage.'],
@@ -53,7 +53,7 @@ module.exports = {
           ['**Request Membership Form**', 'Opens the public membership form, to see what applicants see.'],
           ['**Privacy Policy**, **Terms and Conditions**', 'Open the site\'s policy pages.'],
           ['**Documents**', 'Upload documents and choose who can view them.'],
-          ['**Text/Email Notifications**', 'Turn email, text and push on or off for each notification type, and edit the default messages.'],
+          ['**Text/Email Notifications**', 'Click a category to open it: turn email, text and push on or off and edit its default messages. The Admin Emails rows set where transaction notices (online payments, refund requests), public contact form messages, and website & account notices (membership requests, deleted accounts) are emailed.'],
           ['**Audit Log**', 'A record of admin actions.'],
           ['**Download App**', 'Install the site on this device.'],
         ] } },

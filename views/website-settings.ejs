@@ -15,7 +15,6 @@
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
     <form method="POST" action="<%= actionHref %>" class="manage-section member-form-grid website-settings-form">
-      <h2 class="member-form-full">Website</h2>
       <label class="member-form-full">Website Name
         <input type="text" name="siteName" value="<%= values.siteName %>" required maxlength="120" />
       </label>
@@ -26,20 +25,6 @@
         <input type="text" name="state" value="<%= values.state %>" maxlength="40" autocomplete="address-level1" />
       </label>
 
-      <h2 class="member-form-full">Admin Email Notifications</h2>
-      <p class="hint member-form-full">Where the website emails admins. Separate more than one address with commas. Leave one blank to send no email for it.</p>
-      <label class="member-form-full">Transaction notifications
-        <input type="text" name="transactionsEmail" value="<%= values.transactionsEmail %>" maxlength="600" inputmode="email" placeholder="treasurer@example.com" />
-        <span class="hint">Online payments received and refund requests.</span>
-      </label>
-      <label class="member-form-full">Public contact form
-        <input type="text" name="contactEmail" value="<%= values.contactEmail %>" required maxlength="600" inputmode="email" />
-        <span class="hint">Messages sent from the website's Contact page.</span>
-      </label>
-      <label class="member-form-full">Website &amp; account information
-        <input type="text" name="accountEmail" value="<%= values.accountEmail %>" maxlength="600" inputmode="email" placeholder="admin@example.com" />
-        <span class="hint">New membership requests and deleted accounts.</span>
-      </label>
       <div class="member-form-full">
         <button type="submit" class="primary-btn">Save</button>
       </div>

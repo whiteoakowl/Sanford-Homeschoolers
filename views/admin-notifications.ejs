@@ -12,73 +12,93 @@
     <h1>Notifications</h1>
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
-    <div class="roster-scroll">
-      <table class="roster-table members-table condensed-table">
-        <thead>
-          <tr><th>Type</th></tr>
-        </thead>
-        <tbody>
-          <% types.forEach(function(t) { %>
-            <tr class="notification-type-row" tabindex="0" role="button" onclick="document.getElementById('notify-dialog-<%= t.key %>').showModal()" onkeydown="if (event.key === 'Enter') document.getElementById('notify-dialog-<%= t.key %>').showModal()">
-              <td><%= t.label %></td>
-            </tr>
-          <% }); %>
-        </tbody>
-      </table>
-    </div>
-
-    <% types.forEach(function(t) { %>
-      <dialog id="notify-dialog-<%= t.key %>" class="member-picker-dialog">
-        <form method="POST" action="/main-admin/notifications/<%= t.key %>/auto-send">
-          <h3><%= t.label %></h3>
-          <p class="hint"><%= t.description %></p>
-          <label class="checkbox-option"><input type="checkbox" name="email" value="1" <%= t.auto_send_email_enabled ? 'checked' : '' %> /> Email</label>
-          <label class="checkbox-option"><input type="checkbox" name="sms" value="1" <%= t.auto_send_sms_enabled ? 'checked' : '' %> /> Text</label>
-          <label class="checkbox-option"><input type="checkbox" name="push" value="1" <%= t.auto_send_push_enabled !== 0 ? 'checked' : '' %> /> Push</label>
-          <div class="notes-dialog-actions">
-            <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Close</button>
-            <button type="submit" class="primary-btn">Save</button>
-          </div>
-        </form>
-      </dialog>
-    <% }); %>
-
-    <%# A real request: "Add a text/email notification settings card.
-        There you can change the default message for different things
-        like floater assignments, class wait list, event waitlist,
-        event registration, class registration, etc." One form per
-        message (a type with two real outcomes - confirmed/waitlisted,
-        approved/rejected - gets two separate forms, grouped under one
-        heading), grouped the same way utils/notificationTemplates.js's
-        own TEMPLATE_DEFINITIONS groups them. Shared with the Co-op
-        Admin portal's own Settings > Text/Email Notifications tab -
-        the same notification_message_templates rows either portal
-        edits are what actually sends, there's only one real message a
-        member ever receives. %>
-    <h2>Default Messages</h2>
+    <%# A real request: "Default messages should be listed under each
+        category on the list on that page. Click and it creates a drop down
+        menu showing the options." Each notification type is a row that
+        opens in place to show how it sends (Email/Text/Push) and the
+        default message(s) it sends - the same notification_message_templates
+        rows that actually go out, grouped by utils/notificationTemplates.js's
+        own typeKey. %>
     <%
-      const templateGroups = {};
-      templates.forEach(function(t) { (templateGroups[t.group] = templateGroups[t.group] || []).push(t); });
+      const templatesByType = {};
+      templates.forEach(function(t) { (templatesByType[t.typeKey] = templatesByType[t.typeKey] || []).push(t); });
+      // Which notification types also carry an admin email box.
+      const TYPE_ADMIN_EMAIL = { website_contact_message: 'contact', member_delete_request: 'account' };
+      function adminEmailForm(kind, openKey) {
+        const k = adminEmailKinds[kind];
+        return '<form method="POST" action="/main-admin/notifications/admin-email/' + kind + '" class="stack-form notification-admin-email-form">'
+          + '<input type="hidden" name="open" value="' + openKey + '" />'
+          + '<label for="admin-email-' + kind + '-' + openKey + '">Admin email &ndash; ' + escapeText(k.label) + '</label>'
+          + '<input id="admin-email-' + kind + '-' + openKey + '" type="text" name="emails" inputmode="email" maxlength="600" value="' + escapeText(adminEmails[kind] || '') + '"' + (k.required ? ' required' : '') + ' />'
+          + '<p class="hint">' + escapeText(k.covers) + ' Separate more than one address with commas.' + (k.required ? '' : ' Leave blank to send no email.') + '</p>'
+          + '<button type="submit" class="primary-btn">Save Email</button></form>';
+      }
+      function escapeText(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      const LETTER_LINKS = {
+        membership_approved: 'the approval letter',
+        membership_denied: 'the denial letter',
+      };
     %>
-    <% Object.keys(templateGroups).forEach(function(groupName) { %>
-      <div class="manage-section">
-        <h3><%= groupName %></h3>
-        <% templateGroups[groupName].forEach(function(t) { %>
-          <form method="POST" action="/main-admin/notifications/templates/<%= t.templateKey %>" class="stack-form stack-form-narrow notification-template-form">
-            <label><%= t.label %></label>
-            <% if (t.placeholders.length) { %><p class="hint">Placeholders: <% t.placeholders.forEach(function(p, i) { %><code>{{<%= p %>}}</code><%= i < t.placeholders.length - 1 ? ' ' : '' %><% }); %></p><% } %>
-            <% if (t.hasSubject) { %>
-              <label for="subject-<%= t.templateKey %>">Subject / Title</label>
-              <input id="subject-<%= t.templateKey %>" name="subject" type="text" value="<%= t.subject %>" required />
+    <div class="notification-type-list">
+      <h2 class="notification-list-heading">Admin Emails</h2>
+      <% Object.keys(adminEmailKinds).forEach(function(kind) { const rowKey = 'admin-' + kind; %>
+        <details class="notification-type" id="notify-<%= rowKey %>"<%= typeof openKey !== 'undefined' && openKey === rowKey ? ' open' : '' %>>
+          <summary class="notification-type-summary">
+            <span class="notification-type-label"><%= adminEmailKinds[kind].label %></span>
+            <span class="notification-type-meta"><%= adminEmails[kind] || 'No email set' %></span>
+            <svg class="icon notification-type-chevron" aria-hidden="true"><use href="#icon-chevron-down"/></svg>
+          </summary>
+          <div class="notification-type-body"><%- adminEmailForm(kind, rowKey) %></div>
+        </details>
+      <% }); %>
+      <h2 class="notification-list-heading">Notification Categories</h2>
+      <% types.forEach(function(t) {
+           const typeTemplates = templatesByType[t.key] || [];
+           const channels = [t.auto_send_email_enabled ? 'Email' : null, t.auto_send_sms_enabled ? 'Text' : null, t.auto_send_push_enabled !== 0 ? 'Push' : null].filter(Boolean); %>
+        <details class="notification-type" id="notify-<%= t.key %>"<%= typeof openKey !== 'undefined' && openKey === t.key ? ' open' : '' %>>
+          <summary class="notification-type-summary">
+            <span class="notification-type-label"><%= t.label %></span>
+            <span class="notification-type-meta"><%= channels.length ? channels.join(', ') : 'In-app only' %><% if (typeTemplates.length) { %> &middot; <%= typeTemplates.length %> default message<%= typeTemplates.length === 1 ? '' : 's' %><% } %></span>
+            <svg class="icon notification-type-chevron" aria-hidden="true"><use href="#icon-chevron-down"/></svg>
+          </summary>
+          <div class="notification-type-body">
+            <% if (t.description) { %><p class="hint"><%= t.description %></p><% } %>
+            <form method="POST" action="/main-admin/notifications/<%= t.key %>/auto-send" class="notification-channels-form">
+              <span class="notification-channels-title">Send automatically by</span>
+              <label class="checkbox-option"><input type="checkbox" name="email" value="1" <%= t.auto_send_email_enabled ? 'checked' : '' %> /> Email</label>
+              <label class="checkbox-option"><input type="checkbox" name="sms" value="1" <%= t.auto_send_sms_enabled ? 'checked' : '' %> /> Text</label>
+              <label class="checkbox-option"><input type="checkbox" name="push" value="1" <%= t.auto_send_push_enabled !== 0 ? 'checked' : '' %> /> Push</label>
+              <button type="submit" class="primary-btn">Save</button>
+            </form>
+
+            <% if (TYPE_ADMIN_EMAIL[t.key]) { %><%- adminEmailForm(TYPE_ADMIN_EMAIL[t.key], t.key) %><% } %>
+
+            <h3 class="notification-messages-title">Default Message<%= typeTemplates.length === 1 ? '' : 's' %></h3>
+            <% if (typeTemplates.length) { %>
+              <% typeTemplates.forEach(function(tpl) { %>
+                <form method="POST" action="/main-admin/notifications/templates/<%= tpl.templateKey %>" class="stack-form notification-template-form">
+                  <label class="notification-template-label"><%= tpl.label %></label>
+                  <% if (tpl.placeholders.length) { %><p class="hint">Placeholders: <% tpl.placeholders.forEach(function(ph, i) { %><code>{{<%= ph %>}}</code><%= i < tpl.placeholders.length - 1 ? ' ' : '' %><% }); %></p><% } %>
+                  <% if (tpl.hasSubject) { %>
+                    <label for="subject-<%= tpl.templateKey %>">Subject / Title</label>
+                    <input id="subject-<%= tpl.templateKey %>" name="subject" type="text" value="<%= tpl.subject %>" required />
+                  <% } %>
+                  <label for="body-<%= tpl.templateKey %>">Message</label>
+                  <textarea id="body-<%= tpl.templateKey %>" name="body" rows="3" required><%= tpl.body %></textarea>
+                  <button type="submit" class="primary-btn">Save Message</button>
+                </form>
+              <% }); %>
+            <% } else if (LETTER_LINKS[t.key]) { %>
+              <p class="hint">This email is <%= LETTER_LINKS[t.key] %>. <a href="/main-admin/members?tab=settings&amp;settingsTab=approval-denial">Edit it under Members &gt; Settings &gt; Approval/Denial Letters</a>.</p>
+            <% } else { %>
+              <p class="hint">No default message - each one is written when it's sent.</p>
             <% } %>
-            <label for="body-<%= t.templateKey %>">Message</label>
-            <textarea id="body-<%= t.templateKey %>" name="body" rows="3" required><%= t.body %></textarea>
-            <button type="submit" class="primary-btn">Save</button>
-          </form>
-        <% }); %>
-      </div>
-    <% }); %>
+          </div>
+        </details>
+      <% }); %>
+    </div>
   </main>
 </body>
 </html>

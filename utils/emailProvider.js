@@ -110,7 +110,7 @@ async function currentBanner() {
   }
 }
 
-// Website name and City, State (Settings > Website Settings) under every email.
+// The website name (Settings > Website Settings) under every email.
 async function currentFooter() {
   try {
     return await require('./websiteSettings').emailFooterLine();
