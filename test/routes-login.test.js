@@ -77,27 +77,33 @@ test('master login', async (t) => {
     assert.equal(res.headers.location, '/login?next=%2Fadmin%2Fmembers%3Ftab%3Dclasses');
   });
 
-  await t.test('Main Admin > Admin Login changes the signed-in master account\'s own login email', async () => {
+  // A real request: "Admin log in under site settings should be for the
+  // main admin that isn't attached to any member. These settings should be
+  // under site settings. Not its own card."
+  await t.test('Website Settings > Admin Login changes the master admin login, and needs its current password', async () => {
     const login = await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123', next: '/main-admin' });
     const cookie = login.headers['set-cookie'];
-    const page = await request(app).get('/main-admin/admin-login').set('Cookie', cookie);
+    const old = await request(app).get('/main-admin/admin-login').set('Cookie', cookie);
+    assert.equal(old.status, 302);
+    assert.equal(old.headers.location, '/main-admin/settings/website-settings#admin-login');
+    const page = await request(app).get('/main-admin/settings/website-settings').set('Cookie', cookie);
     assert.equal(page.status, 200);
-    assert.match(page.text, /value="mainadmin@coop\.local"/);
+    assert.match(page.text, /id="admin-login"[\s\S]*?value="mainadmin@coop\.local"/);
+    const coopPage = await request(app).get('/admin/settings/website-settings').set('Cookie', cookie);
+    assert.doesNotMatch(coopPage.text, /id="admin-login"/);
     const csrfToken = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
 
-    const wrongPw = await request(app)
-      .post('/main-admin/admin-login/password')
-      .set('Cookie', cookie)
-      .type('form')
-      .send({ currentPassword: 'nope', newPassword: 'whatever123', _csrf: csrfToken });
-    assert.match(wrongPw.text, /Current password is incorrect/);
+    const wrongPw = await request(app).post('/main-admin/admin-login/password').set('Cookie', cookie).type('form')
+      .send({ currentPassword: 'nope', newPassword: 'whatever123', confirmPassword: 'whatever123', _csrf: csrfToken });
+    assert.match(decodeURIComponent(wrongPw.headers.location), /loginError=Current password is incorrect\.#admin-login$/);
 
-    const changed = await request(app)
-      .post('/main-admin/admin-login/email')
-      .set('Cookie', cookie)
-      .type('form')
-      .send({ newEmail: 'master@coop.local', _csrf: csrfToken });
-    assert.match(changed.text, /Login email updated/);
+    const noPw = await request(app).post('/main-admin/admin-login/email').set('Cookie', cookie).type('form')
+      .send({ newEmail: 'master@coop.local', currentPassword: 'wrong', _csrf: csrfToken });
+    assert.match(decodeURIComponent(noPw.headers.location), /Current password is incorrect/);
+
+    const changed = await request(app).post('/main-admin/admin-login/email').set('Cookie', cookie).type('form')
+      .send({ newEmail: 'master@coop.local', currentPassword: 'changeme123', _csrf: csrfToken });
+    assert.match(decodeURIComponent(changed.headers.location), /notice=Admin login email updated\./);
 
     const relogin = await request(app).post('/login').type('form').send({ email: 'master@coop.local', password: 'changeme123', next: '/main-admin' });
     assert.equal(relogin.status, 302);

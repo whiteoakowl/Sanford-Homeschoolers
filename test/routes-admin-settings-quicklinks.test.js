@@ -67,6 +67,7 @@ test('Quick Links: Setup/Cleanup Teams and Floater Assignments point at the memb
 test('Quick Links: no "(public link)" suffix on any card, no page description', async () => {
   const cookie = await loginAsAdmin();
   const res = await request(app).get('/admin/settings?tab=quicklinks').set('Cookie', cookie);
+  assert.match(res.text, /<a class="admin-card" href="\/register" target="_blank">Request Membership Form<\/a>/);
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /public link/i);
   assert.doesNotMatch(res.text, /Kiosk screens, public forms, and admin pages, opened in a new tab\./);
@@ -79,6 +80,6 @@ test('Main Admin\'s own Quick Links tab: same cleanup - no "(public link)" suffi
   assert.equal(res.status, 200);
   assert.doesNotMatch(res.text, /public link/i);
   assert.doesNotMatch(res.text, /Kiosk screens, public forms, and admin pages, opened in a new tab\./);
-  assert.match(res.text, /<a class="admin-card" href="\/register" target="_blank">Request Membership<\/a>/);
+  assert.match(res.text, /<a class="admin-card" href="\/register" target="_blank">Request Membership Form<\/a>/);
   assert.match(res.text, /<a class="admin-card" href="\/welcome" target="_blank">Public Homepage<\/a>/);
 });

@@ -211,8 +211,14 @@ function isMainAdmin(req) {
   return (req.portalRoles || []).some((r) => r.key === 'main_admin');
 }
 
+// Admins open the form from Quick Links (Main Admin and Co-op Admin), so
+// either admin role sees the form instead of the portal picker.
+function isAdminViewer(req) {
+  return (req.portalRoles || []).some((r) => r.key === 'main_admin' || r.key === 'coop_admin');
+}
+
 router.get('/register', async (req, res) => {
-  if (req.portalAccount && !isMainAdmin(req)) return res.redirect('/portal');
+  if (req.portalAccount && !isAdminViewer(req)) return res.redirect('/portal');
   res.render('portal-register', {
     title: 'Request Membership',
     error: null,

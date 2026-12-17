@@ -43,15 +43,6 @@
         </a>
       </div>
 <% } %>
-      <%# A real request: "The main admin portal is now where the master
-          lives." Changes the signed-in Main Admin account's own login
-          email/password (routes/main-admin.js's /admin-login). %>
-      <div class="team-col">
-        <a class="team-info-card" href="/main-admin/admin-login">
-          <span class="team-info-icon"><svg class="icon"><use href="#icon-user-circle"/></svg></span>
-          <h3 class="team-info-title">Admin Login</h3>
-        </a>
-      </div>
 <% if (canManage('manage_users')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/admins">
@@ -96,12 +87,6 @@
         <a class="team-info-card" href="/main-admin/quick-links">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-link"/></svg></span>
           <h3 class="team-info-title">Quick Links</h3>
-        </a>
-      </div>
-      <div class="team-col">
-        <a class="team-info-card" href="/register" target="_blank">
-          <span class="team-info-icon"><svg class="icon"><use href="#icon-user-check"/></svg></span>
-          <h3 class="team-info-title">Request Membership Form</h3>
         </a>
       </div>
       <div class="team-col">

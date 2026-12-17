@@ -29,6 +29,38 @@
         <button type="submit" class="primary-btn">Save</button>
       </div>
     </form>
+
+    <% if (typeof adminLogin !== 'undefined' && adminLogin) { %>
+      <%# The master Main Admin login (not any member's own account) - see
+          routes/main-admin.js's /admin-login routes. %>
+      <section class="manage-section" id="admin-login">
+        <h2>Admin Login</h2>
+        <p class="hint">The main admin login that isn't tied to a member. Changing it needs that login's current password.</p>
+        <% if (adminLogin.error) { %><div class="alert alert-error"><%= adminLogin.error %></div><% } %>
+        <div class="settings-account-grid">
+          <form method="POST" action="/main-admin/admin-login/email" class="stack-form stack-form-narrow">
+            <h3>Login Email</h3>
+            <label for="currentEmailDisplay">Current Email</label>
+            <input id="currentEmailDisplay" type="email" value="<%= adminLogin.email %>" disabled />
+            <label for="newEmail">New Email</label>
+            <input id="newEmail" name="newEmail" type="email" autocomplete="off" required />
+            <label for="emailCurrentPassword">Current Password</label>
+            <input id="emailCurrentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
+            <button type="submit" class="primary-btn">Update Email</button>
+          </form>
+          <form method="POST" action="/main-admin/admin-login/password" class="stack-form stack-form-narrow">
+            <h3>Password</h3>
+            <label for="currentPassword">Current Password</label>
+            <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
+            <label for="newPassword">New Password</label>
+            <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required minlength="8" />
+            <label for="confirmPassword">Confirm New Password</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required minlength="8" />
+            <button type="submit" class="primary-btn">Update Password</button>
+          </form>
+        </div>
+      </section>
+    <% } %>
   </main>
 </body>
 </html>

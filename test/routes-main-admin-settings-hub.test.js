@@ -55,7 +55,9 @@ test('GET /main-admin/settings renders a card for every settings-area destinatio
   // still the same requireFullAdmin-gated legacy login, just linked to
   // from here now instead of views/admin-settings.ejs's own card grid,
   // see test/routes-admin-settings-hub.test.js for that removal).
-  assert.match(res.text, /href="\/main-admin\/admin-login"[^]*?Admin Login/);
+  // A later real request: "Admin log in under site settings ... Not its
+  // own card." It's a section of Website Settings now.
+  assert.doesNotMatch(res.text, /href="\/main-admin\/admin-login"/);
   // A real request: "settings gear, website. Should say public
   // homepage." Later real request: "switch that to wix" - the card opens
   // the Wix-style site dashboard (Edit Site / View Site), see
@@ -72,7 +74,9 @@ test('GET /main-admin/settings renders a card for every settings-area destinatio
   // Privacy Policy page from Main Admin's own Settings hub - needed as a
   // handy reference (e.g. when filling out Telnyx's 10DLC campaign form,
   // which asks for these exact public URLs).
-  assert.match(res.text, /href="\/register"[^]*?Request Membership Form/);
+  // A later real request: "Request membership form should be under quick
+  // links, not its own setting card."
+  assert.doesNotMatch(res.text, /class="team-info-card" href="\/register"/);
   assert.match(res.text, /href="\/privacy-policy"[^]*?Privacy Policy/);
   assert.match(res.text, /href="\/terms-and-conditions"[^]*?Terms and Conditions/);
 

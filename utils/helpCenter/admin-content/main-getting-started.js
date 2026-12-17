@@ -43,9 +43,8 @@ module.exports = {
       body: [
         { p: 'Select **Settings** (gear icon). Each card:' },
         { table: { head: ['Card', 'What it does'], rows: [
-          ['**Website Settings**', 'Website name, city and state. Also on the Co-op Admin settings gear.'],
+          ['**Website Settings**', 'Website name, city and state (also on the Co-op Admin settings gear), and the Admin Login: the main admin sign-in that isn\'t tied to a member.'],
           ['**Portal Permissions**', 'Which pages each portal role can see.'],
-          ['**Admin Login**', 'Change your own login email and password.'],
           ['**Admins**', 'Admin positions, who holds them, their contact details and what each can manage.'],
           ['**Public Homepage**', 'Edit the public website.'],
           ['**FAQ**', 'The public website\'s questions and answers.'],
@@ -100,15 +99,15 @@ module.exports = {
     },
     {
       slug: 'main-admin-login',
-      title: 'Changing your admin login email or password',
-      summary: 'Admin Login changes your own sign-in details.',
+      title: 'Changing the admin login email or password',
+      summary: 'Website Settings > Admin Login changes the main admin sign-in that isn\'t tied to a member.',
       audiences: ['main_admin'],
       keywords: ['admin login', 'change password', 'change email', 'login email', 'password'],
       body: [
         { steps: [
-          'Open **Settings**, then **Admin Login**.',
-          'To change your email: enter **Current Email** and **New Email**, then select **Update**.',
-          'To change your password: enter **Current Password** and **New Password**, then select **Update**.',
+          'Open **Settings**, then **Website Settings**, and scroll to **Admin Login**.',
+          'To change the email: enter the **New Email** and the admin login\'s **Current Password**, then select **Update Email**.',
+          'To change the password: enter the **Current Password**, the **New Password** twice, then select **Update Password**.',
         ] },
         { tip: 'Change the default password the first time you sign in, and use one you don\'t use anywhere else.' },
       ],

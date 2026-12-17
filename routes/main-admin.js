@@ -11,7 +11,7 @@ const router = express.Router();
 const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { adminCatalogSections, sectionsForRole, familySchoolSections, buildSections, permissionKeysInSections } = require('../utils/portalPageCatalog');
-const { sortByPortalSwitcherOrder, findAccountById, findAccountByEmail, verifyPassword, hashPassword } = require('../utils/portalAuth');
+const { sortByPortalSwitcherOrder, findAccountById, findAccountByEmail, verifyPassword, hashPassword, masterAccountId } = require('../utils/portalAuth');
 const events = require('../utils/events');
 const babysitters = require('../utils/babysitters');
 const photos = require('../utils/photos');
@@ -142,6 +142,7 @@ router.get('/settings/website-settings', requirePortalPermission('manage_website
     values: await websiteSettings.getWebsiteSettings(),
     notice: req.query.notice || null,
     error: null,
+    adminLogin: { email: ((await masterAccount()) || {}).email || '', error: req.query.loginError || null },
   });
 });
 
@@ -157,6 +158,7 @@ router.post('/settings/website-settings', requirePortalPermission('manage_websit
       values: { ...req.body },
       notice: null,
       error: result.error,
+      adminLogin: { email: ((await masterAccount()) || {}).email || '', error: null },
     });
   }
   res.redirect('/main-admin/settings/website-settings?notice=' + encodeURIComponent('Website settings saved.'));
@@ -188,40 +190,47 @@ router.post('/settings/pricing', requirePortalPermission('manage_pricing'), asyn
 });
 
 // A real request: "Main admin portal, settings gear. Admin login..." and
-// later "The main admin portal is now where the master lives. Master log
-// in as full control of everything." The old separate username/password
-// master login is retired - the master is a Main Admin portal account,
-// so this page changes the signed-in account's own login email and
-// password (a password change still requires the current one).
-async function renderAdminLogin(req, res, error, notice) {
-  const account = await findAccountById(req.portalAccount.id);
-  res.render('main-admin-admin-login', { title: 'Admin Login', email: account ? account.email : '', error, notice });
+// later "The main admin portal is now where the master lives." Then:
+// "Admin log in under site settings should be for the main admin that
+// isn't attached to any member. These settings should be under site
+// settings. Not its own card." The Admin Login section of Website
+// Settings changes the MASTER Main Admin account's login (utils/
+// portalAuth.js masterAccountId), whoever is signed in - and both the
+// email and the password change need the master's current password.
+const WEBSITE_SETTINGS_URL = '/main-admin/settings/website-settings';
+function backToAdminLogin(res, { notice, error }) {
+  const q = notice ? 'notice=' + encodeURIComponent(notice) : 'loginError=' + encodeURIComponent(error);
+  res.redirect(`${WEBSITE_SETTINGS_URL}?${q}#admin-login`);
 }
 
-router.get('/admin-login', async (req, res) => {
-  await renderAdminLogin(req, res, null, null);
-});
+async function masterAccount() {
+  const id = await masterAccountId();
+  return id ? findAccountById(id) : null;
+}
+
+router.get('/admin-login', (req, res) => res.redirect(WEBSITE_SETTINGS_URL + '#admin-login'));
 
 router.post('/admin-login/email', async (req, res) => {
+  const master = await masterAccount();
+  if (!master) return backToAdminLogin(res, { error: 'No master admin account was found.' });
   const newEmail = (req.body.newEmail || '').trim();
-  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return renderAdminLogin(req, res, 'Enter a valid email address.', null);
+  if (!(await verifyPassword(master, req.body.currentPassword))) return backToAdminLogin(res, { error: 'Current password is incorrect.' });
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return backToAdminLogin(res, { error: 'Enter a valid email address.' });
   const taken = await findAccountByEmail(newEmail);
-  if (taken && taken.id !== req.portalAccount.id) return renderAdminLogin(req, res, 'That email is already used by another account.', null);
-  await db.prepare('UPDATE member_accounts SET email = ? WHERE id = ?').run(newEmail, req.portalAccount.id);
-  await renderAdminLogin(req, res, null, 'Login email updated.');
+  if (taken && taken.id !== master.id) return backToAdminLogin(res, { error: 'That email is already used by another account.' });
+  await db.prepare('UPDATE member_accounts SET email = ? WHERE id = ?').run(newEmail, master.id);
+  backToAdminLogin(res, { notice: 'Admin login email updated.' });
 });
 
 router.post('/admin-login/password', async (req, res) => {
-  const account = await findAccountById(req.portalAccount.id);
+  const master = await masterAccount();
+  if (!master) return backToAdminLogin(res, { error: 'No master admin account was found.' });
   const { currentPassword, newPassword } = req.body;
-  if (!account || !(await verifyPassword(account, currentPassword))) {
-    return renderAdminLogin(req, res, 'Current password is incorrect.', null);
-  }
-  if (!newPassword || newPassword.length < 8) {
-    return renderAdminLogin(req, res, 'New password must be at least 8 characters.', null);
-  }
-  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), account.id);
-  await renderAdminLogin(req, res, null, 'Password updated.');
+  if (!(await verifyPassword(master, currentPassword))) return backToAdminLogin(res, { error: 'Current password is incorrect.' });
+  if (!newPassword || newPassword.length < 8) return backToAdminLogin(res, { error: 'New password must be at least 8 characters.' });
+  if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== newPassword) return backToAdminLogin(res, { error: "The new passwords don't match." });
+  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), master.id);
+  backToAdminLogin(res, { notice: 'Admin login password updated.' });
 });
 
 // A real request: "the co-op admin portal settings quicklinks tab
