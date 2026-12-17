@@ -21,9 +21,6 @@
     <div class="needing-staff-btn-row no-print">
       <a class="roster-action-btn needing-staff-btn" href="/parent/classes/needing-staff?day=<%= day %><%= selectedSemesterId ? '&semesterId=' + selectedSemesterId : '' %>">Classes Needing a Teacher or Assistant</a>
     </div>
-    <div class="class-registration-icon-row">
-      <%- include('partials/accounting-print-icons') %>
-    </div>
 
     <%# A real request: "Add a button at the top that says, classes
         needing a teacher or assistant" - a standing recruiting list
@@ -78,9 +75,14 @@
       </div>
       <%# A real request: "add icons at the top for grid view vs list
           view of classes like co-op class portal." %>
-      <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
-        <a class="icon-btn<%= view === 'grid' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=grid<%= semesterQuery %>" aria-pressed="<%= view === 'grid' %>" aria-label="Grid view" title="Grid view"><svg class="icon"><use href="#icon-grid"/></svg></a>
-        <a class="icon-btn<%= view === 'list' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=list<%= semesterQuery %>" aria-pressed="<%= view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
+      <%# A real request: "Print and pdf icons should be on the same row as
+          view and list icons." %>
+      <div class="view-toggle-icons-row">
+        <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
+          <a class="icon-btn<%= view === 'grid' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=grid<%= semesterQuery %>" aria-pressed="<%= view === 'grid' %>" aria-label="Grid view" title="Grid view"><svg class="icon"><use href="#icon-grid"/></svg></a>
+          <a class="icon-btn<%= view === 'list' ? ' icon-btn-active' : '' %>" href="/parent/classes?day=<%= day %>&view=list<%= semesterQuery %>" aria-pressed="<%= view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
+        </div>
+        <%- include('partials/accounting-print-icons') %>
       </div>
       <%# A real request: "Parents can filter classes by grade level and
           by their own students, drop down menu. If filtering by their

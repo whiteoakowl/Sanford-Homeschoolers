@@ -71,7 +71,7 @@ test('Student Portal Events page heading says "Event Calendar"', async () => {
   assert.match(page.text, /<h1>Event Calendar<\/h1>/);
 });
 
-test('Student Portal calendar view: Prev/Month/Year/Next/Export/Print/PDF share one row, with the List/Calendar view toggle on its own row underneath (not folded into that row, not a duplicate)', async () => {
+test('Student Portal calendar view: Prev/Month/Year/Next on one row; the List/Calendar view toggle shares the next row with Export/Print/PDF', async () => {
   const cookie = await createStudentAndLogin();
   const page = await request(app).get('/events?view=calendar&portal=student').set('Cookie', cookie);
   assert.equal(page.status, 200);
@@ -92,14 +92,19 @@ test('Student Portal calendar view: Prev/Month/Year/Next/Export/Print/PDF share 
   const monthIdx = row.indexOf('id="event-month-select"');
   const yearIdx = row.indexOf('id="event-year-select"');
   const nextIdx = row.indexOf('data-nav-dir="next"');
-  const exportIdx = row.indexOf('aria-label="Export CSV"');
-  const printIdx = row.indexOf('aria-label="Print"');
-  const pdfIdx = row.indexOf('aria-label="Download PDF"');
-  for (const idx of [prevIdx, monthIdx, yearIdx, nextIdx, exportIdx, printIdx, pdfIdx]) {
+  for (const idx of [prevIdx, monthIdx, yearIdx, nextIdx]) {
     assert.notEqual(idx, -1);
   }
   assert.ok(prevIdx < monthIdx && monthIdx < yearIdx && yearIdx < nextIdx, 'Prev, Month, Year, Next in order');
-  assert.ok(nextIdx < exportIdx && exportIdx < printIdx && printIdx < pdfIdx, 'Export, Print, PDF after Next, in order');
+  // A real request: "Pdf and print icon should be on the row with the
+  // view icons."
+  assert.doesNotMatch(row, /aria-label="Download PDF"/);
+  const iconsRow = /<div class="view-toggle-icons-row">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/.exec(page.text);
+  assert.ok(iconsRow, 'expected the view toggle + icons row');
+  const r = iconsRow[1];
+  const idx = ['aria-label="List view"', 'aria-label="Calendar view"', 'aria-label="Export CSV"', 'aria-label="Print"', 'aria-label="Download PDF"'].map((x) => r.indexOf(x));
+  idx.forEach((i) => assert.notEqual(i, -1));
+  assert.ok(idx.every((v, k) => k === 0 || idx[k - 1] < v), 'view icons, then Export, Print, PDF');
 
   // Its own row, right after the Prev/Month/Year/Next/Export/Print/PDF
   // row, not a second redundant copy.

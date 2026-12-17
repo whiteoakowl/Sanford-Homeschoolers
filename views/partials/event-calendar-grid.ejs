@@ -53,11 +53,6 @@
         <% } %>
       </select>
       <a class="roster-action-btn event-calendar-nav-btn" data-nav-dir="next" href="<%= monthLinkBase %>&month=<%= calendar.nextParam %>" aria-label="Next month" title="Next month">&rarr;</a>
-      <% if (typeof trailingIcons !== 'undefined' && trailingIcons) { %>
-        <% trailingIcons.forEach(function(b) { %>
-          <a class="icon-btn event-calendar-nav-trailing-icon" href="<%= b.href %>"<% if (b.target) { %> target="<%= b.target %>"<% } %> aria-label="<%= b.label %>" title="<%= b.label %>"><svg class="icon"><use href="#<%= b.icon %>"/></svg></a>
-        <% }); %>
-      <% } %>
     </div>
     <%# A real request: "Calendar vs list view icons should be on the 3rd
         row by themselves" - its own row, after the registration-buttons
@@ -66,9 +61,20 @@
         view-toggle pair every other List/Grid toggle in the app already
         uses, no special shrinking needed now that it's not sharing a row
         with 7 other mixed-width controls. %>
-    <div class="class-schedule-view-toggle" role="group" aria-label="List or calendar view">
-      <a class="icon-btn<%= leadingViewToggle.view === 'list' ? ' icon-btn-active' : '' %>" href="/events?view=list<%= leadingViewToggle.portalQuerySuffix %>" aria-pressed="<%= leadingViewToggle.view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
-      <a class="icon-btn<%= leadingViewToggle.view === 'calendar' ? ' icon-btn-active' : '' %>" href="/events?view=calendar<%= leadingViewToggle.portalQuerySuffix %>" aria-pressed="<%= leadingViewToggle.view === 'calendar' %>" aria-label="Calendar view" title="Calendar view"><svg class="icon"><use href="#icon-calendar-check"/></svg></a>
+    <%# A real request: "Student portal event calendar. Pdf and print icon
+        should be on the row with the view icons." %>
+    <div class="view-toggle-icons-row">
+      <div class="class-schedule-view-toggle" role="group" aria-label="List or calendar view">
+        <a class="icon-btn<%= leadingViewToggle.view === 'list' ? ' icon-btn-active' : '' %>" href="/events?view=list<%= leadingViewToggle.portalQuerySuffix %>" aria-pressed="<%= leadingViewToggle.view === 'list' %>" aria-label="List view" title="List view"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
+        <a class="icon-btn<%= leadingViewToggle.view === 'calendar' ? ' icon-btn-active' : '' %>" href="/events?view=calendar<%= leadingViewToggle.portalQuerySuffix %>" aria-pressed="<%= leadingViewToggle.view === 'calendar' %>" aria-label="Calendar view" title="Calendar view"><svg class="icon"><use href="#icon-calendar-check"/></svg></a>
+      </div>
+      <% if (typeof trailingIcons !== 'undefined' && trailingIcons) { %>
+        <div class="acct-page-icons">
+          <% trailingIcons.forEach(function(b) { %>
+            <a class="icon-btn" href="<%= b.href %>"<% if (b.target) { %> target="<%= b.target %>"<% } %> aria-label="<%= b.label %>" title="<%= b.label %>"><svg class="icon"><use href="#<%= b.icon %>"/></svg></a>
+          <% }); %>
+        </div>
+      <% } %>
     </div>
   <% } else { %>
     <%# A real request: "mobile view. the row should be small left arrow,

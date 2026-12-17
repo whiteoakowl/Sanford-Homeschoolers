@@ -20108,3 +20108,10 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .notification-body table { border-collapse: collapse; margin: 0.4rem 0 0.75rem; max-width: 100%; }
 .notification-body td, .notification-body th { padding: 0.35rem 0.6rem; border: 1px solid var(--border); text-align: left; }
 .notification-body th { background: var(--brand-darker); color: #fff; }
+
+/* A real request: "Print and pdf icons should be on the same row as view
+   and list icons" (Parent Class Schedule, Student Portal event calendar)
+   - the view toggle and the file icons share one row, side by side. */
+.view-toggle-icons-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 0.4rem; }
+.view-toggle-icons-row .class-schedule-view-toggle,
+.view-toggle-icons-row .acct-page-icons { margin: 0; }
