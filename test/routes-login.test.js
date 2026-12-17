@@ -110,6 +110,37 @@ test('master login', async (t) => {
     assert.equal(relogin.headers.location, '/main-admin');
   });
 
+  // A real request: "Master admin log in should be called master admin log
+  // in and should show a list of members marked as admins. Choose from the
+  // dropdown menu and save which member is the master admin."
+  await t.test('Master Admin Login lists Main Admin members and saves the chosen master', async () => {
+    const login = await request(app).post('/login').type('form').send({ email: 'master@coop.local', password: 'changeme123', next: '/main-admin' });
+    const cookie = login.headers['set-cookie'];
+    await memberWithRoles('second-admin@example.com', ['main_admin']);
+    await memberWithRoles('just-parent@example.com', ['parent']);
+    const other = (await db.prepare("SELECT id FROM member_accounts WHERE email = 'second-admin@example.com'").get()).id;
+    const { masterAccountId, setMasterAccountId } = require('../utils/portalAuth');
+    const originalMaster = await masterAccountId();
+    const page = await request(app).get('/main-admin/settings/website-settings').set('Cookie', cookie);
+    assert.match(page.text, /<h2>Master Admin Login<\/h2>/);
+    const select = /<select id="masterAccountId"[\s\S]*?<\/select>/.exec(page.text)[0];
+    assert.match(select, /master@coop\.local[\s\S]*?<\/option>/);
+    assert.match(select, /second-admin@example\.com/);
+    assert.doesNotMatch(select, /just-parent@example\.com/);
+    const csrfToken = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+
+    const wrong = await request(app).post('/main-admin/admin-login/master').set('Cookie', cookie).type('form')
+      .send({ masterAccountId: String(other), currentPassword: 'nope', _csrf: csrfToken });
+    assert.match(decodeURIComponent(wrong.headers.location), /Current master admin password is incorrect/);
+    assert.notEqual(await masterAccountId(), other);
+
+    const ok = await request(app).post('/main-admin/admin-login/master').set('Cookie', cookie).type('form')
+      .send({ masterAccountId: String(other), currentPassword: 'changeme123', _csrf: csrfToken });
+    assert.match(decodeURIComponent(ok.headers.location), /Master admin is now second-admin@example\.com/);
+    assert.equal(await masterAccountId(), other);
+    await setMasterAccountId(originalMaster);
+  });
+
   async function memberWithRoles(email, roleKeys) {
     const code = await generateMemberCode();
     const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES (?, ?, ?, 'parent', 1)").run(email, code, code)).lastInsertRowid;

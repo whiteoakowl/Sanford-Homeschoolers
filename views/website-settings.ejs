@@ -31,15 +31,27 @@
     </form>
 
     <% if (typeof adminLogin !== 'undefined' && adminLogin) { %>
-      <%# The master Main Admin login (not any member's own account) - see
-          routes/main-admin.js's /admin-login routes. %>
+      <%# The master Main Admin login - see routes/main-admin.js's
+          /admin-login routes. %>
       <section class="manage-section" id="admin-login">
-        <h2>Admin Login</h2>
-        <p class="hint">The main admin login that isn't tied to a member. Changing it needs that login's current password.</p>
+        <h2>Master Admin Login</h2>
+        <p class="hint">The master admin has full control of every portal and page. Changes here need the current master admin's password.</p>
         <% if (adminLogin.error) { %><div class="alert alert-error"><%= adminLogin.error %></div><% } %>
+        <form method="POST" action="/main-admin/admin-login/master" class="stack-form stack-form-narrow master-admin-form">
+          <label for="masterAccountId">Master Admin</label>
+          <select id="masterAccountId" name="masterAccountId" required>
+            <% (adminLogin.candidates || []).forEach(function(c) { %>
+              <option value="<%= c.id %>" <%= c.id === adminLogin.masterId ? 'selected' : '' %>><%= c.name ? c.name + ' (' + c.email + ')' : c.email %></option>
+            <% }); %>
+          </select>
+          <p class="hint">Members with the Main Admin role.</p>
+          <label for="masterCurrentPassword">Current Master Admin Password</label>
+          <input id="masterCurrentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
+          <button type="submit" class="primary-btn">Save Master Admin</button>
+        </form>
         <div class="settings-account-grid">
           <form method="POST" action="/main-admin/admin-login/email" class="stack-form stack-form-narrow">
-            <h3>Login Email</h3>
+            <h3>Master Admin Email</h3>
             <label for="currentEmailDisplay">Current Email</label>
             <input id="currentEmailDisplay" type="email" value="<%= adminLogin.email %>" disabled />
             <label for="newEmail">New Email</label>
@@ -49,7 +61,7 @@
             <button type="submit" class="primary-btn">Update Email</button>
           </form>
           <form method="POST" action="/main-admin/admin-login/password" class="stack-form stack-form-narrow">
-            <h3>Password</h3>
+            <h3>Master Admin Password</h3>
             <label for="currentPassword">Current Password</label>
             <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required />
             <label for="newPassword">New Password</label>

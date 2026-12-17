@@ -179,12 +179,19 @@ async function ensurePortalAccountForMember(memberId, email, createdByAccountId,
 // app_settings so it stays fixed even if its email changes or more Main
 // Admin members are added later. Other members keep exactly the access
 // their own roles/permissions give them.
+// A later real request: "Master admin log in ... should show a list of
+// members marked as admins. Choose from the dropdown menu and save which
+// member is the master admin" - setMasterAccountId below. The cache is
+// short-lived so every running server instance picks up a change.
+const MASTER_CACHE_MS = 30 * 1000;
 let masterAccountIdCache = null;
+let masterAccountIdCachedAt = 0;
 async function masterAccountId() {
-  if (masterAccountIdCache) return masterAccountIdCache;
+  if (masterAccountIdCache && Date.now() - masterAccountIdCachedAt < MASTER_CACHE_MS) return masterAccountIdCache;
   const saved = await db.prepare("SELECT value FROM app_settings WHERE key = 'master_account_id'").get();
   if (saved && Number(saved.value)) {
     masterAccountIdCache = Number(saved.value);
+    masterAccountIdCachedAt = Date.now();
     return masterAccountIdCache;
   }
   const first = await db
@@ -194,7 +201,32 @@ async function masterAccountId() {
   await db.prepare("INSERT INTO app_settings (key, value) VALUES ('master_account_id', ?) ON CONFLICT (key) DO NOTHING").run(String(first.id));
   const stored = await db.prepare("SELECT value FROM app_settings WHERE key = 'master_account_id'").get();
   masterAccountIdCache = Number(stored.value);
+  masterAccountIdCachedAt = Date.now();
   return masterAccountIdCache;
+}
+
+// Active accounts holding the Main Admin role - the choices for master.
+async function mainAdminCandidates() {
+  return db
+    .prepare(
+      `SELECT DISTINCT ma.id, ma.email, m.name FROM member_accounts ma
+       JOIN member_account_roles mar ON mar.member_account_id = ma.id
+       JOIN roles r ON r.id = mar.role_id AND r.key = 'main_admin'
+       LEFT JOIN members m ON m.id = ma.member_id
+       WHERE ma.status = 'active'
+       ORDER BY m.name, ma.email`
+    )
+    .all();
+}
+
+// Makes `accountId` the master. Only an active Main Admin account can be.
+async function setMasterAccountId(accountId) {
+  const id = Number(accountId);
+  if (!(await mainAdminCandidates()).some((c) => c.id === id)) return false;
+  await db.prepare("INSERT INTO app_settings (key, value) VALUES ('master_account_id', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(String(id));
+  masterAccountIdCache = id;
+  masterAccountIdCachedAt = Date.now();
+  return true;
 }
 
 // A real request: "When an email is update on a member profile the
@@ -220,6 +252,8 @@ async function syncLoginEmail(memberId, email) {
 }
 
 module.exports = {
+  mainAdminCandidates,
+  setMasterAccountId,
   greetingNameForAccount,
   masterAccountId,
   loginEmailTaken,

@@ -43,7 +43,7 @@ module.exports = {
       body: [
         { p: 'Select **Settings** (gear icon). Each card:' },
         { table: { head: ['Card', 'What it does'], rows: [
-          ['**Website Settings**', 'Website name, city and state (also on the Co-op Admin settings gear), and the Admin Login: the main admin sign-in that isn\'t tied to a member.'],
+          ['**Website Settings**', 'Website name, city and state (also on the Co-op Admin settings gear), and the Master Admin Login: choose which Main Admin member is the master admin, and change the master admin\'s email or password.'],
           ['**Portal Permissions**', 'Which pages each portal role can see.'],
           ['**Admins**', 'Admin positions, who holds them, their contact details and what each can manage.'],
           ['**Public Homepage**', 'Edit the public website.'],
@@ -99,15 +99,16 @@ module.exports = {
     },
     {
       slug: 'main-admin-login',
-      title: 'Changing the admin login email or password',
-      summary: 'Website Settings > Admin Login changes the main admin sign-in that isn\'t tied to a member.',
+      title: 'Master Admin Login: choosing the master admin and changing its login',
+      summary: 'Website Settings > Master Admin Login picks the master admin and changes its email or password.',
       audiences: ['main_admin'],
-      keywords: ['admin login', 'change password', 'change email', 'login email', 'password'],
+      keywords: ['admin login', 'master admin', 'change password', 'change email', 'login email', 'password'],
       body: [
         { steps: [
-          'Open **Settings**, then **Website Settings**, and scroll to **Admin Login**.',
-          'To change the email: enter the **New Email** and the admin login\'s **Current Password**, then select **Update Email**.',
-          'To change the password: enter the **Current Password**, the **New Password** twice, then select **Update Password**.',
+          'Open **Settings**, then **Website Settings**, and scroll to **Master Admin Login**.',
+          'To choose the master admin: pick a member from the **Master Admin** list (members with the Main Admin role), enter the current master admin\'s password, then select **Save Master Admin**. The master admin has full control of every portal and page.',
+          'To change the master admin\'s email: enter the **New Email** and the **Current Password**, then select **Update Email**.',
+          'To change the master admin\'s password: enter the **Current Password**, the **New Password** twice, then select **Update Password**.',
         ] },
         { tip: 'Change the default password the first time you sign in, and use one you don\'t use anywhere else.' },
       ],

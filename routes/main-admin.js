@@ -11,7 +11,7 @@ const router = express.Router();
 const db = require('../db');
 const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
 const { adminCatalogSections, sectionsForRole, familySchoolSections, buildSections, permissionKeysInSections } = require('../utils/portalPageCatalog');
-const { sortByPortalSwitcherOrder, findAccountById, findAccountByEmail, verifyPassword, hashPassword, masterAccountId } = require('../utils/portalAuth');
+const { sortByPortalSwitcherOrder, findAccountById, findAccountByEmail, verifyPassword, hashPassword, masterAccountId, mainAdminCandidates, setMasterAccountId } = require('../utils/portalAuth');
 const events = require('../utils/events');
 const babysitters = require('../utils/babysitters');
 const photos = require('../utils/photos');
@@ -142,7 +142,7 @@ router.get('/settings/website-settings', requirePortalPermission('manage_website
     values: await websiteSettings.getWebsiteSettings(),
     notice: req.query.notice || null,
     error: null,
-    adminLogin: { email: ((await masterAccount()) || {}).email || '', error: req.query.loginError || null },
+    adminLogin: await adminLoginLocals(req.query.loginError || null),
   });
 });
 
@@ -158,7 +158,7 @@ router.post('/settings/website-settings', requirePortalPermission('manage_websit
       values: { ...req.body },
       notice: null,
       error: result.error,
-      adminLogin: { email: ((await masterAccount()) || {}).email || '', error: null },
+      adminLogin: await adminLoginLocals(null),
     });
   }
   res.redirect('/main-admin/settings/website-settings?notice=' + encodeURIComponent('Website settings saved.'));
@@ -208,7 +208,28 @@ async function masterAccount() {
   return id ? findAccountById(id) : null;
 }
 
+// Website Settings > Master Admin Login.
+async function adminLoginLocals(error) {
+  const master = await masterAccount();
+  return { email: (master && master.email) || '', masterId: master ? master.id : null, candidates: await mainAdminCandidates(), error };
+}
+
 router.get('/admin-login', (req, res) => res.redirect(WEBSITE_SETTINGS_URL + '#admin-login'));
+
+// A real request: "Master admin log in should be called master admin log
+// in and should show a list of members marked as admins. Choose from the
+// dropdown menu and save which member is the master admin." Handing over
+// full control needs the current master's password.
+router.post('/admin-login/master', requirePortalPermission('manage_website_settings'), async (req, res) => {
+  const master = await masterAccount();
+  if (master && !(await verifyPassword(master, req.body.currentPassword))) return backToAdminLogin(res, { error: 'Current master admin password is incorrect.' });
+  const newId = parseInt(req.body.masterAccountId, 10);
+  if (master && newId === master.id) return backToAdminLogin(res, { notice: 'Master admin unchanged.' });
+  if (!(await setMasterAccountId(newId))) return backToAdminLogin(res, { error: 'Choose a member who has the Main Admin role.' });
+  const chosen = await findAccountById(newId);
+  await require('../utils/auditLog').record(req.portalAccount.id, 'master_admin_changed', 'member_account', newId, `Master admin set to ${chosen ? chosen.email : newId}`);
+  backToAdminLogin(res, { notice: `Master admin is now ${chosen ? chosen.email : 'updated'}.` });
+});
 
 router.post('/admin-login/email', requirePortalPermission('manage_website_settings'), async (req, res) => {
   const master = await masterAccount();
