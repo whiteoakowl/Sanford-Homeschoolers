@@ -120,6 +120,25 @@ test('Pay Online opens the payment page on this site, with Stripe\'s form embedd
   await request(app).get(done.headers.location.replace(/^https?:\/\/[^/]+/, ''));
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM email_campaigns WHERE subject LIKE 'Payment Received - Paid Invoice%'").get()).n, 1);
   assert.equal((await request(app).get('/pay/complete?session_id=cs_test_nope')).status, 200, 'an unknown session shows a status page, nothing else');
+
+  // A real report: "when i clicked go back to account it redirected me
+  // to the log in page." Signed out, the button signs the payer back in -
+  // once, straight to their account.
+  const phone = request.agent(app);
+  const completeUrl = done.headers.location.replace(/^https?:\/\/[^/]+/, '');
+  const shown = await phone.get(completeUrl);
+  const resume = /href="(\/pay\/resume\?[^"]+)">Back to My Account</.exec(shown.text);
+  assert.ok(resume, 'signed-out button goes through the one-time sign-in');
+  const resumeUrl = resume[1].replace(/&amp;/g, '&');
+  const signedBack = await phone.get(resumeUrl);
+  assert.equal(signedBack.headers.location, '/accounting');
+  const acct = await phone.get('/accounting');
+  assert.equal(acct.status, 200, 'back in the member account, no login page');
+  assert.match(acct.text, /Spring Pottery/);
+  const again = await request(app).get(resumeUrl);
+  assert.equal(again.headers.location, '/login?next=%2Faccounting', 'works only once');
+  // A signed-in payer just goes straight to their account.
+  assert.match((await fam.agent.get(completeUrl)).text, /href="\/accounting">Back to My Account</);
   sessionStatus = 'open';
 });
 
@@ -185,4 +204,15 @@ test('Stripe sends the family back to the same site address they paid from (www 
     if (saved === undefined) delete process.env.URL;
     else process.env.URL = saved;
   }
+});
+
+test('the one-time sign-in expires 30 minutes after paying and never signs in an admin', async () => {
+  const fam = await family('resume-late@example.com');
+  await db.prepare("INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents, session_id, status, completed_at) VALUES (?, ?, '[]', 100, 0, 'cs_late', 'completed', '2000-01-01 00:00:00')").run(fam.acct, fam.parent);
+  assert.equal((await request(app).get('/pay/resume?session_id=cs_late')).headers.location, '/login?next=%2Faccounting');
+  const adm = await family('resume-admin@example.com');
+  await db.prepare("INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, (SELECT id FROM roles WHERE key = 'main_admin'))").run(adm.acct);
+  await db.prepare("INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents, session_id, status, completed_at) VALUES (?, ?, '[]', 100, 0, 'cs_admin', 'completed', now_text())").run(adm.acct, adm.parent);
+  assert.equal((await request(app).get('/pay/resume?session_id=cs_admin')).headers.location, '/login?next=%2Faccounting');
+  assert.equal((await request(app).get('/pay/resume?session_id=cs_nothing')).headers.location, '/login?next=%2Faccounting');
 });

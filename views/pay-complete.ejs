@@ -65,9 +65,8 @@
 
       <div class="pay-complete-actions">
         <a class="primary-btn" href="<%= continueUrl %>"><%= continueLabel %></a>
-        <% if (continueUrl !== '/accounting') { %><a class="roster-action-btn" href="/accounting">My Account</a><% } %>
+        <% if (continueLabel !== 'Back to My Account') { %><a class="roster-action-btn" href="<%= accountUrl %>">My Account</a><% } %>
       </div>
-      <% if (!signedIn) { %><p class="hint pay-complete-signin">You may be asked to log in again to see your account.</p><% } %>
     </div>
   </main>
 </body>

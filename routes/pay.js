@@ -35,6 +35,7 @@ router.get('/complete', async (req, res) => {
   if (!receipt) outcome = 'unknown';
   else if (receipt.status === 'completed') outcome = 'success';
   const { formatFriendlyTimestamp } = require('../utils/dates');
+  const signedIn = !!(req.session && req.session.portalAccountId);
   res.set('Cache-Control', 'no-store');
   res.set('Referrer-Policy', 'no-referrer');
   res.render('pay-complete', {
@@ -42,11 +43,55 @@ router.get('/complete', async (req, res) => {
     outcome,
     receipt,
     paidAtLabel: receipt && receipt.paidAt ? formatFriendlyTimestamp(receipt.paidAt) : '',
-    continueUrl: next === '/portal' ? '/accounting' : withParam(next, 'payment', outcome === 'success' ? 'success' : 'processing'),
+    continueUrl: (function () {
+      const dest = next === '/portal' ? '/accounting' : withParam(next, 'payment', outcome === 'success' ? 'success' : 'processing');
+      // Signed out (the payment finished in a different browser window):
+      // the button signs the payer back in on the way.
+      if (signedIn || outcome !== 'success') return dest;
+      return '/pay/resume?session_id=' + encodeURIComponent(sessionId) + '&next=' + encodeURIComponent(dest);
+    })(),
+    accountUrl: signedIn || outcome !== 'success' ? '/accounting' : '/pay/resume?session_id=' + encodeURIComponent(sessionId) + '&next=%2Faccounting',
     continueLabel: next === '/portal' ? 'Back to My Account' : next.startsWith('/store') ? 'Back to the Store' : 'Back to Events',
-    signedIn: !!(req.session && req.session.portalAccountId),
+    signedIn,
     formatCents: payments.formatCents,
   });
+});
+
+// A real report: "when i clicked go back to account it redirected me to
+// the log in page. It should go back to the member account." A phone can
+// finish a payment in a separate browser window that doesn't share the
+// app's login. The Payment Complete page's button then signs the payer
+// back in - once, only within 30 minutes of paying, only the account that
+// paid, and never an admin account (those just log in as usual).
+const RESUME_MINUTES = 30;
+const ADMIN_ROLE_KEYS = ['main_admin', 'coop_admin'];
+
+function minutesSince(text) {
+  const t = Date.parse(String(text || '').replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(text || '')) ? '' : 'Z'));
+  return Number.isFinite(t) ? (Date.now() - t) / 60000 : Infinity;
+}
+
+router.get('/resume', async (req, res) => {
+  const sessionId = String(req.query.session_id || '');
+  const next = req.query.next ? safeNext(req.query.next) : '/accounting';
+  const dest = next === '/portal' ? '/accounting' : next;
+  const already = req.session && req.session.portalAccountId;
+  const row = sessionId ? await db.prepare("SELECT * FROM stripe_checkouts WHERE session_id = ? AND status = 'completed'").get(sessionId) : null;
+  if (already && row && already === row.account_id) return res.redirect(dest);
+  const toLogin = () => res.redirect('/login?next=' + encodeURIComponent(dest));
+  if (!row || !row.account_id || row.resume_used_at || minutesSince(row.completed_at) > RESUME_MINUTES) return toLogin();
+  const account = await db.prepare('SELECT id, status FROM member_accounts WHERE id = ?').get(row.account_id);
+  if (!account || account.status === 'pending' || account.status === 'denied') return toLogin();
+  const admin = await db
+    .prepare('SELECT 1 FROM member_account_roles mar JOIN roles r ON r.id = mar.role_id WHERE mar.member_account_id = ? AND r.key = ANY(?) LIMIT 1')
+    .get(account.id, ADMIN_ROLE_KEYS);
+  if (admin) return toLogin();
+  const claimed = await db.prepare('UPDATE stripe_checkouts SET resume_used_at = now_text() WHERE id = ? AND resume_used_at IS NULL RETURNING id').get(row.id);
+  if (!claimed) return toLogin();
+  await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
+  req.session.portalAccountId = account.id;
+  await new Promise((resolve) => req.session.save(() => resolve()));
+  res.redirect(dest);
 });
 
 // Older event/store checkouts were sent back here.
