@@ -168,7 +168,70 @@ async function applySectionClassSemesterRules(sectionId) {
   }
 }
 
+// A real request: "Member sections individual settings. Be able to choose
+// grade levels... As well as ages. The grades and or ages selected, those
+// parents will be added automatically to those sections." The rule itself
+// is SQL (supabase/migrations/20261231610000_section_auto_rules.sql
+// apply_section_grade_age_rules - also run by a trigger whenever a
+// member is added or their grade/birthday/family changes); this runs it
+// for everyone, e.g. when a section's grades/ages are saved and daily
+// (ages change on birthdays).
+async function applySectionGradeAgeRules() {
+  try {
+    await db.prepare('SELECT public.apply_section_grade_age_rules(NULL)').get();
+  } catch (err) {
+    console.error('applySectionGradeAgeRules failed:', err.message);
+  }
+}
+
+// "Add being able to choose giving automatically access to teacher
+// portal... A parent who is a teacher and placed in the teacher section
+// shouldn't give that student access to the teacher portal too. The
+// section settings apply to parent's only." Every active PARENT in a
+// section with grants_teacher_portal gets the Co-op Teacher Portal role
+// on their own login (never a student, even though students are listed
+// in their family's sections). A grant made here is remembered in
+// section_teacher_grants, so a parent who leaves every such section loses
+// it again - a teacher login an admin gave by hand is never taken away.
+// memberId limits it to one member (e.g. at login).
+async function syncSectionTeacherAccess({ memberId = null } = {}) {
+  try {
+    const role = await db.prepare("SELECT id FROM roles WHERE key = 'teacher'").get();
+    if (!role) return;
+    const filter = memberId ? ' AND m.id = ?' : '';
+    const args = memberId ? [memberId] : [];
+    const desired = await db
+      .prepare(
+        `SELECT DISTINCT m.id AS member_id, ma.id AS account_id
+         FROM member_sections ms
+         JOIN sections s ON s.id = ms.section_id AND s.grants_teacher_portal
+         JOIN members m ON m.id = ms.member_id AND m.member_type = 'parent' AND m.active = 1
+         JOIN member_accounts ma ON ma.member_id = m.id
+         WHERE 1 = 1${filter}`
+      )
+      .all(...args);
+    const want = new Set(desired.map((r) => r.member_id));
+    for (const r of desired) {
+      const added = await db
+        .prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING member_account_id')
+        .get(r.account_id, role.id);
+      if (added) await db.prepare('INSERT INTO section_teacher_grants (member_id) VALUES (?) ON CONFLICT DO NOTHING').run(r.member_id);
+    }
+    const grants = await db.prepare(`SELECT g.member_id FROM section_teacher_grants g${memberId ? ' WHERE g.member_id = ?' : ''}`).all(...args);
+    for (const g of grants) {
+      if (want.has(g.member_id)) continue;
+      const account = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(g.member_id);
+      if (account) await db.prepare('DELETE FROM member_account_roles WHERE member_account_id = ? AND role_id = ?').run(account.id, role.id);
+      await db.prepare('DELETE FROM section_teacher_grants WHERE member_id = ?').run(g.member_id);
+    }
+  } catch (err) {
+    console.error('syncSectionTeacherAccess failed:', err.message);
+  }
+}
+
 module.exports = {
+  applySectionGradeAgeRules,
+  syncSectionTeacherAccess,
   applySectionClassSemesterRules,
   familySectionNamesForMembers,
   familyMemberIds,

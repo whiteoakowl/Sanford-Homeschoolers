@@ -37,6 +37,21 @@
           </select>
           <span class="hint">Any family with a student enrolled in, or a parent teaching or assisting, a class that semester is added to this section - now and whenever someone registers. Nobody is taken out automatically.</span>
         </label>
+        <%# A real request: a default section, grade/age auto-add and
+            Co-op Teacher Portal access - see utils/sections.js. %>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically add families with a student in grade(s)</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoGradeLevels', options: gradeLevels.map(function(g) { return { value: g, label: g }; }), selected: (section.auto_grade_levels || []).map(String), placeholder: 'No grades' }) %>
+        </div>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically add families with a student age(s)</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoAges', options: ageOptions.map(function(a) { return { value: a, label: a }; }), selected: (section.auto_ages || []).map(String), placeholder: 'No ages' }) %>
+          <span class="hint">The student's whole family joins, now and whenever a student's grade or birthday matches. Nobody is taken out automatically.</span>
+        </div>
+        <div class="member-form-full section-rule-checks">
+          <label class="checkbox-option"><input type="checkbox" name="isDefault" value="1" <%= section.is_default ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Default section</strong><span class="class-settings-lock-desc">Every new member is added to this section. Only one section can be the default.</span></span></label>
+          <label class="checkbox-option"><input type="checkbox" name="grantsTeacherPortal" value="1" <%= section.grants_teacher_portal ? 'checked' : '' %> /><span class="class-settings-lock-text"><strong class="class-settings-lock-title">Give access to the Co-op Teacher Portal</strong><span class="class-settings-lock-desc">Parents in this section get the Co-op Teacher Portal. Students listed with their family stay in the Student Portal only.</span></span></label>
+        </div>
       </div>
       <div class="member-form-footer">
         <div class="member-form-footer-edit">
@@ -79,5 +94,6 @@
       </div>
     <% } %>
   </main>
+  <script src="/js/multi-select-checkbox.js"></script>
 </body>
 </html>

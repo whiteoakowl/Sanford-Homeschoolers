@@ -8,8 +8,29 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { addFamilySections, removeFamilySection, applySectionClassSemesterRules } = require('../utils/sections');
-const { listSemesters } = require('../utils/classSchedule');
+const { addFamilySections, removeFamilySection, applySectionClassSemesterRules, applySectionGradeAgeRules, syncSectionTeacherAccess } = require('../utils/sections');
+const { listSemesters, GRADE_LEVELS, AGE_OPTIONS } = require('../utils/classSchedule');
+
+// A real request: a default section every new member joins, grade/age
+// auto-add, and Co-op Teacher Portal access for the section's parents.
+function ruleFieldsFrom(body) {
+  const grades = [].concat(body.autoGradeLevels || []).filter((g) => GRADE_LEVELS.includes(g));
+  const ages = [].concat(body.autoAges || []).filter((a) => AGE_OPTIONS.includes(String(a))).map(String);
+  return { isDefault: body.isDefault === '1', grades, ages, teacher: body.grantsTeacherPortal === '1' };
+}
+
+// Saves a section's rule fields, keeps only one default section, and
+// applies every rule right away.
+async function saveSectionRules(id, body) {
+  const f = ruleFieldsFrom(body);
+  if (f.isDefault) await db.prepare('UPDATE sections SET is_default = false WHERE id != ?').run(id);
+  await db
+    .prepare('UPDATE sections SET is_default = ?, auto_grade_levels = ?, auto_ages = ?, grants_teacher_portal = ? WHERE id = ?')
+    .run(f.isDefault, f.grades, f.ages, f.teacher, id);
+  await applySectionClassSemesterRules(id);
+  await applySectionGradeAgeRules();
+  await syncSectionTeacherAccess();
+}
 
 // The "auto-add families registered for classes in" semester dropdown -
 // blank/invalid means off.
@@ -50,7 +71,7 @@ router.post('/new', async (req, res) => {
   const created = await db
     .prepare('INSERT INTO sections (name, description, auto_class_semester_id) VALUES (?, ?, ?) RETURNING id')
     .get(name, (req.body.description || '').trim() || null, autoSemesterFrom(req.body));
-  await applySectionClassSemesterRules(created.id);
+  await saveSectionRules(created.id, req.body);
   res.redirect('/main-admin/sections?notice=' + encodeURIComponent(`"${name}" created.`));
 });
 
@@ -61,14 +82,15 @@ router.post('/:id/edit', async (req, res) => {
   const clash = await db.prepare('SELECT 1 FROM sections WHERE LOWER(name) = LOWER(?) AND id != ?').get(name, id);
   if (clash) return res.redirect('/main-admin/sections?error=' + encodeURIComponent(`"${name}" already exists.`));
   await db.prepare('UPDATE sections SET name = ?, description = ?, auto_class_semester_id = ? WHERE id = ?').run(name, (req.body.description || '').trim() || null, autoSemesterFrom(req.body), id);
-  await applySectionClassSemesterRules(id);
-  res.redirect('/main-admin/sections?notice=' + encodeURIComponent('Section updated.'));
+  await saveSectionRules(id, req.body);
+  res.redirect(`/main-admin/sections/${id}?notice=` + encodeURIComponent('Section updated.'));
 });
 
 router.post('/:id/delete', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const section = await db.prepare('SELECT * FROM sections WHERE id = ?').get(id);
   await db.prepare('DELETE FROM sections WHERE id = ?').run(id);
+  await syncSectionTeacherAccess();
   res.redirect('/main-admin/sections?notice=' + encodeURIComponent(section ? `Deleted "${section.name}".` : 'Section deleted.'));
 });
 
@@ -89,6 +111,8 @@ router.get('/:id', async (req, res) => {
     title: section.name,
     section,
     semesters: await listSemesters({ includeArchived: true }),
+    gradeLevels: GRADE_LEVELS,
+    ageOptions: AGE_OPTIONS,
     members,
     available,
     error: req.query.error || null,
@@ -102,12 +126,14 @@ router.post('/:id/members/add', async (req, res) => {
   // Sections are per family (a real request) - the member's whole
   // family joins.
   if (memberId) await addFamilySections(memberId, [id]);
+  await syncSectionTeacherAccess();
   res.redirect(`/main-admin/sections/${id}`);
 });
 
 router.post('/:id/members/:memberId/remove', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   await removeFamilySection(parseInt(req.params.memberId, 10), id);
+  await syncSectionTeacherAccess();
   res.redirect(`/main-admin/sections/${id}`);
 });
 

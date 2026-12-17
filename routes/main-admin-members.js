@@ -668,7 +668,9 @@ router.post('/import/confirm', async (req, res) => {
 // skipped, not silently dropped, so the admin sees exactly how many still
 // need an email added before they can log in.
 router.post('/bulk-create-accounts', async (req, res) => {
-  const members = await db.prepare("SELECT id, email FROM members WHERE active = 1").all();
+  // Students are left out - a student only gets a login when their parent
+  // creates an email and password for them (a real request).
+  const members = await db.prepare("SELECT id, email FROM members WHERE active = 1 AND member_type != 'student'").all();
   const existingMemberIds = new Set((await db.prepare('SELECT member_id FROM member_accounts').all()).map((r) => r.member_id));
 
   let created = 0;

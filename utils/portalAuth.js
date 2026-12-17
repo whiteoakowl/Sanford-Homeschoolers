@@ -168,6 +168,25 @@ async function ensurePortalAccountForMember(memberId, email, createdByAccountId,
       "INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at, approved_by_account_id) VALUES (?, ?, ?, 'active', now_text(), ?)"
     )
     .run(memberId, trimmedEmail, hashPassword(password || 'changeme123'), createdByAccountId || null);
+  // A real request: "All parents automatically have access to parent
+  // portal, and home school management portal once their membership is
+  // approved. Students get access to a portal if their parents create an
+  // email and password for them in profile settings." A login made here
+  // used to get no portal at all - now a parent's gets the Parent Portal
+  // (Family School Management comes with it) and a student's - only ever
+  // made when someone enters that student's own email and password - the
+  // Student Portal.
+  const member = await db.prepare('SELECT member_type FROM members WHERE id = ?').get(memberId);
+  const roleKey = member && member.member_type === 'parent' ? 'parent' : member && member.member_type === 'student' ? 'student' : null;
+  if (roleKey) {
+    await db
+      .prepare(
+        `INSERT INTO member_account_roles (member_account_id, role_id)
+         SELECT ma.id, r.id FROM member_accounts ma, roles r WHERE ma.member_id = ? AND r.key = ?
+         ON CONFLICT DO NOTHING`
+      )
+      .run(memberId, roleKey);
+  }
   return { status: 'created' };
 }
 

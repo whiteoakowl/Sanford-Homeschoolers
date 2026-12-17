@@ -77,6 +77,9 @@ router.post('/login', async (req, res) => {
     });
   }
   await db.prepare('UPDATE member_accounts SET last_login_at = now_text() WHERE id = ?').run(account.id);
+  // Section Co-op Teacher Portal access is brought up to date at sign-in
+  // (utils/sections.js - parents only), so it never waits for the daily run.
+  if (account.member_id) await require('../utils/sections').syncSectionTeacherAccess({ memberId: account.member_id });
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
   // A real request: "After a member signs in on the homepage, they

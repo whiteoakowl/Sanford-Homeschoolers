@@ -12,6 +12,11 @@ module.exports.handler = async () => {
   try {
     await app.ready;
     const result = await fees.runAll({ notify: familyNotifier(null) });
+    // Also daily: section grade/age rules (ages change on birthdays) and
+    // section Co-op Teacher Portal access - see utils/sections.js.
+    const sections = require('../../utils/sections');
+    await sections.applySectionGradeAgeRules();
+    await sections.syncSectionTeacherAccess();
     console.log('coop-enrollment-fees run:', JSON.stringify(result));
     return { statusCode: 200, body: JSON.stringify(result) };
   } catch (err) {
