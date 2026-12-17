@@ -1847,6 +1847,9 @@ body.public-page .roster-empty {
    chips step aside while the list is open (the checked boxes already
    show the choice) and come back when it closes. */
 .registration-window-form .multi-select-trigger[aria-expanded="true"] + .multi-select-chips { display: none; }
+/* Section settings: the notes under the auto-add dropdowns read as notes,
+   not body text. */
+.member-form-page-panel .member-form-full > .hint { display: block; margin-top: 0.4rem; font-size: 0.85rem; line-height: 1.4; color: var(--muted-dark); }
 .section-rule-checks { display: flex; flex-direction: column; gap: 0.9rem; }
 .section-rule-checks .checkbox-option { align-items: flex-start; gap: 0.6rem; font-weight: 400; }
 .section-rule-checks .checkbox-option input { margin-top: 0.2rem; }
