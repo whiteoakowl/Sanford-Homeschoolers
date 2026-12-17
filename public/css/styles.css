@@ -13085,7 +13085,9 @@ input.forum-editor-color-input { position: absolute; width: 1px !important; heig
    line centers under the column instead of starting flush under the
    first line's own first word, breaking the exact "first word... in its
    own clean column" alignment this whole grid exists for. */
-.permission-checkbox-grid { display: grid; grid-template-columns: auto 1.1rem 1fr; column-gap: 0.5rem; row-gap: 0.55rem; margin: 0.5rem 0 1.25rem; align-items: start; text-align: left; }
+/* Bullet/dash marker column removed (a real request: "delete the - and
+   bullet points next to each line item") - checkbox, then description. */
+.permission-checkbox-grid { display: grid; grid-template-columns: auto 1fr; column-gap: 0.5rem; row-gap: 0.55rem; margin: 0.5rem 0 1.25rem; align-items: start; text-align: left; }
 /* .checkbox-option is normally its own flex row (font-weight/gap/etc. -
    see this file's own base rule); inside this grid it instead
    contributes no box of its own, so its own <input> and two <span>s
@@ -13096,8 +13098,7 @@ input.forum-editor-color-input { position: absolute; width: 1px !important; heig
    wants its own normal flex row). */
 .permission-checkbox-grid .checkbox-option { display: contents; }
 .permission-checkbox-grid .checkbox-option input[type="checkbox"] { grid-column: 1; margin-top: 0.2rem; }
-.permission-checkbox-grid .checkbox-option .permission-marker { grid-column: 2; text-align: center; color: var(--ink-muted, var(--ink)); margin-top: 0.1rem; }
-.permission-checkbox-grid .checkbox-option .permission-text { grid-column: 3; }
+.permission-checkbox-grid .checkbox-option .permission-text { grid-column: 2; }
 /* A page with no permission of its own (utils/portalPageCatalog.js's
    own key: null entries, e.g. Parent Portal's "Co-op Classes," whose
    bare URL is identical to its own first subpage) - a plain heading

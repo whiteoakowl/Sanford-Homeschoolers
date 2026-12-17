@@ -75,7 +75,7 @@ router.post('/templates/:templateKey', async (req, res) => {
 // copy, check verification, and send a test email.
 const setupUrl = (notice, error) => '/main-admin/notifications/email-setup' + (notice ? '?notice=' + encodeURIComponent(notice) : error ? '?error=' + encodeURIComponent(error) : '');
 
-router.get('/email-setup', async (req, res) => {
+router.get('/email-setup', requirePortalPermission('view_email_setup'), async (req, res) => {
   const hasKey = !!process.env.TELNYX_API_KEY;
   const from = emailProvider.fromAddress();
   const domainName = emailProvider.fromDomain();
@@ -111,14 +111,14 @@ router.get('/email-setup', async (req, res) => {
   });
 });
 
-router.post('/email-setup/add-domain', async (req, res) => {
+router.post('/email-setup/add-domain', requirePortalPermission('view_email_setup'), async (req, res) => {
   const out = await emailProvider.addDomain().catch((err) => ({ error: err.message }));
   if (out.error) return res.redirect(setupUrl(null, out.error));
   await auditLog.record(req.portalAccount.id, 'email_domain_added', 'email_domain', null, emailProvider.fromDomain());
   res.redirect(setupUrl('Domain added. Copy the DNS records below to where your domain is managed, then click Check Verification.'));
 });
 
-router.post('/email-setup/verify', async (req, res) => {
+router.post('/email-setup/verify', requirePortalPermission('view_email_setup'), async (req, res) => {
   const found = await emailProvider.findDomain().catch((err) => ({ error: err.message }));
   if (found.error || !found.domain) return res.redirect(setupUrl(null, found.error || 'Add the domain first.'));
   const out = await emailProvider.verifyDomain(found.domain.id).catch((err) => ({ error: err.message }));
@@ -128,7 +128,7 @@ router.post('/email-setup/verify', async (req, res) => {
   res.redirect(setupUrl(null, 'Not verified yet (' + (status || 'pending') + '). DNS changes can take up to a few hours to show up - try again later, and double-check each record.'));
 });
 
-router.post('/email-setup/test', async (req, res) => {
+router.post('/email-setup/test', requirePortalPermission('view_email_setup'), async (req, res) => {
   const to = String(req.body.to || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.redirect(setupUrl(null, 'Enter a valid email address for the test.'));
   const out = await emailProvider.send(to, 'Test email from Sanford Homeschoolers', 'This is a test email from your website. If you are reading this, email is set up and working.');

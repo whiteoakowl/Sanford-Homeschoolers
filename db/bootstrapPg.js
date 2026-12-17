@@ -360,6 +360,15 @@ const PORTAL_PERMISSIONS = [
   // (roles and admin positions) the first time the new key is created,
   // so nobody loses access (see seedPortalPlatform below).
   { key: 'view_members_delete_requests', label: 'Manage Members: Member Delete Requests', description: 'Manage the Members page’s Member Delete Requests subpage.', portal: 'main_admin', splitFrom: 'manage_members' },
+  // A real request: "Make sure this list is updated with permissions for
+  // all pages, subpages and features." Same splitFrom treatment, so
+  // whoever can open these today still can.
+  { key: 'view_members_renewal', label: 'Manage Members: Membership Renewal', description: 'Manage the Members page’s Membership Renewal subpage.', portal: 'main_admin', splitFrom: 'manage_finances' },
+  { key: 'view_photos_submissions', label: 'Manage Photos: Photo Submissions', description: 'Manage the Photos page’s Photo Submissions tab.', portal: 'main_admin', splitFrom: 'manage_publications' },
+  { key: 'manage_website_settings', label: 'Manage Settings: Website Settings', description: 'Manage Settings > Website Settings (website name, city, state and the Admin Login).', portal: 'main_admin', splitFrom: 'manage_website' },
+  { key: 'manage_social_links', label: 'Manage Settings: Social Media', description: 'Manage Settings > Social Media links.', portal: 'main_admin', splitFrom: 'manage_website' },
+  { key: 'view_email_setup', label: 'Manage Settings: Email Setup', description: 'Manage Settings > Email Setup.', portal: 'main_admin', splitFrom: 'manage_notification_settings' },
+  { key: 'view_setup_check', label: 'Manage Settings: Setup Check', description: 'Manage Settings > Setup Check.', portal: 'main_admin', splitFrom: 'manage_notification_settings' },
   { key: 'view_accounting_refunds', label: 'Manage Accounting: Pending Refunds', description: 'Manage the Accounting page’s Pending Refunds subpage.', portal: 'main_admin', splitFrom: 'view_accounting_adjustments' },
   { key: 'view_admin_yearbook', label: 'Manage Photos: Yearbook', description: 'Manage the Photos page’s Yearbook tab.', portal: 'main_admin', splitFrom: 'manage_publications' },
   { key: 'view_support_contact_messages', label: 'Manage Support: Contact Messages', description: 'Manage the Support page’s Contact Messages log.', portal: 'main_admin', splitFrom: 'view_support_requests' },
@@ -381,6 +390,7 @@ const PORTAL_PERMISSIONS = [
   { key: 'manage_coop_attendance', label: 'Manage Attendance', description: 'Manage the Co-op Admin Attendance page.', portal: 'coop_admin' },
   { key: 'manage_coop_attendance_class_rosters', label: 'Manage Attendance: Class Rosters', description: 'Manage the Co-op Admin Attendance: Class Rosters page.', portal: 'coop_admin' },
   { key: 'manage_coop_attendance_playground', label: 'Manage Attendance: Playground Roster', description: 'Manage the Co-op Admin Attendance: Playground Roster page.', portal: 'coop_admin' },
+  { key: 'manage_coop_attendance_guests', label: 'Manage Attendance: Guests', description: 'Manage the Co-op Admin Attendance: Guests page.', portal: 'coop_admin', splitFrom: 'manage_coop_attendance' },
   { key: 'manage_coop_floaters', label: 'Manage Floater Assignments', description: 'Manage the Co-op Admin Floater Assignments page.', portal: 'coop_admin' },
   { key: 'manage_coop_floater_teams', label: 'Manage Floater Assignments: Floater Teams', description: 'Manage the Co-op Admin Floater Assignments: Floater Teams page.', portal: 'coop_admin' },
   { key: 'manage_coop_floater_risk', label: 'Manage Floater Assignments: Class Cancellation Risk', description: 'Manage the Co-op Admin Floater Assignments: Class Cancellation Risk page.', portal: 'coop_admin' },
@@ -432,6 +442,10 @@ const PORTAL_PERMISSIONS = [
   { key: 'manage_coop_class_checkin_pin', label: 'Manage Settings: Class Check-In PIN', description: 'Manage the Co-op Admin Settings: Class Check-In PIN page.', portal: 'coop_admin' },
   { key: 'manage_coop_procedures', label: 'Manage Settings: Co-op Class Procedures', description: 'Manage the Co-op Admin Settings: Co-op Class Procedures page.', portal: 'coop_admin' },
   { key: 'manage_coop_semesters', label: 'Manage Settings: Semesters', description: 'Manage the Co-op Admin Settings: Semesters page.', portal: 'coop_admin' },
+  { key: 'manage_coop_student_rules', label: 'Manage Settings: Student Rules & Policies', description: 'Manage the Co-op Admin Settings: Student Rules & Policies page.', portal: 'coop_admin', splitFrom: 'manage_coop_settings' },
+  { key: 'manage_coop_quick_links', label: 'Manage Settings: Quick Links', description: 'Manage the Co-op Admin Settings: Quick Links page.', portal: 'coop_admin', splitFrom: 'manage_coop_settings' },
+  { key: 'manage_coop_install_app', label: 'Manage Settings: Install App', description: 'Manage the Co-op Admin Settings: Install App page.', portal: 'coop_admin', splitFrom: 'manage_coop_settings' },
+  { key: 'manage_coop_website_settings', label: 'Manage Settings: Website Settings', description: 'Manage the Co-op Admin Settings: Website Settings page.', portal: 'coop_admin', splitFrom: 'manage_coop_settings' },
 ];
 
 // Beyond Main Admin (which gets every permission below, unchanged - see

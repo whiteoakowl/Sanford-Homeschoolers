@@ -239,7 +239,7 @@ router.post('/delete-requests/:id/dismiss', requirePortalPermission('view_member
 // renewal invoice, selection for do you want to lock all accounts until
 // membership renewal is paid with a check box for selection." Sending
 // invoices is an accounting action, so it also needs manage_finances.
-router.get('/renewal', requirePortalPermission('manage_finances'), async (req, res) => {
+router.get('/renewal', requirePortalPermission('view_members_renewal'), async (req, res) => {
   const membershipRenewal = require('../utils/membershipRenewal');
   const { formatDateShort } = require('../utils/dates');
   const renewals = await membershipRenewal.listRenewals();
@@ -256,7 +256,7 @@ router.get('/renewal', requirePortalPermission('manage_finances'), async (req, r
   });
 });
 
-router.post('/renewal/send', requirePortalPermission('manage_finances'), async (req, res) => {
+router.post('/renewal/send', requirePortalPermission('view_members_renewal'), async (req, res) => {
   const membershipRenewal = require('../utils/membershipRenewal');
   try {
     const lockUntilPaid = req.body.lockUntilPaid === '1';

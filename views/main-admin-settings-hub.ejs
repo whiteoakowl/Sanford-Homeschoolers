@@ -51,7 +51,7 @@
         </a>
       </div>
 <% } %>
-<% if (canManage('manage_website')) { %>
+<% if (canManage('manage_website_settings')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/settings/website-settings">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-monitor"/></svg></span>
@@ -67,7 +67,7 @@
         </a>
       </div>
 <% } %>
-<% if (canManage('manage_website')) { %>
+<% if (canManage('manage_social_links')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/settings/social">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-link"/></svg></span>
@@ -123,7 +123,7 @@
         </a>
       </div>
 <% } %>
-<% if (canManage('manage_notification_settings')) { %>
+<% if (canManage('manage_notification_settings') && canManage('view_email_setup')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/notifications/email-setup">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-mail"/></svg></span>
@@ -131,7 +131,7 @@
         </a>
       </div>
 <% } %>
-<% if (canManage('manage_notification_settings')) { %>
+<% if (canManage('manage_notification_settings') && canManage('view_setup_check')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/setup-check">
           <span class="team-info-icon"><svg class="icon"><use href="#icon-check-circle"/></svg></span>

@@ -77,6 +77,13 @@ test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each pa
     assert.ok(pageTitles.includes(title), `expected a "${title}" page title`);
   }
 
+  // A real request: "delete the - and bullet points next to each line item."
+  assert.doesNotMatch(html, /permission-marker|&bull;|&ndash;/);
+  // "Make sure this list is updated with permissions for all pages,
+  // subpages and features."
+  for (const text of ['Membership Renewal', 'Photo Submissions', 'Website Settings', 'Social Media', 'Email Setup', 'Setup Check', 'Guests', 'Student Rules &amp; Policies', 'Quick Links', 'Install App']) {
+    assert.ok(html.includes(text), `expected a "${text}" permission row`);
+  }
   const rows = [...html.matchAll(/<span class="permission-text">([^<]*)<\/span>/g)].map((m) => m[1].trim());
   assert.ok(rows.length > 60);
   rows.forEach((text) => assert.match(text, /^Manage /, `"${text}" should start with Manage`));
@@ -87,6 +94,9 @@ test('Edit Admin Position lists only Main Admin and Co-op Admin portals, each pa
 });
 
 test('Co-op Admin page URLs map to their page and subpage permission keys', () => {
+  assert.deepEqual(coopAdminKeysForUrl('/admin/rosters?tab=guests').sort(), ['manage_coop_attendance', 'manage_coop_attendance_guests']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin/settings/website-settings').sort(), ['manage_coop_settings', 'manage_coop_website_settings']);
+  assert.deepEqual(coopAdminKeysForUrl('/admin/settings?tab=quicklinks').sort(), ['manage_coop_quick_links', 'manage_coop_settings']);
   assert.deepEqual(coopAdminKeysForUrl('/admin/logs?tab=allergies'), ['manage_coop_logs', 'manage_coop_log_allergies']);
   assert.deepEqual(coopAdminKeysForUrl('/admin/schedule'), ['manage_coop_classes']);
   assert.deepEqual(coopAdminKeysForUrl('/admin/schedule-changes'), ['manage_coop_classes', 'manage_coop_schedule_changes']);

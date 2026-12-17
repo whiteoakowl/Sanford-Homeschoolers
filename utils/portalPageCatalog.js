@@ -39,6 +39,7 @@ const MAIN_ADMIN_PAGES = [
     { key: 'view_members_archive', label: 'Archive' },
     { key: 'view_members_locked', label: 'Locked' },
     { key: 'view_members_delete_requests', label: 'Member Delete Requests' },
+    { key: 'view_members_renewal', label: 'Membership Renewal' },
     { key: 'view_members_settings', label: 'Settings' },
   ] },
   { key: 'manage_finances', label: 'Accounting', subpages: [
@@ -91,6 +92,7 @@ const MAIN_ADMIN_PAGES = [
   // rather than listing the same checkbox three separate times.
   { key: 'manage_publications', label: 'Publications & Photos', subpages: [
     { key: 'view_admin_yearbook', label: 'Yearbook' },
+    { key: 'view_photos_submissions', label: 'Photo Submissions' },
     { key: 'view_admin_photos_archive', label: 'Photos Archive' },
   ] },
   { key: 'manage_resources', label: 'Resource Links', subpages: [
@@ -140,9 +142,15 @@ const MAIN_ADMIN_PAGES = [
   // Notifications got their own keys (split from manage_website/
   // manage_communications, every existing grant copied over - see
   // db/bootstrapPg.js's splitFrom).
-  { key: 'manage_website', label: 'Edit Website Pages & FAQ' },
+  { key: 'manage_website', label: 'Edit Website Pages & FAQ', subpages: [
+    { key: 'manage_website_settings', label: 'Website Settings & Admin Login' },
+    { key: 'manage_social_links', label: 'Social Media' },
+  ] },
   { key: 'manage_pricing', label: 'Membership Pricing' },
-  { key: 'manage_notification_settings', label: 'Text/Email Notifications' },
+  { key: 'manage_notification_settings', label: 'Text/Email Notifications', subpages: [
+    { key: 'view_email_setup', label: 'Email Setup' },
+    { key: 'view_setup_check', label: 'Setup Check' },
+  ] },
   { key: 'manage_documents', label: 'Documents' },
   { key: 'manage_sections', label: 'Sections' },
   { key: 'view_audit_log', label: 'Audit Log' },
@@ -182,6 +190,7 @@ const COOP_ADMIN_PAGES = [
   { key: 'manage_coop_attendance', label: 'Attendance', match: [{ path: '/admin/rosters' }], subpages: [
     { key: 'manage_coop_attendance_class_rosters', label: 'Class Rosters', match: [{ path: '/admin/rosters', tab: 'classes' }] },
     { key: 'manage_coop_attendance_playground', label: 'Playground Roster', match: [{ path: '/admin/rosters', tab: 'playground' }] },
+    { key: 'manage_coop_attendance_guests', label: 'Guests', match: [{ path: '/admin/rosters', tab: 'guests' }] },
   ] },
   { key: 'manage_coop_floaters', label: 'Floater Assignments', match: [{ path: '/admin/volunteers' }], subpages: [
     { key: 'manage_coop_floater_teams', label: 'Floater Teams', match: [{ pattern: '^/admin/volunteers/[^/]+/teams(/|$)' }] },
@@ -249,6 +258,10 @@ const COOP_ADMIN_PAGES = [
     { key: 'manage_coop_class_checkin_pin', label: 'Class Check-In PIN', match: [{ path: '/admin/settings', tab: 'classcheckin' }, { path: '/admin/settings/class-checkin-pin' }] },
     { key: 'manage_coop_procedures', label: 'Co-op Class Procedures', match: [{ path: '/admin/settings', tab: 'procedures' }, { path: '/admin/settings/procedures' }] },
     { key: 'manage_coop_semesters', label: 'Semesters', match: [{ path: '/admin/settings', tab: 'semesters' }] },
+    { key: 'manage_coop_student_rules', label: 'Student Rules & Policies', match: [{ path: '/admin/settings', tab: 'studentrules' }, { pattern: '^/admin/settings/student-rules(/|$)' }] },
+    { key: 'manage_coop_quick_links', label: 'Quick Links', match: [{ path: '/admin/settings', tab: 'quicklinks' }] },
+    { key: 'manage_coop_install_app', label: 'Install App', match: [{ path: '/admin/settings', tab: 'install' }] },
+    { key: 'manage_coop_website_settings', label: 'Website Settings', match: [{ path: '/admin/settings/website-settings' }] },
   ] },
 ];
 

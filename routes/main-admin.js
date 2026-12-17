@@ -132,7 +132,7 @@ router.get('/settings', (req, res) => {
 // A real request: "Website settings should be a card under main admin
 // portal settings gear and co-op admin portal settings gear" - website
 // name, city/state, and where admin notice emails go (utils/websiteSettings.js).
-router.get('/settings/website-settings', requirePortalPermission('manage_website'), async (req, res) => {
+router.get('/settings/website-settings', requirePortalPermission('manage_website_settings'), async (req, res) => {
   const websiteSettings = require('../utils/websiteSettings');
   res.render('website-settings', {
     title: 'Website Settings',
@@ -146,7 +146,7 @@ router.get('/settings/website-settings', requirePortalPermission('manage_website
   });
 });
 
-router.post('/settings/website-settings', requirePortalPermission('manage_website'), async (req, res) => {
+router.post('/settings/website-settings', requirePortalPermission('manage_website_settings'), async (req, res) => {
   const websiteSettings = require('../utils/websiteSettings');
   const result = await websiteSettings.saveWebsiteSettings(req.body);
   if (!result.ok) {
@@ -166,12 +166,12 @@ router.post('/settings/website-settings', requirePortalPermission('manage_websit
 
 // A real request: "Social media links are setup under main admin portal" -
 // shown in every portal's top bar and the public site footer.
-router.get('/settings/social', requirePortalPermission('manage_website'), async (req, res) => {
+router.get('/settings/social', requirePortalPermission('manage_social_links'), async (req, res) => {
   const social = require('../utils/socialLinks');
   res.render('main-admin-social-links', { title: 'Social Media', networks: social.NETWORKS, links: await social.getSocialLinks(), notice: req.query.notice || null, error: req.query.error || null });
 });
 
-router.post('/settings/social', requirePortalPermission('manage_website'), async (req, res) => {
+router.post('/settings/social', requirePortalPermission('manage_social_links'), async (req, res) => {
   const rejected = await require('../utils/socialLinks').saveSocialLinks(req.body);
   require('../utils/siteAppPages').clearPublicFooterCache();
   if (rejected.length) return res.redirect('/main-admin/settings/social?error=' + encodeURIComponent(`${rejected.join(', ')}: enter the full web address, starting with https://`));
@@ -210,7 +210,7 @@ async function masterAccount() {
 
 router.get('/admin-login', (req, res) => res.redirect(WEBSITE_SETTINGS_URL + '#admin-login'));
 
-router.post('/admin-login/email', async (req, res) => {
+router.post('/admin-login/email', requirePortalPermission('manage_website_settings'), async (req, res) => {
   const master = await masterAccount();
   if (!master) return backToAdminLogin(res, { error: 'No master admin account was found.' });
   const newEmail = (req.body.newEmail || '').trim();
@@ -222,7 +222,7 @@ router.post('/admin-login/email', async (req, res) => {
   backToAdminLogin(res, { notice: 'Admin login email updated.' });
 });
 
-router.post('/admin-login/password', async (req, res) => {
+router.post('/admin-login/password', requirePortalPermission('manage_website_settings'), async (req, res) => {
   const master = await masterAccount();
   if (!master) return backToAdminLogin(res, { error: 'No master admin account was found.' });
   const { currentPassword, newPassword } = req.body;

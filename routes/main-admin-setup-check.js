@@ -13,7 +13,7 @@ const { createStorageClient } = require('../utils/storage');
 const { announcementDueText } = require('../utils/scheduledCampaigns');
 
 const router = express.Router();
-router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_notification_settings'));
+router.use(requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_notification_settings'), requirePortalPermission('view_setup_check'));
 
 const LATE_MINUTES = 15;
 

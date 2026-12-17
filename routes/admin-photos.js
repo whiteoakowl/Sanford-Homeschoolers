@@ -54,6 +54,9 @@ router.get('/', async (req, res) => {
   if (activeTab === 'archive' && !req.portalPermissions.has('view_admin_photos_archive')) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
   }
+  if (activeTab === 'submissions' && !req.portalPermissions.has('view_photos_submissions')) {
+    return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
+  }
   if (activeTab === 'yearbook' && !req.portalPermissions.has('view_admin_yearbook')) {
     return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/main-admin', backLabel: 'Back to Main Admin' });
   }
