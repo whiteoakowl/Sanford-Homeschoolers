@@ -681,13 +681,12 @@ router.post('/import/confirm', async (req, res) => {
 const STARTUP_PASSWORD = 'changeme123';
 const STARTUP_BATCH = 8;
 
-// A real request: "Member startup button text will also include the
-// site web address" - the address the admin is using right now (so it's
-// the real site address, not an internal one).
-function startupSiteAddress(req) {
-  const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
-  if (host && !/^(localhost|127\.|\[::1\])/.test(host)) return host;
-  return String(process.env.URL || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+// Real requests: "Member startup button text will also include the site
+// web address" and "Member startup button should say
+// www.sanfordhomeschoolers.com" - always that exact address.
+const STARTUP_SITE_ADDRESS = 'www.sanfordhomeschoolers.com';
+function startupSiteAddress() {
+  return STARTUP_SITE_ADDRESS;
 }
 
 function startupMessage(email, site) {
@@ -712,14 +711,14 @@ async function startupRecipients() {
 router.post('/startup-text/preview', async (req, res) => {
   const all = await startupRecipients();
   const withPhone = all.filter((r) => r.phone);
-  res.json({ ok: true, total: all.length, withPhone: withPhone.length, sample: startupMessage('parent@example.com', startupSiteAddress(req)) });
+  res.json({ ok: true, total: all.length, withPhone: withPhone.length, sample: startupMessage('parent@example.com', startupSiteAddress()) });
 });
 
 router.post('/startup-text/send', async (req, res) => {
   const offset = Math.max(0, parseInt((req.body && req.body.offset) || 0, 10) || 0);
   const all = await startupRecipients();
   const batch = all.slice(offset, offset + STARTUP_BATCH);
-  const site = startupSiteAddress(req);
+  const site = startupSiteAddress();
   const results = [];
   for (const r of batch) {
     if (!r.phone) {

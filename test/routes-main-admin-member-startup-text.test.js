@@ -63,7 +63,7 @@ test('Member Startup texts each parent their own email and changeme123, skipping
   assert.match(preview.body.sample, /^Log into our new website using the information below\./);
   assert.match(preview.body.sample, /Password: changeme123/);
   // "Member startup button text will also include the site web address."
-  assert.match(preview.body.sample, /\nsanfordhomeschoolers\.com\n/);
+  assert.match(preview.body.sample, /\nwww\.sanfordhomeschoolers\.com\n/);
 
   let offset = 0;
   const results = [];
@@ -78,7 +78,7 @@ test('Member Startup texts each parent their own email and changeme123, skipping
   assert.ok(texts.some((t) => t.includes('Email: pam@example.com') && t.includes('Password: changeme123')));
   assert.ok(texts.some((t) => t.includes('Email: pete@example.com')));
   assert.ok(texts.every((t) => t.length <= 160));
-  assert.ok(texts.every((t) => t.includes('sanfordhomeschoolers.com')), 'every text has the web address');
+  assert.ok(texts.every((t) => t.includes('\nwww.sanfordhomeschoolers.com\n')), 'every text has the web address');
   assert.deepEqual(sent.map((m) => m.to).sort(), ['+15552010001', '+15552010002']);
   assert.match(JSON.stringify(results), /Cara Changed","status":"skipped","detail":"Already changed their password/);
   assert.match(JSON.stringify(results), /Nora NoPhone","status":"skipped","detail":"No phone number on file/);
