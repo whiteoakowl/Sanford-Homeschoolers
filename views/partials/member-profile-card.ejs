@@ -55,7 +55,7 @@ var otherChildren = famChildren.filter(function(m) { return m.id !== member.id; 
   </span>
   <div class="member-profile-main-info">
     <div class="member-profile-main-top">
-      <h1><%= member.name %></h1>
+      <h1 data-no-page-banner><%= member.name %></h1>
       <% if (familyName) { %><span class="badge-pill member-profile-family-badge">Family: <%= familyName %></span><% } %>
     </div>
     <p class="member-profile-role-line">

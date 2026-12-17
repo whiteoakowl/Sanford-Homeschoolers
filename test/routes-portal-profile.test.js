@@ -71,7 +71,7 @@ test('a real request: "clicking the profile icon... should be the member\'s full
   const parent = await createParentAccount();
   const page = await request(app).get('/portal/profile').set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<h1>Profile Test Parent 1<\/h1>/);
+  assert.match(page.text, /<h1 data-no-page-banner>Profile Test Parent 1<\/h1>/);
   assert.match(page.text, /class="roster-action-btn" href="\/portal\/profile\/edit">Edit</, 'the read-only profile card links to the new Edit Profile page');
 
   // The profile icon in the shared nav shell now points here, not at the
