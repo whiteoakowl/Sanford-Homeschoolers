@@ -184,3 +184,41 @@ test('Sections count families, and a section lists families by the primary paren
   assert.deepEqual(heads, ['Zoe Adams', 'Amy Zimmer'], 'sorted by the primary parent\'s last name');
   assert.match(page.text, /<details class="section-family">[^]*?Bob Zimmer[^]*?Cal Zimmer/);
 });
+
+test('one-time backfill: families with nobody in a Fall 2026 Monday/Wednesday class join the default section, once', async () => {
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261231640000_default_section_backfill.sql'), 'utf8');
+  await db.prepare("DELETE FROM app_settings WHERE key = 'default_section_backfill_done'").run();
+  await db.prepare('UPDATE sections SET is_default = false').run();
+  const fall = (await db.prepare("INSERT INTO semesters (title) VALUES ('Fall 2026') RETURNING id").get()).id;
+  const spring = (await db.prepare("INSERT INTO semesters (title) VALUES ('Spring 2027 BF') RETURNING id").get()).id;
+  const { createClass, setEnrollment, addStaff } = require('../utils/classSchedule');
+  const monFall = await createClass({ day: 'monday', hourPosition: 1, className: 'BF Mon', semesterId: fall });
+  const friFall = await createClass({ day: 'friday', hourPosition: 1, className: 'BF Fri', semesterId: fall });
+  const monSpring = await createClass({ day: 'monday', hourPosition: 2, className: 'BF Spring', semesterId: spring });
+
+  const fEnrolled = await family(); const pEnrolled = await addMember('parent', fEnrolled); const kEnrolled = await addMember('student', fEnrolled);
+  const fTeach = await family(); const pTeach = await addMember('parent', fTeach);
+  const fNone = await family(); const pNone = await addMember('parent', fNone); const kNone = await addMember('student', fNone);
+  const fFriday = await family(); const pFri = await addMember('parent', fFriday); const kFri = await addMember('student', fFriday);
+  const fSpring = await family(); const pSpr = await addMember('parent', fSpring); const kSpr = await addMember('student', fSpring);
+  await setEnrollment(monFall, [kEnrolled]);
+  await addStaff(monFall, pTeach, 'teacher');
+  await setEnrollment(friFall, [kFri]);
+  await setEnrollment(monSpring, [kSpr]);
+
+  // No default yet: nothing happens, and it will try again.
+  await db.exec(sql);
+  assert.ok(!(await db.prepare("SELECT 1 FROM app_settings WHERE key = 'default_section_backfill_done'").get()));
+
+  const id = (await db.prepare("INSERT INTO sections (name, is_default) VALUES ('New Members BF', true) RETURNING id").get()).id;
+  await db.exec(sql);
+  for (const m of [pNone, kNone, pFri, kFri, pSpr, kSpr]) assert.equal(await inSection(m, id), true);
+  for (const m of [pEnrolled, kEnrolled, pTeach]) assert.equal(await inSection(m, id), false, 'already registered for fall Mon/Wed');
+  assert.ok(await db.prepare("SELECT 1 FROM app_settings WHERE key = 'default_section_backfill_done'").get());
+
+  // Only once: removing someone and re-running doesn't add them back.
+  await db.prepare('DELETE FROM member_sections WHERE member_id = ? AND section_id = ?').run(pNone, id);
+  await db.exec(sql);
+  assert.equal(await inSection(pNone, id), false);
+  await db.prepare('UPDATE sections SET is_default = false WHERE id = ?').run(id);
+});
