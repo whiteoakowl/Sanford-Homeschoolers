@@ -93,6 +93,25 @@ test('bills each family once per semester, on the billing parent, with the due d
   assert.equal((await fees.runForSemester(semesterId)).billed, 0);
 });
 
+test('only a student registered for a class triggers the fee - a parent teaching or assisting (or on a roster) does not', async () => {
+  const semesterId = await createSemester('Fee Staff Only');
+  const c1 = await createClass(semesterId, 'Staffed Art');
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Staff Check Fee', amountCents: 2500, dueDate: '2026-12-12', lockUnpaid: false });
+
+  // A parent who only teaches / assists, with no student in any class.
+  const staffFam = await createFamily();
+  await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher')").run(c1, staffFam.parentId);
+  // A parent somehow on the student roster still doesn't count.
+  await enroll(c1, staffFam.parentId);
+  assert.equal((await fees.runForSemester(semesterId)).billed, 0);
+
+  // Their kid registers - now the family is billed, once.
+  await enroll(c1, staffFam.kid1);
+  assert.equal((await fees.runForSemester(semesterId)).billed, 1);
+  const charge = await db.prepare("SELECT member_id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND source_id = ?").get(semesterId);
+  assert.equal(charge.member_id, staffFam.parentId);
+});
+
 test('billed list shows paid status and payment date as MM/DD/YYYY', async () => {
   const semesterId = await createSemester('Fee Spring B');
   const cls = await createClass(semesterId, 'Science');

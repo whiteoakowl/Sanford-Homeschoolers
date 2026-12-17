@@ -58,13 +58,19 @@ async function saveSettings(semesterId, { enabled, description, amountCents, due
 
 // Billing parents with at least one student enrolled in a class of this
 // semester, who haven't been billed for it yet.
+// A real request: "The automated co-op enrollment fee should only be
+// checking and sending an invoice if a student in that family is
+// registered for a class. It will not check for a parent registered as a
+// teacher or assistant." Only a STUDENT on a class roster counts: class
+// staff (class_staff - teachers/assistants) are never looked at, and a
+// parent or admin who ends up on a student roster doesn't count either.
 async function membersToBill(semesterId) {
   const students = await db
     .prepare(
       `SELECT DISTINCT ce.student_id FROM class_enrollments ce
        JOIN classes c ON c.id = ce.class_id
        JOIN members m ON m.id = ce.student_id
-       WHERE c.semester_id = ? AND m.active = 1`
+       WHERE c.semester_id = ? AND m.active = 1 AND m.member_type = 'student'`
     )
     .all(semesterId);
   const billed = new Set((await db.prepare('SELECT member_id FROM coop_enrollment_fee_billing WHERE semester_id = ?').all(semesterId)).map((r) => r.member_id));

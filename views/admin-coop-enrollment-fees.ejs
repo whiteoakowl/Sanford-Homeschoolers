@@ -27,7 +27,7 @@
       </div>
       <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
       <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
-      <p class="hint">Once a day, every family with a student signed up for a class this semester gets one enrollment fee invoice. A family is only ever billed once per semester.</p>
+      <p class="hint">Once a day, every family with a student registered for a class this semester gets one enrollment fee invoice. A parent signed up only as a teacher or assistant does not trigger it. A family is only ever billed once per semester.</p>
       <div class="roster-toolbar no-print">
         <div class="roster-btn-row roster-btn-row-fit-text">
           <form method="GET" action="/admin/coop-accounting/enrollment-fees" class="reimbursement-filters">
