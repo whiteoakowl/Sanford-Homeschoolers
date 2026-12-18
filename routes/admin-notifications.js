@@ -30,7 +30,7 @@ router.get('/', async (req, res) => {
   const templates = await notificationTemplates.allTemplates();
   const websiteSettings = require('../utils/websiteSettings');
   const site = await websiteSettings.getWebsiteSettings();
-  const adminEmails = { transactions: site.transactionsEmail, contact: site.contactEmail, account: site.accountEmail };
+  const adminEmails = { transactions: site.transactionsEmail, contact: site.contactEmail, account: site.accountEmail, familyHelp: site.familyHelpEmail };
   res.render('admin-notifications', {
     title: 'Notifications',
     types,
