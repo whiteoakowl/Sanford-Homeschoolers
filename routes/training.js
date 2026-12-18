@@ -54,7 +54,28 @@ function signedInPortalTitle(req) {
 // itself and the identify action - redirect to the picker instead of
 // 403ing, since "you haven't picked your name yet" is an expected state
 // for a brand new link visit, not an error.
+// A real request: "Training on parent portal homepage currently when you
+// click it asks for you to choose your name from the dropdown menu. It
+// should instead just go straight to the parent portal training tab." A
+// signed-in portal member is always themselves - their own member id
+// replaces any name picked earlier on this device, and the picker/list
+// pages send them to their portal's own Training tab.
+async function signedInMember(req) {
+  if (!req.portalAccount) return null;
+  const { memberForAccount } = require('../utils/portalAuth');
+  return memberForAccount(req.portalAccount.id);
+}
+
+function portalTrainingHref(req) {
+  const title = signedInPortalTitle(req);
+  if (title === 'Parent Portal') return '/parent/training';
+  if (title === 'Co-op Teacher Portal') return '/teacher/training';
+  return null;
+}
+
 async function requireTrainingIdentity(req, res, next) {
+  const portalMember = await signedInMember(req);
+  if (portalMember && req.session) req.session.trainingMemberId = portalMember.id;
   if (!req.session || !req.session.trainingMemberId) {
     return res.redirect('/training');
   }
@@ -68,6 +89,8 @@ async function requireTrainingIdentity(req, res, next) {
 }
 
 router.get('/training', async (req, res) => {
+  const portalHref = portalTrainingHref(req);
+  if (portalHref && (await signedInMember(req))) return res.redirect(portalHref);
   if (req.session && req.session.trainingMemberId) {
     const member = await db.prepare('SELECT id FROM members WHERE id = ? AND active = 1').get(req.session.trainingMemberId);
     if (member) return res.redirect('/training/mine');
@@ -93,6 +116,8 @@ router.post('/training/switch', (req, res) => {
 });
 
 router.get('/training/mine', requireTrainingIdentity, async (req, res) => {
+  const portalHref = portalTrainingHref(req);
+  if (portalHref && (await signedInMember(req))) return res.redirect(portalHref);
   res.render('training-mine', {
     title: 'My Training',
     member: req.trainingMember,

@@ -93,6 +93,27 @@ test('Parent Portal homepage: Training card shows this parent\'s assigned traini
   assert.match(page.text, /<a class="parent-home-card-v2-viewall" href="\/parent\/training">/);
 });
 
+// A real request: "Training on parent portal homepage currently when you
+// click it asks for you to choose your name from the dropdown menu. It
+// should instead just go straight to the parent portal training tab."
+test('Parent Portal homepage: a training opens without the name picker, and /training goes to the Training tab', async () => {
+  const { cookie, parentId } = await loginAsPortalParent();
+  const trainingId = (await db.prepare("INSERT INTO trainings (title, status) VALUES ('Fire Drill', 'published') RETURNING id").get()).id;
+  const assignmentId = (await db.prepare("INSERT INTO training_assignments (training_id, member_id, status) VALUES (?, ?, 'not_started') RETURNING id").get(trainingId, parentId)).id;
+  // Fresh login - no name ever picked on this device.
+  const play = await request(app).get(`/training/${assignmentId}/play`).set('Cookie', cookie);
+  assert.notEqual(play.headers.location, '/training');
+  assert.notEqual(play.status, 302, play.headers.location);
+  const picker = await request(app).get('/training').set('Cookie', cookie);
+  assert.equal(picker.status, 302);
+  assert.equal(picker.headers.location, '/parent/training');
+  const mine = await request(app).get('/training/mine').set('Cookie', cookie);
+  assert.equal(mine.headers.location, '/parent/training');
+  // Not signed in: never sent to the Parent Portal.
+  const anon = await request(app).get('/training');
+  assert.notEqual(anon.headers.location, '/parent/training');
+});
+
 test('Parent Portal homepage: Training card has an empty state when nothing is assigned', async () => {
   const { cookie } = await loginAsPortalParent();
   const page = await request(app).get('/parent').set('Cookie', cookie);
