@@ -670,27 +670,59 @@
         // A real request: "Co-op class schedule view on public homepage
         // should be schedule grid not a list. Non-members can click on the
         // classes and read the dates, time, price, supply list and
-        // description." One grid per day - a row per class period with that
-        // period's classes side by side - and each class opens a details
-        // popover (the browser's own popover, no script needed).
+        // description." Then: "Public class schedule page grid should look
+        // like other portal class schedule views" - the same Room x Hour
+        // table with class-colored cards the member portals show (rooms
+        // down the side, hour columns across, a class spanning the hours it
+        // runs). Each card opens a details popover (the browser's own
+        // popover - no script needed) and ends with the red "signed in as
+        // a member" note that was asked for.
         const list = data.classes || [];
         if (!list.length) return placeholder(ctx, 'Classes showcase - no public classes yet (hidden on the live site)');
-        const days = [];
-        const byDay = {};
-        list.forEach((c) => {
-          if (!byDay[c.day]) { byDay[c.day] = { label: c.dayLabel, rows: {} }; days.push(c.day); }
-          const pos = c.hourPosition || 1;
-          const rows = byDay[c.day].rows;
-          if (!rows[pos]) rows[pos] = { label: c.periodLabel || `Hour ${pos}`, time: c.periodTime || '', classes: [] };
-          rows[pos].classes.push(c);
-        });
+        const byId = {};
+        list.forEach((c) => { byId[c.id] = c; });
+        let grids = Array.isArray(data.classGrids) && data.classGrids.length ? data.classGrids : null;
+        if (!grids) {
+          // No layout sent (e.g. older saved data): build one from the list.
+          const days = {};
+          const order = [];
+          list.forEach((c) => {
+            if (!days[c.day]) { days[c.day] = { day: c.day, title: c.dayLabel, hours: {}, rooms: {} }; order.push(c.day); }
+            const d = days[c.day];
+            const pos = c.hourPosition || 1;
+            d.hours[pos] = c.periodLabel || `Hour ${pos}`;
+            const room = c.room || 'Unassigned';
+            if (!d.rooms[room]) d.rooms[room] = {};
+            (d.rooms[room][pos] = d.rooms[room][pos] || []).push(c.id);
+          });
+          grids = order.map((k) => {
+            const d = days[k];
+            const positions = Object.keys(d.hours).map(Number).sort((a, b) => a - b);
+            return {
+              day: d.day,
+              title: d.title,
+              hours: positions.map((pos) => ({ position: pos, label: d.hours[pos] })),
+              rows: Object.keys(d.rooms).sort().map((room) => ({ room, cells: positions.map((pos) => ({ span: 1, classIds: d.rooms[room][pos] || [] })) })),
+            };
+          });
+        }
         const uid = esc(el.id || 'classes');
-        // Spots left (and the wait list once full) right on each tile.
+        const MEMBER_NOTE = 'To register for this class you must be signed in as a member.';
+        // Spots left (and the wait list once full) on each card.
         const seatLine = (c) => {
-          if (c.spotsLeft == null) return c.waitlistCount ? `<span class="wx-class-seats">${esc(c.waitlistCount)} on wait list</span>` : '';
-          if (c.spotsLeft > 0) return `<span class="wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</span>`;
-          return `<span class="wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</span>`;
+          if (c.spotsLeft == null) return c.waitlistCount ? `<p class="wx-cc-line wx-class-seats">${esc(c.waitlistCount)} on wait list</p>` : '';
+          if (c.spotsLeft > 0) return `<p class="wx-cc-line wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</p>`;
+          return `<p class="wx-cc-line wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</p>`;
         };
+        const color = (c) => cssColor(c.color) || '#e3a77a';
+        const card = (c) =>
+          `<button type="button" class="wx-class-card" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left-color:${color(c)};background:color-mix(in srgb, ${color(c)} 42%, white)">` +
+          `<span class="wx-cc-title">${esc(c.className)}</span>` +
+          (c.gradeLabel ? `<p class="wx-cc-line">${esc(c.gradeLabel)}</p>` : '') +
+          (c.timeText ? `<p class="wx-cc-line">${esc(c.timeText)}</p>` : '') +
+          seatLine(c) +
+          `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
+          `</button>`;
         const detail = (c) => {
           const facts = [
             ['Day', c.dayLabel],
@@ -699,28 +731,30 @@
             ['Dates', c.startDateLabel ? (c.startDateLabel + (c.endDateLabel ? ' to ' + c.endDateLabel : '')).replace(/-/g, '\u2011') : null],
             ['Price', c.priceLabel],
             ['Grades/Ages', c.gradeLabel],
+            ['Room', c.room],
             ['Spots Available', c.spotsLabel],
             ['Wait List', c.spotsLabel ? c.waitlistLabel : null],
           ].filter((f) => f[1]);
           return `<div class="wx-class-pop" id="wxc-${uid}-${esc(c.id)}" popover>` +
-            `<div class="wx-class-pop-head" style="border-top:6px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><h3>${esc(c.className)}</h3>` +
+            `<div class="wx-class-pop-head" style="border-top:6px solid ${color(c)}"><h3>${esc(c.className)}</h3>` +
             `<button type="button" class="wx-class-pop-close" popovertarget="wxc-${uid}-${esc(c.id)}" popovertargetaction="hide" aria-label="Close">&times;</button></div>` +
             `<dl class="wx-class-facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>` +
             `<h4>Supply List</h4><p class="wx-class-supplies">${esc(c.supplyList || 'No supplies required.')}</p>` +
             (c.descriptionHtml ? `<h4>Description</h4><div class="wx-rich">${c.descriptionHtml}</div>` : '') +
+            `<p class="wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
             `</div>`;
         };
-        const grids = days.map((d) => {
-          const rows = byDay[d].rows;
-          const body = Object.keys(rows).map(Number).sort((a, b) => a - b).map((pos) => {
-            const r = rows[pos];
-            return `<tr><th scope="row" class="wx-class-period"><span>${esc(r.label)}</span>${r.time ? `<small>${esc(r.time)}</small>` : ''}</th>` +
-              `<td><div class="wx-class-tiles">${r.classes.slice().sort((a, b) => String(a.className).localeCompare(String(b.className))).map((c) =>
-                `<button type="button" class="wx-class-tile" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left:5px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><strong>${esc(c.className)}</strong>${c.timeText ? `<span>${esc(c.timeText)}</span>` : ''}${seatLine(c)}</button>`).join('')}</div></td></tr>`;
-          }).join('');
-          return `<div class="wx-class-day"><h3 class="wx-class-day-title">${esc(byDay[d].label)}</h3><table class="wx-class-grid"><tbody>${body}</tbody></table></div>`;
+        const shown = [];
+        const tables = grids.map((g) => {
+          const head = `<tr><th class="wx-cg-room">Room</th>${g.hours.map((h) => `<th>${esc(h.label)}</th>`).join('')}</tr>`;
+          const body = g.rows.map((r) => `<tr><th scope="row" class="wx-cg-room">${esc(r.room)}</th>${r.cells.map((cell) => {
+            const cards = (cell.classIds || []).map((id) => byId[id]).filter(Boolean);
+            cards.forEach((c) => { if (shown.indexOf(c) === -1) shown.push(c); });
+            return `<td${cell.span > 1 ? ` colspan="${esc(cell.span)}"` : ''} class="wx-cg-cell">${cards.map(card).join('')}</td>`;
+          }).join('')}</tr>`).join('');
+          return `<div class="wx-class-day"><h3 class="wx-class-day-title">${esc(g.title)}</h3><div class="wx-cg-scroll"><table class="wx-class-grid"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
         }).join('');
-        return `<div class="wx-widget wx-classes">${grids}<p class="wx-class-hint">Tap a class to see its dates, time, price, open spots, wait list, supply list and description.</p>${list.map(detail).join('')}${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
+        return `<div class="wx-widget wx-classes">${tables}<p class="wx-class-hint">Tap a class to see its dates, time, price, open spots, wait list, supply list and description.</p>${shown.map(detail).join('')}${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
       }
       case 'announcements': {
         const list = (data.announcements || []).slice(0, num(p.limit, 1, 10, 3));

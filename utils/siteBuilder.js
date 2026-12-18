@@ -18,7 +18,7 @@ const db = require('../db');
 const R = require('../public/js/site-render');
 const { createStorageClient, publicUrl, uploadFile, deleteFile, generateKey } = require('./storage');
 const { formatFriendlyTimestamp, formatFriendlyDateAndTime } = require('./dates');
-const { publicShowcaseClasses } = require('./classSchedule');
+const { publicShowcaseClasses, publicShowcaseGrids } = require('./classSchedule');
 
 const MEDIA_BUCKET = 'homepage-images';
 const LOCAL_MEDIA_DIR = path.join(__dirname, '..', 'public', 'uploads', 'homepage');
@@ -953,6 +953,7 @@ async function loadWidgetData() {
   ).map((a) => ({ ...a, publishedLabel: formatFriendlyTimestamp(a.published_at) }));
   const faqs = await db.prepare('SELECT * FROM faqs WHERE is_public = 1 ORDER BY position, id').all();
   const classes = (await publicShowcaseClasses()).map((c) => ({ ...c, timeLabel: c.startTime ? c.startTime + (c.endTime ? ` – ${c.endTime}` : '') : null }));
+  const classGrids = classes.length ? await publicShowcaseGrids() : [];
   const events = (
     await db
       .prepare(
@@ -964,7 +965,7 @@ async function loadWidgetData() {
   const forms = await db.prepare("SELECT id, title, description FROM custom_forms WHERE system_key IS NULL AND status = 'published' ORDER BY title").all();
   // Main Admin > Settings > Pricing (a real request: "Pricing page").
   const pricing = await require('./pricing').getPricing();
-  return { announcements, faqs, classes, events, forms, pricing };
+  return { announcements, faqs, classes, classGrids, events, forms, pricing };
 }
 
 function findPage(doc, slug) {

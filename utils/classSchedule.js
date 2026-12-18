@@ -1433,6 +1433,34 @@ async function publicShowcaseClasses() {
   );
 }
 
+// A later request: "Public class schedule page grid should look like other
+// portal class schedule views." The same room-by-hour layout the member
+// portals draw (roomGridForDay) for each grid marked visible_to_public,
+// with each cell listing class ids - the class details themselves come
+// from publicShowcaseClasses.
+async function publicShowcaseGrids() {
+  const grids = await db
+    .prepare(
+      `SELECT cs.id, cs.day_of_week, cs.semester_id, s.title AS semester_title
+       FROM class_schedules cs LEFT JOIN semesters s ON s.id = cs.semester_id
+       WHERE cs.visible_to_public = 1 AND (s.id IS NULL OR s.archived_at IS NULL)`
+    )
+    .all();
+  const semesterCount = new Set(grids.map((g) => g.semester_id)).size;
+  const out = [];
+  for (const g of grids) {
+    const roomGrid = await roomGridForDay(g.day_of_week, g.semester_id);
+    if (!roomGrid.rows.some((r) => r.cells.some((c) => c.classes.length))) continue;
+    out.push({
+      day: g.day_of_week,
+      title: CLASS_DAY_LABELS_FULL[g.day_of_week] + (semesterCount > 1 && g.semester_title ? ` - ${g.semester_title}` : ''),
+      hours: roomGrid.hours.map((h) => ({ position: h.position, label: h.label })),
+      rows: roomGrid.rows.map((r) => ({ room: r.room, cells: r.cells.map((c) => ({ span: c.span, classIds: c.classes.map((cls) => cls.id) })) })),
+    });
+  }
+  return out.sort((a, b) => CLASS_DAY_ORDER[a.day] - CLASS_DAY_ORDER[b.day]);
+}
+
 // The Classes grid's own tab list - every day_of_week that's ever been
 // activated via a class_schedules row, in calendar order (not creation
 // order, so a newly-added Tuesday lands between Monday and Wednesday
@@ -3168,6 +3196,7 @@ module.exports = {
   primaryClassScheduleForClass,
   hideClassesNotVisibleToMembers,
   publicShowcaseClasses,
+  publicShowcaseGrids,
   UNASSIGNED_ROOM,
   COLOR_PALETTE,
   GRADE_LEVELS,

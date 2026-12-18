@@ -20226,3 +20226,14 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 /* Keep the greeting clear of the leaf branches and a touch smaller. */
 .ph-banner-home .ph-center { padding: 0 2.25rem; }
 @media (max-width: 860px) { .ph-banner-home .ph-center { padding: 0 1.6rem; } }
+
+/* Website Settings > Master Admin Login (a real request: "Current email
+   the title should have adequate row space between text and rows") - room
+   between the Save Master Admin button and the email/password cards, and
+   between each card's title, labels, fields and button. */
+.master-admin-form + .settings-account-grid { margin-top: 2rem; }
+#admin-login .master-admin-form .hint { margin: 0.15rem 0 0; }
+#admin-login .settings-account-grid .stack-form h3 { margin: 0 0 0.35rem; }
+#admin-login .stack-form label { margin-top: 1rem; }
+#admin-login .stack-form h3 + label { margin-top: 0.5rem; }
+#admin-login .stack-form .primary-btn { margin-top: 1.25rem; }
