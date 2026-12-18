@@ -35,9 +35,9 @@ on conflict do nothing;
 
 -- A real follow-up: "Nothing is showing on the teacher/assistant log" -
 -- signups made before this log existed were never dated anywhere, so each
--- current teacher/assistant gets one 'existing' entry (shown as "Already
--- signed up when this log started"). Only for a class/member with no log
--- row yet, so re-running adds nothing new.
+-- current teacher/assistant gets one 'existing' entry (shown like any other
+-- signup, with no extra label). Only for a class/member with no log row
+-- yet, so re-running adds nothing new.
 alter table class_staff_signup_log drop constraint if exists class_staff_signup_log_source_check;
 alter table class_staff_signup_log add constraint class_staff_signup_log_source_check check (source in ('self', 'admin', 'existing'));
 insert into class_staff_signup_log (class_id, member_id, role, action, source)

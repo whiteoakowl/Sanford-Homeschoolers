@@ -808,7 +808,9 @@ async function staffSignupLogEntries(classWhere) {
       action: r.action,
       status: withdrew ? 'staff-withdrew' : `staff-${r.role}`,
       statusLabel: withdrew ? `${roleLabel} Withdrew` : roleLabel,
-      sourceLabel: r.source === 'admin' ? (withdrew ? 'Removed by admin' : 'Added by admin') : r.source === 'existing' ? 'Already signed up when this log started' : '',
+      // 'existing' rows (signed up before this log existed) carry no label -
+      // "That marking doesn't need to be on the log chart".
+      sourceLabel: r.source === 'admin' ? (withdrew ? 'Removed by admin' : 'Added by admin') : '',
       createdAt: r.createdAt,
       date: stamp.date,
       registeredOnLabel: stamp.dateLabel,

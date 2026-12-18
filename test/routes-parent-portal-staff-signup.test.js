@@ -638,7 +638,7 @@ test('Teacher/Assistant Registration Log lists self signups, withdrawals and adm
 // A real follow-up: "Nothing is showing on the teacher/assistant log" -
 // teachers/assistants already signed up before the log existed get one
 // entry each, once.
-test('Teachers/assistants signed up before the log existed show up once, marked as already signed up', async () => {
+test('Teachers/assistants signed up before the log existed show up once, with no extra marking', async () => {
   const admin = await loginAsAdmin();
   const cls = await createClass(admin, { className: 'Pre-Log Staff Class' });
   const parent = await createParentWithChild();
@@ -652,5 +652,6 @@ test('Teachers/assistants signed up before the log existed show up once, marked 
 
   const page = await request(app).get('/admin/schedule?tab=staffregistrationlog&q=Pre-Log').set('Cookie', admin.cookie);
   assert.match(page.text, /Pre-Log Staff Class/);
-  assert.match(page.text, /<span class="crl-source">Already signed up when this log started<\/span>/);
+  // Shown like any other signup - no extra marking.
+  assert.doesNotMatch(page.text, /crl-source/);
 });
