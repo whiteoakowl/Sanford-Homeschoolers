@@ -90,11 +90,15 @@ router.get('/', async (req, res) => {
   // A real request: "Admin must approve all refunds" - refunds waiting on
   // Main Admin > Accounting > Pending Refunds (0 if that can't be read).
   const refundRequestsCount = await require('../utils/refundRequests').pendingCount().catch(() => 0);
+  const deleteRequestsCount = await require('../utils/memberDeleteRequests').pendingCount().catch(() => 0);
+  const natureNewsRequestsCount = (await require('../utils/natureNews').listPending().catch(() => [])).length;
 
   res.render('main-admin-home', {
     greetingName: await require('../utils/portalAuth').greetingNameForAccount(req.session.portalAccountId),
     title: 'Main Admin',
     refundRequestsCount,
+    deleteRequestsCount,
+    natureNewsRequestsCount,
     pendingCount,
     activeCount,
     familyCount,

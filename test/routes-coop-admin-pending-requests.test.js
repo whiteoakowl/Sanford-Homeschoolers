@@ -38,13 +38,21 @@ test('Co-op Admin homepage shows a Pending Requests box with lesson plan, reimbu
   assert.match(after.text, /<span class="pr-card-count" aria-label="2 waiting">2<\/span>/);
 });
 
-test('Main Admin homepage Pending Requests uses the new card with seven request types (incl. Refund Approvals)', async () => {
+test('Main Admin homepage Pending Requests: nine request types, Refund Approvals in the first row, plus Delete Account and Nature News', async () => {
   const admin = request.agent(app);
   await admin.post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123', next: '/main-admin' });
   const res = await admin.get('/main-admin');
   assert.equal(res.status, 200);
-  assert.equal((res.text.match(/<a class="pr-card-item"/g) || []).length, 7);
-  for (const color of ['blue', 'purple', 'green', 'orange', 'teal', 'gold']) assert.match(res.text, new RegExp(`pr-card-item-icon pr-color-${color}`));
+  assert.equal((res.text.match(/<a class="pr-card-item"/g) || []).length, 9);
+  // "Refund approvals should be on the first row with membership requests,
+  // and event requests. Add delete account requests as well."
+  const labels = [...res.text.matchAll(/<span class="pr-card-item-label">([\s\S]*?)<\/span>/g)].map((m) => m[1].replace(/<br \/>/g, ' ').trim());
+  assert.deepEqual(labels.slice(0, 3), ['Membership Requests', 'Event Requests', 'Refund Approvals']);
+  assert.ok(labels.includes('Delete Account Requests'));
+  assert.ok(labels.includes('Nature News Requests'));
+  assert.match(res.text, /href="\/main-admin\/members\/delete-requests"/);
+  assert.match(res.text, /href="\/main-admin\/nature-news"/);
+  for (const color of ['blue', 'purple', 'green', 'orange', 'teal', 'gold', 'red']) assert.match(res.text, new RegExp(`pr-card-item-icon pr-color-${color}`));
   assert.match(res.text, /Business Directory Requests/);
   // Event Requests and Refund Approvals each on two lines (a real request).
   assert.match(res.text, /Refund<br \/>Approvals/);

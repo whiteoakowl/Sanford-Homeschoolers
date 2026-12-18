@@ -271,5 +271,4 @@ test('Pending Requests grid: the last row is always filled out to 3 cells', asyn
   const cells = (grid.match(/class="pr-card-item[ "]/g) || []).length;
   assert.ok(cells > 0);
   assert.equal(cells % 3, 0, 'every row of the grid has 3 cells');
-  assert.match(grid, /pr-card-filler/);
 });
