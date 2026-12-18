@@ -1117,7 +1117,7 @@ router.get('/schedule/staffregistrationlog/export.csv', requireAdmin, async (req
   const rows = await require('../utils/classRegistration').staffRegistrationLogRows({ dateFilter, search: String(req.query.q || '') });
   sendCsv(res, 'teacher-assistant-registration-log.csv', [
     toCsvRow(['Date', 'Time', 'Family', 'Name', 'Class', 'Day', 'Role', 'Action', 'By']),
-    ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? 'Admin' : 'Member'])),
+    ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? (/admin/.test(r.sourceLabel) ? 'Admin' : 'Before log started') : 'Member'])),
   ]);
 });
 

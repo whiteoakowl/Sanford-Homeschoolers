@@ -634,3 +634,23 @@ test('Teacher/Assistant Registration Log lists self signups, withdrawals and adm
   assert.match(csv.text, /Staff Log Class/);
   assert.match(csv.text, /Withdrew/);
 });
+
+// A real follow-up: "Nothing is showing on the teacher/assistant log" -
+// teachers/assistants already signed up before the log existed get one
+// entry each, once.
+test('Teachers/assistants signed up before the log existed show up once, marked as already signed up', async () => {
+  const admin = await loginAsAdmin();
+  const cls = await createClass(admin, { className: 'Pre-Log Staff Class' });
+  const parent = await createParentWithChild();
+  await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher')").run(cls.id, parent.memberId);
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261231790000_class_staff_signup_log.sql'), 'utf8');
+  // Run it twice, one statement at a time (comments stripped).
+  const statements = migration.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n').split(';').map((x) => x.trim()).filter(Boolean);
+  for (let i = 0; i < 2; i++) for (const sql of statements) await db.prepare(sql).run();
+  const rows = await db.prepare('SELECT role, action, source FROM class_staff_signup_log WHERE class_id = ?').all(cls.id);
+  assert.deepEqual(rows.map((r) => [r.role, r.action, r.source]), [['teacher', 'signed_up', 'existing']]);
+
+  const page = await request(app).get('/admin/schedule?tab=staffregistrationlog&q=Pre-Log').set('Cookie', admin.cookie);
+  assert.match(page.text, /Pre-Log Staff Class/);
+  assert.match(page.text, /<span class="crl-source">Already signed up when this log started<\/span>/);
+});

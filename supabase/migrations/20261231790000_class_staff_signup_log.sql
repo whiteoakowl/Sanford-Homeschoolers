@@ -32,3 +32,15 @@ select app.admin_position_id, n.id from admin_position_permissions app
 join permissions o on o.id = app.permission_id and o.key = 'manage_coop_class_registration_log'
 join permissions n on n.key = 'manage_coop_staff_registration_log'
 on conflict do nothing;
+
+-- A real follow-up: "Nothing is showing on the teacher/assistant log" -
+-- signups made before this log existed were never dated anywhere, so each
+-- current teacher/assistant gets one 'existing' entry (shown as "Already
+-- signed up when this log started"). Only for a class/member with no log
+-- row yet, so re-running adds nothing new.
+alter table class_staff_signup_log drop constraint if exists class_staff_signup_log_source_check;
+alter table class_staff_signup_log add constraint class_staff_signup_log_source_check check (source in ('self', 'admin', 'existing'));
+insert into class_staff_signup_log (class_id, member_id, role, action, source)
+select cs.class_id, cs.member_id, cs.role, 'signed_up', 'existing'
+from class_staff cs
+where not exists (select 1 from class_staff_signup_log l where l.class_id = cs.class_id and l.member_id = cs.member_id);

@@ -808,7 +808,7 @@ async function staffSignupLogEntries(classWhere) {
       action: r.action,
       status: withdrew ? 'staff-withdrew' : `staff-${r.role}`,
       statusLabel: withdrew ? `${roleLabel} Withdrew` : roleLabel,
-      sourceLabel: r.source === 'admin' ? (withdrew ? 'Removed by admin' : 'Added by admin') : '',
+      sourceLabel: r.source === 'admin' ? (withdrew ? 'Removed by admin' : 'Added by admin') : r.source === 'existing' ? 'Already signed up when this log started' : '',
       createdAt: r.createdAt,
       date: stamp.date,
       registeredOnLabel: stamp.dateLabel,
