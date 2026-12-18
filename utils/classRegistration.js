@@ -593,6 +593,12 @@ async function adminPromoteWaitlisted(registrationId, adminAccountId) {
 // registration logs." Adds classTimeLabel (e.g. "10:00 AM - 11:00 AM",
 // the same time the Class Schedule shows) to each row with a classId -
 // one lookup per class, not per row.
+function compactTimeRange(label) {
+  return String(label)
+    .replace(/\s*([AaPp])\.?\s*[Mm]\.?/g, (m, ap) => ap.toLowerCase() + 'm')
+    .replace(/\s*[-–]\s*/g, '-');
+}
+
 async function withClassTimes(rows) {
   const { timeRangeForClass } = require('./classSchedule');
   const labels = new Map();
@@ -601,7 +607,8 @@ async function withClassTimes(rows) {
     const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(r.classId);
     labels.set(r.classId, cls ? await timeRangeForClass(cls) : '');
   }
-  for (const r of rows) r.classTimeLabel = labels.get(r.classId) || '';
+  // The co-op's own time format, h:mmam/pm ("10:00am-11:00am").
+  for (const r of rows) r.classTimeLabel = compactTimeRange(labels.get(r.classId) || '');
   return rows;
 }
 

@@ -17426,6 +17426,8 @@ dialog form:has(.permission-section) > h3,
 .crl-name { font-weight: 600; }
 .crl-new { display: inline-block; margin-left: 0.55rem; padding: 0.18rem 0.65rem; border-radius: 999px; background: #e9dcfb; color: #4b2f7f; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; vertical-align: 0.1rem; }
 .crl-day { display: block; color: #6b6280; font-size: 0.8rem; }
+.crl-day-short { display: none; }
+.crl-class-time { white-space: nowrap; }
 .crl-status { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 8.6rem; padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem; border: 1px solid transparent; }
 .crl-status .icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
 .crl-status-confirmed { background: #e3f5e8; border-color: #c6e9d1; color: #17602f; }
@@ -17483,10 +17485,15 @@ dialog form:has(.permission-section) > h3,
   .crl-table thead th { font-size: 0.56rem; padding: 0.35rem 0.2rem; white-space: normal; line-height: 1.15; }
   .crl-table thead th .icon { display: none; }
   .crl-table tbody td { font-size: 0.6rem; padding: 0.35rem 0.2rem; line-height: 1.2; }
-  .crl-name { font-weight: 600; white-space: nowrap; }
+  .crl-name { font-weight: 600; white-space: normal; overflow-wrap: normal; word-break: normal; }
   .crl-new { display: table; margin: 0.1rem 0 0; padding: 0.02rem 0.3rem; font-size: 0.5rem; }
   .crl-day { display: block; margin: 0; font-size: 0.52rem; }
   .crl-table tbody td[data-label="Class Name"] { white-space: nowrap; }
+  /* The class's day and time (added beside the day) may wrap under the
+     name rather than push the table off the screen. */
+  .crl-table tbody td[data-label="Class Name"] .crl-day { white-space: normal; }
+  .crl-day-full { display: none; }
+  .crl-day-short { display: inline; }
   .crl-status { min-width: 0; gap: 0.2rem; padding: 0.05rem 0.2rem; border-radius: 6px; font-size: 0.54rem; line-height: 1.2; white-space: nowrap; }
   .crl-status .icon { display: none; }
   .crl-source { font-size: 0.52rem; margin-top: 0.05rem; }
