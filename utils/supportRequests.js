@@ -131,7 +131,24 @@ async function setCompleted(id, typeKey, accountId, completed) {
   }
 }
 
+// Contact Messages' Choose Action (a real request: "Choose action
+// buttons, pop up asks mark as read, delete"). Only rows of this type.
+async function markRead(ids, typeKey, accountId) {
+  for (const id of ids) await setCompleted(id, typeKey, accountId, true);
+}
+
+async function deleteRequests(ids, typeKey) {
+  let n = 0;
+  for (const id of ids) {
+    const info = await db.prepare('DELETE FROM support_requests WHERE id = ? AND request_type = ?').run(id, typeKey);
+    n += info.changes || 0;
+  }
+  return n;
+}
+
 module.exports = {
+  markRead,
+  deleteRequests,
   createContactMessage,
   REQUEST_TYPES,
   typeByKey,

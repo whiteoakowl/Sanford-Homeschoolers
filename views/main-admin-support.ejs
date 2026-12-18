@@ -29,25 +29,50 @@
 
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
 
+    <% var bulk = type.key === 'contact'; %>
     <div class="roster-toolbar no-print">
       <div class="roster-btn-row">
+        <% if (bulk) { %>
+          <%# A real request: "Under support contact messages. Add a check
+              box column in the first row. Check box in the title row for
+              select all. Choose action buttons, pop up asks mark as read,
+              delete. Open and completed buttons are not necessary." %>
+          <button type="button" class="roster-action-btn" onclick="document.getElementById('support-bulk-dialog').showModal()">Choose Action</button>
+        <% } else { %>
         <% [['all', 'All'], ['open', 'Open'], ['completed', 'Completed']].forEach(function(f) { %>
           <a class="roster-action-btn archived-toggle-btn<%= status === f[0] ? ' active' : '' %>" href="<%= type.adminHref %><%= f[0] === 'all' ? '' : '?status=' + f[0] %>"><%= f[1] %></a>
         <% }); %>
+        <% } %>
       </div>
     </div>
+
+    <% if (bulk) { %>
+      <form id="support-bulk-form" method="POST" action="/main-admin/support/<%= type.key %>/bulk"></form>
+      <dialog id="support-bulk-dialog" class="member-picker-dialog support-bulk-dialog">
+        <h3>Choose Action</h3>
+        <p class="hint" data-support-bulk-count>No messages checked.</p>
+        <div class="support-bulk-actions">
+          <button type="submit" form="support-bulk-form" name="bulkAction" value="read" class="roster-action-btn">Mark as Read</button>
+          <button type="submit" form="support-bulk-form" name="bulkAction" value="delete" class="roster-action-btn roster-action-btn-danger" data-support-bulk-delete>Delete</button>
+        </div>
+        <div class="notes-dialog-actions">
+          <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+        </div>
+      </dialog>
+    <% } %>
 
     <div class="roster-scroll">
       <table class="roster-table members-table condensed-table">
         <thead>
-          <tr><th>Date</th><th>Submitted By</th><th>Subject</th><th>Message</th><th>Other Answers</th><th>Status</th><th></th></tr>
+          <tr><% if (bulk) { %><th class="support-check-col"><input type="checkbox" aria-label="Select all" data-support-select-all /></th><% } %><th>Date</th><th>Submitted By</th><th>Subject</th><th>Message</th><th>Other Answers</th><th>Status</th><% if (!bulk) { %><th></th><% } %></tr>
         </thead>
         <tbody>
           <% if (entries.length === 0) { %>
-            <tr><td colspan="7" class="roster-empty">No <%= status === 'all' ? '' : status + ' ' %>entries yet.</td></tr>
+            <tr><td colspan="<%= bulk ? 7 : 7 %>" class="roster-empty">No <%= status === 'all' ? '' : status + ' ' %>entries yet.</td></tr>
           <% } %>
           <% entries.forEach(function(e) { %>
             <tr class="<%= e.completed_at ? 'support-request-completed' : '' %>">
+              <% if (bulk) { %><td class="support-check-col"><input type="checkbox" name="ids" value="<%= e.id %>" form="support-bulk-form" aria-label="Select message" data-support-row-check /></td><% } %>
               <td><%= e.submittedLabel %></td>
               <td>
                 <% if (e.contact_name) { %>
@@ -84,24 +109,49 @@
                 <% } %>
               </td>
               <td>
-                <% if (e.completed_at) { %>
+                <% if (bulk) { %>
+                  <% if (e.completed_at) { %><span class="badge-pill badge-pill-green">Read</span><% } else { %><span class="badge-pill badge-pill-orange">Unread</span><% } %>
+                <% } else if (e.completed_at) { %>
                   <span class="badge-pill badge-pill-green">Completed</span>
                   <div class="hint"><%= e.completedLabel %><%= e.completedByName ? ' by ' + e.completedByName : '' %></div>
                 <% } else { %>
                   <span class="badge-pill badge-pill-orange">Open</span>
                 <% } %>
               </td>
-              <td class="no-print">
+              <% if (!bulk) { %><td class="no-print">
                 <form method="POST" action="/main-admin/support/<%= type.key %>/<%= e.id %>/<%= e.completed_at ? 'reopen' : 'complete' %>">
                   <input type="hidden" name="status" value="<%= status %>" />
                   <button type="submit" class="<%= e.completed_at ? 'btn-secondary' : 'roster-action-btn' %> condensed-btn"><%= e.completed_at ? 'Reopen' : 'Complete' %></button>
                 </form>
-              </td>
+              </td><% } %>
             </tr>
           <% }); %>
         </tbody>
       </table>
     </div>
   </main>
+  <% if (bulk) { %>
+  <script>
+    (function () {
+      var all = document.querySelector('[data-support-select-all]');
+      var rows = function () { return Array.prototype.slice.call(document.querySelectorAll('[data-support-row-check]')); };
+      var count = document.querySelector('[data-support-bulk-count]');
+      function refresh() {
+        var list = rows();
+        var n = list.filter(function (c) { return c.checked; }).length;
+        if (all) { all.checked = n > 0 && n === list.length; all.indeterminate = n > 0 && n < list.length; }
+        if (count) count.textContent = n ? n + ' message' + (n === 1 ? '' : 's') + ' checked.' : 'No messages checked - check the boxes first.';
+      }
+      if (all) all.addEventListener('change', function () { rows().forEach(function (c) { c.checked = all.checked; }); refresh(); });
+      document.addEventListener('change', function (e) { if (e.target.matches('[data-support-row-check]')) refresh(); });
+      var del = document.querySelector('[data-support-bulk-delete]');
+      if (del) del.addEventListener('click', function (e) {
+        var n = rows().filter(function (c) { return c.checked; }).length;
+        if (n && !confirm('Delete ' + n + ' message' + (n === 1 ? '' : 's') + '? This cannot be undone.')) e.preventDefault();
+      });
+      refresh();
+    })();
+  </script>
+  <% } %>
 </body>
 </html>

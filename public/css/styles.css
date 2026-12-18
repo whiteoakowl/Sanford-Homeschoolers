@@ -20315,3 +20315,10 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 [data-forum-editor]:not(.forum-editor-fullscreen) > .forum-editor-expand .icon { width: 0.75rem; height: 0.75rem; }
 [data-forum-editor]:not(.forum-editor-fullscreen):has(> .forum-editor-expand) > .forum-editor-toolbar .forum-editor-toolbar-row:not([hidden]):first-of-type,
 .rich-doc:not(.forum-editor-fullscreen):has(> .forum-editor-expand) > .forum-editor-toolbar .forum-editor-toolbar-row-dropdowns { padding-right: 4.6rem; }
+
+/* Support > Contact Messages: check box column and Choose Action pop-up. */
+.support-check-col { width: 2.2rem; text-align: center; }
+.support-check-col input { width: 1.1rem; height: 1.1rem; }
+.support-bulk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0.9rem 0 0.4rem; }
+.support-bulk-actions .roster-action-btn { width: 100%; margin: 0; }
+.support-bulk-dialog h3 { margin: 0 0 0.6rem; }

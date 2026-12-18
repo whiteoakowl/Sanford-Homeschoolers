@@ -77,6 +77,23 @@ router.post('/:type/:id/reopen', requireTypePermission, async (req, res) => {
   res.redirect(backHref(req.supportType, req) + 'notice=' + encodeURIComponent('Reopened.'));
 });
 
+// A real request: "Under support contact messages. Add a check box
+// column... Choose action buttons, pop up asks mark as read, delete."
+router.post('/:type/bulk', requireTypePermission, async (req, res) => {
+  const ids = [].concat(req.body.ids || []).map((v) => parseInt(v, 10)).filter(Boolean);
+  const back = req.supportType.adminHref + '?';
+  if (!ids.length) return res.redirect(back + 'notice=' + encodeURIComponent('Check at least one message first.'));
+  if (req.body.bulkAction === 'delete') {
+    const n = await supportRequests.deleteRequests(ids, req.supportType.key);
+    return res.redirect(back + 'notice=' + encodeURIComponent(`Deleted ${n} message${n === 1 ? '' : 's'}.`));
+  }
+  if (req.body.bulkAction === 'read') {
+    await supportRequests.markRead(ids, req.supportType.key, req.portalAccount.id);
+    return res.redirect(back + 'notice=' + encodeURIComponent(`Marked ${ids.length} as read.`));
+  }
+  res.redirect(back);
+});
+
 // An admin-added File Upload field's own attachment - same private
 // custom-form-files storage routes/custom-forms.js serves from.
 router.get('/:type/:id/files/:fieldId', requireTypePermission, async (req, res) => {
