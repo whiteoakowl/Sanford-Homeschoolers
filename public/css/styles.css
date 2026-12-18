@@ -20237,3 +20237,20 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 #admin-login .stack-form label { margin-top: 1rem; }
 #admin-login .stack-form h3 + label { margin-top: 0.5rem; }
 #admin-login .stack-form .primary-btn { margin-top: 1.25rem; }
+
+/* Admins > edit position window (a real request: "Admin contact email
+   coordinator. Adequate space between titles and text box rows") - each
+   section title, label, field and note gets clear room, so the Member
+   picker no longer sits against Email and the Contact Email label isn't
+   jammed under its title. */
+.role-permissions-dialog .admin-edit-dialog-spacing > label,
+.role-permissions-dialog .admin-position-holder > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0 0 1.15rem;
+}
+.role-permissions-dialog .admin-edit-dialog-spacing > h4 { margin: 1.9rem 0 0.8rem; }
+.role-permissions-dialog .admin-edit-dialog-spacing > h3 + h4 { margin-top: 1rem; }
+.role-permissions-dialog .admin-edit-dialog-spacing > .hint { margin: -0.35rem 0 1rem; line-height: 1.45; }
+.role-permissions-dialog .admin-edit-dialog-spacing > h4 + .hint { margin-top: 0; }
