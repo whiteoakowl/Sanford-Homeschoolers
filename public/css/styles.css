@@ -1753,6 +1753,12 @@ body.public-page .roster-empty {
 .cleanup-team-day-group:first-child { margin-top: 0.5rem; }
 .cleanup-team-day-heading { margin: 0 0 0.15rem; font-size: 0.9rem; font-weight: 700; color: var(--brand-dark); }
 .checkbox-option { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.95rem; cursor: pointer; }
+/* Membership application's Policy Handbook agreement: one column - the
+   checkbox sits in the sentence (it wraps under the box, not beside it)
+   and the handbook link is on its own line under it. */
+.handbook-agree { display: block; font-weight: 500; font-size: 0.95rem; cursor: pointer; }
+.handbook-agree input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: var(--brand); margin: 0 0.4rem 0 0; vertical-align: -0.15rem; }
+.handbook-agree-link { display: inline-block; margin-top: 0.45rem; font-weight: 600; }
 /* A real bug report (Main Admin > Communication > Compose Email): "radio
    buttons should be lined up on the left and the words should begin
    right next to the radio button." .checkbox-option's own flex row

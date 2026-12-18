@@ -178,10 +178,12 @@
       <div class="form-section">
         <h2>Policy Handbook</h2>
         <% const handbookHref = (handbookHtml && handbookHtml.trim()) || !handbookFile ? '/membership-policy-handbook' : '/handbook-file'; %>
-        <label class="checkbox-option">
+        <%# "Not two columns, one column. Link under description." %>
+        <label class="handbook-agree">
           <input type="checkbox" name="handbookRead" id="handbook-read-checkbox" value="1" required />
-          <span>I have read and agree to the Sanford Homeschoolers <a href="<%= handbookHref %>" target="_blank">Policy Handbook</a>.</span>
+          I have read and agree to the Sanford Homeschoolers Policy Handbook.
         </label>
+        <a class="handbook-agree-link" href="<%= handbookHref %>" target="_blank">Read the Policy Handbook</a>
       </div>
 
       <%# A real request: "Next section. Privacy Policy with a check box,

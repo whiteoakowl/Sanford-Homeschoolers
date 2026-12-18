@@ -336,7 +336,7 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
   // handbook (public/js/portal-register-form.js) - checked again here
   // since a disabled attribute is only ever a client-side nicety.
   if (req.body.handbookRead !== '1') {
-    return renderRegisterError(res, 'Please scroll through and confirm you have read the Policy Handbook before submitting.', formValues, childrenForRerender, adultsForRerender);
+    return renderRegisterError(res, 'Please check the box to confirm you have read and agree to the Policy Handbook before submitting.', formValues, childrenForRerender, adultsForRerender);
   }
   // A real request: "Next section. Privacy Policy with a check box, next
   // row terms and conditions with checkbox" - two more required
