@@ -316,8 +316,10 @@
             '</div>'
           );
         }
-        var canTeach = teacherOpen && person.teacherWindowOpen;
-        var canAssist = assistantOpen && person.assistantWindowOpen;
+        // Co-op Class Settings' per-semester signup limits (only an admin
+        // can add a member past them).
+        var canTeach = teacherOpen && person.teacherWindowOpen && !person.teacherLimitReached;
+        var canAssist = assistantOpen && person.assistantWindowOpen && !person.assistantLimitReached;
         if (!canTeach && !canAssist) {
           // Parents are never "Not Eligible" here - the reason is a
           // registration window that hasn't opened yet, every position
@@ -325,7 +327,8 @@
           var teacherHasRoom = teacherOpen && cls.teacher_slots !== 0;
           var assistantHasRoom = assistantOpen && cls.assistant_slots !== 0;
           var scheduled = [teacherHasRoom ? person.teacherScheduled : null, assistantHasRoom ? person.assistantScheduled : null].filter(function(l) { return l && l.indexOf('Scheduled') === 0; });
-          var staffLabel = scheduled.length ? scheduled[0] : (!teacherHasRoom && !assistantHasRoom ? 'Positions Full' : 'Registration Closed');
+          var limitHit = (!teacherHasRoom || person.teacherLimitReached) && (!assistantHasRoom || person.assistantLimitReached) && (person.teacherLimitReached || person.assistantLimitReached);
+          var staffLabel = limitHit ? 'Limit Reached' : scheduled.length ? scheduled[0] : (!teacherHasRoom && !assistantHasRoom ? 'Positions Full' : 'Registration Closed');
           return (
             '<div class="parent-class-child-row">' +
             '<span class="parent-class-child-name"><span class="parent-class-child-name-text">' + name + '</span></span>' +

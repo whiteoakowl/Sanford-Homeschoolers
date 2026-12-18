@@ -99,7 +99,7 @@ const {
 const notifications = require('../utils/notifications');
 const announcementPolls = require('../utils/announcementPolls');
 const { sectionIdsForMember, classSectionIds, memberSatisfiesRestriction } = require('../utils/sections');
-const { registerForClass, unregisterFromClass, joinClassAsStaff, leaveClassAsStaff } = require('../utils/classRegistration');
+const { registerForClass, unregisterFromClass, joinClassAsStaff, leaveClassAsStaff, staffSignupLimit, clubSignupLimit } = require('../utils/classRegistration');
 const events = require('../utils/events');
 const babysitters = require('../utils/babysitters');
 const { imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
@@ -619,6 +619,9 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
     if (ineligible) blockedLabelByChild[child.id] = 'Not Eligible';
     else if (!cls.registration_open || !cls.allow_parent_register) blockedLabelByChild[child.id] = 'Registration Closed';
     else if (!windowOpenByChild[child.id]) blockedLabelByChild[child.id] = await scheduledLabel(req.portalRoles, windowArgs);
+    // Co-op Class Settings' "Clubs" signup limit (already-registered
+    // children aren't affected - this only blocks a new signup).
+    else if (!isCurrentlyRegistered && (await clubSignupLimit(child.id, cls, lockAllSettings)).reached) blockedLabelByChild[child.id] = 'Club Limit Reached';
   }
 
   const enrolledCount = Number((await db.prepare('SELECT COUNT(*) AS c FROM class_enrollments WHERE class_id = ?').get(classId)).c);
@@ -664,6 +667,8 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
       role: staffRoleByMemberId[person.id] || null,
       teacherWindowOpen: await isRegistrationOpenForAccount(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_teacher' }),
       assistantWindowOpen: await isRegistrationOpenForAccount(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_assistant' }),
+      teacherLimitReached: (await staffSignupLimit(person.id, 'teacher', cls, lockAllSettings)).reached,
+      assistantLimitReached: (await staffSignupLimit(person.id, 'assistant', cls, lockAllSettings)).reached,
       teacherScheduled: await scheduledLabel(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_teacher' }),
       assistantScheduled: await scheduledLabel(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_assistant' }),
     });

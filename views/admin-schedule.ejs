@@ -124,6 +124,20 @@
               </div>
             </div>
 
+            <%# A real request: "Members can only sign up for X amount of
+                teaching positions... class assistant positions. Only admin
+                can sign a member up for more... members can only signup for
+                x amount of clubs." %>
+            <div class="class-settings-question">
+              <div class="class-settings-question-label">Signup limits per member, each semester:</div>
+              <div class="class-settings-question-control class-settings-limits">
+                <label>Teaching positions <input type="number" name="maxTeachingPositions" min="0" step="1" inputmode="numeric" value="<%= classSettings.maxTeachingPositions %>" placeholder="No limit" /></label>
+                <label>Class assistant positions <input type="number" name="maxAssistantPositions" min="0" step="1" inputmode="numeric" value="<%= classSettings.maxAssistantPositions %>" placeholder="No limit" /></label>
+                <label>Clubs <input type="number" name="maxClubs" min="0" step="1" inputmode="numeric" value="<%= classSettings.maxClubs %>" placeholder="No limit" /></label>
+                <p class="hint">Leave blank for no limit. These only apply when members sign up themselves; an admin can always add a member to more.</p>
+              </div>
+            </div>
+
             <div class="class-settings-row">
               <button type="submit" class="primary-btn">Save Class Settings</button>
             </div>

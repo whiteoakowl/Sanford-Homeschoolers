@@ -1166,6 +1166,15 @@ const CLASS_SETTINGS_DEFAULTS = {
   cancellationPolicy: 'through_end', // 'through_end' | 'before_start' | 'never'
   autoCreditOnParentOrSystemRemoval: true,
   autoCreditOnAdminRemoval: false,
+  // A real request: "Members can only sign up for X amount of teaching
+  // positions, members can only signup for x amount of class assistant
+  // positions. Only admin can sign a member up for more... members can
+  // only signup for x amount of clubs." Per member, per semester; blank
+  // means no limit. Enforced on self-signup only (utils/
+  // classRegistration.js) - admin assignment is never limited.
+  maxTeachingPositions: '',
+  maxAssistantPositions: '',
+  maxClubs: '',
 };
 const CLASS_SETTINGS_KEY_PREFIX = 'class_settings.';
 

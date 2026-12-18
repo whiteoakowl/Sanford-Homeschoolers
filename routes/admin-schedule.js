@@ -727,6 +727,12 @@ router.post('/schedule/class-schedules/:id/delete', requireFullAdmin, async (req
 // utils/classSchedule.js's own classGlobalSettings/CLASS_SETTINGS_DEFAULTS
 // for what's stored and utils/classRegistration.js for how each one is
 // actually enforced.
+// Blank (or anything that isn't a whole number 0+) = no limit.
+function limitFromBody(value) {
+  const n = parseInt(String(value || '').trim(), 10);
+  return Number.isFinite(n) && n >= 0 ? String(n) : '';
+}
+
 router.post('/schedule/class-settings', requireFullAdmin, async (req, res) => {
   await saveClassGlobalSettings({
     ageRestrictionMode: req.body.ageRestrictionMode === 'fixed_date' ? 'fixed_date' : 'start_date',
@@ -737,6 +743,9 @@ router.post('/schedule/class-settings', requireFullAdmin, async (req, res) => {
     cancellationPolicy: ['through_end', 'before_start', 'never'].includes(req.body.cancellationPolicy) ? req.body.cancellationPolicy : 'through_end',
     autoCreditOnParentOrSystemRemoval: req.body.autoCreditOnParentOrSystemRemoval === '1',
     autoCreditOnAdminRemoval: req.body.autoCreditOnAdminRemoval === '1',
+    maxTeachingPositions: limitFromBody(req.body.maxTeachingPositions),
+    maxAssistantPositions: limitFromBody(req.body.maxAssistantPositions),
+    maxClubs: limitFromBody(req.body.maxClubs),
   });
   res.redirect('/admin/schedule?tab=settings&settingsTab=general&notice=' + encodeURIComponent('Class settings saved.'));
 });

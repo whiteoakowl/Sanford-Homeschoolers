@@ -121,6 +121,15 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
         <span class="class-form-field-label required">Class Title</span>
         <input type="text" name="className" placeholder="Enter class title" required />
       </div>
+      <%# A real request: "Have the option to choose if a class is a class
+          or club." %>
+      <div class="class-form-field">
+        <span class="class-form-field-label">Type</span>
+        <select name="classKind">
+          <option value="class" selected>Class</option>
+          <option value="club">Club</option>
+        </select>
+      </div>
       <div class="class-form-field">
         <span class="class-form-field-label required">Color</span>
         <div class="class-color-swatches">

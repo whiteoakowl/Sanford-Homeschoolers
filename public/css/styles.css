@@ -20322,3 +20322,9 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .support-bulk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0.9rem 0 0.4rem; }
 .support-bulk-actions .roster-action-btn { width: 100%; margin: 0; }
 .support-bulk-dialog h3 { margin: 0 0 0.6rem; }
+
+/* Co-op Class Settings: signup limits per member, each semester. */
+.class-settings-limits { display: grid; gap: 0.6rem; }
+.class-settings-limits label { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-weight: 600; }
+.class-settings-limits input[type="number"] { width: 7rem; flex: none; }
+.class-settings-limits .hint { margin: 0; }

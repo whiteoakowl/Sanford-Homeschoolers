@@ -21,6 +21,13 @@ async function classIdForArchiveCheck(kind, id) {
   const row = await db.prepare('SELECT ca.class_id FROM lesson_content_items i JOIN class_assignments ca ON ca.id = i.assignment_id WHERE i.id = ?').get(id);
   return row ? row.class_id : null;
 }
+
+// A real request: "Have the option to choose if a class is a class or
+// club" - Club counts toward Co-op Class Settings' "Clubs" signup limit.
+async function setClassKind(classId, kind) {
+  await db.prepare('UPDATE classes SET class_kind = ? WHERE id = ?').run(kind === 'club' ? 'club' : 'class', classId);
+}
+
 router.post(/^\/class-schedule\/(classes|assignments|content)\/(\d+)(\/.*)?$/, async (req, res, next) => {
   const [kind, id, rest] = [req.params[0], parseInt(req.params[1], 10), req.params[2] || ''];
   if (kind === 'classes' && (rest === '/duplicate' || rest === '/unarchive')) return next();
@@ -551,6 +558,7 @@ router.post('/class-schedule/classes/new', requireFullAdmin, async (req, res) =>
     ...(req.body.lockByAge !== undefined ? { lockByAge: [].concat(req.body.lockByAge).pop() === '1' } : {}),
   });
 
+  if (req.body.classKind !== undefined) await setClassKind(id, req.body.classKind);
   const teacherId = parseInt(req.body.teacherId, 10);
   if (teacherId) await addStaff(id, teacherId, 'teacher');
   const assistantIds = [].concat(req.body.assistantIds || [])
@@ -1287,6 +1295,7 @@ router.post('/class-schedule/classes/:id', requireFullAdmin, imageUpload.single(
       allowParentChat: req.body.allowParentChat === '1',
     });
     await setClassSemester(id, newSemesterId);
+    if (req.body.classKind !== undefined) await setClassKind(id, req.body.classKind);
     // A real request: "check box settings for allowing teacher to email
     // students and allow teachers to text students. This can be unchecked
     // and teachers won't be able to use those features."
@@ -1492,6 +1501,8 @@ router.post('/class-schedule/classes/:id/duplicate', requireFullAdmin, async (re
     allowParentChat: !!cls.allow_parent_chat,
     semesterId: target.semesterId,
   });
+  // Class or Club carries over to the copy.
+  await setClassKind(newId, cls.class_kind);
   await db.prepare('UPDATE classes SET allow_teacher_email = ?, allow_teacher_text = ? WHERE id = ?').run(cls.allow_teacher_email === 0 ? 0 : 1, cls.allow_teacher_text === 0 ? 0 : 1, newId);
 
   for (const sectionId of existingSectionIds) {

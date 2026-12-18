@@ -537,3 +537,57 @@ test('0 teacher and 0 assistant positions hides the Teacher/Assistant section; s
   fragment = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
   assert.match(fragment.text, /data-register-form/);
 });
+
+// A real request: "Members can only sign up for X amount of teaching
+// positions, members can only signup for x amount of class assistant
+// positions. Only admin can sign a member up for more. Have the option
+// to choose if a class is a class or club. Then add in the settings,
+// members can only signup for x amount of clubs."
+test('Class Settings signup limits: teaching positions and clubs cap self-signup, admins are not limited', async () => {
+  const admin = await loginAsAdmin();
+  const saved = await request(app).post('/admin/schedule/class-settings').set('Cookie', admin.cookie).type('form')
+    .send({ _csrf: admin.csrfToken, cancellationPolicy: 'through_end', maxTeachingPositions: '1', maxAssistantPositions: '', maxClubs: '1', autoCreditOnParentOrSystemRemoval: '1' });
+  assert.equal(saved.status, 302);
+  const settingsPage = await request(app).get('/admin/schedule?tab=settings&settingsTab=general').set('Cookie', admin.cookie);
+  assert.match(settingsPage.text, /name="maxTeachingPositions"[^>]*value="1"/);
+  assert.match(settingsPage.text, /name="maxClubs"[^>]*value="1"/);
+  try {
+    const parent = await createParentWithChild();
+    const first = await createClass(admin, { className: 'Limit Class A' });
+    const second = await createClass(admin, { className: 'Limit Class B' });
+    const join = (cls, role) => request(app).post(`/parent/classes/${cls.id}/join`).set('Cookie', parent.cookie).type('form').send({ role, memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken });
+    await join(first, 'teacher');
+    const blocked = await join(second, 'teacher');
+    assert.match(decodeURIComponent(blocked.headers.location), /1 teaching position per semester/);
+    assert.equal(await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(second.id, parent.memberId), undefined);
+    const fragment = await request(app).get(`/parent/classes/${second.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+    assert.doesNotMatch(fragment.text, /value="teacher"/);
+    assert.match(fragment.text, />Register as Assistant</);
+    // Assistant has no limit.
+    assert.match(decodeURIComponent((await join(second, 'assistant')).headers.location), /Signed up as assistant/);
+
+    // Clubs: Type dropdown on Create Class; one club per student.
+    const clubA = await createClass(admin, { className: 'Chess Club', classKind: 'club' });
+    const clubB = await createClass(admin, { className: 'Lego Club', classKind: 'club' });
+    assert.equal(clubA.class_kind, 'club');
+    const register = (cls) => request(app).post(`/parent/classes/${cls.id}/register`).set('Cookie', parent.cookie).type('form').send({ studentId: parent.childId, day: 'monday', _csrf: parent.csrfToken });
+    await register(clubA);
+    assert.ok(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(clubA.id, parent.childId));
+    const clubFragment = await request(app).get(`/parent/classes/${clubB.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+    assert.match(clubFragment.text, />Club Limit Reached</);
+    await register(clubB);
+    assert.equal(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(clubB.id, parent.childId), undefined);
+    // A regular class doesn't count toward the club limit.
+    const regular = await createClass(admin, { className: 'Limit Regular Class' });
+    await register(regular);
+    assert.ok(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(regular.id, parent.childId));
+    // An admin can still add the student to a second club.
+    const { adminAddStudentToClass } = require('../utils/classRegistration');
+    const adminAccount = await db.prepare("SELECT id FROM member_accounts WHERE email = 'mainadmin@coop.local'").get();
+    await adminAddStudentToClass(clubB.id, parent.childId, adminAccount.id);
+    assert.ok(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(clubB.id, parent.childId));
+  } finally {
+    await request(app).post('/admin/schedule/class-settings').set('Cookie', admin.cookie).type('form')
+      .send({ _csrf: admin.csrfToken, cancellationPolicy: 'through_end', maxTeachingPositions: '', maxAssistantPositions: '', maxClubs: '', autoCreditOnParentOrSystemRemoval: '1' });
+  }
+});

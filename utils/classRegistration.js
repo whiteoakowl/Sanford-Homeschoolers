@@ -103,6 +103,54 @@ async function staffCountsForClass(classId) {
 // CALLER's own member record (never a child) - registering a child as
 // staff makes no sense, unlike registerForClass's studentId.
 // { ok: false, error } or { ok: true, notice }
+// A real request: "Members can only sign up for X amount of teaching
+// positions, members can only signup for x amount of class assistant
+// positions. Only admin can sign a member up for more... members can only
+// signup for x amount of clubs." Counted within the class's own semester
+// (archived classes left out); the Co-op Class Settings value blank =
+// no limit. Only the self-signup paths below check these - admin
+// assignment (addStaff, adminAddStudentToClass) never does.
+function signupLimit(value) {
+  const n = parseInt(value, 10);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// { limit, count, reached } for a member's teacher/assistant self-signups.
+async function staffSignupLimit(memberId, role, cls, settings) {
+  const limit = signupLimit((settings || (await classGlobalSettings()))[role === 'assistant' ? 'maxAssistantPositions' : 'maxTeachingPositions']);
+  if (limit == null) return { limit: null, count: 0, reached: false };
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM class_staff s JOIN classes c ON c.id = s.class_id
+       WHERE s.member_id = ? AND s.role = ? AND c.archived_at IS NULL AND c.semester_id IS NOT DISTINCT FROM ?`
+    )
+    .get(memberId, role, cls.semester_id == null ? null : cls.semester_id);
+  const count = Number(row.n);
+  return { limit, count, reached: count >= limit };
+}
+
+// { limit, count, reached } for a student's club registrations (enrolled
+// or waitlisted). Always unreached for a regular class.
+async function clubSignupLimit(studentId, cls, settings) {
+  if (cls.class_kind !== 'club') return { limit: null, count: 0, reached: false };
+  const limit = signupLimit((settings || (await classGlobalSettings())).maxClubs);
+  if (limit == null) return { limit: null, count: 0, reached: false };
+  const row = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT c.id) AS n FROM classes c
+       WHERE c.class_kind = 'club' AND c.archived_at IS NULL AND c.semester_id IS NOT DISTINCT FROM ?
+         AND (EXISTS (SELECT 1 FROM class_enrollments e WHERE e.class_id = c.id AND e.student_id = ?)
+           OR EXISTS (SELECT 1 FROM class_registrations r WHERE r.class_id = c.id AND r.student_id = ? AND r.status = 'waitlisted'))`
+    )
+    .get(cls.semester_id == null ? null : cls.semester_id, studentId, studentId);
+  const count = Number(row.n);
+  return { limit, count, reached: count >= limit };
+}
+
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
 async function joinClassAsStaff({ classId, member, accountId, portalRoles, role }) {
   if (!member) return { ok: false, error: 'No profile found for your account.' };
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
@@ -125,6 +173,10 @@ async function joinClassAsStaff({ classId, member, accountId, portalRoles, role 
   }
   const already = await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, member.id);
   if (already) return { ok: false, error: 'You are already staffed on that class.' };
+  const staffLimit = await staffSignupLimit(member.id, role, cls);
+  if (staffLimit.reached) {
+    return { ok: false, error: `Members can sign up for ${plural(staffLimit.limit, role === 'assistant' ? 'class assistant position' : 'teaching position')} per semester. Ask an admin if you'd like to take on more.` };
+  }
 
   const counts = await staffCountsForClass(classId);
   const slots = role === 'teacher' ? cls.teacher_slots : cls.assistant_slots;
@@ -222,6 +274,10 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
   if (alreadyWaitlisted) return { ok: false, error: 'Already on the waitlist for that class.' };
 
   const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
+  const clubLimit = await clubSignupLimit(studentId, cls, settings);
+  if (clubLimit.reached) {
+    return { ok: false, error: `${student.name} is already signed up for ${plural(clubLimit.limit, 'club')}, the most allowed per semester. Ask an admin if you'd like to add more.` };
+  }
   // classes.age_group was previously display-only (the "Grade Kindergarten"/
   // "Grades 1-3" label shown everywhere a class is listed) - never actually
   // enforced here, so nothing stopped a wrong-grade student from being
@@ -722,6 +778,8 @@ function buildClassRegistrationLogExportCsvLines(actions) {
 }
 
 module.exports = {
+  staffSignupLimit,
+  clubSignupLimit,
   easternStamp,
   classRegistrationLogRows,
   classRegistrationLogCounts,

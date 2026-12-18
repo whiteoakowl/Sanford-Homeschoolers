@@ -44,6 +44,12 @@
         <label class="member-form-full">Class Name
           <input type="text" name="className" value="<%= cls.class_name %>" required disabled />
         </label>
+        <label class="member-form-full">Type
+              <select name="classKind" disabled>
+                <option value="class" <%= cls.class_kind !== 'club' ? 'selected' : '' %>>Class</option>
+                <option value="club" <%= cls.class_kind === 'club' ? 'selected' : '' %>>Club</option>
+              </select>
+            </label>
         <div class="member-form-full">
           <span class="roster-checkbox-label">Class Photo</span>
           <% if (classImageUrl) { %>

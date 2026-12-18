@@ -104,6 +104,14 @@
             <label>Class Name
               <input type="text" name="className" value="<%= cls.class_name %>" required />
             </label>
+            <%# A real request: "Have the option to choose if a class is a
+                class or club." %>
+            <label>Type
+              <select name="classKind">
+                <option value="class" <%= cls.class_kind !== 'club' ? 'selected' : '' %>>Class</option>
+                <option value="club" <%= cls.class_kind === 'club' ? 'selected' : '' %>>Club</option>
+              </select>
+            </label>
             <div class="member-form-full">
               <span class="roster-checkbox-label">Class Photo</span>
               <%# A real request: "the class photo should automatically show
