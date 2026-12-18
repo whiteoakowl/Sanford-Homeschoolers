@@ -142,6 +142,13 @@ async function markRead(ids, typeKey, accountId) {
   for (const id of ids) await setCompleted(id, typeKey, accountId, true);
 }
 
+// Open (not yet completed) entries of one type - Main Admin home's
+// Pending Requests card counts Family Help Requests this way.
+async function openCount(typeKey) {
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM support_requests WHERE request_type = ? AND completed_at IS NULL').get(typeKey);
+  return Number(row ? row.n : 0);
+}
+
 async function deleteRequests(ids, typeKey) {
   let n = 0;
   for (const id of ids) {
@@ -158,6 +165,7 @@ module.exports = {
   REQUEST_TYPES,
   typeByKey,
   typeBySystemKey,
+  openCount,
   formForType,
   ensureFormForType,
   extraPagesForType,

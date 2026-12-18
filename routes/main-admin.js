@@ -91,6 +91,7 @@ router.get('/', async (req, res) => {
   // Main Admin > Accounting > Pending Refunds (0 if that can't be read).
   const refundRequestsCount = await require('../utils/refundRequests').pendingCount().catch(() => 0);
   const deleteRequestsCount = await require('../utils/memberDeleteRequests').pendingCount().catch(() => 0);
+  const familyHelpRequestsCount = await require('../utils/supportRequests').openCount('family_help').catch(() => 0);
   const natureNewsRequestsCount = (await require('../utils/natureNews').listPending().catch(() => [])).length;
 
   res.render('main-admin-home', {
@@ -99,6 +100,7 @@ router.get('/', async (req, res) => {
     refundRequestsCount,
     deleteRequestsCount,
     natureNewsRequestsCount,
+    familyHelpRequestsCount,
     pendingCount,
     activeCount,
     familyCount,

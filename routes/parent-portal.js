@@ -53,7 +53,7 @@ const { CARD_WIDTH, CARD_HEIGHT } = require('../utils/scheduleCardBadge');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { buildCardPairs } = require('../utils/cardPairs');
 const NameTagRenderCore = require('../public/js/name-tag-render-core');
-const { formatFriendlyTimestamp, formatTimestamp, ageFromBirthday, todayISO, eventDateBadge, formatTimeOnly } = require('../utils/dates');
+const { formatFriendlyTimestamp, formatTimestamp, ageFromBirthday, todayISO, eventDateBadge, formatTimeOnly, formatDateDashed } = require('../utils/dates');
 const { isRegistrationOpenForAccount, nextWindowForAccount } = require('../utils/registrationWindows');
 const { familyOf, byLastName } = require('../utils/members');
 const { libraryActivityForMemberIds, allItems: allLibraryItems, allLibraryTypes } = require('../utils/library');
@@ -537,6 +537,15 @@ router.get('/classes/needing-staff', requirePortalPermission('view_parent_classe
 // view. Fetched as an HTML fragment (no <html>/<body>) into the shared
 // dialog, same pattern as the Co-op Admin grid's own View popup - see
 // public/js/fragment-dialog.js and public/js/class-schedule-view.js.
+// "Scheduled to open 1-5-2027" when a registration window for this
+// person/action hasn't opened yet; "Registration Closed" otherwise.
+async function scheduledLabel(portalRoles, windowArgs) {
+  const next = await nextWindowForAccount(portalRoles, windowArgs);
+  const nowText = (await db.prepare('SELECT now_text() AS now').get()).now;
+  if (next && nowText < next.opens_at) return 'Scheduled to open ' + formatDateDashed(next.opens_at);
+  return 'Registration Closed';
+}
+
 router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
   const cls = await getClass(classId);
@@ -588,16 +597,28 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
   const windowOpenByChild = {};
   // Co-op Class Settings' "Lock all classes by grade/age" overrides.
   const lockAllSettings = await classGlobalSettings();
+  // A real request: "Next to student names if registration is not open
+  // for them yet but it is scheduled it will say scheduled to open and
+  // the date. Not eligible is for when they aren't the right age/grade
+  // etc." - a wrong-age/grade/section child is now listed (with Not
+  // Eligible) instead of hidden, and every other blocked reason gets its
+  // own label (blockedLabelByChild) rather than sharing Not Eligible.
+  const blockedLabelByChild = {};
   for (const child of children) {
     const isCurrentlyRegistered = enrolledIds.has(child.id) || waitlistPositionByStudentId[child.id] != null;
-    if (!isCurrentlyRegistered) {
-      if ((cls.lock_by_grade || lockAllSettings.defaultLockByGrade) && allowedGrades.length && !allowedGrades.includes(child.grade_level)) continue;
-      if ((cls.lock_by_age || lockAllSettings.defaultLockByAge) && allowedAges.length && !allowedAges.includes(String(ageFromBirthday(child.birthday)))) continue;
-    }
     const childSectionIds = await sectionIdsForMember(child.id);
-    if (!isCurrentlyRegistered && restriction.length && !memberSatisfiesRestriction(childSectionIds, restriction)) continue;
+    let ineligible = false;
+    if (!isCurrentlyRegistered) {
+      if ((cls.lock_by_grade || lockAllSettings.defaultLockByGrade) && allowedGrades.length && !allowedGrades.includes(child.grade_level)) ineligible = true;
+      if ((cls.lock_by_age || lockAllSettings.defaultLockByAge) && allowedAges.length && !allowedAges.includes(String(ageFromBirthday(child.birthday)))) ineligible = true;
+      if (restriction.length && !memberSatisfiesRestriction(childSectionIds, restriction)) ineligible = true;
+    }
     eligibleChildren.push(child);
-    windowOpenByChild[child.id] = await isRegistrationOpenForAccount(req.portalRoles, { classScheduleIds, sectionIds: [...childSectionIds], actionType: 'parent_register_student' });
+    const windowArgs = { classScheduleIds, sectionIds: [...childSectionIds], actionType: 'parent_register_student' };
+    windowOpenByChild[child.id] = !ineligible && (await isRegistrationOpenForAccount(req.portalRoles, windowArgs));
+    if (ineligible) blockedLabelByChild[child.id] = 'Not Eligible';
+    else if (!cls.registration_open || !cls.allow_parent_register) blockedLabelByChild[child.id] = 'Registration Closed';
+    else if (!windowOpenByChild[child.id]) blockedLabelByChild[child.id] = await scheduledLabel(req.portalRoles, windowArgs);
   }
 
   const enrolledCount = Number((await db.prepare('SELECT COUNT(*) AS c FROM class_enrollments WHERE class_id = ?').get(classId)).c);
@@ -643,6 +664,8 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
       role: staffRoleByMemberId[person.id] || null,
       teacherWindowOpen: await isRegistrationOpenForAccount(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_teacher' }),
       assistantWindowOpen: await isRegistrationOpenForAccount(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_assistant' }),
+      teacherScheduled: await scheduledLabel(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_teacher' }),
+      assistantScheduled: await scheduledLabel(req.portalRoles, { classScheduleIds, sectionIds: personSectionIds, actionType: 'parent_assistant' }),
     });
   }
 
@@ -665,6 +688,7 @@ router.get('/classes/:id/fragment', requirePortalPermission('view_parent_classes
     enrolledIds: [...enrolledIds],
     waitlistPositionByStudentId,
     windowOpenByChild,
+    blockedLabelByChild,
     staffMembers,
   });
 });

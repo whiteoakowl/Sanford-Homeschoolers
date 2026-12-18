@@ -186,8 +186,6 @@
     <h4><span class="class-view-register-bullet"></span> Register your children</h4>
     <% if (!hasChildren) { %>
       <p class="hint">No students are linked to your family yet.</p>
-    <% } else if (children.length === 0) { %>
-      <p class="hint">None of your children are the right age/grade for this class<% if (gradeLabel) { %> (<%= gradeLabel %>)<% } %>.</p>
     <% } else { %>
       <%
       // A real request: "when clicking withdraw...page should not
@@ -208,8 +206,15 @@
       // messages.
       function registerControl(child, hiddenFallback) {
         var attrs = hiddenFallback ? ' data-not-registered-state hidden' : '';
-        if (!cls.registration_open || !cls.allow_parent_register || !windowOpenByChild[child.id]) {
-          return '<button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled' + attrs + '>Not Eligible</button>';
+        // A real request: "Next to student names if registration is not
+        // open for them yet but it is scheduled it will say scheduled to
+        // open and the date. Not eligible is for when they aren't the
+        // right age/grade etc." - blockedLabelByChild (routes/parent-
+        // portal.js) holds Not Eligible / Scheduled to open <date> /
+        // Registration Closed.
+        var blocked = blockedLabelByChild[child.id];
+        if (blocked || !windowOpenByChild[child.id]) {
+          return '<button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled' + attrs + '>' + escapeHtml(blocked || 'Registration Closed') + '</button>';
         }
         return (
           '<form method="POST" action="/parent/classes/' + cls.id + '/register" class="inline-block-form parent-class-child-trailing" data-register-form' + attrs + '>' +
@@ -270,7 +275,13 @@
       parent plus every 15+ student in the family, each listed the same
       way "Register your children" above already lists every child
       rather than assuming one specific student. %>
-  <% if (cls.registration_open) { %>
+  <%# A real request: "If a class has 0 set for teachers or assistants,
+      it will not show a section for signup for teachers and assistants
+      at the bottom and it will not show parents as ineligible." Kept only
+      when someone in the family is already staffed (so they can still
+      withdraw). %>
+  <% var noStaffPositions = cls.teacher_slots === 0 && cls.assistant_slots === 0 && !staffMembers.some(function(p) { return p.role; }); %>
+  <% if (cls.registration_open && !noStaffPositions) { %>
     <hr class="class-view-register-divider" />
     <h4><span class="class-view-register-bullet"></span> Register as Teacher/Assistant</h4>
     <% if (!staffMembers.length) { %>
@@ -308,10 +319,17 @@
         var canTeach = teacherOpen && person.teacherWindowOpen;
         var canAssist = assistantOpen && person.assistantWindowOpen;
         if (!canTeach && !canAssist) {
+          // Parents are never "Not Eligible" here - the reason is a
+          // registration window that hasn't opened yet, every position
+          // already being filled, or registration being closed.
+          var teacherHasRoom = teacherOpen && cls.teacher_slots !== 0;
+          var assistantHasRoom = assistantOpen && cls.assistant_slots !== 0;
+          var scheduled = [teacherHasRoom ? person.teacherScheduled : null, assistantHasRoom ? person.assistantScheduled : null].filter(function(l) { return l && l.indexOf('Scheduled') === 0; });
+          var staffLabel = scheduled.length ? scheduled[0] : (!teacherHasRoom && !assistantHasRoom ? 'Positions Full' : 'Registration Closed');
           return (
             '<div class="parent-class-child-row">' +
             '<span class="parent-class-child-name"><span class="parent-class-child-name-text">' + name + '</span></span>' +
-            '<button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled>Not Eligible</button>' +
+            '<button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled>' + escapeHtml(staffLabel) + '</button>' +
             '</div>'
           );
         }

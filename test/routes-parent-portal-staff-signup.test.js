@@ -504,3 +504,36 @@ test('An admin-type member who is also a parent still shows up as eligible to re
     .send({ role: 'assistant', memberId: adminParent.memberId, day: 'monday', _csrf: adminParent.csrfToken });
   assert.match(decodeURIComponent(joined.headers.location), /notice=Signed up as assistant/);
 });
+
+// A real request: "If a class has 0 set for teachers or assistants, it
+// will not show a section for signup for teachers and assistants at the
+// bottom and it will not show parents as ineligible. Next to student
+// names if registration is not open for them yet but it is scheduled it
+// will say scheduled to open and the date. Not eligible is for when they
+// aren't the right age/grade etc."
+test('0 teacher and 0 assistant positions hides the Teacher/Assistant section; scheduled windows and wrong grade get their own labels', async () => {
+  const admin = await loginAsAdmin();
+  const cls = await createClass(admin, { className: 'No Staff Positions Class' });
+  await db.prepare("UPDATE classes SET teacher_slots = 0, assistant_slots = 0, lock_by_grade = 1, age_group = '5' WHERE id = ?").run(cls.id);
+  const parent = await createParentWithChild();
+  await db.prepare("UPDATE members SET grade_level = '2' WHERE id = ?").run(parent.childId);
+
+  let fragment = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+  assert.equal(fragment.status, 200);
+  assert.doesNotMatch(fragment.text, /Register as Teacher\/Assistant/);
+  // The wrong-grade child is listed, marked Not Eligible.
+  assert.match(fragment.text, /Staff Signup Child \d+<\/span><\/span><button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled>Not Eligible</);
+
+  // Right grade, but the registration window opens later.
+  await db.prepare("UPDATE members SET grade_level = '5' WHERE id = ?").run(parent.childId);
+  const windowId = (await db.prepare("INSERT INTO registration_windows (label, opens_at, open_for_parent_register_student) VALUES ('Later', '2099-01-05 08:00:00', true) RETURNING id").get()).id;
+  try {
+    fragment = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+    assert.match(fragment.text, />Scheduled to open 1-5-2099</);
+    assert.doesNotMatch(fragment.text, />Not Eligible</);
+  } finally {
+    await db.prepare('DELETE FROM registration_windows WHERE id = ?').run(windowId);
+  }
+  fragment = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
+  assert.match(fragment.text, /data-register-form/);
+});
