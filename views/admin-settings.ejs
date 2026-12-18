@@ -130,7 +130,7 @@
             /admin/schedule/semesters (routes/admin-schedule.js), which
             already honors wherever its forms' own back field points. %>
         <h2>Semesters</h2>
-        <%- include('partials/semester-manager', { semesters, classDays, classDayLabels, classSchedules, activeKioskSemesterId, backUrl: '/admin/settings?tab=semesters' }) %>
+        <%- include('partials/semester-manager', { semesters, classDays, classDayLabels, classSchedules, semesterDayClassCounts, activeKioskSemesterId, backUrl: '/admin/settings?tab=semesters' }) %>
       <% } else if (activeTab === 'procedures') { %>
         <%# A real request: "Add co-op class procedures under settings on
             co-op admin portal. Parent information page policies links to

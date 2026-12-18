@@ -60,8 +60,12 @@ const db = require('./db'); // constructs the db handle; db.ready resolves once 
 // newly-activated 3rd+ day never got this boot-time backfill - only
 // Monday/Wednesday's own roster membership/member_schedules stayed in
 // sync across a restart without someone manually clicking Resync.
-const { ensureDayRoster, syncDayMemberRosters, listActiveClassDays, loadHourColumnCount } = require('./utils/classSchedule');
+const { ensureDayRoster, syncDayMemberRosters, listActiveClassDays, loadHourColumnCount, cleanupClassesOfRemovedSemesterDays } = require('./utils/classSchedule');
 async function bootRosters() {
+  // One time only: classes left behind by a day removed from a semester
+  // before removing a day removed its classes (e.g. Spring Monday).
+  const removed = await cleanupClassesOfRemovedSemesterDays();
+  if (removed) console.log(`Removed ${removed} class(es) left on days no longer in their semester.`);
   for (const day of await listActiveClassDays()) {
     for (const role of ['parent', 'student']) await ensureDayRoster(day, role);
     await syncDayMemberRosters(day);

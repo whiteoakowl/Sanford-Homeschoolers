@@ -5,6 +5,10 @@
 // semester already covers), backUrl (optional - where each form's own
 // POST redirects back to; defaults to the Settings tab). Used by the
 // Settings tab's own Semester sub-tab.
+// semesterDayClassCounts (optional): {"semesterId:day": class count} -
+// each day checkbox carries its count so unchecking a day with classes
+// warns before Save (those classes are deleted with the day).
+const dayClassCounts = typeof semesterDayClassCounts !== 'undefined' && semesterDayClassCounts ? semesterDayClassCounts : {};
 const semesterBackUrl = typeof backUrl !== 'undefined' && backUrl ? backUrl : '/admin/settings?tab=semesters';
 // classDays is already in calendar order, so filtering it (rather than
 // mapping classSchedules directly) gives each semester's own day list
@@ -91,7 +95,7 @@ function daysForSemester(semesterId) {
             </tr>
             <tr id="semester-edit-<%= s.id %>" class="semester-edit-row" hidden>
               <td colspan="4">
-                <form method="POST" action="/admin/schedule/semesters/<%= s.id %>/update" class="member-form-grid">
+                <form method="POST" action="/admin/schedule/semesters/<%= s.id %>/update" class="member-form-grid" data-semester-edit-form data-semester-title="<%= s.title %>">
                   <input type="hidden" name="back" value="<%= semesterBackUrl %>" />
                   <label class="member-form-full">Title
                     <input type="text" name="title" value="<%= s.title %>" aria-label="Rename <%= s.title %>" required />
@@ -113,7 +117,7 @@ function daysForSemester(semesterId) {
                     <div class="checkbox-group">
                       <% classDays.forEach(function(d) { %>
                         <label class="checkbox-option">
-                          <input type="checkbox" name="days" value="<%= d %>" <%= semesterDays.includes(d) ? 'checked' : '' %> />
+                          <input type="checkbox" name="days" value="<%= d %>" <%= semesterDays.includes(d) ? 'checked' : '' %> data-day-label="<%= classDayLabels[d] %>" data-class-count="<%= dayClassCounts[s.id + ':' + d] || 0 %>" />
                           <%= classDayLabels[d] %>
                         </label>
                       <% }); %>

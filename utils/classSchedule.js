@@ -1668,8 +1668,73 @@ async function updateClassSchedule(id, { title, dayOfWeek, semesterId, startDate
     .run(trimmedTitle, dayOfWeek, sid, startDate || null, endDate || null, vm, vp, id);
 }
 
+// A real bug report: "Spring Monday co-op was removed from semester
+// settings. All of the classes for that were on Monday, where did they
+// go? They should have been automatically deleted. They are still
+// appearing as classes for teachers and assistants on the logs." Removing
+// a semester's day now removes that semester's classes on that day too -
+// same as deleting each one by hand (deleteClass): the class's roster is
+// retired (never hard-deleted, so attendance history stays), and its
+// teacher/assistant/student signups and signup-log rows go with it
+// (ON DELETE CASCADE). A no-semester day (semester_id NULL, the plain
+// "Unlabeled" bucket) never deletes classes this way. Returns how many
+// classes were removed.
+async function deleteClassesForSemesterDay(semesterId, day) {
+  if (semesterId == null || !day) return 0;
+  const rows = await db.prepare('SELECT id, roster_id FROM classes WHERE semester_id = ? AND day = ?').all(semesterId, day);
+  if (!rows.length) return 0;
+  await db.withTransaction(async (tx) => {
+    for (const r of rows) {
+      if (r.roster_id) await tx.prepare('UPDATE rosters SET active = 0 WHERE id = ?').run(r.roster_id);
+      await tx.prepare('DELETE FROM classes WHERE id = ?').run(r.id);
+    }
+  });
+  await syncDayMemberRosters(day);
+  return rows.length;
+}
+
+// How many classes each semester has on each day, keyed "semesterId:day"
+// - the Edit Semester form warns with this before a day (and its
+// classes) is removed.
+async function semesterDayClassCounts() {
+  const rows = await db.prepare('SELECT semester_id, day, COUNT(*) AS n FROM classes WHERE semester_id IS NOT NULL GROUP BY semester_id, day').all();
+  const out = {};
+  for (const r of rows) out[`${r.semester_id}:${r.day}`] = Number(r.n);
+  return out;
+}
+
+// Removes a semester's day (class_schedules row) and that semester's
+// classes on that day (see deleteClassesForSemesterDay). Returns how many
+// classes were removed.
 async function deleteClassSchedule(id) {
+  const cs = await db.prepare('SELECT semester_id, day_of_week FROM class_schedules WHERE id = ?').get(id);
+  if (!cs) return 0;
+  const removed = await deleteClassesForSemesterDay(cs.semester_id, cs.day_of_week);
   await db.prepare('DELETE FROM class_schedules WHERE id = ?').run(id);
+  return removed;
+}
+
+// One-time cleanup for days removed before deleteClassSchedule removed
+// their classes (e.g. Spring Monday): classes in a semester that uses Day
+// Settings (has at least one class_schedules row) but no longer has a row
+// for the class's day. Runs once at boot (app setting flag), so it can
+// never surprise anyone later.
+const REMOVED_DAY_CLEANUP_FLAG = 'cleanup_removed_semester_day_classes_v1';
+async function cleanupClassesOfRemovedSemesterDays() {
+  const { appSetting, setAppSetting } = require('./appSettings');
+  if (await appSetting(REMOVED_DAY_CLEANUP_FLAG, '')) return 0;
+  const pairs = await db
+    .prepare(
+      `SELECT DISTINCT c.semester_id, c.day FROM classes c
+       WHERE c.semester_id IS NOT NULL
+         AND EXISTS (SELECT 1 FROM class_schedules s WHERE s.semester_id = c.semester_id)
+         AND NOT EXISTS (SELECT 1 FROM class_schedules s WHERE s.semester_id = c.semester_id AND s.day_of_week = c.day)`
+    )
+    .all();
+  let removed = 0;
+  for (const p of pairs) removed += await deleteClassesForSemesterDay(p.semester_id, p.day);
+  await setAppSetting(REMOVED_DAY_CLEANUP_FLAG, new Date().toISOString());
+  return removed;
 }
 
 // A real request: "# of students, # of teachers, # of class assistants
@@ -3271,6 +3336,9 @@ module.exports = {
   createClassSchedule,
   updateClassSchedule,
   deleteClassSchedule,
+  deleteClassesForSemesterDay,
+  semesterDayClassCounts,
+  cleanupClassesOfRemovedSemesterDays,
   updateClassSlots,
   deleteClass,
   setEnrollment,

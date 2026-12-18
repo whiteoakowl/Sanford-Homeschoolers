@@ -453,6 +453,7 @@ async function renderSettings(req, res, error, success, activeTab) {
     classDays: tab === 'semesters' ? CLASS_DAYS : null,
     classDayLabels: tab === 'semesters' ? CLASS_DAY_LABELS_FULL : null,
     classSchedules: tab === 'semesters' ? await listClassSchedules() : null,
+    semesterDayClassCounts: tab === 'semesters' ? await require('../utils/classSchedule').semesterDayClassCounts() : null,
     proceduresHtml: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresHtml() : null,
     proceduresFile: tab === 'procedures' ? await require('../utils/classProcedures').getProceduresFile() : null,
     // Student Rules & Policies - students read it on Student Co-op Information.

@@ -546,14 +546,15 @@ router.post('/schedule/semesters', requireFullAdmin, async (req, res) => {
 // also edits which days the semester covers (clicking a semester's title
 // in the list opens its title + day checkboxes, same shape as Add a
 // Semester) - a newly-checked day creates its own class_schedules row, an
-// unchecked one removes it (this never touches the classes/Floater Lists/
-// Setup Teams actually scheduled for that day+semester - only the Day
-// Settings catalog row that makes that combo selectable in the Semester/
-// Day dropdowns elsewhere).
+// unchecked one removes it AND that semester's classes on that day (a
+// real request: "Spring Monday co-op was removed from semester settings.
+// All of the classes for that were on Monday ... should have been
+// automatically deleted"). The form warns with the class count first.
 router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res) => {
   const back = semesterSettingsBack(req);
   const sep = back.includes('?') ? '&' : '?';
   const semesterId = parseInt(req.params.id, 10);
+  let removedClasses = 0;
   try {
     await renameSemester(semesterId, req.body.title);
     await setSemesterFeesDueDate(semesterId, req.body.feesDueDate);
@@ -568,8 +569,10 @@ router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res)
         await createClassSchedule({ title: `${semester.title} - ${CLASS_DAY_LABELS[day]}`, dayOfWeek: day, semesterId });
       }
     }
+    // An unchecked day goes away with that semester's classes on it
+    // (deleteClassSchedule - the form warns first, with the count).
     for (const cs of existing) {
-      if (!days.includes(cs.day_of_week)) await deleteClassSchedule(cs.id);
+      if (!days.includes(cs.day_of_week)) removedClasses += await deleteClassSchedule(cs.id);
     }
     // Show schedule to members / on the public website - every day of
     // this semester at once.
@@ -577,7 +580,8 @@ router.post('/schedule/semesters/:id/update', requireFullAdmin, async (req, res)
   } catch (err) {
     return res.redirect(back + sep + 'error=' + encodeURIComponent(err.message));
   }
-  res.redirect(back + sep + 'notice=' + encodeURIComponent('Semester updated.'));
+  const removedNote = removedClasses ? ` Removed ${removedClasses} class${removedClasses === 1 ? '' : 'es'} on the unchecked day${removedClasses === 1 ? '' : 's'}.` : '';
+  res.redirect(back + sep + 'notice=' + encodeURIComponent('Semester updated.' + removedNote));
 });
 
 router.post('/schedule/semesters/:id/delete', requireFullAdmin, async (req, res) => {
@@ -730,8 +734,9 @@ router.post('/schedule/class-schedules/:id', requireFullAdmin, async (req, res) 
 });
 
 router.post('/schedule/class-schedules/:id/delete', requireFullAdmin, async (req, res) => {
-  await deleteClassSchedule(parseInt(req.params.id, 10));
-  res.redirect('/admin/schedule?tab=settings&settingsTab=general&notice=' + encodeURIComponent('Day schedule removed.'));
+  const removed = await deleteClassSchedule(parseInt(req.params.id, 10));
+  const note = removed ? ` Its ${removed} class${removed === 1 ? ' was' : 'es were'} removed too.` : '';
+  res.redirect('/admin/schedule?tab=settings&settingsTab=general&notice=' + encodeURIComponent('Day schedule removed.' + note));
 });
 
 // A real request rebuilt Co-op Class Settings entirely: "Remove [the
