@@ -35,4 +35,33 @@ async function classRegistrationLogLocals(req, { formAction, tabParam, exportBas
   };
 }
 
-module.exports = { classRegistrationLogLocals };
+// A real request: "Let's seperate the pages. One for student class
+// registration log and a teacher/assistant registration log" - what
+// views/partials/staff-registration-log.ejs needs (Classes > Teacher/
+// Assistant Registration Log), same search/date/family paging as above.
+async function staffRegistrationLogLocals(req, { formAction, tabParam, exportBase }) {
+  const { staffRegistrationLogRows, staffRegistrationLogCounts } = require('./classRegistration');
+  const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
+  const search = String(req.query.q || '').trim().slice(0, 100);
+  const rows = await staffRegistrationLogRows({ dateFilter, search });
+  const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
+  const pagination = paginate(groupClassRegistrationLogByFamily(rows), parsePage(req.query.page), pageSize);
+  const params = new URLSearchParams({ tab: tabParam });
+  if (dateFilter) params.set('date', dateFilter);
+  if (search) params.set('q', search);
+  return {
+    families: pagination.items,
+    counts: staffRegistrationLogCounts(rows),
+    search,
+    dateFilter,
+    dateFilterLabel: dateFilter ? formatDateLabel(dateFilter) : 'All dates',
+    formAction,
+    tabParam,
+    exportBase,
+    pagination,
+    viewingAll: pageSize === Infinity,
+    baseHref: `${formAction}?${params.toString()}&`,
+  };
+}
+
+module.exports = { classRegistrationLogLocals, staffRegistrationLogLocals };

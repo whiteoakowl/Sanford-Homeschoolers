@@ -9,7 +9,7 @@ const requireAdmin = require('../middleware/requireAdmin');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
 const { isValidISODate, easternInputToUtcText, utcTextToEasternInput, formatTimestamp, todayISO, weekdayOf } = require('../utils/dates');
 const { listWindows, createWindow, updateWindow, deleteWindow, cloneRegistrationWindowsFromMostRecentSemester } = require('../utils/registrationWindows');
-const { sendCsv, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
+const { sendCsv, toCsvRow, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { schedulesForMembers, scheduleMembers, memberScheduleTables } = require('../utils/schedule');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
 const { byLastName, allFamilies } = require('../utils/members');
@@ -84,7 +84,7 @@ const uploadDesignImage = multer({
   fileFilter: imageFileFilter,
 });
 
-const SPECIAL_SCHEDULE_TABS = ['members', 'settings', 'classregistrationlog'];
+const SPECIAL_SCHEDULE_TABS = ['members', 'settings', 'classregistrationlog', 'staffregistrationlog'];
 
 const SETTINGS_SUBTABS = ['general', 'registration-schedule'];
 const MEMBER_TYPE_FILTERS = ['student', 'parent'];
@@ -346,6 +346,20 @@ router.get('/schedule', requireAdmin, async (req, res) => {
       tab,
       topTab: 'classregistrationlog',
       ...(await classRegistrationLogLocals(req, { formAction: '/admin/schedule', tabParam: 'classregistrationlog', exportBase: '/admin/schedule/classregistrationlog', isFullAdmin: res.locals.isFullAdmin })),
+      error: req.query.error || null,
+      notice: req.query.notice || null,
+    });
+  }
+
+  // A real request: "Class registration log should also track teacher and
+  // assistant signups" / "Let's seperate the pages. One for student class
+  // registration log and a teacher/assistant registration log".
+  if (tab === 'staffregistrationlog') {
+    return res.render('admin-schedule', {
+      title: 'Teacher/Assistant Registration Log',
+      tab,
+      topTab: 'staffregistrationlog',
+      ...(await require('../utils/classRegistrationLogPage').staffRegistrationLogLocals(req, { formAction: '/admin/schedule', tabParam: 'staffregistrationlog', exportBase: '/admin/schedule/staffregistrationlog' })),
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -1096,6 +1110,15 @@ router.get('/schedule/member/:id/manage', requireFullAdmin, async (req, res) => 
     // always "All Members".
     returnType: member.member_type === 'parent' || member.member_type === 'admin' ? 'parent' : 'student',
   });
+});
+
+router.get('/schedule/staffregistrationlog/export.csv', requireAdmin, async (req, res) => {
+  const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
+  const rows = await require('../utils/classRegistration').staffRegistrationLogRows({ dateFilter, search: String(req.query.q || '') });
+  sendCsv(res, 'teacher-assistant-registration-log.csv', [
+    toCsvRow(['Date', 'Time', 'Family', 'Name', 'Class', 'Day', 'Role', 'Action', 'By']),
+    ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? 'Admin' : 'Member'])),
+  ]);
 });
 
 router.get('/schedule/classregistrationlog/export.csv', requireAdmin, async (req, res) => {

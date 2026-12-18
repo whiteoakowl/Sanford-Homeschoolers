@@ -1812,12 +1812,21 @@ async function removeFromFloaterForOverlappingHours(classId, memberId) {
 // own roster to pick up its new teacher/assistant immediately, only the
 // day-wide rebuild is worth batching.
 async function addStaff(classId, memberId, role, { skipSync } = {}) {
+  const existingStaff = await db.prepare('SELECT role FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, memberId);
   await db
     .prepare(
       `INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, ?)
        ON CONFLICT (class_id, member_id) DO UPDATE SET role = excluded.role`
     )
     .run(classId, memberId, role === 'assistant' ? 'assistant' : 'teacher');
+  // Class Registration Log: a new teacher/assistant an admin added (or a
+  // role change, logged as the old role withdrawn and the new one signed up).
+  const newRole = role === 'assistant' ? 'assistant' : 'teacher';
+  if (!existingStaff || existingStaff.role !== newRole) {
+    const { logStaffSignup } = require('./classStaffLog');
+    if (existingStaff) await logStaffSignup(classId, memberId, existingStaff.role, 'withdrew', 'admin');
+    await logStaffSignup(classId, memberId, newRole, 'signed_up', 'admin');
+  }
   await removeFromFloaterForOverlappingHours(classId, memberId);
   await syncClassRosterMembers(classId);
   const cls = await db.prepare('SELECT day, semester_id FROM classes WHERE id = ?').get(classId);
@@ -1846,8 +1855,9 @@ async function addStaff(classId, memberId, role, { skipSync } = {}) {
 // auto_refund_on_cancel is set, which this admin-side removal path has
 // no equivalent signal for.
 async function removeStaff(classId, memberId) {
-  const staffRow = await db.prepare('SELECT charge_id FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, memberId);
+  const staffRow = await db.prepare('SELECT charge_id, role FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, memberId);
   await db.prepare('DELETE FROM class_staff WHERE class_id = ? AND member_id = ?').run(classId, memberId);
+  if (staffRow) await require('./classStaffLog').logStaffSignup(classId, memberId, staffRow.role, 'withdrew', 'admin');
   if (staffRow && staffRow.charge_id && (await amountPaidForCharge(staffRow.charge_id)) <= 0) {
     await cancelCharge(staffRow.charge_id);
   }

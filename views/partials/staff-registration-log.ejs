@@ -1,0 +1,106 @@
+<%# A real request: "Class registration log should also track teacher and
+    assistant signups", then "Let's seperate the pages. One for student
+    class registration log and a teacher/assistant registration log".
+    Classes > Teacher/Assistant Registration Log - every teacher/assistant
+    signup and withdrawal (by the member or an admin) for the current
+    default semester, grouped by family, newest first. Same look as
+    partials/class-registration-log.ejs.
+    Locals: families, counts ({ total, teachers, assistants, withdrew }),
+    search, dateFilter, dateFilterLabel, formAction, tabParam, exportBase,
+    pagination, baseHref. %>
+<div class="crl">
+  <h1 class="crl-title">Teacher/Assistant Registration Log</h1>
+
+  <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <% if (typeof notice !== 'undefined' && notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+
+  <div class="crl-stats crl-stats-top">
+    <div class="crl-stat crl-stat-total">
+      <svg class="icon"><use href="#icon-users"/></svg>
+      <div><span class="crl-stat-label">Total Entries</span><strong><%= counts.total %></strong></div>
+    </div>
+    <div class="crl-stat crl-stat-staff-teacher">
+      <svg class="icon"><use href="#icon-graduation-cap"/></svg>
+      <div><span class="crl-stat-label">Teacher Signups</span><strong><%= counts.teachers %></strong></div>
+    </div>
+    <div class="crl-stat crl-stat-staff-assistant">
+      <svg class="icon"><use href="#icon-user"/></svg>
+      <div><span class="crl-stat-label">Assistant Signups</span><strong><%= counts.assistants %></strong></div>
+    </div>
+    <div class="crl-stat crl-stat-cancelled">
+      <svg class="icon"><use href="#icon-x-circle"/></svg>
+      <div><span class="crl-stat-label">Withdrew</span><strong><%= counts.withdrew %></strong></div>
+    </div>
+  </div>
+
+  <div class="crl-toolbar no-print">
+    <form method="GET" action="<%= formAction %>" class="crl-search" role="search">
+      <input type="hidden" name="tab" value="<%= tabParam %>" />
+      <% if (dateFilter) { %><input type="hidden" name="date" value="<%= dateFilter %>" /><% } %>
+      <button type="submit" class="crl-search-btn" aria-label="Search"><svg class="icon"><use href="#icon-search"/></svg></button>
+      <input type="search" name="q" value="<%= search %>" placeholder="Search by name or class..." aria-label="Search by name or class" />
+    </form>
+    <div class="crl-tools">
+      <form method="GET" action="<%= formAction %>" class="dashboard-date-picker">
+        <input type="hidden" name="tab" value="<%= tabParam %>" />
+        <% if (search) { %><input type="hidden" name="q" value="<%= search %>" /><% } %>
+        <svg class="icon"><use href="#icon-calendar-check"/></svg>
+        <span class="dashboard-date-picker-label"><%= dateFilterLabel %></span>
+        <svg class="icon"><use href="#icon-chevron-down"/></svg>
+        <input type="date" name="date" value="<%= dateFilter %>" aria-label="Filter by date" onchange="this.form.requestSubmit()" />
+      </form>
+      <% if (dateFilter || search) { %><a class="crl-clear" href="<%= formAction %>?tab=<%= tabParam %>">Clear</a><% } %>
+      <div class="roster-btn-row">
+        <a class="icon-btn" href="<%= exportBase %>/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <% if (families.length === 0) { %>
+    <div class="crl-table-wrap"><p class="crl-empty">No teacher or assistant signups<%= search ? ' match "' + search + '"' : dateFilter ? ' for this date' : ' yet' %>.</p></div>
+  <% } %>
+  <div class="crl-families">
+    <% families.forEach(function(f, i) { %>
+      <details class="crl-family"<%= i === 0 && families.length === 1 ? ' open' : '' %>>
+        <summary>
+          <span class="crl-family-name"><svg class="icon"><use href="#icon-users"/></svg> <%= f.familyName %></span>
+          <span class="crl-family-meta">
+            <span class="crl-family-latest"><svg class="icon"><use href="#icon-clock"/></svg> <%= f.latestOnLabel %> · <%= f.latestAtLabel %></span>
+            <span class="crl-family-count"><%= f.rows.length %> entr<%= f.rows.length === 1 ? 'y' : 'ies' %></span>
+            <svg class="icon crl-family-chevron"><use href="#icon-chevron-down"/></svg>
+          </span>
+        </summary>
+        <div class="crl-table-wrap">
+          <table class="crl-table">
+            <thead>
+              <tr>
+                <th scope="col"><svg class="icon"><use href="#icon-user"/></svg> Name</th>
+                <th scope="col"><svg class="icon"><use href="#icon-book"/></svg> Class Name</th>
+                <th scope="col"><svg class="icon"><use href="#icon-check-circle"/></svg> Position</th>
+                <th scope="col"><svg class="icon"><use href="#icon-calendar-check"/></svg> Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% f.rows.forEach(function(r) { %>
+                <tr>
+                  <td data-label="Name" class="crl-student"><span class="crl-name"><%= r.memberName %></span></td>
+                  <td data-label="Class Name"><%= r.className %> <span class="crl-day"><%= r.classDayLabel %></span></td>
+                  <td data-label="Position">
+                    <span class="crl-status crl-status-<%= r.status %>">
+                      <svg class="icon"><use href="#icon-<%= r.action === 'withdrew' ? 'x-circle' : r.role === 'assistant' ? 'user' : 'graduation-cap' %>"/></svg>
+                      <%= r.statusLabel %>
+                    </span>
+                    <% if (r.sourceLabel) { %><span class="crl-source"><%= r.sourceLabel %></span><% } %>
+                  </td>
+                  <td data-label="Date" class="crl-date crl-date-staff"><%= r.registeredOnLabel %> <span class="crl-time"><%= r.registeredAtLabel %></span></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    <% }); %>
+  </div>
+
+  <%- include('pagination-controls', { pagination: pagination, baseHref: baseHref }) %>
+</div>

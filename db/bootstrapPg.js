@@ -400,6 +400,7 @@ const PORTAL_PERMISSIONS = [
   { key: 'manage_coop_setup_tasks', label: 'Manage Setup/Cleanup: Task List', description: 'Manage the Co-op Admin Setup/Cleanup: Task List page.', portal: 'coop_admin' },
   { key: 'manage_coop_classes', label: 'Manage Classes', description: 'Manage the Co-op Admin Classes page.', portal: 'coop_admin' },
   { key: 'manage_coop_class_registration_log', label: 'Manage Classes: Class Registration Log', description: 'Manage the Co-op Admin Classes: Class Registration Log page.', portal: 'coop_admin' },
+  { key: 'manage_coop_staff_registration_log', label: 'Manage Classes: Teacher/Assistant Registration Log', description: 'Manage the Co-op Admin Classes: Teacher/Assistant Registration Log page.', portal: 'coop_admin', splitFrom: 'manage_coop_class_registration_log' },
   { key: 'manage_coop_member_schedules', label: 'Manage Classes: Member Schedules', description: 'Manage the Co-op Admin Classes: Member Schedules page.', portal: 'coop_admin' },
   { key: 'manage_coop_schedule_changes', label: 'Manage Classes: Schedule Change Requests', description: 'Manage the Co-op Admin Classes: Schedule Change Requests page.', portal: 'coop_admin' },
   { key: 'manage_coop_withdraw', label: 'Manage Classes: Co-op Withdraw', description: 'Manage the Co-op Admin Classes: Co-op Withdraw page.', portal: 'coop_admin' },

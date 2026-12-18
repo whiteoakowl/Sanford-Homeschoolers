@@ -593,3 +593,44 @@ test('Class Settings signup limits: teaching positions and clubs cap self-signup
       .send({ _csrf: admin.csrfToken, cancellationPolicy: 'through_end', maxTeachingPositions: '', maxAssistantPositions: '', maxClubs: '', autoCreditOnParentOrSystemRemoval: '1' });
   }
 });
+
+// Real requests: "Class registration log should also track teacher and
+// assistant signups" then "Let's seperate the pages. One for student class
+// registration log and a teacher/assistant registration log".
+test('Teacher/Assistant Registration Log lists self signups, withdrawals and admin adds; the student log does not', async () => {
+  const admin = await loginAsAdmin();
+  const cls = await createClass(admin, { className: 'Staff Log Class' });
+  const parent = await createParentWithChild();
+  const send = (action, body) => request(app).post(`/parent/classes/${cls.id}/${action}`).set('Cookie', parent.cookie).type('form').send({ memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken, ...body });
+  await send('join', { role: 'assistant' });
+  await send('leave', {});
+
+  const other = await createParentWithChild();
+  await require('../utils/classSchedule').addStaff(cls.id, other.memberId, 'teacher');
+
+  const log = await db.prepare('SELECT member_id, role, action, source FROM class_staff_signup_log WHERE class_id = ? ORDER BY id').all(cls.id);
+  assert.deepEqual(log.map((r) => [Number(r.member_id), r.role, r.action, r.source]), [
+    [Number(parent.memberId), 'assistant', 'signed_up', 'self'],
+    [Number(parent.memberId), 'assistant', 'withdrew', 'self'],
+    [Number(other.memberId), 'teacher', 'signed_up', 'admin'],
+  ]);
+
+  const page = await request(app).get('/admin/schedule?tab=staffregistrationlog&q=Staff%20Log%20Class').set('Cookie', admin.cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<h1 class="crl-title">Teacher\/Assistant Registration Log<\/h1>/);
+  assert.match(page.text, /href="\/admin\/schedule\?tab=staffregistrationlog"/, 'its own Classes subpage in the menu');
+  assert.match(page.text, /crl-status-staff-assistant">[\s\S]*?Assistant\s*<\/span>/);
+  assert.match(page.text, /crl-status-staff-withdrew">[\s\S]*?Assistant Withdrew/);
+  assert.match(page.text, /crl-status-staff-teacher">[\s\S]*?Teacher\s*<\/span>\s*<span class="crl-source">Added by admin<\/span>/);
+  assert.match(page.text, /Teacher Signups<\/span><strong>1</);
+  assert.match(page.text, /Assistant Signups<\/span><strong>1</);
+  assert.match(page.text, /Withdrew<\/span><strong>1</);
+
+  const studentLog = await request(app).get('/admin/schedule?tab=classregistrationlog').set('Cookie', admin.cookie);
+  assert.doesNotMatch(studentLog.text, /Staff Log Class/);
+
+  const csv = await request(app).get('/admin/schedule/staffregistrationlog/export.csv').set('Cookie', admin.cookie);
+  assert.equal(csv.status, 200);
+  assert.match(csv.text, /Staff Log Class/);
+  assert.match(csv.text, /Withdrew/);
+});

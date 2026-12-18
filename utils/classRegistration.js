@@ -191,6 +191,7 @@ async function joinClassAsStaff({ classId, member, accountId, portalRoles, role 
   }
 
   await db.prepare('INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, ?)').run(classId, member.id, role);
+  await require('./classStaffLog').logStaffSignup(classId, member.id, role, 'signed_up', 'self');
 
   // A real request: a class priced 'students_and_staff' charges a
   // teacher/assistant who signs up the same class fee students pay (e.g.
@@ -226,6 +227,7 @@ async function leaveClassAsStaff({ classId, member, accountId }) {
   const cls = await db.prepare('SELECT class_name FROM classes WHERE id = ?').get(classId);
 
   await db.prepare('DELETE FROM class_staff WHERE class_id = ? AND member_id = ?').run(classId, member.id);
+  await require('./classStaffLog').logStaffSignup(classId, member.id, staffRow.role, 'withdrew', 'self');
 
   if (staffRow.charge_id) {
     const settings = await classGlobalSettings();
@@ -742,6 +744,79 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
     );
 }
 
+// A real request: "Class registration log should also track teacher and
+// assistant signups", then "Let's seperate the pages. One for student
+// class registration log and a teacher/assistant registration log" -
+// Classes > Teacher/Assistant Registration Log. utils/classStaffLog.js's
+// rows (every signup and withdrawal, by the member or an admin), shaped
+// like the student rows above so the same family grouping works. Same
+// semester scoping as classRegistrationLogRows.
+async function staffRegistrationLogRows({ dateFilter = '', search = '' } = {}, opts = {}) {
+  if (!opts.classId && opts.semesterId === undefined) {
+    const current = await require('./kioskSettings').getActiveKioskSemesterId();
+    if (current) opts = { ...opts, semesterId: current };
+  }
+  const classWhere = opts.classId
+    ? 'c.id = ' + Number(opts.classId)
+    : opts.semesterId
+      ? 'c.semester_id = ' + Number(opts.semesterId)
+      : '(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))';
+  const needle = String(search || '').trim().toLowerCase();
+  return (await staffSignupLogEntries(classWhere)).filter(
+    (r) =>
+      (!dateFilter || r.date === dateFilter) &&
+      (!needle || r.memberName.toLowerCase().includes(needle) || r.className.toLowerCase().includes(needle) || (r.familyName || '').toLowerCase().includes(needle))
+  );
+}
+
+function staffRegistrationLogCounts(rows) {
+  return {
+    total: rows.length,
+    teachers: rows.filter((r) => r.role === 'teacher' && r.action === 'signed_up').length,
+    assistants: rows.filter((r) => r.role === 'assistant' && r.action === 'signed_up').length,
+    withdrew: rows.filter((r) => r.action === 'withdrew').length,
+  };
+}
+
+async function staffSignupLogEntries(classWhere) {
+  const rows = await db
+    .prepare(
+      `SELECT l.id, l.class_id AS "classId", l.member_id AS "memberId", l.role, l.action, l.source, l.created_at AS "createdAt",
+              m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName", c.class_name AS "className", c.day AS "classDay"
+       FROM class_staff_signup_log l
+       JOIN members m ON m.id = l.member_id
+       LEFT JOIN families f ON f.id = m.family_id
+       JOIN classes c ON c.id = l.class_id
+       WHERE ${classWhere}
+       ORDER BY l.created_at DESC, l.id DESC`
+    )
+    .all();
+  return rows.map((r) => {
+    const stamp = easternStamp(r.createdAt);
+    const roleLabel = r.role === 'assistant' ? 'Assistant' : 'Teacher';
+    const withdrew = r.action === 'withdrew';
+    return {
+      id: r.id,
+      classId: r.classId,
+      studentId: r.memberId,
+      memberName: r.memberName,
+      familyId: r.familyId,
+      familyName: r.familyName,
+      className: r.className,
+      classDayLabel: CLASS_DAY_LABELS_FULL[r.classDay] || r.classDay,
+      role: r.role,
+      action: r.action,
+      status: withdrew ? 'staff-withdrew' : `staff-${r.role}`,
+      statusLabel: withdrew ? `${roleLabel} Withdrew` : roleLabel,
+      sourceLabel: r.source === 'admin' ? (withdrew ? 'Removed by admin' : 'Added by admin') : '',
+      createdAt: r.createdAt,
+      date: stamp.date,
+      registeredOnLabel: stamp.dateLabel,
+      registeredAtLabel: stamp.timeLabel,
+    };
+  });
+}
+
 // A real request: "It should still be organized by family, order is based
 // on newest registration. Family dropdown shows their log based on date."
 // rows arrive newest first, so each family's first row is its newest and
@@ -783,6 +858,8 @@ module.exports = {
   easternStamp,
   classRegistrationLogRows,
   classRegistrationLogCounts,
+  staffRegistrationLogRows,
+  staffRegistrationLogCounts,
   groupClassRegistrationLogByFamily,
   registerForClass,
   unregisterFromClass,

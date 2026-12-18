@@ -203,6 +203,7 @@ const COOP_ADMIN_PAGES = [
   ] },
   { key: 'manage_coop_classes', label: 'Classes', match: [{ path: '/admin/schedule' }, { path: '/admin/class-schedule' }, { path: '/admin/schedule-changes' }, { path: '/admin/coop-withdraw' }], subpages: [
     { key: 'manage_coop_class_registration_log', label: 'Class Registration Log', match: [{ path: '/admin/schedule', tab: 'classregistrationlog' }] },
+    { key: 'manage_coop_staff_registration_log', label: 'Teacher/Assistant Registration Log', match: [{ path: '/admin/schedule', tab: 'staffregistrationlog' }] },
     { key: 'manage_coop_member_schedules', label: 'Member Schedules', match: [{ path: '/admin/schedule', tab: 'members' }] },
     { key: 'manage_coop_schedule_changes', label: 'Schedule Change Requests', match: [{ path: '/admin/schedule-changes' }] },
     { key: 'manage_coop_withdraw', label: 'Co-op Withdraw', match: [{ path: '/admin/coop-withdraw' }] },

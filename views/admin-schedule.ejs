@@ -15,7 +15,7 @@
     </div>
     <%# Class Registration Log carries its own picture banner title
         (partials/class-registration-log.ejs). %>
-    <% if (tab !== 'classregistrationlog') { %><h1><%= tab === 'settings' ? 'Co-op Class Settings' : tab === 'members' ? 'Member Schedules' : 'Class Schedules' %></h1><% } %>
+    <% if (tab !== 'classregistrationlog' && tab !== 'staffregistrationlog') { %><h1><%= tab === 'settings' ? 'Co-op Class Settings' : tab === 'members' ? 'Member Schedules' : 'Class Schedules' %></h1><% } %>
     <%- include('partials/help/link', { slug: 'coop-admin-classes', label: 'Class help', base: '/admin-help' }) %>
 
     <%# Class Schedules/Member Schedules/Settings now live as subpages
@@ -224,6 +224,8 @@
           </dialog>
         <% }); %>
       <% } %>
+      <% } else if (tab === 'staffregistrationlog') { %>
+        <%- include('partials/staff-registration-log', { families, counts, search, dateFilter, dateFilterLabel, formAction, tabParam, exportBase, pagination, baseHref }) %>
       <% } else if (tab === 'classregistrationlog') { %>
         <%- include('partials/class-registration-log', { families, counts, search, dateFilter, dateFilterLabel, formAction, tabParam, exportBase, pagination, baseHref, canCancel, returnTo, error, notice }) %>
       <% } else { %>
@@ -380,7 +382,7 @@
   <script src="/js/forum-editor.js"></script>
   <script src="/js/archive-select-toggle.js"></script>
   <script src="/js/shrink-title-to-fit.js"></script>
-  <% if (tab === 'classregistrationlog') { %>
+  <% if (tab === 'classregistrationlog' || tab === 'staffregistrationlog') { %>
     <script src="/js/absence-log-accordion.js"></script>
   <% } %>
   <% if (tab === 'settings' && settingsTab === 'registration-schedule') { %>

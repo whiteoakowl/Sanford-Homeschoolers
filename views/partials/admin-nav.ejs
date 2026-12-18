@@ -100,6 +100,9 @@
         // working) fixes it without touching the route itself.
         { href: '/admin/schedule', label: 'Class Schedules' },
         { href: '/admin/schedule?tab=classregistrationlog', label: 'Class Registration Log' },
+        // A real request: "Let's seperate the pages. One for student class
+        // registration log and a teacher/assistant registration log".
+        { href: '/admin/schedule?tab=staffregistrationlog', label: 'Teacher/Assistant Registration Log' },
         ...(isFullAdmin ? [
           { href: '/admin/schedule?tab=members', label: 'Member Schedules' },
           // A real request: "On admin side shows up under classes subpage
