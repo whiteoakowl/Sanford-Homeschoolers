@@ -26,7 +26,7 @@ function jpegSize(buf) {
 const css = fs.readFileSync(path.join(__dirname, '../public/css/styles.css'), 'utf8');
 
 test('every theme picture is exactly 800 x 200', () => {
-  assert.equal(THEME_BANNERS.length, 85);
+  assert.equal(THEME_BANNERS.length, 91);
   for (const b of THEME_BANNERS) {
     const { width, height } = jpegSize(fs.readFileSync(path.join(__dirname, '../public', b.image)));
     assert.deepEqual([width, height, b.width, b.height], [800, 200, 800, 200], b.key);

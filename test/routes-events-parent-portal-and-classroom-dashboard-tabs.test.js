@@ -265,7 +265,7 @@ test('Parent Portal calendar: clicking into an event carries ?portal=parent, and
   assert.equal(detail.status, 200);
   assert.match(detail.text, /Parent Portal/);
   assert.doesNotMatch(detail.text, /class="site-header"/);
-  assert.match(detail.text, /<p><a href="\/events\?view=calendar&(?:amp;)?portal=parent">&larr; All Events<\/a><\/p>/);
+  assert.match(detail.text, /<a class="event-sheet-back no-print" href="\/events\?view=calendar&(?:amp;)?portal=parent"><span aria-hidden="true">&larr;<\/span> All Events<\/a>/);
 });
 
 test('Parent Portal event popup fragment: Register Now link and fetch both carry ?portal=parent', async () => {

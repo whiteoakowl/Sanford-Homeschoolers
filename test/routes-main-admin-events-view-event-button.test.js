@@ -65,3 +65,29 @@ test('event page shows registration opening as M-D-YYYY h:mmam', async () => {
   assert.match(page.text, /Registration opens 1-1-2099 8:00am\./);
   assert.doesNotMatch(page.text, /2099-01-01 08:00:00/);
 });
+
+// A real request: "This is how event details should look for parents"
+// plus "Upload these event photos as stock image choices for events" and
+// "The event banners should have the event title on them, do not show the
+// normal page header for all pages on the event view page."
+test('event page: one card with the event banner (title on it), no normal page header, six Event Banners themes', async () => {
+  const db = require('../db');
+  const { THEME_BANNERS, THEME_CATEGORIES } = require('../utils/formThemes');
+  const eventKeys = THEME_BANNERS.filter((b) => b.category === 'events').map((b) => b.key);
+  assert.deepEqual(eventKeys, ['international_day', 'science_fair', 'talent_show', 'nature_field_trip', 'art_workshop', 'harvest_festival']);
+  assert.equal(THEME_CATEGORIES[0].label, 'Event Banners');
+
+  const themed = (await db.prepare("INSERT INTO events (title, starts_at, status, theme_preset, what_to_bring, include_what_to_bring) VALUES ('Spring Hike', '2099-04-10 14:00:00', 'published', 'nature_field_trip', 'Water bottle\nPacked lunch', 1) RETURNING id").get()).id;
+  const plain = (await db.prepare("INSERT INTO events (title, starts_at, status) VALUES ('Plain Party', '2099-04-11 14:00:00', 'published') RETURNING id").get()).id;
+  const admin = await loginAsMainAdmin();
+
+  const a = await request(app).get(`/events/${themed}`).set('Cookie', admin.cookie);
+  assert.match(a.text, /<article class="event-sheet has-theme" data-no-page-banner/);
+  assert.match(a.text, /class="cf-hero has-banner event-theme-banner cf-font-sans is-dark is-event-pic is-title-right"/);
+  assert.match(a.text, /<h1 class="cf-title">Spring Hike<\/h1>/);
+  assert.match(a.text, /<ul class="event-sheet-checklist">[\s\S]*Water bottle[\s\S]*Packed lunch/);
+
+  const b = await request(app).get(`/events/${plain}`).set('Cookie', admin.cookie);
+  assert.match(b.text, /<article class="event-sheet" data-no-page-banner/);
+  assert.match(b.text, /<div class="event-sheet-title"><h1>Plain Party<\/h1><\/div>/);
+});

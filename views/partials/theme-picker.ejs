@@ -16,7 +16,7 @@
     // Every thumbnail is the same size - the header's own shape (a real
     // request: "All of the event and custom form themes should be the
     // same size as the Halloween themes").
-    var out = '<label class="cfe-theme-card' + (p.image ? '' : ' is-none') + '" title="' + escapeHtml(p.label) + '">';
+    var out = '<label class="cfe-theme-card' + (p.image ? '' : ' is-none') +  + '" title="' + escapeHtml(p.label) + '">';
     out += '<input type="radio" name="themePreset" value="' + p.key + '" ' + radioAttrs + (on ? ' checked' : '') + ' data-primary-color="' + p.primaryColor + '" />';
     out += p.image
       ? '<img class="cfe-theme-img" src="' + p.image + '" alt="" loading="lazy" width="' + p.width + '" height="' + p.height + '" />'

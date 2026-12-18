@@ -426,12 +426,12 @@ test('Public event detail page: same-day event shows one date, stacked time (wit
 
   const page = await request(app).get(`/events/${eventId}`);
   assert.equal(page.status, 200);
-  assert.match(page.text, /event-hero-meta-stack/);
+  assert.match(page.text, /class="event-sheet-meta"/);
   // One date line for the date, not a range, since both ends land on the
-  // same Eastern-zoned calendar day.
-  assert.match(page.text, /<use href="#icon-calendar-check"\/><\/svg> 9-1-2027<\/p>/);
-  assert.match(page.text, /<use href="#icon-clock"\/><\/svg> 2:00pm – 4:00pm<\/p>/);
-  assert.match(page.text, /<use href="#icon-map-pin"\/><\/svg> Main Hall<\/p>/);
+  // same Eastern-zoned calendar day; the time sits right under it (the
+  // owner's event-card layout: bold date, time below, then the place).
+  assert.match(page.text, /<use href="#icon-calendar-check"\/><\/svg>\s*<div><strong>9-1-2027<\/strong><span>2:00pm – 4:00pm<\/span><\/div>/);
+  assert.match(page.text, /<use href="#icon-map-pin"\/><\/svg>\s*<div><strong>Main Hall<\/strong><\/div>/);
 });
 
 test('Public event detail page: a multi-day event shows a date range', async () => {

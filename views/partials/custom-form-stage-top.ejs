@@ -13,7 +13,7 @@ var cfBanner = theme.banner;
 <div class="cf-stage cf-stage-<%= theme.formStyle %> cf-font-<%= theme.font %><%= theme.hasBackground ? ' cf-stage-bg' : '' %>" style="<%= theme.style %>" data-cf-stage>
   <div class="cf-card" data-cf-card>
     <header class="cf-form-header">
-      <div class="cf-hero<%= cfBanner ? ' has-banner' : '' %><%= theme.dark ? ' is-dark' : '' %>" data-cf-hero<% if (cfBanner) { %> data-theme="<%= cfBanner.key %>"<% } %>>
+      <div class="cf-hero<%= cfBanner ? ' has-banner' : '' %><%= theme.dark ? ' is-dark' : '' %><%= cfBanner && cfBanner.eventPic ? ' is-event-pic' : '' %><%= cfBanner && cfBanner.titleSide === 'right' ? ' is-title-right' : '' %>" data-cf-hero<% if (cfBanner) { %> data-theme="<%= cfBanner.key %>"<% } %>>
         <img class="cf-hero-img" data-cf-hero-img alt=""<% if (cfBanner) { %> src="<%= cfBanner.image %>" width="<%= cfBanner.width %>" height="<%= cfBanner.height %>"<% } else { %> hidden<% } %> />
         <<%= cfTitleTag %> class="cf-title" data-cf-preview-title><span data-cf-preview-title-text><%= form.title %></span></<%= cfTitleTag %>>
       </div>
