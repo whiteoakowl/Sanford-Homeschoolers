@@ -171,6 +171,11 @@ function initEditor(wrapper) {
   const editor = new Editor({
     element: editable,
     content: initialHtml,
+    // A real question: "Is there spell check on all the text boxes with
+    // the formatting editing features box" - yes: the browser's own
+    // spell check (red underlines, right-click/long-press suggestions),
+    // turned on explicitly so no browser or page setting leaves it off.
+    editorProps: { attributes: { spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' } },
     extensions: [
       StarterKit.configure({
         link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: null, target: null } },
