@@ -202,7 +202,7 @@ async function updateTraining(id, data) {
         title = ?, description = ?, estimated_minutes = ?, passing_score = ?,
         sequential_lessons = ?, require_video_completion = ?, video_completion_threshold = ?,
         require_retake_after_failure = ?, allow_skipping_lessons = ?, require_manager_approval = ?,
-        auto_semester_ids = ?, auto_event_ids = ?, auto_event_ticket_type_ids = ?,
+        auto_semester_ids = ?, auto_event_ids = ?, auto_event_ticket_type_ids = ?, auto_teach_schedule_ids = ?,
         updated_at = now_text()
        WHERE id = ?`
     )
@@ -220,6 +220,7 @@ async function updateTraining(id, data) {
       idList(data.autoSemesterIds),
       autoEventIds,
       autoTicketIds,
+      idList(data.autoTeachScheduleIds),
       id
     );
   await applyTrainingAutoRules();
@@ -237,6 +238,7 @@ async function applyTrainingAutoRules() {
   } catch (err) {
     console.error('applyTrainingAutoRules failed:', err.message);
   }
+  await sendPendingAssignmentEmails();
 }
 
 function idList(raw) {
@@ -267,7 +269,15 @@ async function autoRuleOptions(training) {
     eventOptions.push({ value: `e:${e.id}`, label: `${e.title}${when} - any option` });
     mine.forEach((t) => eventOptions.push({ value: `t:${t.id}`, label: `${e.title}${when} - ${t.title}` }));
   }
+  // A real request: "Automatically assign parents who are registered to
+  // teach for this semester. Drop down shows semester/day options."
+  const pickedTeach = new Set((training.auto_teach_schedule_ids || []).map(Number));
+  const combos = await require('./classSchedule').listScheduleCombos();
+  const teachScheduleOptions = combos.map((c) => ({ value: String(c.id), label: c.label }));
+  const comboIds = new Set(combos.map((c) => c.id));
+  for (const id of pickedTeach) if (!comboIds.has(id)) teachScheduleOptions.push({ value: String(id), label: `Schedule #${id}` });
   return {
+    teachScheduleOptions,
     semesterOptions: semesters,
     eventOptions,
     selectedEventValues: [...[...pickedEv].map((id) => `e:${id}`), ...[...pickedTk].map((id) => `t:${id}`)],
@@ -516,6 +526,7 @@ async function activeAssignableMembers() {
 async function assignTrainingToMembers(trainingId, memberIds, dueAt) {
   const due = dueAt || null;
   let assigned = 0;
+  const newlyAssigned = [];
   for (const memberId of memberIds) {
     const info = await db
       .prepare(
@@ -524,9 +535,97 @@ async function assignTrainingToMembers(trainingId, memberIds, dueAt) {
          ON CONFLICT (training_id, member_id) DO NOTHING`
       )
       .run(trainingId, memberId, due);
-    if (info.changes > 0) assigned++;
+    if (info.changes > 0) {
+      assigned++;
+      newlyAssigned.push(memberId);
+    }
   }
+  if (newlyAssigned.length) await sendPendingAssignmentEmails();
   return assigned;
+}
+
+function escapeHtml(text) {
+  return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function siteUrl(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (process.env.SITE_URL || process.env.URL || '').replace(/\/+$/, '');
+  return base && path.startsWith('/') ? base + path : path;
+}
+
+// Every assignment whose email hasn't gone out yet - made by an admin, or
+// automatically by a training's rules (database triggers, so any sign-up
+// anywhere) - is claimed and emailed exactly once. Runs after every
+// form submit (server.js) and right after an admin assigns.
+async function sendPendingAssignmentEmails() {
+  try {
+    const pending = await db.prepare('SELECT 1 FROM training_assignments WHERE notified_at IS NULL LIMIT 1').get();
+    if (!pending) return 0;
+    const rows = await db.prepare('UPDATE training_assignments SET notified_at = now_text() WHERE notified_at IS NULL RETURNING training_id, member_id, due_at').all();
+    const groups = new Map();
+    for (const r of rows) {
+      const key = `${r.training_id}|${r.due_at || ''}`;
+      if (!groups.has(key)) groups.set(key, { trainingId: r.training_id, dueAt: r.due_at, memberIds: [] });
+      groups.get(key).memberIds.push(r.member_id);
+    }
+    for (const g of groups.values()) await emailNewAssignments(g.trainingId, g.memberIds, g.dueAt);
+    return rows.length;
+  } catch (err) {
+    console.error('Training assignment emails failed:', err.message);
+    return 0;
+  }
+}
+
+// A real request: "When a member has been assigned a training they
+// should receive an email letting them know, a link, image." Sent once,
+// only for a brand-new assignment (re-checking someone already assigned
+// sends nothing). A child with no login of their own: the family's
+// parents get it instead.
+async function emailNewAssignments(trainingId, memberIds, dueAt) {
+  try {
+    const training = await db.prepare('SELECT id, title, description, image_key, estimated_minutes FROM trainings WHERE id = ?').get(trainingId);
+    if (!training) return;
+    const { urlForUpload } = require('./uploadBackend');
+    const { createStorageClient } = require('./storage');
+    const image = siteUrl(training.image_key ? urlForUpload({ client: createStorageClient(), bucket: 'training-resources', webDir: '/uploads/training', key: training.image_key }) : '/img/logo.png');
+    const link = siteUrl('/training/mine');
+    const { formatDateDashed } = require('./dates');
+    const accountsFor = async (memberId) => (await db.prepare("SELECT id FROM member_accounts WHERE member_id = ? AND status = 'active'").all(memberId)).map((a) => a.id);
+    for (const memberId of memberIds) {
+      const member = await db.prepare('SELECT id, name, family_id FROM members WHERE id = ?').get(memberId);
+      if (!member) continue;
+      let ids = await accountsFor(memberId);
+      if (!ids.length && member.family_id) {
+        const parents = await db.prepare("SELECT id FROM members WHERE family_id = ? AND member_type = 'parent' AND active = 1").all(member.family_id);
+        for (const p of parents) ids = ids.concat(await accountsFor(p.id));
+      }
+      if (!ids.length) continue;
+      const first = String(member.name || '').trim().split(/\s+/)[0] || 'there';
+      const details = [
+        training.estimated_minutes ? `About ${training.estimated_minutes} minutes` : '',
+        dueAt ? `Due ${formatDateDashed(String(dueAt).slice(0, 10)) || dueAt}` : '',
+      ].filter(Boolean).join(' &middot; ');
+      const bodyHtml = `
+<p>Hi ${escapeHtml(first)},</p>
+<p>You've been assigned a new training: <strong>${escapeHtml(training.title)}</strong>.</p>
+${image ? `<p><a href="${escapeHtml(link || '#')}"><img src="${escapeHtml(image)}" alt="${escapeHtml(training.title)}" style="max-width:100%;width:480px;height:auto;border-radius:12px;display:block;" /></a></p>` : ''}
+${training.description ? `<div>${training.description}</div>` : ''}
+${details ? `<p style="color:#5b6475;">${details}</p>` : ''}
+<p><a href="${escapeHtml(link || '/training/mine')}" style="display:inline-block;background:#e6a877;color:#1f2933;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:10px;">Start Training</a></p>
+<p style="color:#5b6475;">Or open My Training in your portal.</p>`;
+      await require('./emailComposer').createAndSend({
+        subject: `New Training Assigned: ${training.title}`,
+        bodyHtml,
+        recipientAccountIds: [...new Set(ids)],
+        sentByAccountId: null,
+        sentByPortal: 'main_admin',
+      });
+    }
+  } catch (err) {
+    console.error('Training assignment email failed:', err.message);
+  }
 }
 
 async function removeAssignment(assignmentId) {
@@ -1001,6 +1100,7 @@ async function maybeFinalizeAttempt(attemptId) {
 }
 
 module.exports = {
+  sendPendingAssignmentEmails,
   applyTrainingAutoRules,
   autoRuleOptions,
   setTrainingImage,

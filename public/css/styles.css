@@ -17279,6 +17279,7 @@ dialog form:has(.permission-section) > h3,
 .pr-color-orange { background: #fde7dc; color: #e8590c; }
 .pr-color-teal { background: #dcf1f3; color: #0f7c86; }
 .pr-color-gold { background: #fdf1d8; color: #d18a00; }
+.pr-color-red { background: #fde4e1; color: #c0392b; }
 @media (max-width: 640px) {
   .pr-card { padding: 0.8rem 0.6rem 0.35rem; border-radius: 16px; }
   .pr-card-header { gap: 0.6rem; margin-bottom: 0.25rem; }
@@ -20285,3 +20286,32 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .class-schedule-filter-toolbar .class-schedule-archive-controls { flex-basis: auto; }
 .class-schedule-filter-toolbar .class-schedule-select-all { white-space: nowrap; margin: 0; }
 .class-schedule-filter-toolbar .class-schedule-view-toggle { margin-left: auto; }
+
+/* + New Training window (a real request: "Add new training. Make sure
+   there is adequate spacing between titles and box"). */
+.new-training-dialog form > h3 { margin: 0 0 1.1rem; }
+.new-training-dialog form > label { display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 1.15rem; }
+.new-training-dialog form > .notes-dialog-actions { margin-top: 1.4rem; }
+.new-training-dialog form > label:has(+ .rich-doc) { margin-bottom: 0.2rem; }
+.new-training-dialog form > .rich-doc { margin: 0 0 1.15rem; }
+
+/* Edit Training: Assign/Report/Publish/Archive/Delete stay on one row. */
+.training-builder-btn-row { flex-wrap: nowrap !important; gap: 0.4rem; }
+.training-builder-btn-row .roster-action-btn { padding-left: 0.6rem; padding-right: 0.6rem; font-size: 0.88rem; white-space: nowrap; min-width: 0; }
+.training-assignment-status { margin: 0 0 0.5rem; }
+.training-assignment-dates { margin-top: 0; }
+
+/* A real request: "Editing training. Expand should be a smaller button top
+   right corner inside Grey box. Grey box should be the same width as the
+   description box." Every formatting editor: the grey toolbar spans the
+   full width of the text box, with a small Expand tucked into its top
+   right corner (the first toolbar row leaves room for it). */
+[data-forum-editor]:not(.forum-editor-fullscreen) { position: relative; }
+[data-forum-editor]:not(.forum-editor-fullscreen) > .forum-editor-toolbar { box-sizing: border-box; width: 100%; max-width: 100%; }
+[data-forum-editor]:not(.forum-editor-fullscreen) > .forum-editor-expand {
+  position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; float: none; margin: 0;
+  padding: 0.12rem 0.45rem; gap: 0.2rem; font-size: 0.7rem; line-height: 1.3; border-radius: 999px;
+}
+[data-forum-editor]:not(.forum-editor-fullscreen) > .forum-editor-expand .icon { width: 0.75rem; height: 0.75rem; }
+[data-forum-editor]:not(.forum-editor-fullscreen):has(> .forum-editor-expand) > .forum-editor-toolbar .forum-editor-toolbar-row:not([hidden]):first-of-type,
+.rich-doc:not(.forum-editor-fullscreen):has(> .forum-editor-expand) > .forum-editor-toolbar .forum-editor-toolbar-row-dropdowns { padding-right: 4.6rem; }

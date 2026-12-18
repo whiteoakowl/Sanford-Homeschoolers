@@ -16,7 +16,9 @@
 
     <div class="manage-section">
       <div class="grid-box-header"><h2>Assignment</h2></div>
-      <p><%- include('partials/training-status-badge', { status: detail.status }) %> &nbsp; Assigned <%= trainingDateTime(detail.assigned_at) %><% if (detail.due_at) { %> &middot; Due <%= trainingDate(detail.due_at) %><% } %><% if (detail.completed_at) { %> &middot; Completed <%= trainingDateTime(detail.completed_at) %><% } %></p>
+      <%# A real request: "Assigned, date and time should be the next row." %>
+      <p class="training-assignment-status"><%- include('partials/training-status-badge', { status: detail.status }) %></p>
+      <p class="training-assignment-dates">Assigned <%= trainingDateTime(detail.assigned_at) %><% if (detail.due_at) { %> &middot; Due <%= trainingDate(detail.due_at) %><% } %><% if (detail.completed_at) { %> &middot; Completed <%= trainingDateTime(detail.completed_at) %><% } %></p>
       <p class="hint">Best score: <%= detail.best_score != null ? detail.best_score + '%' : 'n/a' %> &middot; Latest score: <%= detail.latest_score != null ? detail.latest_score + '%' : 'n/a' %> &middot; Passing score: <%= detail.trainingPassingScore %>% &middot; <%= detail.attempt_count %> attempt<%= detail.attempt_count == 1 ? '' : 's' %></p>
     </div>
 

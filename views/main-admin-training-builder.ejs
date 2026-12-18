@@ -16,8 +16,10 @@
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
 
+    <%# A real request: "Editing training. Archive and delete button
+        should be on the same row with the other buttons." %>
     <div class="roster-toolbar">
-      <div class="roster-btn-row">
+      <div class="roster-btn-row roster-btn-row-fit-text training-builder-btn-row">
         <a class="roster-action-btn" href="/main-admin/training">&larr; All Training</a>
         <a class="roster-action-btn" href="/main-admin/training/<%= training.id %>/assign">Assign</a>
         <a class="roster-action-btn" href="/main-admin/training/<%= training.id %>/report">Report</a>
@@ -98,6 +100,13 @@
         <div class="member-form-full">
           <span class="checkbox-group-label">Automatically assign parents who register for classes in</span>
           <%- include('partials/multi-select-checkbox', { name: 'autoSemesterIds', options: autoRules.semesterOptions, selected: (training.auto_semester_ids || []).map(String), placeholder: 'Off' }) %>
+        </div>
+        <%# A real request: "Training settings option. Automatically assign
+            parents who are registered to teach for this semester. Drop down
+            shows semester/day options." %>
+        <div class="member-form-full">
+          <span class="checkbox-group-label">Automatically assign parents who are registered to teach in</span>
+          <%- include('partials/multi-select-checkbox', { name: 'autoTeachScheduleIds', options: autoRules.teachScheduleOptions, selected: (training.auto_teach_schedule_ids || []).map(String), placeholder: 'Off' }) %>
         </div>
         <div class="member-form-full">
           <span class="checkbox-group-label">Automatically assign parents who register for</span>

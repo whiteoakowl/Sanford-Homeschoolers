@@ -570,6 +570,33 @@ app.use('/kiosk/class-checkin', kioskClassCheckinRouter);
 // (middleware/portalAuth.js's requirePortal), completely independent of
 // both the kiosk's no-login model and the single shared Admin login.
 app.use('/', require('./middleware/csrfProtection'));
+
+// A real request: "When a member has been assigned a training they should
+// receive an email letting them know, a link, image." A training can be
+// assigned by an admin or automatically by its rules (database triggers
+// on any class/event sign-up, wherever it happens), so after every form
+// submit - just before the response goes out, so a serverless function
+// never stops halfway - any assignment not yet emailed is emailed once
+// (utils/training.js sendPendingAssignmentEmails; one quick check when
+// there's nothing to send).
+app.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  let ran = false;
+  const before = (fn) =>
+    function (...args) {
+      if (ran) return fn.apply(this, args);
+      ran = true;
+      require('./utils/training')
+        .sendPendingAssignmentEmails()
+        .catch(() => {})
+        .finally(() => fn.apply(this, args));
+      return this;
+    };
+  res.redirect = before(res.redirect);
+  res.render = before(res.render);
+  res.json = before(res.json);
+  return next();
+});
 app.use('/uploads', require('./routes/upload-staging'));
 app.use('/', portalAuthRouter);
 app.use('/parent/support', parentSupportRouter);

@@ -93,6 +93,7 @@ router.post('/training/:id/update', async (req, res) => {
       allowSkippingLessons: !!req.body.allowSkippingLessons,
       requireManagerApproval: !!req.body.requireManagerApproval,
       autoSemesterIds: req.body.autoSemesterIds,
+      autoTeachScheduleIds: req.body.autoTeachScheduleIds,
       autoEventOptions: req.body.autoEventOptions,
     });
     backToBuilder(res, id, { notice: 'Training settings saved.' });
