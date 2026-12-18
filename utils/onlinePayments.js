@@ -74,38 +74,114 @@ async function startCheckout({ memberId, accountId, chargeIds, email, baseUrl, s
   }
   const amount = charges.reduce((s, c) => s + c.owedCents, 0);
   const fee = stripe.cardFeeCents(amount);
-  const lineItems = charges.map((c) => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: c.owedCents, product_data: { name: c.description } } }));
-  if (fee > 0) lineItems.push({ quantity: 1, price_data: { currency: 'usd', unit_amount: fee, product_data: { name: 'Card processing fee' } } });
+  const expiresAt = held ? Math.floor(Date.now() / 1000) + HOLD_CHECKOUT_MINUTES * 60 : null;
   const row = await db
-    .prepare('INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents) VALUES (?, ?, ?, ?, ?) RETURNING id')
-    .get(accountId || null, memberId, JSON.stringify(charges.map((c) => ({ id: c.id, cents: c.owedCents }))), amount, fee);
+    .prepare('INSERT INTO stripe_checkouts (account_id, member_id, charges_json, amount_cents, fee_cents, customer_email, expires_at_unix) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .get(accountId || null, memberId, JSON.stringify(charges.map((c) => ({ id: c.id, cents: c.owedCents }))), amount, fee, email || null, expiresAt);
   // A real request: "All payments across the entire site should go to the
   // payment complete screen." Every checkout (Accounting, enrollment fee,
   // event tickets, store) returns to /pay/complete (routes/pay.js).
   const returnUrl = `${baseUrl}/pay/complete?session_id={CHECKOUT_SESSION_ID}${successPath ? `&next=${encodeURIComponent(successPath)}` : ''}`;
   const cancelUrl = cancelPath ? `/pay/cancel?checkout=${row.id}&next=${encodeURIComponent(cancelPath)}` : '/accounting?payment=cancelled';
-  // A real request: "I don't want members to go to the stripe site to
-  // pay. I want it fully built into the site and stay in my site." With
-  // a publishable key set, Checkout is embedded in this site's own
-  // /pay/checkout/:id page (Stripe's secure card form in a frame - card
-  // details still never touch this server); without one it falls back
-  // to Stripe's hosted page.
+  await db.prepare('UPDATE stripe_checkouts SET return_url = ?, cancel_url = ? WHERE id = ?').run(returnUrl, cancelUrl, row.id);
+  const session = await createSessionFor({ ...row, account_id: accountId || null, member_id: memberId, return_url: returnUrl, cancel_url: cancelUrl, customer_email: email || null, expires_at_unix: expiresAt }, charges.map((c) => ({ id: c.id, cents: c.owedCents, label: c.description })), fee, `checkout-${row.id}`, baseUrl);
+  // A family with credit on their account always comes to this site's own
+  // payment page first, where they can tick "apply my credit".
+  const hasCredit = (await payments.creditForMember(memberId, row.id)) > 0;
+  return { url: stripe.embeddedEnabled() || hasCredit ? `/pay/checkout/${row.id}` : session.url, checkoutId: row.id };
+}
+
+// The Stripe page for a checkout row: one line per charge for the cash
+// part (cents), plus the card fee. Saves the new session id on the row.
+// A real request: "I don't want members to go to the stripe site to
+// pay. I want it fully built into the site and stay in my site." With a
+// publishable key set, Checkout is embedded in this site's own
+// /pay/checkout/:id page (Stripe's secure card form in a frame - card
+// details still never touch this server); without one it falls back to
+// Stripe's hosted page.
+async function createSessionFor(row, lines, fee, idempotencyKey, baseUrl) {
   const embedded = stripe.embeddedEnabled();
+  const lineItems = lines
+    .filter((l) => l.cents > 0)
+    .map((l) => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: l.cents, product_data: { name: l.label || 'Payment' } } }));
+  if (fee > 0) lineItems.push({ quantity: 1, price_data: { currency: 'usd', unit_amount: fee, product_data: { name: 'Card processing fee' } } });
+  const origin = baseUrl || String(row.return_url || '').replace(/\/pay\/complete.*$/, '');
   const session = await stripe.createCheckoutSession(
     {
       mode: 'payment',
-      ...(embedded ? { ui_mode: 'embedded_page', return_url: returnUrl } : { success_url: returnUrl, cancel_url: `${baseUrl}${cancelUrl}` }),
+      ...(embedded ? { ui_mode: 'embedded_page', return_url: row.return_url } : { success_url: row.return_url, cancel_url: `${origin}${row.cancel_url}` }),
       line_items: lineItems,
-      customer_email: email || undefined,
+      customer_email: row.customer_email || undefined,
       client_reference_id: String(row.id),
-      metadata: { checkout_id: String(row.id), member_id: String(memberId) },
+      metadata: { checkout_id: String(row.id), member_id: String(row.member_id) },
       payment_intent_data: { metadata: { checkout_id: String(row.id) } },
-      expires_at: held ? Math.floor(Date.now() / 1000) + HOLD_CHECKOUT_MINUTES * 60 : undefined,
+      expires_at: row.expires_at_unix ? Number(row.expires_at_unix) : undefined,
     },
-    `checkout-${row.id}`
+    idempotencyKey
   );
-  await db.prepare('UPDATE stripe_checkouts SET session_id = ?, return_url = ?, cancel_url = ? WHERE id = ?').run(session.id, returnUrl, cancelUrl, row.id);
-  return { url: embedded ? `/pay/checkout/${row.id}` : session.url, checkoutId: row.id };
+  await db.prepare('UPDATE stripe_checkouts SET session_id = ? WHERE id = ?').run(session.id, row.id);
+  return session;
+}
+
+// A real request: "If members have a credit on their account, when they
+// pay for anything it will show the credit and a check box asking would
+// you like to apply this credit. It will apply the credit to the balance
+// and show what they will be charged now. When payment goes through it
+// will only charge the discounted amount." Ticking (apply) or unticking
+// the box on /pay/checkout/:id: the open Stripe page is closed and a new
+// one made for only what's left to pay (card fee on that part only). If
+// the credit covers everything, it's paid right here with no card.
+// Returns { status: 'updated' | 'paid' | 'unchanged' | 'closed' }.
+async function applyCreditToCheckout(checkoutId, accountId, apply) {
+  const row = await db.prepare("SELECT * FROM stripe_checkouts WHERE id = ? AND account_id = ? AND status = 'pending'").get(checkoutId, accountId);
+  if (!row) return { status: 'closed' };
+  const items = JSON.parse(row.charges_json || '[]').map((i) => ({ id: i.id, full: i.cents + (i.credit || 0) }));
+  const total = items.reduce((s, i) => s + i.full, 0);
+  let use = 0;
+  if (apply) {
+    use = Math.min(await payments.creditForMember(row.member_id, row.id), total);
+    // Stripe won't take a card payment under 50 cents: leave at least
+    // that much to pay by card (or use the credit for all of it).
+    if (use < total && total - use < 50) use = Math.max(0, total - 50);
+  }
+  if (use === (row.credit_cents || 0)) return { status: 'unchanged' };
+  let left = use;
+  const next = items.map((i) => {
+    const credit = Math.min(left, i.full);
+    left -= credit;
+    return credit ? { id: i.id, cents: i.full - credit, credit } : { id: i.id, cents: i.full };
+  });
+  const cash = total - use;
+  const fee = cash > 0 ? stripe.cardFeeCents(cash) : 0;
+  // Close the page they were about to pay on first, so it can't be paid too.
+  if (row.session_id) {
+    try {
+      await stripe.expireCheckoutSession(row.session_id);
+    } catch (err) {
+      const session = await stripe.retrieveCheckoutSession(row.session_id).catch(() => null);
+      if (session && session.status === 'complete') {
+        await completeCheckoutSession(session);
+        return { status: 'closed' };
+      }
+      if (!session || session.status !== 'expired') throw err;
+    }
+  }
+  const updated = await db
+    .prepare("UPDATE stripe_checkouts SET charges_json = ?, amount_cents = ?, fee_cents = ?, credit_cents = ? WHERE id = ? AND status = 'pending' RETURNING *")
+    .get(JSON.stringify(next), cash, fee, use, row.id);
+  if (!updated) return { status: 'closed' };
+  if (cash === 0) {
+    const claimed = await db
+      .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text() WHERE id = ? AND status = 'pending' RETURNING *")
+      .get(row.id);
+    if (!claimed) return { status: 'closed' };
+    await recordClaimedCheckout(claimed, null);
+    return { status: 'paid' };
+  }
+  const descs = await db.prepare('SELECT id, description FROM payment_charges WHERE id = ANY(?)').all(next.map((i) => i.id));
+  const byId = new Map(descs.map((d) => [d.id, d.description]));
+  await createSessionFor(updated, next.map((i) => ({ ...i, label: byId.get(i.id) })), fee, `checkout-${row.id}-credit-${use}-${Date.now()}`);
+  return { status: 'updated' };
 }
 
 // Records a paid Checkout exactly once: the first caller to flip its row
@@ -130,20 +206,33 @@ async function completeCheckoutSession(session) {
     .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text(), payment_intent = ?, session_id = COALESCE(session_id, ?) WHERE id = ? AND status = 'pending' RETURNING *")
     .get(session.payment_intent || null, session.id, checkoutId);
   if (!claimed) return { recorded: false, reason: 'already_recorded' };
+  const items = await recordClaimedCheckout(claimed, session.payment_intent || null);
+  return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
+}
+
+// Everything a paid checkout records, once: account credit it applied
+// (a 'credit' adjustment on each charge and the matching use of the
+// account's credit), then the card payment for the rest.
+async function recordClaimedCheckout(claimed, paymentIntent) {
   const items = JSON.parse(claimed.charges_json);
   for (const it of items) {
+    if (it.credit > 0) {
+      await payments.recordPayment(it.id, -it.credit, 'manual', claimed.account_id, 'Account credit applied at payment', 'credit');
+      await payments.addAccountCredit({ memberId: claimed.member_id, amountCents: -it.credit, note: 'Applied at payment', chargeId: it.id, checkoutId: claimed.id, accountId: claimed.account_id });
+    }
+    if (!(it.cents > 0)) continue;
     await payments.recordPayment(it.id, it.cents, 'stripe', claimed.account_id, `Paid online by card (Stripe)${claimed.fee_cents ? ` - card fee ${payments.formatCents(claimed.fee_cents)} paid by family` : ''}`, null);
-    if (session.payment_intent) {
+    if (paymentIntent) {
       await db
         .prepare("UPDATE payment_payments SET stripe_payment_intent = ? WHERE id = (SELECT MAX(id) FROM payment_payments WHERE charge_id = ? AND method = 'stripe')")
-        .run(session.payment_intent, it.id);
+        .run(paymentIntent, it.id);
     }
   }
   await clearHolds(items.map((i) => i.id));
   await confirmPaidEventTickets(items.map((i) => i.id), claimed.account_id);
   await emailAdminsOnlinePayment(claimed, items);
   await emailFamilyPaidInvoice(claimed);
-  return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
+  return items;
 }
 
 // A real request: "When signing for an event, they should receive an
@@ -156,10 +245,11 @@ async function emailAdminsOnlinePayment(claimed, items) {
     const account = claimed.account_id ? await db.prepare('SELECT ma.email, m.name FROM member_accounts ma LEFT JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(claimed.account_id) : null;
     const lines = [`Online payment received: ${payments.formatCents(claimed.amount_cents)}`, `From: ${(account && account.name) || 'Unknown'}${account && account.email ? ` (${account.email})` : ''}`];
     if (claimed.fee_cents) lines.push(`Card fee paid by family: ${payments.formatCents(claimed.fee_cents)}`);
+    if (claimed.credit_cents) lines.push(`Account credit applied: ${payments.formatCents(claimed.credit_cents)}`);
     lines.push('', 'Charges paid:');
     for (const it of items) {
       const charge = await payments.getCharge(it.id).catch(() => null);
-      lines.push(`- ${(charge && charge.description) || `Charge #${it.id}`}: ${payments.formatCents(it.cents)}`);
+      lines.push(`- ${(charge && charge.description) || `Charge #${it.id}`}: ${payments.formatCents(it.cents + (it.credit || 0))}`);
     }
     await require('./websiteSettings').emailAdmins('transactions', `Online payment received - ${payments.formatCents(claimed.amount_cents)}`, lines.join('\n'), { linkUrl: null });
   } catch (err) {
@@ -182,7 +272,7 @@ async function checkoutReceipt(row) {
       id: it.id,
       description: (charge && charge.description) || 'Payment',
       chargeCents: charge ? charge.amount_cents : it.cents,
-      paidCents: it.cents,
+      paidCents: it.cents + (it.credit || 0),
       balanceCents: Math.max(0, owed),
     });
   }
@@ -196,6 +286,7 @@ async function checkoutReceipt(row) {
     lines,
     amountCents: row.amount_cents || 0,
     feeCents: row.fee_cents || 0,
+    creditCents: row.credit_cents || 0,
     totalCents: (row.amount_cents || 0) + (row.fee_cents || 0),
     paidAt: row.completed_at || null,
     confirmation: 'SH-' + String(row.id).padStart(6, '0'),
@@ -229,6 +320,9 @@ async function emailFamilyPaidInvoice(claimed) {
     const fee = receipt.feeCents
       ? `<tr><td style="${cell}color:#5b6475;" colspan="2">Card processing fee</td><td style="${cell}text-align:right;color:#5b6475;">${fc(receipt.feeCents)}</td><td style="${cell}"></td></tr>`
       : '';
+    const credit = receipt.creditCents
+      ? `<tr><td style="${cell}color:#2f7a3d;" colspan="2">Account credit applied</td><td style="${cell}text-align:right;color:#2f7a3d;">-${fc(receipt.creditCents)}</td><td style="${cell}"></td></tr>`
+      : '';
     const head = 'padding:8px 10px;background:#1f4e79;color:#fff;text-align:left;';
     const bodyHtml = `
 <p>Thank you! Your payment was received. Here is a copy of your paid invoice.</p>
@@ -237,11 +331,11 @@ async function emailFamilyPaidInvoice(claimed) {
   <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Confirmation</td><td style="padding:2px 0;"><strong>${receipt.confirmation}</strong></td></tr>
   ${when ? `<tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Date paid</td><td style="padding:2px 0;">${escapeHtml(when)}</td></tr>` : ''}
   ${receipt.paidBy ? `<tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Paid by</td><td style="padding:2px 0;">${escapeHtml(receipt.paidBy)}</td></tr>` : ''}
-  <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Method</td><td style="padding:2px 0;">Card (paid online)</td></tr>
+  <tr><td style="padding:2px 12px 2px 0;color:#5b6475;">Method</td><td style="padding:2px 0;">${receipt.totalCents ? `Card (paid online)${receipt.creditCents ? ' and account credit' : ''}` : 'Account credit'}</td></tr>
 </table>
 <table style="border-collapse:collapse;width:100%;max-width:560px;font-size:14px;">
   <tr><th style="${head}">Item</th><th style="${head}text-align:right;">Amount</th><th style="${head}text-align:right;">Paid</th><th style="${head}text-align:right;">Balance</th></tr>
-  ${rows}${fee}
+  ${rows}${credit}${fee}
   <tr><td style="padding:10px;font-weight:700;" colspan="2">Total paid</td><td style="padding:10px;text-align:right;font-weight:700;">${fc(receipt.totalCents)}</td><td></td></tr>
 </table>
 <p>You can see your full account anytime on the Accounting page in your portal.</p>`;
@@ -523,6 +617,7 @@ module.exports = {
   amountOwed,
   payableCharges,
   startCheckout,
+  applyCreditToCheckout,
   completeCheckoutSession,
   completeBySessionId,
   refundableToCard,

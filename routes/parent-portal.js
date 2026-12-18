@@ -312,9 +312,28 @@ router.get('/', async (req, res) => {
     dateLabel: formatFriendlyTimestamp(l.created_at),
   }));
 
+  // A real request: "On parent homepage above forms there should be
+  // another card that shows account balance." The family's bill lives on
+  // its primary parent (same as the Accounting page, routes/accounting.js).
+  let accountBalanceCents = null;
+  let accountCreditCents = null;
+  if (member) {
+    try {
+      const { primaryParentForBilling } = require('../utils/members');
+      const paymentsLib = require('../utils/payments');
+      const billingId = await primaryParentForBilling(member.id);
+      accountBalanceCents = await paymentsLib.balanceForMember(billingId);
+      accountCreditCents = await paymentsLib.creditForMember(billingId);
+    } catch (err) {
+      console.error('Parent home balance failed:', err.message);
+    }
+  }
+
   res.render('parent-home', {
     title: 'Parent Portal',
     member,
+    accountBalanceCents,
+    accountCreditCents,
     announcements,
     upcomingEvents,
     businessDirectoryListings,

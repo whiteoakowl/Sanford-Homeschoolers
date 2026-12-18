@@ -29,7 +29,7 @@
           </select>
         </label>
         <label>Apply to Invoice
-          <select name="chargeId" id="give-credit-charge" required disabled>
+          <select name="chargeId" id="give-credit-charge" disabled>
             <option value="">Pick a member first</option>
           </select>
         </label>
@@ -55,12 +55,12 @@
               <% credits.forEach(function(p) { %>
                 <tr>
                   <td><a href="/main-admin/accounting/members/<%= p.member_id %>"><%= p.memberName %></a></td>
-                  <td><%= p.chargeDescription %></td>
+                  <td><%= p.chargeDescription || 'On account' %></td>
                   <td><%= formatCents(p.amount_cents) %></td>
                   <td><%= p.note || '' %></td>
                   <td><%= p.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this credit of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
+                    <form method="POST" action="<%= p.accountCredit ? '/main-admin/accounting/account-credits/' + p.id + '/delete' : '/main-admin/accounting/payments/' + p.id + '/delete' %>" class="inline-block-form" data-ajax-delete data-confirm="Delete this credit of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
                       <input type="hidden" name="back" value="adjustments" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete credit" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>
@@ -83,12 +83,10 @@
           fetch('/main-admin/accounting/members/' + member.value + '/open-charges.json', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
+              // "Keep on account": the family sees it as Credit and can
+              // apply it to anything they pay for.
               charge.innerHTML = '';
-              if (!data.charges.length) {
-                charge.innerHTML = '<option value="">No open invoices for this member</option>';
-                return;
-              }
-              charge.appendChild(new Option('Select an invoice\u2026', ''));
+              charge.appendChild(new Option('Keep on account (member applies it when paying)', ''));
               data.charges.forEach(function (c) { charge.appendChild(new Option(c.label, c.id)); });
               charge.disabled = false;
             });
@@ -119,12 +117,12 @@
                 <tr>
                   <td><a href="/main-admin/accounting/members/<%= p.member_id %>"><%= p.memberName %></a></td>
                   <td><span class="badge-pill badge-pill-gray"><%= p.adjustment_type ? p.adjustment_type.charAt(0).toUpperCase() + p.adjustment_type.slice(1) : 'Refund' %></span></td>
-                  <td><%= p.chargeDescription %></td>
+                  <td><%= p.chargeDescription || 'On account' %></td>
                   <td><%= formatCents(p.amount_cents) %></td>
                   <td><%= p.note || '' %></td>
                   <td><%= p.dateLabel %></td>
                   <td>
-                    <form method="POST" action="/main-admin/accounting/payments/<%= p.id %>/delete" class="inline-block-form" data-ajax-delete data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
+                    <form method="POST" action="<%= p.accountCredit ? '/main-admin/accounting/account-credits/' + p.id + '/delete' : '/main-admin/accounting/payments/' + p.id + '/delete' %>" class="inline-block-form" data-ajax-delete data-confirm="Delete this refund of <%= formatCents(Math.abs(p.amount_cents)) %> for <%= p.memberName %>?">
                       <input type="hidden" name="back" value="adjustments" />
                       <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete refund" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
                     </form>

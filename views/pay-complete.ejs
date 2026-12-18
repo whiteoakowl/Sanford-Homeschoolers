@@ -32,7 +32,7 @@
           <div><dt>Confirmation</dt><dd><%= receipt.confirmation %></dd></div>
           <% if (paidAtLabel) { %><div><dt>Date</dt><dd><%= paidAtLabel %></dd></div><% } %>
           <% if (receipt.paidBy) { %><div><dt>Paid by</dt><dd><%= receipt.paidBy %></dd></div><% } %>
-          <div><dt>Method</dt><dd>Card</dd></div>
+          <div><dt>Method</dt><dd><%= receipt.totalCents ? (receipt.creditCents ? 'Card and account credit' : 'Card') : 'Account credit' %></dd></div>
         </dl>
 
         <table class="acct-log pay-complete-table">
@@ -48,6 +48,11 @@
               </tr>
             </tbody>
           <% }); %>
+          <% if (receipt.creditCents) { %>
+            <tbody class="acct-log-entry">
+              <tr class="pay-complete-fee"><td>Account credit applied</td><td class="acct-log-money">-<%= formatCents(receipt.creditCents) %></td><td></td></tr>
+            </tbody>
+          <% } %>
           <% if (receipt.feeCents) { %>
             <tbody class="acct-log-entry">
               <tr class="pay-complete-fee"><td>Card processing fee</td><td class="acct-log-money"><%= formatCents(receipt.feeCents) %></td><td></td></tr>

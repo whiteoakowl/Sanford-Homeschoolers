@@ -18,14 +18,14 @@
         <label class="member-form-full">Type
           <select name="requestType" required data-support-type-select>
             <% types.forEach(function(t) { %>
-              <option value="<%= t.key %>" <%= selectedType === t.key ? 'selected' : '' %>><%= t.key === 'feedback' ? 'Feedback' : 'Support' %></option>
+              <option value="<%= t.key %>" <%= selectedType === t.key ? 'selected' : '' %>><%= t.key === 'feedback' ? 'Feedback/Ideas' : 'Support/Issues' %></option>
             <% }); %>
           </select>
         </label>
-        <label class="member-form-full">Subject <span class="cf-required-star">*</span>
+        <label class="member-form-full"><span>Subject <span class="cf-required-star">*</span></span>
           <input type="text" name="subject" required maxlength="200" value="<%= subject %>" />
         </label>
-        <label class="member-form-full">Message <span class="cf-required-star">*</span>
+        <label class="member-form-full"><span>Message <span class="cf-required-star">*</span></span>
           <textarea name="message" rows="6" required><%= message %></textarea>
         </label>
 
@@ -47,7 +47,9 @@
           <% } %>
         <% }); %>
 
-        <div class="member-form-full roster-btn-row">
+        <%# A real request: "The submit and cancel buttons should be the
+            same size, side by side, on the same row." %>
+        <div class="member-form-full support-form-actions">
           <button type="submit" class="primary-btn">Submit</button>
           <a class="btn-secondary" href="/parent">Cancel</a>
         </div>

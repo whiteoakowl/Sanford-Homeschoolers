@@ -130,8 +130,15 @@ router.get('/checkout/:id', async (req, res) => {
     return res.redirect(cancelUrl);
   }
   if (session.status === 'complete') return res.redirect(returnUrl);
-  if (session.status === 'expired' || !session.client_secret || !stripe.publishableKey()) return res.redirect(cancelUrl);
+  // Not embedded (no publishable key): this page still shows what's
+  // being paid and the credit box, then a button on to Stripe's page.
+  const embedded = !!(session.client_secret && stripe.publishableKey());
+  if (session.status === 'expired' || (!embedded && !session.url)) return res.redirect(cancelUrl);
   const items = JSON.parse(row.charges_json || '[]');
+  // A real request: "If members have a credit on their account, when they
+  // pay for anything it will show the credit and a check box asking would
+  // you like to apply this credit."
+  const availableCreditCents = row.member_id ? await payments.creditForMember(row.member_id, row.id) : 0;
   const descs = items.length ? await db.prepare('SELECT id, description FROM payment_charges WHERE id = ANY(?)').all(items.map((i) => i.id)) : [];
   const byId = new Map(descs.map((d) => [d.id, d.description]));
   // Held tickets/orders keep their 10-minute pay-by countdown here, now
@@ -149,16 +156,38 @@ router.get('/checkout/:id', async (req, res) => {
     holdUntil,
     expiredUrl,
     title: 'Secure Payment',
-    lines: items.map((i) => ({ label: byId.get(i.id) || 'Payment', cents: i.cents })),
+    lines: items.map((i) => ({ label: byId.get(i.id) || 'Payment', cents: i.cents + (i.credit || 0) })),
+    creditCents: row.credit_cents || 0,
+    availableCreditCents,
+    subtotalCents: items.reduce((sum, i) => sum + i.cents + (i.credit || 0), 0),
+    checkoutId: row.id,
+    hostedUrl: embedded ? null : session.url,
+    paymentNotice: req.query.credit === 'error' ? 'Your credit could not be applied right now. Please try again.' : null,
     feeCents: row.fee_cents || 0,
     totalCents: (row.amount_cents || 0) + (row.fee_cents || 0),
     formatCents: payments.formatCents,
-    publishableKey: stripe.publishableKey(),
-    clientSecret: session.client_secret,
+    publishableKey: embedded ? stripe.publishableKey() : '',
+    clientSecret: embedded ? session.client_secret : '',
     cancelUrl,
   });
 });
 
+
+// The "Apply my credit" box on the payment page (ticked or unticked).
+router.post('/checkout/:id/credit', async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const row = await db.prepare('SELECT * FROM stripe_checkouts WHERE id = ? AND account_id = ?').get(id, req.portalAccount.id);
+  if (!row) return res.redirect('/accounting');
+  const returnUrl = () => String(row.return_url || '').replace('{CHECKOUT_SESSION_ID}', encodeURIComponent(row.session_id || ''));
+  try {
+    const result = await onlinePayments.applyCreditToCheckout(id, req.portalAccount.id, req.body.applyCredit === '1');
+    if (result.status === 'paid' || result.status === 'closed') return res.redirect(returnUrl() || '/accounting');
+  } catch (err) {
+    console.error('Applying account credit failed:', err.message);
+    return res.redirect(`/pay/checkout/${id}?credit=error`);
+  }
+  res.redirect(`/pay/checkout/${id}`);
+});
 
 // Backed out on Stripe's page: release the held ticket/order.
 router.get('/cancel', async (req, res) => {

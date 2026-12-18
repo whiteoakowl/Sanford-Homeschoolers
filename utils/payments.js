@@ -375,6 +375,43 @@ async function balanceForMember(memberId) {
   return owed;
 }
 
+// A real request: the parent homepage's Account Balance card "should have
+// a credit row as well". A family's credit is money paid beyond what its
+// charges came to (an overpayment, or a charge reduced by a discount/
+// credit/exemption after it was already paid) and not yet refunded - on
+// any charge that isn't cancelled.
+// Credit a family can still use: credit an admin put on the account
+// (account_credits, Accounting > Adjustments > Give a Credit with no
+// invoice picked) minus what they've already applied at payment, plus
+// any overpayment. Credit already promised to a payment that's still
+// open (stripe_checkouts.credit_cents) isn't counted twice - except the
+// one checkout being looked at (exceptCheckoutId), so its own box can be
+// unticked and re-ticked.
+async function creditForMember(memberId, exceptCheckoutId) {
+  const charges = await db.prepare("SELECT id, amount_cents FROM payment_charges WHERE member_id = ? AND status <> 'cancelled'").all(memberId);
+  let credit = 0;
+  for (const c of charges) {
+    const effectiveAmount = await effectiveChargeAmount(c);
+    const netCash = await netCashForCharge(c.id);
+    credit += Math.max(0, netCash - effectiveAmount);
+  }
+  const ledger = Number((await db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS s FROM account_credits WHERE member_id = ?').get(memberId)).s);
+  const held = Number(
+    (
+      await db
+        .prepare("SELECT COALESCE(SUM(credit_cents), 0) AS s FROM stripe_checkouts WHERE member_id = ? AND status = 'pending' AND credit_cents > 0 AND id <> ?")
+        .get(memberId, exceptCheckoutId || 0)
+    ).s
+  );
+  return Math.max(0, credit + ledger - held);
+}
+
+async function addAccountCredit({ memberId, amountCents, note, chargeId, checkoutId, accountId }) {
+  await db
+    .prepare('INSERT INTO account_credits (member_id, amount_cents, note, charge_id, checkout_id, recorded_by_account_id) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(memberId, amountCents, note || null, chargeId || null, checkoutId || null, accountId || null);
+}
+
 // Every charge across every member - Accounting's own Invoices subpage
 // (one invoice per existing payment_charges row, per the answered design
 // question: "one invoice per existing charge" rather than inventing a
@@ -550,6 +587,8 @@ module.exports = {
   deletePayment,
   chargesForMember,
   balanceForMember,
+  creditForMember,
+  addAccountCredit,
   allCharges,
   allPayments,
   yearsForMember,

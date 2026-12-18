@@ -20254,3 +20254,27 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .role-permissions-dialog .admin-edit-dialog-spacing > h3 + h4 { margin-top: 1rem; }
 .role-permissions-dialog .admin-edit-dialog-spacing > .hint { margin: -0.35rem 0 1rem; line-height: 1.45; }
 .role-permissions-dialog .admin-edit-dialog-spacing > h4 + .hint { margin-top: 0; }
+
+/* Website Feedback and Support form: Submit and Cancel the same size, side
+   by side on one row (phones included). */
+.support-form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.support-form-actions > .primary-btn,
+.support-form-actions > .btn-secondary { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+
+/* Parent homepage Account Balance card (above Forms): a Balance Due row and
+   a Credit row - label, amount and status/button side by side on one row. */
+.parent-home-balance-body { display: grid; gap: 0.55rem; padding-top: 0.85rem; padding-bottom: 0.85rem; }
+.parent-home-balance-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
+.parent-home-balance-row + .parent-home-balance-row { border-top: 1px solid var(--border); padding-top: 0.55rem; }
+.parent-home-balance-label { font-weight: 700; }
+.parent-home-balance-amount { font-size: 1.3rem; font-weight: 800; line-height: 1.1; white-space: nowrap; text-align: right; }
+.parent-home-balance-amount.is-owed { color: #b4462f; }
+.parent-home-balance-amount.is-clear { color: #2f7a3d; }
+.parent-home-balance-status { color: var(--muted); font-size: 0.9rem; text-align: center; }
+.parent-home-balance-card .parent-home-balance-pay { margin: 0 0 0 auto; white-space: nowrap; text-align: center; font-size: 0.82rem; min-height: 0; padding: 0.35rem 0.7rem; line-height: 1.2; border-radius: 8px; }
+
+/* Pay page: "Would you like to apply this credit?" */
+.pay-checkout-lines .pay-checkout-credit { color: #2f7a3d; font-weight: 700; }
+.pay-checkout-credit-form { margin-top: 0.85rem; padding: 0.75rem 0.9rem; border: 1px solid #b9dcc0; background: #f1f9f2; border-radius: 10px; }
+.pay-checkout-credit-available { margin: 0 0 0.4rem; }
+.pay-checkout-credit-check { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; margin: 0; }

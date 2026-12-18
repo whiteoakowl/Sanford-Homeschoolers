@@ -47,6 +47,35 @@
           column - that grid only defines two, so a 3rd direct child would
           wrap onto its own new row instead of stacking under Forms). %>
       <div class="home-top-grid-side">
+        <%# A real request: "On parent homepage above forms there should be
+            another card that shows account balance." The family's balance
+            (routes/parent-portal.js), with a link to the Accounting page. %>
+        <% if (typeof accountBalanceCents !== 'undefined' && accountBalanceCents !== null) { %>
+          <section class="parent-home-card-v2 parent-home-card-v2-blue parent-home-balance-card">
+            <div class="parent-home-card-v2-head">
+              <span class="parent-home-card-v2-icon"><svg><use href="#icon-coin"/></svg></span>
+              <div class="parent-home-card-v2-titles">
+                <h2>Account Balance</h2>
+              </div>
+              <%# "View and pay button should go where the view all link is.
+                  Shrink the button as well." %>
+              <a class="primary-btn parent-home-balance-pay" href="/accounting">View &amp; Pay</a>
+            </div>
+            <%# A later request: "Put the information on the same row side
+                by side", then "It should have a credit row as well" - one
+                row for what's due, one for any credit on the account. %>
+            <div class="parent-home-card-v2-body parent-home-balance-body">
+              <div class="parent-home-balance-row">
+                <span class="parent-home-balance-label">Balance Due</span>
+                <span class="parent-home-balance-amount<%= accountBalanceCents > 0 ? ' is-owed' : ' is-clear' %>">$<%= (accountBalanceCents / 100).toFixed(2) %></span>
+              </div>
+              <div class="parent-home-balance-row">
+                <span class="parent-home-balance-label">Credit</span>
+                <span class="parent-home-balance-amount<%= accountCreditCents > 0 ? ' is-clear' : '' %>">$<%= ((accountCreditCents || 0) / 100).toFixed(2) %></span>
+              </div>
+            </div>
+          </section>
+        <% } %>
         <%# A real request: "Change the quicklinks title to forms. Change
             the icon to one that looks like a form and pencil." %>
         <section class="parent-home-card-v2 parent-home-card-v2-blue">
@@ -58,12 +87,14 @@
           </div>
           <div class="parent-home-card-v2-body">
             <ul class="portal-dashboard-list">
-              <li><a href="/name-tag">Name Tag Form</a></li>
-              <li><a href="/absence">Absence/Late Form</a></li>
               <%# A real request: "Join a Committee should just be a link
                   under quick links" - no longer its own card (see git
-                  history for the previous dedicated Committees card). %>
+                  history for the previous dedicated Committees card).
+                  A later one: "Join a Committee should be the first form
+                  on that list." %>
               <li><a href="/committees">Join a Committee</a></li>
+              <li><a href="/name-tag">Co-op Name Tag Request Form</a></li>
+              <li><a href="/absence">Co-op Absence/Late Form</a></li>
               <%# A real request: "This will also be a quick links on
                   parent portal and in admin settings gear." routes/
                   parent-portal.js's own read-only view. %>

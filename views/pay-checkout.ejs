@@ -31,17 +31,41 @@
         <% lines.forEach(function(l) { %>
           <li><span><%= l.label %></span><span><%= formatCents(l.cents) %></span></li>
         <% }); %>
+        <% if (creditCents > 0) { %>
+          <li class="pay-checkout-credit"><span>Account credit applied</span><span>-<%= formatCents(creditCents) %></span></li>
+        <% } %>
         <% if (feeCents > 0) { %>
           <li class="pay-checkout-fee"><span>Card processing fee</span><span><%= formatCents(feeCents) %></span></li>
         <% } %>
-        <li class="pay-checkout-total"><span>Total</span><span><%= formatCents(totalCents) %></span></li>
+        <li class="pay-checkout-total"><span><%= creditCents > 0 ? 'You will be charged' : 'Total' %></span><span><%= formatCents(totalCents) %></span></li>
       </ul>
+      <%# A real request: "If members have a credit on their account, when
+          they pay for anything it will show the credit and a check box
+          asking would you like to apply this credit. It will apply the
+          credit to the balance and show what they will be charged now." %>
+      <% if (availableCreditCents > 0 || creditCents > 0) { %>
+        <form method="POST" action="/pay/checkout/<%= checkoutId %>/credit" class="pay-checkout-credit-form">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+          <input type="hidden" name="applyCredit" value="<%= creditCents > 0 ? '' : '1' %>" />
+          <p class="pay-checkout-credit-available">You have <strong><%= formatCents(availableCreditCents) %></strong> credit on your account.</p>
+          <label class="checkbox-option pay-checkout-credit-check">
+            <input type="checkbox" <%= creditCents > 0 ? 'checked' : '' %> onchange="this.form.submit()" />
+            Would you like to apply this credit?
+          </label>
+          <noscript><button type="submit" class="btn-secondary"><%= creditCents > 0 ? 'Remove credit' : 'Apply credit' %></button></noscript>
+        </form>
+      <% } %>
+      <% if (typeof paymentNotice !== 'undefined' && paymentNotice) { %><p class="alert alert-error"><%= paymentNotice %></p><% } %>
     </section>
 
     <section class="manage-section pay-checkout-form-section">
+      <% if (hostedUrl) { %>
+        <p><a class="primary-btn" href="<%= hostedUrl %>">Continue to Secure Payment</a></p>
+      <% } else { %>
       <div id="pay-checkout" class="pay-checkout-frame" data-key="<%= publishableKey %>" data-secret="<%= clientSecret %>">
         <p class="hint pay-checkout-loading">Loading the secure payment form…</p>
       </div>
+      <% } %>
       <p class="pay-checkout-error alert alert-error" hidden>The payment form couldn't load. Please check your connection and reload the page.</p>
       <p class="pay-checkout-cancel"><a class="roster-action-btn" href="<%= cancelUrl %>">Cancel</a></p>
     </section>
@@ -51,6 +75,7 @@
   <script>
     (function () {
       var box = document.getElementById('pay-checkout');
+      if (!box) return;
       function failed() {
         var err = document.querySelector('.pay-checkout-error');
         if (err) err.hidden = false;

@@ -69,7 +69,7 @@ test('the Type drop down lists Feedback and Support once each', async () => {
   assert.equal(page.status, 200);
   const select = /<select name="requestType"[^>]*>([\s\S]*?)<\/select>/.exec(page.text)[1];
   const labels = [...select.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(labels, [['feedback', 'Feedback'], ['support', 'Support']]);
+  assert.deepEqual(labels, [['feedback', 'Feedback/Ideas'], ['support', 'Support/Issues']]);
 });
 
 test('a support request still sends, and the contact-message type cannot be sent from this form', async () => {

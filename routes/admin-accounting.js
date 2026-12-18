@@ -760,7 +760,15 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
   // credit section for giving someone a credit" - credits get their own
   // section (with a Give a Credit form); Refunds lists everything else.
   const allAdjustments = await payments.allPayments('refund');
-  const credits = allAdjustments.filter((p) => p.adjustment_type === 'credit');
+  // Credit kept on a family's account (no invoice picked) is listed with
+  // the rest, newest first.
+  const onAccount = await db
+    .prepare('SELECT ac.*, m.name AS "memberName" FROM account_credits ac JOIN members m ON m.id = ac.member_id WHERE ac.amount_cents > 0 ORDER BY ac.created_at DESC, ac.id DESC')
+    .all();
+  const credits = allAdjustments
+    .filter((p) => p.adjustment_type === 'credit')
+    .concat(onAccount.map((c) => ({ ...c, accountCredit: true, chargeDescription: null, amount_cents: -c.amount_cents, dateLabel: formatTimestamp(c.created_at) })))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const allRefunds = allAdjustments.filter((p) => p.adjustment_type !== 'credit');
   const allCancelled = await payments.allCharges('cancelled');
 
@@ -806,6 +814,19 @@ router.get('/adjustments', requirePortalPermission('view_accounting_adjustments'
 router.post('/credits', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
   const back = '/main-admin/accounting/adjustments';
   const memberId = Number(req.body.memberId) || null;
+  // A real request: credit can stay on the family's account until they
+  // apply it when paying - no invoice picked means exactly that.
+  if (memberId && !req.body.chargeId) {
+    const amount = toCents(req.body.amount);
+    if (amount <= 0) return res.redirect(back + '?error=' + encodeURIComponent('Enter a positive credit amount.'));
+    const exists = await db.prepare('SELECT id FROM members WHERE id = ?').get(memberId);
+    if (!exists) return res.redirect(back + '?error=' + encodeURIComponent('Pick a member.'));
+    const billingId = await primaryParentForBilling(memberId);
+    const creditNote = (req.body.note || '').trim();
+    await payments.addAccountCredit({ memberId: billingId, amountCents: amount, note: creditNote, accountId: req.portalAccount.id });
+    await auditLog.record(req.portalAccount.id, 'refund_recorded', 'member', billingId, `${payments.formatCents(amount)} credit on account${creditNote ? ' - ' + creditNote : ''}`);
+    return res.redirect(back + '?notice=' + encodeURIComponent('Credit added to the account.'));
+  }
   const charge = req.body.chargeId ? await payments.getCharge(Number(req.body.chargeId)) : null;
   if (!memberId || !charge || charge.member_id !== memberId || charge.status === 'paid' || charge.status === 'cancelled') {
     return res.redirect(back + '?error=' + encodeURIComponent('Pick a member and one of their open invoices.'));
@@ -817,6 +838,14 @@ router.post('/credits', requirePortalPermission('view_accounting_adjustments'), 
   await auditLog.record(req.portalAccount.id, 'refund_recorded', 'payment_charge', charge.id, `${payments.formatCents(amountCents)} credit${note ? ' - ' + note : ''}`);
   if (wantsMemberCopy(req.body)) await emailMemberPaymentCopy(charge, -amountCents, 'credit', note, req.portalAccount.id);
   res.redirect(back + '?notice=' + encodeURIComponent('Credit given.'));
+});
+
+router.post('/account-credits/:id/delete', requirePortalPermission('view_accounting_adjustments'), async (req, res) => {
+  const back = '/main-admin/accounting/adjustments';
+  const row = await db.prepare('DELETE FROM account_credits WHERE id = ? AND amount_cents > 0 RETURNING *').get(Number(req.params.id));
+  if (row) await auditLog.record(req.portalAccount.id, 'refund_recorded', 'member', row.member_id, `Deleted ${payments.formatCents(row.amount_cents)} credit on account`);
+  if (wantsJson(req)) return res.json({ ok: !!row });
+  res.redirect(back + '?notice=' + encodeURIComponent('Credit deleted.'));
 });
 
 // Open invoices for one member, for the Give a Credit form's second menu.
