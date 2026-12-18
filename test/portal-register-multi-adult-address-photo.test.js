@@ -88,7 +88,7 @@ test('public/js/portal-register-form.js numbers Additional Parent/Guardian block
 test('the SMS checkbox sits inline before the permission paragraph, and the policy checkbox reads "I have read and agree..."', async () => {
   const res = await request(app).get('/register');
   assert.match(res.text, /<input type="checkbox" name="smsOptIn" value="1" \/>\s*Sanford Homeschoolers may send SMS/);
-  assert.match(res.text, /I have read and agree to the Sanford Homeschoolers Policy Handbook\.\s*<\/label>\s*<a class="handbook-agree-link" href="\/membership-policy-handbook" target="_blank">Read the Policy Handbook<\/a>/);
+  assert.match(res.text, /I have read and agree to the Sanford Homeschoolers Group Policy Handbook\.\s*<\/label>\s*<a class="handbook-agree-link" href="\/membership-policy-handbook" target="_blank">Read the Group Policy Handbook<\/a>/);
   assert.doesNotMatch(res.text, />I have read the Policy Handbook</);
 });
 

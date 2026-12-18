@@ -176,14 +176,14 @@
           handbook; the uploaded copy when there's no handbook text), same
           shape as the Privacy Policy and Terms checkboxes below. %>
       <div class="form-section">
-        <h2>Policy Handbook</h2>
+        <h2>Group Policy Handbook</h2>
         <% const handbookHref = (handbookHtml && handbookHtml.trim()) || !handbookFile ? '/membership-policy-handbook' : '/handbook-file'; %>
         <%# "Not two columns, one column. Link under description." %>
         <label class="handbook-agree">
           <input type="checkbox" name="handbookRead" id="handbook-read-checkbox" value="1" required />
-          I have read and agree to the Sanford Homeschoolers Policy Handbook.
+          I have read and agree to the Sanford Homeschoolers Group Policy Handbook.
         </label>
-        <a class="handbook-agree-link" href="<%= handbookHref %>" target="_blank">Read the Policy Handbook</a>
+        <a class="handbook-agree-link" href="<%= handbookHref %>" target="_blank">Read the Group Policy Handbook</a>
       </div>
 
       <%# A real request: "Next section. Privacy Policy with a check box,

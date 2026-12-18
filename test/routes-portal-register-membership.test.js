@@ -134,7 +134,7 @@ test('GET /register places the Policy Handbook section right after SMS Notificat
   const res = await request(app).get('/register');
   assert.equal(res.status, 200);
   const smsIdx = res.text.indexOf('>SMS Notifications<');
-  const handbookIdx = res.text.indexOf('>Policy Handbook<');
+  const handbookIdx = res.text.indexOf('>Group Policy Handbook<');
   const privacyIdx = res.text.indexOf('>Privacy Policy &amp; Terms and Conditions<');
   assert.ok(smsIdx !== -1 && handbookIdx !== -1 && privacyIdx !== -1);
   assert.ok(smsIdx < handbookIdx && handbookIdx < privacyIdx, 'Policy Handbook must sit between SMS Notifications and Privacy Policy & Terms and Conditions');
