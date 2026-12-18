@@ -86,11 +86,15 @@ test('a dual student+parent account clicking Events from the Parent Portal nav s
   assert.doesNotMatch(events.text, /href="\/student\/events">My Event Registrations<\/a>/);
 });
 
-test('a dual-role account hitting /events with no portal param at all still falls back to the old Student-first guess', async () => {
+// A real report: "On parent portal when you click on an event link on the
+// parent portal homepage it goes to student portal." With no ?portal= a
+// parent (who also carries the student role) now lands in the Parent Portal.
+test('a dual-role account hitting /events with no portal param lands in the Parent Portal', async () => {
   const cookie = await createParentAndStudentDualRoleAccount();
   const events = await request(app).get('/events').set('Cookie', cookie);
   assert.equal(events.status, 200);
-  assert.match(events.text, /Student Portal/);
+  assert.match(events.text, /Parent Portal/);
+  assert.doesNotMatch(events.text, /Student Portal/);
 });
 
 test('the Events calendar always renders the grid, even with zero published events', async () => {
@@ -313,14 +317,17 @@ test('Registering for an event keeps the visitor in Parent Portal on the redirec
   assert.doesNotMatch(after.text, /class="site-header"/);
 });
 
-test('A dual-role account hitting /events/:id with no portal param at all still falls back to the old Student-first guess, same as /events itself', async () => {
+test('A dual-role account hitting /events/:id with no portal param lands in the Parent Portal, same as /events itself; the Parent home links carry ?portal=parent', async () => {
   const admin = await loginAsMainAdmin();
   const eventId = await createAndPublishEvent(admin);
   const cookie = await createParentAndStudentDualRoleAccount();
 
   const detail = await request(app).get(`/events/${eventId}`).set('Cookie', cookie);
   assert.equal(detail.status, 200);
-  assert.match(detail.text, /Student Portal/);
+  assert.match(detail.text, /Parent Portal/);
+  assert.doesNotMatch(detail.text, /Student Portal/);
+  const home = fs.readFileSync(path.join(__dirname, '..', 'views', 'parent-home.ejs'), 'utf8');
+  assert.match(home, /href="\/events\/<%= e\.id %>\?portal=parent"/);
 });
 
 // A real request: "shrink text on event calendar mobile so that a word is

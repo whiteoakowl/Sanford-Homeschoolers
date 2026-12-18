@@ -26,8 +26,13 @@
     let effectivePortal = null;
     if (requestedPortal === 'parent' && hasParentRole) effectivePortal = 'parent';
     else if (requestedPortal === 'student' && hasStudentRole) effectivePortal = 'student';
-    else if (hasStudentRole) effectivePortal = 'student';
+    // A real report: "On parent portal when you click on an event link on
+    // the parent portal homepage it goes to student portal." Parents also
+    // carry the student role (for Student Portal access), so with no
+    // ?portal= the Parent Portal wins; a student-only account still gets
+    // the Student Portal.
     else if (hasParentRole) effectivePortal = 'parent';
+    else if (hasStudentRole) effectivePortal = 'student';
     const usesPortalNavShell = effectivePortal !== null;
     const backHref = effectivePortal ? `/events?view=calendar&portal=${effectivePortal}` : '/events';
   %>

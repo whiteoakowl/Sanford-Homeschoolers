@@ -35,14 +35,15 @@
   // nav links now tag their /events links with ?portal=parent|student
   // (routes/events.js's own portalParam) so this renders the nav shell
   // the visitor actually clicked from; falls back to the old guess
-  // (Student, then Parent) only when that param is missing entirely -
-  // e.g. a bookmarked/typed-in-by-hand /events URL.
+  // (Parent, then Student - parents also carry the student role, see
+  // events-detail.ejs) only when that param is missing entirely - e.g. a
+  // bookmarked/typed-in-by-hand /events URL.
   const requestedPortal = typeof portalParam !== 'undefined' ? portalParam : null;
   let effectivePortal = null;
   if (requestedPortal === 'parent' && hasParentRole) effectivePortal = 'parent';
   else if (requestedPortal === 'student' && hasStudentRole) effectivePortal = 'student';
-  else if (hasStudentRole) effectivePortal = 'student';
   else if (hasParentRole) effectivePortal = 'parent';
+  else if (hasStudentRole) effectivePortal = 'student';
   const usesPortalNavShell = effectivePortal !== null;
   const portalQuerySuffix = effectivePortal ? `&portal=${effectivePortal}` : '';
   %>
