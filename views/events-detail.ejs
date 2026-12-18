@@ -59,6 +59,7 @@
       <div class="site-section-inner">
         <p><a href="<%= backHref %>">&larr; All Events</a></p>
 
+        <% if (typeof previewing !== 'undefined' && previewing && event.status === 'draft') { %><div class="alert alert-info no-print">Preview: this event is a draft, so members can't see it yet.</div><% } %>
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
         <% if (typeof paymentNotice !== 'undefined' && paymentNotice === 'success') { %><div class="alert alert-success">Payment received - your ticket is booked!</div><% } %>

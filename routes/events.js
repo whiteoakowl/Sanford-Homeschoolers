@@ -259,14 +259,23 @@ router.get('/:id', async (req, res) => {
   // seat counts below are accurate.
   await onlinePayments.releaseExpiredHolds().catch((err) => console.error('Releasing expired holds failed:', err.message));
   const event = await events.getEventWithDetails(req.params.id);
-  if (!event || event.status === 'draft') return res.status(404).render('404', { title: 'Not Found' });
+  // A real request: "Main admin portal event editing add a button for
+  // view event to view how members see the event." ?preview=1 from the
+  // event editor lets a Main Admin (or the event's organizer) see the
+  // member page even for a draft, or one limited to other grades/groups.
+  const previewing =
+    req.query.preview === '1' &&
+    !!event &&
+    !!req.portalAccount &&
+    ((req.portalRoles || []).some((r) => r.key === 'main_admin') || (await events.isEventOrganizer(event.id, req.portalAccount.member_id)));
+  if (!event || (event.status === 'draft' && !previewing)) return res.status(404).render('404', { title: 'Not Found' });
   if (event.visibility === 'members' && !req.portalAccount) {
     return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
   }
 
   const settings = await db.prepare('SELECT * FROM site_settings WHERE id = 1').get();
   const family = req.portalAccount ? await familyForAccount(req.portalAccount.id) : [];
-  if (family.length && !(await events.eventVisibleToFamily(event.id, family))) {
+  if (!previewing && family.length && !(await events.eventVisibleToFamily(event.id, family))) {
     return res.status(404).render('404', { title: 'Not Found' });
   }
   const familyIds = family.map((m) => m.id);
@@ -384,6 +393,7 @@ router.get('/:id', async (req, res) => {
   const isOrganizer = req.portalAccount ? await events.isEventOrganizer(event.id, req.portalAccount.member_id) : false;
   res.render('events-detail', {
     title: event.title,
+    previewing,
     settings,
     // A real request: "Event calendar charges are immediate in order to
     // book their ticket." With online payments on, a priced ticket is

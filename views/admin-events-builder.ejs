@@ -61,6 +61,10 @@
           request), and now shares this one row with Cancel Event/Delete
           Event with nothing else crowding it out. %>
       <div class="roster-btn-row roster-btn-row-fit-text">
+        <%# A real request: "add a button for view event to view how members
+            see the event" - opens the member event page in a new tab;
+            preview=1 lets it show a draft too (routes/events.js). %>
+        <a href="/events/<%= event.id %>?preview=1" target="_blank" rel="noopener" class="roster-action-btn">View Event</a>
         <button type="button" class="roster-action-btn" data-copy-link="<%= eventLink %>">Copy Event Link</button>
         <% if (!organizerView) { %>
         <% if (event.status !== 'published') { %>
