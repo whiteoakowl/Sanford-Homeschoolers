@@ -54,16 +54,25 @@ async function setup() {
   return { cookie, a, b };
 }
 
-test('the Admins list links each email and phone to its screen and has select-all with header mail/text icons', async () => {
+// A later real request: "Column for text and column for email should be
+// side by side and first in each row before admin position. Icons at the
+// top of each [column] to signify and a check box at the top for sending
+// to all in the list."
+test('the Admins list starts with Text and Email checkbox columns, each with an icon and select-all at the top', async () => {
   const { cookie, a } = await setup();
   const page = await request(app).get('/main-admin/admins').set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /data-select-all-for="admins-contact-form"/);
-  assert.match(page.text, /formaction="\/main-admin\/admins\/email"/);
-  assert.match(page.text, /formaction="\/main-admin\/admins\/text"/);
+  const head = page.text.slice(page.text.indexOf('<thead>'), page.text.indexOf('</thead>'));
+  const ths = [...head.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1]);
+  assert.match(ths[0], /form="admins-text-form"[\s\S]*#icon-smartphone[\s\S]*data-select-all-for="admins-text-form"/);
+  assert.match(ths[1], /form="admins-email-form"[\s\S]*#icon-mail[\s\S]*data-select-all-for="admins-email-form"/);
+  assert.equal(ths[2].trim(), 'Admin Position');
+  assert.match(page.text, /<form id="admins-text-form" method="GET" action="\/main-admin\/admins\/text"/);
+  assert.match(page.text, /<form id="admins-email-form" method="GET" action="\/main-admin\/admins\/email"/);
+  assert.match(page.text, new RegExp(`name="memberIds" value="${a}" form="admins-text-form"`));
+  assert.match(page.text, new RegExp(`name="memberIds" value="${a}" form="admins-email-form"`));
   assert.match(page.text, new RegExp(`href="/main-admin/admins/email\\?memberIds=${a}"[^>]*>ann@example.com</a>`));
   assert.match(page.text, new RegExp(`href="/main-admin/admins/text\\?memberIds=${a}"`));
-  assert.match(page.text, new RegExp(`name="memberIds" value="${a}" form="admins-contact-form"`));
 });
 
 test('the email screen offers From addresses on the sending domain only, plus Reply-To choices, and sends with them', async () => {
