@@ -70,6 +70,9 @@ async function bootRosters() {
   // the week before approving started billing it.
   const feeInvoices = await require('./utils/membershipApprovals').backfillRecentMembershipFeeInvoices();
   if (feeInvoices) console.log(`Added ${feeInvoices} membership fee invoice(s) for recently approved families.`);
+  // One time only: "3 days free trial!" scrolling across the top of the
+  // public website (Site Design > Header > Announcement bar).
+  if (await require('./utils/siteBuilder').addFreeTrialBannerOnce()) console.log('Added the "3 days free trial!" banner to the public website.');
   for (const day of await listActiveClassDays()) {
     for (const role of ['parent', 'student']) await ensureDayRoster(day, role);
     await syncDayMemberRosters(day);

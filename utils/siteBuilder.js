@@ -443,6 +443,26 @@ function legacyHeaderStrip(h) {
   if (loginW) els.push({ id: 'hdr-login', type: 'login', name: 'Log In Button', layout: { desktop: { x: 980 - 24 - loginW, y: mid(40), w: loginW, h: 40 }, mobile: { x: 208, y: mmid(34), w: 62, h: 34 } }, props: {}, style: { fontSize: 14 }, styleBy: { mobile: { fontSize: 12, padding: 0 } }, z: 4 });
   return { id: 'hdr', name: 'Header', height: { desktop: H, mobile: 64 }, bg: { type: 'color' }, elements: els };
 }
+// The bar above the header: one or more messages (up to 8), shown
+// 'static' (the first), 'rotate' (fading, interval seconds each) or
+// 'scroll' (a ticker at speed). text mirrors the first message for
+// anything that still reads it.
+function normAnnouncement(a) {
+  a = a || {};
+  let messages = (Array.isArray(a.messages) ? a.messages : []).map((m) => str(m, 300)).filter(Boolean).slice(0, 8);
+  if (!messages.length && str(a.text, 300)) messages = [str(a.text, 300)];
+  const mode = ['static', 'rotate', 'scroll'].includes(a.mode) ? a.mode : messages.length > 1 ? 'rotate' : 'static';
+  return {
+    enabled: bool(a.enabled),
+    text: messages[0] || '',
+    messages,
+    mode,
+    interval: int(a.interval, 2, 20, 5),
+    speed: ['slow', 'normal', 'fast'].includes(a.speed) ? a.speed : 'normal',
+    bg: color(a.bg),
+    color: color(a.color),
+  };
+}
 function normHeader(h) {
   h = h || {};
   const a = h.announcement || {};
@@ -467,7 +487,7 @@ function normHeader(h) {
     navHover: color(h.navHover),
     navActive: color(h.navActive),
     navSpacing: int(h.navSpacing, 0, 80, 24),
-    announcement: { enabled: bool(a.enabled), text: str(a.text, 300), bg: color(a.bg), color: color(a.color) },
+    announcement: normAnnouncement(a),
   });
 }
 
@@ -973,7 +993,37 @@ function findPage(doc, slug) {
   return doc.pages.find((p) => p.slug === slug);
 }
 
+// One time: a real request - "Add a tag line at the top of the public
+// website that says 3 days free trial! Rotating top banner." Turns the
+// announcement bar on, scrolling, with that message first (a bar that was
+// already showing keeps its own messages after it), on both the
+// published site and the editor's draft. draft_rev is bumped so an
+// editor tab already open reloads rather than saving over it.
+const FREE_TRIAL_FLAG = 'site_free_trial_banner_v1';
+const FREE_TRIAL_TEXT = '3 days free trial!';
+function withFreeTrialBanner(json) {
+  if (!json) return json;
+  const doc = JSON.parse(json);
+  doc.header = doc.header || {};
+  const a = doc.header.announcement || {};
+  const had = a.enabled ? (Array.isArray(a.messages) && a.messages.length ? a.messages : a.text ? [a.text] : []) : [];
+  const messages = [FREE_TRIAL_TEXT, ...had.filter((m) => m !== FREE_TRIAL_TEXT)].slice(0, 8);
+  doc.header.announcement = { ...a, enabled: true, messages, text: messages[0], mode: 'scroll', speed: a.speed || 'normal' };
+  return JSON.stringify(doc);
+}
+async function addFreeTrialBannerOnce() {
+  const { appSetting, setAppSetting } = require('./appSettings');
+  if (await appSetting(FREE_TRIAL_FLAG, '')) return false;
+  const row = await ensureState();
+  await db
+    .prepare('UPDATE site_builder_state SET draft_json = ?, published_json = ?, draft_rev = draft_rev + 1, draft_updated_at = now_text() WHERE id = 1')
+    .run(withFreeTrialBanner(row.draft_json), withFreeTrialBanner(row.published_json));
+  await setAppSetting(FREE_TRIAL_FLAG, new Date().toISOString());
+  return true;
+}
+
 module.exports = {
+  addFreeTrialBannerOnce,
   MEDIA_BUCKET,
   RESERVED_SLUGS,
   ELEMENT_TYPES,

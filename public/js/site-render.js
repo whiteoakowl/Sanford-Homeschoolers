@@ -854,9 +854,37 @@
       })
       .join('')}</ul>`;
   }
+  // A real request: "Add a tag line at the top of the public website that
+  // says 3 days free trial! Rotating top banner." The bar holds one or
+  // more messages: 'static' shows the first, 'rotate' fades from one to
+  // the next (site-runtime.js), 'scroll' runs them across the bar as a
+  // ticker (pure CSS - the track holds the messages twice so it loops
+  // seamlessly).
+  const ANNOUNCEMENT_SCROLL_CPS = { slow: 4, normal: 7, fast: 11 };
+  function announcementMessages(a) {
+    const list = Array.isArray(a.messages) ? a.messages.filter((m) => m && String(m).trim()) : [];
+    return list.length ? list : a.text ? [a.text] : [];
+  }
   function announcementBar(doc) {
     const a = (doc.header && doc.header.announcement) || {};
-    return a.enabled && a.text ? `<div class="wx-announcement" style="${cssColor(a.bg) ? `background:${cssColor(a.bg)};` : ''}${cssColor(a.color) ? `color:${cssColor(a.color)}` : ''}">${esc(a.text)}</div>` : '';
+    const msgs = announcementMessages(a);
+    if (!a.enabled || !msgs.length) return '';
+    const style = `${cssColor(a.bg) ? `background:${cssColor(a.bg)};` : ''}${cssColor(a.color) ? `color:${cssColor(a.color)};` : ''}`;
+    const mode = a.mode === 'scroll' ? 'scroll' : a.mode === 'rotate' && msgs.length > 1 ? 'rotate' : 'static';
+    if (mode === 'rotate') {
+      const secs = Math.min(20, Math.max(2, Number(a.interval) || 5));
+      return `<div class="wx-announcement wx-ann-rotate" style="${style}" data-wx-ann-rotate="${secs}" aria-live="polite">${msgs.map((m, i) => `<span class="wx-ann-msg${i === 0 ? ' is-on' : ''}"${i === 0 ? '' : ' aria-hidden="true"'}>${esc(m)}</span>`).join('')}</div>`;
+    }
+    if (mode === 'scroll') {
+      // Enough copies that half the track is wider than a wide screen.
+      let half = [];
+      while (half.length < 8) half = half.concat(msgs);
+      const chars = half.reduce((n, m) => n + String(m).length + 8, 0);
+      const secs = Math.max(8, Math.round(chars / (ANNOUNCEMENT_SCROLL_CPS[a.speed] || ANNOUNCEMENT_SCROLL_CPS.normal)));
+      const run = (hidden) => half.map((m) => `<span class="wx-ann-item"${hidden ? ' aria-hidden="true"' : ''}>${esc(m)}</span>`).join('');
+      return `<div class="wx-announcement wx-ann-scroll" style="${style}"><span class="wx-sr-only">${esc(msgs.join(' · '))}</span><div class="wx-ann-track" style="animation-duration:${secs}s" aria-hidden="true">${run(true)}${run(true)}</div></div>`;
+    }
+    return `<div class="wx-announcement" style="${style}">${esc(msgs[0])}</div>`;
   }
   function headerClasses(doc) {
     const h = doc.header || {};

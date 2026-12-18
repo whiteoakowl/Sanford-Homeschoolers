@@ -490,6 +490,28 @@
   font-size: 14px;
   text-align: center;
 }
+/* Rotating messages: stacked in one cell, the current one faded in
+   (site-runtime.js moves is-on). */
+.wx-ann-rotate { display: grid; }
+.wx-ann-msg {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.wx-ann-msg.is-on { opacity: 1; transform: none; }
+/* Scrolling ticker. */
+.wx-ann-scroll { overflow: hidden; padding-left: 0; padding-right: 0; white-space: nowrap; }
+.wx-ann-track { display: inline-flex; width: max-content; animation: wx-ann-scroll linear infinite; animation-duration: 30s; }
+.wx-ann-scroll:hover .wx-ann-track { animation-play-state: paused; }
+.wx-ann-item { padding: 0 2.5em; font-weight: 700; }
+.wx-ann-item + .wx-ann-item::before { content: '\2022'; margin: 0 2.5em 0 -2.5em; opacity: 0.6; position: relative; left: -0.3em; }
+@keyframes wx-ann-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.wx-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .wx-ann-track { animation: none; }
+  .wx-ann-msg { transition: none; }
+}
 
 .wx-header {
   position: relative;

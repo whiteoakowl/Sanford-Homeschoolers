@@ -604,7 +604,17 @@ function designPanel() {
       group(
         'Announcement bar',
         toggle('Show announcement bar', !!(hd.announcement && hd.announcement.enabled), (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), enabled: v }))),
-        field('Text', textInput(hd.announcement && hd.announcement.text, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), text: v }), 'annText'))),
+        field(
+          'Messages',
+          textArea(((hd.announcement && (hd.announcement.messages && hd.announcement.messages.length ? hd.announcement.messages : hd.announcement.text ? [hd.announcement.text] : [])) || []).join('\n'), (v) => {
+            const messages = v.split('\n').map((m) => m.trim()).filter(Boolean).slice(0, 8);
+            mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), messages, text: messages[0] || '' }), 'annText');
+          }, { rows: 3, placeholder: '3 days free trial!' }),
+          { hint: 'One message per line (up to 8).' }
+        ),
+        field('Motion', selectCtl([['static', 'Still (first message)'], ['rotate', 'Rotate - fade between messages'], ['scroll', 'Scroll - ticker across the bar']], (hd.announcement && hd.announcement.mode) || 'static', (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), mode: v })))),
+        field('Seconds per message (Rotate)', slider((hd.announcement && hd.announcement.interval) || 5, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), interval: v }), 'annInterval'), { min: 2, max: 20, suffix: 's' })),
+        field('Scroll speed (Scroll)', selectCtl([['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], (hd.announcement && hd.announcement.speed) || 'normal', (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), speed: v })))),
         field('Background', colorControl(hd.announcement && hd.announcement.bg, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), bg: v || undefined })), { noneLabel: 'Site dark' })),
         field('Text color', colorControl(hd.announcement && hd.announcement.color, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), color: v || undefined })), { noneLabel: 'White' }))
       ),

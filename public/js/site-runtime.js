@@ -110,6 +110,26 @@
     });
   });
 
+  // Announcement bar set to Rotate: fade to the next message every few
+  // seconds (site-render.js announcementBar). Paused while hovered.
+  document.querySelectorAll('[data-wx-ann-rotate]').forEach((bar) => {
+    const msgs = Array.from(bar.querySelectorAll('.wx-ann-msg'));
+    if (msgs.length < 2) return;
+    const secs = Math.max(2, Number(bar.getAttribute('data-wx-ann-rotate')) || 5);
+    let i = 0;
+    let paused = false;
+    bar.addEventListener('mouseenter', () => (paused = true));
+    bar.addEventListener('mouseleave', () => (paused = false));
+    setInterval(() => {
+      if (paused || document.hidden) return;
+      msgs[i].classList.remove('is-on');
+      msgs[i].setAttribute('aria-hidden', 'true');
+      i = (i + 1) % msgs.length;
+      msgs[i].classList.add('is-on');
+      msgs[i].removeAttribute('aria-hidden');
+    }, secs * 1000);
+  });
+
   // Transparent header: solid once the visitor scrolls.
   const tHeader = document.querySelector('.wx-header.is-transparent');
   if (tHeader) {
