@@ -22,7 +22,7 @@
       <% category.links.forEach(function(link) { %>
         <a class="landing-card landing-card-<%= category.color %>" href="<%= link.href %>">
           <span class="landing-icon"><svg class="icon"><use href="#<%= link.icon %>"/></svg></span>
-          <span class="landing-label"><%= link.label %></span>
+          <span class="landing-label"><%= link.label.replace(/\//g, "/\u200B") %></span>
         </a>
       <% }); %>
     </div>

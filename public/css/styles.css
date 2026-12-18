@@ -747,7 +747,28 @@ textarea:focus-visible,
   .landing-grid-sub-dashboard .landing-label { font-size: 0.9rem; }
 }
 @media (max-width: 480px) {
-  .landing-grid-sub-dashboard { grid-template-columns: repeat(2, 140px); gap: 0.5rem; }
+  .landing-grid-sub-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
+  .landing-grid-sub-dashboard .landing-card { padding: 0.6rem 0.6rem; gap: 0.45rem; }
+  .landing-grid-sub-dashboard .landing-icon { width: 1.6rem; height: 1.6rem; font-size: 0.9rem; }
+  .landing-grid-sub-dashboard .landing-label { font-size: 0.74rem; }
+}
+/* A real request: "When students click on these three homepage buttons
+   the next page the button texts are drifting off the buttons. Shrink to
+   make sure text fits on buttons". Long single words ("Achievements",
+   "Leaderboard", "Photos/Yearbook") were wider than the label's room, so
+   the label may now shrink inside its card (min-width: 0), uses a
+   smaller size, and as a last resort wraps instead of spilling past the
+   card's edge. */
+.landing-grid-sub-dashboard .landing-card { min-width: 0; overflow: hidden; }
+.landing-grid-sub-dashboard .landing-label { min-width: 0; overflow-wrap: break-word; line-height: 1.15; }
+@media (max-width: 340px) {
+  .landing-grid-sub-dashboard .landing-card { padding: 0.55rem 0.45rem; gap: 0.35rem; }
+  .landing-grid-sub-dashboard .landing-icon { width: 1.4rem; height: 1.4rem; font-size: 0.8rem; }
+  .landing-grid-sub-dashboard .landing-label { font-size: 0.68rem; }
+}
+@media (min-width: 641px) {
+  .landing-grid-sub-dashboard .landing-card { padding: 0.85rem 1rem; gap: 0.7rem; }
+  .landing-grid-sub-dashboard .landing-label { font-size: 1.05rem; }
 }
 
 /* ---------- Kiosk ---------- */
