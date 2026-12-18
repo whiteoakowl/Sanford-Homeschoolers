@@ -334,6 +334,7 @@ router.get('/', async (req, res) => {
       handbookHtml: await membershipHandbook.getHandbookHtml(),
       handbookFile: await membershipHandbook.getHandbookFile(),
       paymentInfo: await membershipHandbook.getPaymentInfo(),
+      membershipFeeDueDayOptions: membershipHandbook.DUE_DAYS_OPTIONS,
       accountingCategories: await listAccountingCategories(),
       parentFormFields: await membershipFormFields.listFields('parent'),
       childFormFields: await membershipFormFields.listFields('child'),
@@ -857,14 +858,13 @@ router.post('/settings/handbook/file/delete', async (req, res) => {
 });
 
 // A real request: "place at the bottom of the application for payment."
-// Informational only, matching this app's existing payment convention
-// (see utils/membershipHandbook.js's own comment) - no online charge is
-// created from this form.
+// The fee, category and due days here are what approving a membership
+// request bills (utils/membershipApprovals.js).
 router.post('/settings/payment', async (req, res) => {
   const dollars = parseFloat(req.body.feeDollars || '0');
   const feeCents = Number.isFinite(dollars) ? Math.round(dollars * 100) : 0;
   const categoryId = req.body.categoryId ? Number(req.body.categoryId) : null;
-  await membershipHandbook.setPaymentInfo(feeCents, (req.body.instructions || '').trim(), categoryId);
+  await membershipHandbook.setPaymentInfo(feeCents, (req.body.instructions || '').trim(), categoryId, req.body.dueDays);
   res.redirect('/main-admin/members?tab=settings&settingsTab=fee-payment&notice=' + encodeURIComponent('Payment info saved.'));
 });
 

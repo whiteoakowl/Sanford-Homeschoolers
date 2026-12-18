@@ -21,6 +21,12 @@ const HANDBOOK_FILE_KEY = 'membership_handbook_file';
 const PAYMENT_INSTRUCTIONS_KEY = 'membership_payment_instructions';
 const FEE_CENTS_KEY = 'membership_fee_cents';
 const CATEGORY_ID_KEY = 'membership_fee_category_id';
+// A real request: "Membership fee and payment settings. Should have a
+// selection for choosing how many days after membership approval the
+// invoice will be due." 0 = due the day they're approved.
+const DUE_DAYS_KEY = 'membership_fee_due_days';
+const DUE_DAYS_DEFAULT = 30;
+const DUE_DAYS_OPTIONS = [0, 1, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90];
 
 async function getHandbookHtml() {
   return (await appSetting(HANDBOOK_HTML_KEY, '')) || '';
@@ -61,7 +67,9 @@ async function getPaymentInfo() {
   const instructions = (await appSetting(PAYMENT_INSTRUCTIONS_KEY, '')) || '';
   const rawCategoryId = await appSetting(CATEGORY_ID_KEY, '');
   const categoryId = rawCategoryId ? parseInt(rawCategoryId, 10) : null;
+  const dueDays = parseInt((await appSetting(DUE_DAYS_KEY, String(DUE_DAYS_DEFAULT))) || String(DUE_DAYS_DEFAULT), 10);
   return {
+    dueDays: Number.isFinite(dueDays) && dueDays >= 0 ? dueDays : DUE_DAYS_DEFAULT,
     feeCents: Number.isFinite(cents) && cents > 0 ? cents : 0,
     instructions,
     categoryId: Number.isFinite(categoryId) ? categoryId : null,
@@ -73,10 +81,14 @@ async function getPaymentInfo() {
 // invoice filed under this category (utils/membershipApprovals.js's
 // createMembershipFeeInvoice), as do renewal invoices
 // (utils/membershipRenewal.js).
-async function setPaymentInfo(feeCents, instructions, categoryId) {
+async function setPaymentInfo(feeCents, instructions, categoryId, dueDays) {
+  if (dueDays !== undefined) {
+    const d = parseInt(dueDays, 10);
+    await setAppSetting(DUE_DAYS_KEY, String(Number.isFinite(d) && d >= 0 && d <= 365 ? d : DUE_DAYS_DEFAULT));
+  }
   await setAppSetting(FEE_CENTS_KEY, String(Math.max(0, Math.round(feeCents) || 0)));
   await setAppSetting(PAYMENT_INSTRUCTIONS_KEY, instructions || '');
   await setAppSetting(CATEGORY_ID_KEY, categoryId ? String(categoryId) : '');
 }
 
-module.exports = { getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };
+module.exports = { DUE_DAYS_OPTIONS, getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };

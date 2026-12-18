@@ -93,3 +93,21 @@ test('the one-time catch-up bills only families approved in the last week', asyn
   assert.equal((await feeCharges(existing.mom)).length, 0);
   assert.equal(await membershipApprovals.backfillRecentMembershipFeeInvoices(), 0);
 });
+
+test('Membership Fee & Payment settings pick how many days after approval the invoice is due', async () => {
+  const login = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL, password: process.env.MAIN_ADMIN_PASSWORD, next: '/main-admin' });
+  const cookie = login.headers['set-cookie'];
+  let page = await request(app).get('/main-admin/members?tab=settings&settingsTab=fee-payment').set('Cookie', cookie);
+  assert.match(page.text, /name="dueDays"/);
+  assert.match(page.text, /<option value="30" selected>30 days after approval/);
+  const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  await request(app).post('/main-admin/members/settings/payment').set('Cookie', cookie).type('form').send({ _csrf: csrf, feeDollars: '75', categoryId: '', instructions: '', dueDays: '7' });
+  page = await request(app).get('/main-admin/members?tab=settings&settingsTab=fee-payment').set('Cookie', cookie);
+  assert.match(page.text, /<option value="7" selected>7 days after approval/);
+
+  const fam = await pendingFamily('Weekly');
+  await membershipApprovals.approveRequest(fam.momAcct, null);
+  const [charge] = await feeCharges(fam.mom);
+  assert.equal(Number(charge.amount_cents), 7500);
+  assert.equal(charge.due_date, new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+});

@@ -125,18 +125,17 @@ async function approveRequest(accountId, approvedByAccountId) {
 // account." Approving now bills the Membership Fee set under Members >
 // Settings > Membership Fee & Payment (with its accounting category) to
 // the family's billing parent - the same "only the primary parent is
-// billed for the entire family" rule as every other invoice - due in 30
-// days, so it shows on their Accounting page right away. Once per family:
+// billed for the entire family" rule as every other invoice - due the number of
+// days after approval picked there (Invoice Due), so it shows on their Accounting page right away. Once per family:
 // a second approved login in the same family (the other parent, a
 // teen) never bills it again. No fee set = no invoice. Returns the new
 // charge id, or null.
 const MEMBERSHIP_FEE_SOURCE = 'membership_fee';
-const MEMBERSHIP_FEE_DUE_DAYS = 30;
 async function createMembershipFeeInvoice(memberId) {
   const membershipHandbook = require('./membershipHandbook');
   const payments = require('./payments');
   const { primaryParentForBilling } = require('./members');
-  const { feeCents, categoryId } = await membershipHandbook.getPaymentInfo();
+  const { feeCents, categoryId, dueDays } = await membershipHandbook.getPaymentInfo();
   if (!feeCents || !memberId) return null;
   const payerId = await primaryParentForBilling(memberId);
   const existing = await db
@@ -144,7 +143,7 @@ async function createMembershipFeeInvoice(memberId) {
     .get(payerId, MEMBERSHIP_FEE_SOURCE);
   if (existing) return null;
   const chargeId = await payments.createCharge(payerId, null, MEMBERSHIP_FEE_SOURCE, null, 'Membership Fee', feeCents);
-  const dueDate = new Date(Date.now() + MEMBERSHIP_FEE_DUE_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const dueDate = new Date(Date.now() + dueDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   await payments.setChargeDetails(chargeId, { categoryId, dueDate, emailFamily: true });
   return chargeId;
 }

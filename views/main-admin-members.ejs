@@ -760,6 +760,17 @@
                 <% }); %>
               </select>
             </label>
+            <label>Invoice Due
+              <select name="dueDays">
+                <% membershipFeeDueDayOptions.forEach(function(d) { %>
+                  <option value="<%= d %>" <%= paymentInfo.dueDays === d ? 'selected' : '' %>><%= d === 0 ? 'The day they are approved' : d + ' day' + (d === 1 ? '' : 's') + ' after approval' %></option>
+                <% }); %>
+                <% if (membershipFeeDueDayOptions.indexOf(paymentInfo.dueDays) === -1) { %>
+                  <option value="<%= paymentInfo.dueDays %>" selected><%= paymentInfo.dueDays %> days after approval</option>
+                <% } %>
+              </select>
+              <span class="hint">Approving a membership request adds the Membership Fee invoice to the family's account, due this many days later.</span>
+            </label>
             <label class="member-form-full">Payment Instructions
               <textarea name="instructions" rows="4" placeholder="e.g. Pay by cash, check, or Venmo once your registration is approved."><%= paymentInfo.instructions %></textarea>
             </label>
