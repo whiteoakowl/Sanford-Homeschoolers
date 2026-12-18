@@ -1364,6 +1364,20 @@ async function hideClassesNotVisibleToMembers(roomGrid) {
 // side "grid" a class happens to live on. No registration action here -
 // non-members still go through Member Registration/Login like today;
 // this is purely "what do you offer," not a new guest-checkout flow.
+async function publicSeatCounts(cls) {
+  const enrolled = Number((await db.prepare('SELECT COUNT(*) AS c FROM class_enrollments WHERE class_id = ?').get(cls.id)).c) || 0;
+  const waitlisted = Number((await db.prepare("SELECT COUNT(*) AS c FROM class_registrations WHERE class_id = ? AND status = 'waitlisted'").get(cls.id)).c) || 0;
+  const capacity = cls.capacity != null ? Number(cls.capacity) : null;
+  const spotsLeft = capacity != null ? Math.max(0, capacity - enrolled) : null;
+  return {
+    capacity,
+    spotsLeft,
+    waitlistCount: waitlisted,
+    spotsLabel: capacity == null ? 'Open' : spotsLeft === 0 ? `Full (${capacity} spots)` : `${spotsLeft} of ${capacity} open`,
+    waitlistLabel: waitlisted ? `${waitlisted} waiting` : 'None',
+  };
+}
+
 async function publicShowcaseClasses() {
   const grids = await db.prepare('SELECT * FROM class_schedules WHERE visible_to_public = 1').all();
   const results = [];
@@ -1401,6 +1415,9 @@ async function publicShowcaseClasses() {
         room: cls.room || null,
         supplyList: cls.supply_list || null,
         descriptionHtml: richText(cls.description),
+        // A later request: "Public class view include how many spots are
+        // available and waitlist numbers." Counts only - no names.
+        ...(await publicSeatCounts(cls)),
         color: cls.color,
         hourPosition: cls.hour_position,
       });

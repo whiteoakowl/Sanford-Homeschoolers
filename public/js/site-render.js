@@ -685,6 +685,12 @@
           rows[pos].classes.push(c);
         });
         const uid = esc(el.id || 'classes');
+        // Spots left (and the wait list once full) right on each tile.
+        const seatLine = (c) => {
+          if (c.spotsLeft == null) return c.waitlistCount ? `<span class="wx-class-seats">${esc(c.waitlistCount)} on wait list</span>` : '';
+          if (c.spotsLeft > 0) return `<span class="wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</span>`;
+          return `<span class="wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</span>`;
+        };
         const detail = (c) => {
           const facts = [
             ['Day', c.dayLabel],
@@ -693,6 +699,8 @@
             ['Dates', c.startDateLabel ? (c.startDateLabel + (c.endDateLabel ? ' to ' + c.endDateLabel : '')).replace(/-/g, '\u2011') : null],
             ['Price', c.priceLabel],
             ['Grades/Ages', c.gradeLabel],
+            ['Spots Available', c.spotsLabel],
+            ['Wait List', c.spotsLabel ? c.waitlistLabel : null],
           ].filter((f) => f[1]);
           return `<div class="wx-class-pop" id="wxc-${uid}-${esc(c.id)}" popover>` +
             `<div class="wx-class-pop-head" style="border-top:6px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><h3>${esc(c.className)}</h3>` +
@@ -708,11 +716,11 @@
             const r = rows[pos];
             return `<tr><th scope="row" class="wx-class-period"><span>${esc(r.label)}</span>${r.time ? `<small>${esc(r.time)}</small>` : ''}</th>` +
               `<td><div class="wx-class-tiles">${r.classes.slice().sort((a, b) => String(a.className).localeCompare(String(b.className))).map((c) =>
-                `<button type="button" class="wx-class-tile" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left:5px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><strong>${esc(c.className)}</strong>${c.timeText ? `<span>${esc(c.timeText)}</span>` : ''}</button>`).join('')}</div></td></tr>`;
+                `<button type="button" class="wx-class-tile" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left:5px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><strong>${esc(c.className)}</strong>${c.timeText ? `<span>${esc(c.timeText)}</span>` : ''}${seatLine(c)}</button>`).join('')}</div></td></tr>`;
           }).join('');
           return `<div class="wx-class-day"><h3 class="wx-class-day-title">${esc(byDay[d].label)}</h3><table class="wx-class-grid"><tbody>${body}</tbody></table></div>`;
         }).join('');
-        return `<div class="wx-widget wx-classes">${grids}<p class="wx-class-hint">Tap a class to see its dates, time, price, supply list and description.</p>${list.map(detail).join('')}${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
+        return `<div class="wx-widget wx-classes">${grids}<p class="wx-class-hint">Tap a class to see its dates, time, price, open spots, wait list, supply list and description.</p>${list.map(detail).join('')}${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
       }
       case 'announcements': {
         const list = (data.announcements || []).slice(0, num(p.limit, 1, 10, 3));

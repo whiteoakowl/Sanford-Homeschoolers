@@ -1206,3 +1206,6 @@
   .wx-class-grid td { border-top: 0; }
   .wx-class-tiles { grid-template-columns: 1fr; }
 }
+.wx-class-tile .wx-class-seats { font-size: 0.8em; font-weight: 700; opacity: 1; }
+.wx-class-seats.is-open { color: #2f7a3d; }
+.wx-class-seats.is-full { color: #b4462f; }
