@@ -22,7 +22,8 @@
       <% category.links.forEach(function(link) { %>
         <a class="landing-card landing-card-<%= category.color %>" href="<%= link.href %>">
           <span class="landing-icon"><svg class="icon"><use href="#<%= link.icon %>"/></svg></span>
-          <span class="landing-label"><%= link.label %></span>
+          <%# "/" + U+2060 word joiner: browsers may otherwise start a new row after a slash ("Splits photos and yearbook into two rows"). %>
+          <span class="landing-label"><%= link.label.replace(/\//g, "/\u2060") %></span>
         </a>
       <% }); %>
     </div>
