@@ -337,5 +337,7 @@ test('the Members page Day filter offers and correctly filters by Tuesday', asyn
   assert.match(page.text, /<option value="tuesday" selected>Tuesday<\/option>/);
 
   const mondayFiltered = await request(app).get('/admin/members?day=monday').set('Cookie', admin.cookie);
-  assert.doesNotMatch(mondayFiltered.text, /Members Day Filter Tuesday Student/, 'a Tuesday-only member must not show under the Monday filter');
+  // The Filter dialog's Member dropdown lists every name, so look past it.
+  const mondayRows = mondayFiltered.text.replace(/<select id="member-filter-member"[^]*?<\/select>/, '');
+  assert.doesNotMatch(mondayRows, /Members Day Filter Tuesday Student/, 'a Tuesday-only member must not show under the Monday filter');
 });

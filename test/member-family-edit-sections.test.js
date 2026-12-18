@@ -451,3 +451,70 @@ test('Main Admin Edit Member page renders an admin-defined Child question within
   const value = await db.prepare('SELECT value FROM membership_form_field_values WHERE field_id = ? AND member_id = ?').get(fieldId, fam.kidId);
   assert.equal(value.value, '1');
 });
+
+// A real request: "When editing a member in both admin portals and parent
+// portal. There should be a trash icon on each parent and student listed
+// to delete them if necessary."
+test('Edit Member: each existing parent and child has a trash icon, and a marked one is deleted on Save', async () => {
+  const cookie = await loginAsMainAdmin();
+  const fam = await makeFamily('TrashIcon');
+  const page = await request(app).get(`/main-admin/members/${fam.parentId}/edit`).set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, new RegExp(`data-delete-family-member data-member-name="TrashIcon Other Parent ${familyCounter}"`));
+  assert.match(page.text, new RegExp(`data-delete-family-member data-member-name="TrashIcon Kid ${familyCounter}"`));
+  assert.match(page.text, /name="additionalParents\[0\]\[delete]" value="" data-delete-family-member-flag/);
+
+  const res = await request(app)
+    .post(`/main-admin/members/${fam.parentId}/edit`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      name: `TrashIcon Primary Parent ${familyCounter}`,
+      familyId: String(fam.familyId),
+      'additionalParents[0][id]': String(fam.otherParentId),
+      'additionalParents[0][name]': `TrashIcon Other Parent ${familyCounter}`,
+      'additionalParents[0][delete]': '',
+      'children[0][id]': String(fam.kidId),
+      'children[0][name]': `TrashIcon Kid ${familyCounter}`,
+      'children[0][delete]': '1',
+      _csrf: extractCsrf(page.text),
+    });
+  assert.equal(res.status, 302);
+  assert.equal(await db.prepare('SELECT id FROM members WHERE id = ?').get(fam.kidId), undefined, 'the marked child is deleted');
+  assert.ok(await db.prepare('SELECT id FROM members WHERE id = ?').get(fam.otherParentId), 'the unmarked parent stays');
+});
+
+// A real request: "When editing the member profile on admin or member side,
+// they should see the check box and permission description for sending
+// text messages. This should be listed under each parent section."
+test('Edit Member: each parent has the text message permission checkbox, and it saves', async () => {
+  const cookie = await loginAsMainAdmin();
+  const fam = await makeFamily('SmsConsent');
+  await db.prepare('UPDATE members SET sms_consent = true WHERE id = ?').run(fam.otherParentId);
+  const page = await request(app).get(`/main-admin/members/${fam.parentId}/edit`).set('Cookie', cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /name="smsConsent" value="1"\s*\/>\s*Sanford Homeschoolers may send SMS text messages/);
+  assert.match(page.text, /name="additionalParents\[0\]\[smsConsent\]" value="1" checked/);
+  assert.doesNotMatch(page.text, /name="children\[0\]\[smsConsent\]"/);
+
+  const res = await request(app)
+    .post(`/main-admin/members/${fam.parentId}/edit`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      name: `SmsConsent Primary Parent ${familyCounter}`,
+      familyId: String(fam.familyId),
+      smsConsentShown: '1',
+      smsConsent: '1',
+      'additionalParents[0][id]': String(fam.otherParentId),
+      'additionalParents[0][name]': `SmsConsent Other Parent ${familyCounter}`,
+      'additionalParents[0][smsConsentShown]': '1',
+      _csrf: extractCsrf(page.text),
+    });
+  assert.equal(res.status, 302);
+  const primary = await db.prepare('SELECT sms_consent, sms_consent_at FROM members WHERE id = ?').get(fam.parentId);
+  const other = await db.prepare('SELECT sms_consent FROM members WHERE id = ?').get(fam.otherParentId);
+  assert.equal(Boolean(primary.sms_consent), true);
+  assert.ok(primary.sms_consent_at);
+  assert.equal(Boolean(other.sms_consent), false, 'unchecking takes permission away');
+});

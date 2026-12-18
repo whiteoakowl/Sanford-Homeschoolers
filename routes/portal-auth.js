@@ -22,7 +22,7 @@ const path = require('path');
 const fs = require('fs');
 const { createStorageClient, redirectToSignedUrl } = require('../utils/storage');
 const { uploadIntakePhotos, savePhotoFile, parseArrayField } = require('../utils/memberIntake');
-const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
+const { familyEditSections, applyFamilyEditSubmission, saveOwnSmsConsent } = require('../utils/memberFamilyEdit');
 
 // Security audit: counted in the database (utils/persistentRateLimit.js)
 // so it holds across Netlify instances. Two counters: 8 wrong passwords
@@ -1149,6 +1149,7 @@ router.post('/portal/profile/edit', uploadIntakePhotos(() => '/portal/profile/ed
   // edit isn't a Main Admin account, so a brand-new family member added
   // here has nothing to attribute their account's approval to, same as
   // Co-op Admin's own identical call.
+  await saveOwnSmsConsent(member.id, req.body);
   const familyError = await applyFamilyEditSubmission(req, {
     familyId: member.family_id,
     address: { address, address2, city, state, zip },

@@ -89,7 +89,7 @@ test('Members list pagination', async (t) => {
 
   await t.test('the Next link preserves the active type filter', async () => {
     const res = await request(app).get('/admin/members?type=student').set('Cookie', cookie);
-    assert.match(res.text, /href="\/admin\/members\?type=student&amp;page=2"/);
+    assert.match(res.text, /href="\/admin\/members\?types=student&amp;page=2"/);
   });
 
   await t.test('a small filtered result set renders no pagination bar at all', async () => {

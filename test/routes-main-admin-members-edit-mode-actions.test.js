@@ -202,6 +202,27 @@ test('Bulk Edit > Add to Portal(s) (POST /bulk-add-roles) grants the role to a m
   assert.ok(granted, 'the member with a portal account should have been granted the role');
 });
 
+// A real request: "Bulk edit members. Add to portal. Family school
+// management portal is not listed as an option."
+test('Bulk Edit > Add to Portal(s) lists Family School Management, which grants the Parent Portal role it comes with', async () => {
+  const cookie = await loginAsMainAdmin();
+  const parentRoleId = (await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get()).id;
+  const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Bulk FSM Student', 'bulk-fsm-student', 'student', 1) RETURNING id").get()).id;
+  const accountId = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, 'bulk-fsm@example.com', 'x', 'active') RETURNING id").get(memberId)).id;
+
+  const page = await request(app).get('/main-admin/members').set('Cookie', cookie);
+  const box = page.text.slice(page.text.indexOf('id="bulk-edit-roles-fields"'));
+  assert.match(box, /name="roleIds" value="family_school" form="members-select-form" \/>\s*Family School Management/);
+
+  const res = await request(app)
+    .post('/main-admin/members/bulk-add-roles')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ memberIds: String(memberId), roleIds: 'family_school', _csrf: extractCsrf(page.text) });
+  assert.equal(res.status, 302);
+  assert.ok(await db.prepare('SELECT 1 AS x FROM member_account_roles WHERE member_account_id = ? AND role_id = ?').get(accountId, parentRoleId));
+});
+
 test('Bulk Edit > Add to Family (POST /bulk-add-family) sets family_id for every selected member', async () => {
   const cookie = await loginAsMainAdmin();
   const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('Bulk Add Family Target') RETURNING id").get()).id;

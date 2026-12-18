@@ -548,8 +548,12 @@
         <% if (!attendanceGrid) { %>
           <p class="roster-empty">This class doesn't have a roster yet.</p>
         <% } else { %>
-          <%- include('partials/class-attendance-grid', { rows: attendanceGrid.rows, dateLabels: attendanceGrid.dateLabels, summary: attendanceGrid.summary, endpoint: '/admin/rosters/class-' + cls.id + '/attendance' }) %>
+          <%# Email/Text columns and student info, same as the Teacher
+              Portal class page (public/js/teacher-class-contact.js). %>
+          <%- include('partials/class-attendance-grid', { rows: attendanceGrid.rows, dateLabels: attendanceGrid.dateLabels, summary: attendanceGrid.summary, endpoint: '/admin/rosters/class-' + cls.id + '/attendance', contactClassId: cls.id, contactStudentIds: attendanceGrid.contactStudentIds, contactChannels: ['email', 'text'] }) %>
+          <%- include('partials/teacher-class-contact-dialogs', { cls, contactBase: '/admin/class-schedule/classes/' + cls.id, senderChoices }) %>
           <script src="/js/attendance-grid.js"></script>
+          <script src="/js/teacher-class-contact.js"></script>
         <% } %>
       </div>
     <% } else if (activeTab === 'grades') { %>

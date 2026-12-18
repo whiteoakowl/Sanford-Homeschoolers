@@ -127,3 +127,40 @@
     });
   }
 })();
+
+// Trash icon on an existing parent/child block: asks first, then marks the
+// person to be deleted on Save (the block's fields hide, with an Undo).
+(function () {
+  function parts(block) {
+    return {
+      flag: block.querySelector('[data-delete-family-member-flag]'),
+      note: block.querySelector('[data-delete-family-member-note]'),
+      grid: block.querySelector('.member-form-grid'),
+    };
+  }
+  document.addEventListener('click', function (e) {
+    const del = e.target.closest('[data-delete-family-member]');
+    if (del) {
+      const block = del.closest('[data-adult-block], [data-child-block]');
+      if (!block) return;
+      const name = del.getAttribute('data-member-name') || 'this person';
+      if (!window.confirm('Delete ' + name + '? They will be removed when you save. Someone with payment history is archived instead.')) return;
+      const p = parts(block);
+      if (p.flag) p.flag.value = '1';
+      if (p.note) p.note.hidden = false;
+      if (p.grid) p.grid.hidden = true;
+      del.hidden = true;
+      return;
+    }
+    const undo = e.target.closest('[data-undo-delete-family-member]');
+    if (undo) {
+      const block = undo.closest('[data-adult-block], [data-child-block]');
+      const p = parts(block);
+      if (p.flag) p.flag.value = '';
+      if (p.note) p.note.hidden = true;
+      if (p.grid) p.grid.hidden = false;
+      const btn = block.querySelector('[data-delete-family-member]');
+      if (btn) btn.hidden = false;
+    }
+  });
+})();

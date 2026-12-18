@@ -1,0 +1,16 @@
+<%# Text message permission under each parent on the edit pages - a real
+    request: "When editing the member profile on admin or member side, they
+    should see the check box and permission description for sending text
+    messages. This should be listed under each parent section." Same wording
+    as the membership request form (views/portal-register.ejs smsOptIn),
+    saved to members.sms_consent (utils/memberFamilyEdit.js saveSmsConsent).
+    Locals: fieldName (checkbox name), shownName (hidden marker name),
+    checked. %>
+<div class="member-form-full sms-consent-field">
+  <span class="checkbox-group-label">Text Messages</span>
+  <input type="hidden" name="<%= shownName %>" value="1" />
+  <label class="checkbox-option checkbox-option-top-align">
+    <input type="checkbox" name="<%= fieldName %>" value="1" <%= checked ? 'checked' : '' %> />
+    Sanford Homeschoolers may send SMS text messages to the phone number above for co-op announcements, event reminders, and schedule changes. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out or HELP for help. See our <a href="/privacy-policy" target="_blank">Privacy Policy</a> and <a href="/terms-and-conditions" target="_blank">Terms and Conditions</a>.
+  </label>
+</div>

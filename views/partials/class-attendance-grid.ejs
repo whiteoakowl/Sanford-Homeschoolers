@@ -36,7 +36,7 @@
               <%# A real request: "Class roster email and text column should
                   be icon only and much smaller width." %>
               <th class="contact-col">
-                <button type="button" class="contact-col-btn" data-contact-send="<%= ch %>" aria-label="<%= ch === 'email' ? 'Send Email' : 'Send Text' %>" title="<%= ch === 'email' ? 'Send Email' : 'Send Text' %>"><svg class="icon"><use href="#icon-<%= ch === 'email' ? 'mail' : 'message-square' %>"/></svg></button>
+                <button type="button" class="contact-col-btn" data-contact-send="<%= ch %>" aria-label="<%= ch === 'email' ? 'Send Email' : 'Send Text' %>" title="<%= ch === 'email' ? 'Send Email' : 'Send Text' %>"><svg class="icon"><use href="#icon-<%= ch === 'email' ? 'mail' : 'smartphone' %>"/></svg></button>
                 <input type="checkbox" class="contact-col-all" data-contact-all="<%= ch %>" aria-label="Select the whole class for <%= ch === 'email' ? 'email' : 'text' %>" title="Select all" />
               </th>
             <% }); %>

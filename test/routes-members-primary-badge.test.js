@@ -72,7 +72,7 @@ test('Main Admin Members list: no inline Primary badge, search bar sits next to 
   // one row's own substring (nested <div>s inside the dialog make that
   // fragile now - see test/routes-main-admin-members-mobile-button-
   // order.test.js's own comment on why).
-  assert.match(res.text, /class="category-filter"/);
+  assert.match(res.text, /class="member-filter-field"/);
 });
 
 test('Co-op Admin Members list: no inline Primary badge, Filter moved into the button toolbar same as Main Admin', async () => {

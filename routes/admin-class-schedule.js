@@ -695,6 +695,7 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     if (roster) {
       const dates = await rosterDates(await ensureDayRoster(cls.day, 'student', cls.semester_id));
       attendanceGrid = await buildRosterGridData(roster, dates);
+      attendanceGrid.contactStudentIds = await require('../utils/classContact').enrolledStudentIds(cls.id);
     }
   }
 
@@ -703,7 +704,9 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
     : null;
 
   const lockAllSettings = await classGlobalSettings();
+  const senderChoices = attendanceGrid ? await require('../utils/emailSenders').senderChoices({ ownEmail: (req.portalAccount && req.portalAccount.email) || null }) : null;
   res.render('admin-class-schedule-manage', {
+    senderChoices,
     lockAllByGrade: !!lockAllSettings.defaultLockByGrade,
     lockAllByAge: !!lockAllSettings.defaultLockByAge,
     title: `Manage - ${cls.class_name}`,
@@ -749,6 +752,65 @@ router.get('/class-schedule/classes/:id/manage', requireFullAdmin, async (req, r
 // board here rather than reusing the existing Main Admin/portal forums
 // feature, which lives entirely under a different login this page's own
 // admin session doesn't carry).
+// A real request: "Make sure class rosters have the email and text column
+// in co-op admin portal as well." Same Email/Text columns and student info
+// pop-up as the Teacher Portal class page (utils/classContact.js), for any
+// class. The class's Teachers Can Email/Text Parents settings only limit
+// teachers, not admins. Emails get the From/Reply-To pickers every admin
+// email screen has (utils/emailSenders.js).
+router.get('/class-schedule/classes/:id/students/:studentId/info', requireFullAdmin, async (req, res) => {
+  const classContact = require('../utils/classContact');
+  const student = await classContact.enrolledStudent(parseInt(req.params.id, 10), parseInt(req.params.studentId, 10));
+  if (!student) return res.status(404).send('Not found');
+  res.render('partials/teacher-student-info', {
+    student,
+    age: ageFromBirthday(student.birthday),
+    birthdayLabel: student.birthday ? formatDateLabel(student.birthday) : null,
+    parents: await classContact.parentsOfStudent(student),
+  });
+});
+
+router.post('/class-schedule/classes/:id/message', requireFullAdmin, async (req, res) => {
+  const classContact = require('../utils/classContact');
+  const emailComposer = require('../utils/emailComposer');
+  const textComposer = require('../utils/textComposer');
+  const emailSenders = require('../utils/emailSenders');
+  const { MAX_SMS_LENGTH } = require('../utils/smsProvider');
+  const cls = await db.prepare('SELECT id, class_name FROM classes WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!cls) return res.status(404).json({ ok: false, error: 'Class not found.' });
+  const fail = (error) => res.status(422).json({ ok: false, error });
+  const channel = req.body.channel === 'text' ? 'text' : 'email';
+  const subject = String(req.body.subject || '').trim();
+  const body = String(req.body.body || '').trim();
+  if (channel === 'email' && !subject) return fail('Please add a subject.');
+  if (!body) return fail('Please write a message.');
+  if (channel === 'text' && body.length > MAX_SMS_LENGTH) return fail(`A text can be at most ${MAX_SMS_LENGTH} characters.`);
+  const studentIds = [...new Set([].concat(req.body.studentIds || []).map((v) => parseInt(v, 10)).filter(Boolean))];
+  if (!studentIds.length) return fail('Select at least one student.');
+  const recipientAccountIds = await classContact.parentAccountIdsFor(cls.id, studentIds);
+  if (!recipientAccountIds.length) return fail('None of the selected students have a parent with a portal account to send to.');
+  const common = { recipientAccountIds, sentByAccountId: (req.portalAccount && req.portalAccount.id) || null, sentByPortal: 'coop_admin' };
+  const result =
+    channel === 'text'
+      ? await textComposer.createAndSend({ ...common, body })
+      : await emailComposer.createAndSend({
+          ...common,
+          subject,
+          bodyHtml: sanitizePostBody(`<p>${escapeContactHtml(body).replace(/\n/g, '<br>')}</p><p>- ${escapeContactHtml(cls.class_name)}</p>`),
+          replyTo: emailSenders.pickedReplyTo(req.body),
+          fromEmail: await emailSenders.pickedFrom(req.body.fromEmail),
+        });
+  const n = result.recipientCount;
+  const d = result.delivery;
+  const unsent = d ? d.failed + d.skipped : 0;
+  const note = unsent ? ` ${unsent} email${unsent === 1 ? '' : 's'} could not be sent${d.problems.length ? ` (${d.problems.join('; ')})` : ''}.` : '';
+  res.json({ ok: true, recipientCount: n, message: `${channel === 'text' ? 'Text' : 'Email'} sent to ${n} parent${n === 1 ? '' : 's'}.${note}` });
+});
+
+function escapeContactHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 router.post('/class-schedule/classes/:id/chat', requireFullAdmin, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const back = `/admin/class-schedule/classes/${id}/manage?tab=chat`;

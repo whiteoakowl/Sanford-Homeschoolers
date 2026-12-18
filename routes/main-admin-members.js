@@ -68,8 +68,9 @@ const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberSche
 const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles, addMemberRoles } = require('../utils/portalPermissions');
 const { setFamilySections, addFamilySections } = require('../utils/sections');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
+const memberFiltersLib = require('../utils/memberFilters');
 const { hashPassword, findAccountByEmail, ensurePortalAccountForMember, loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
-const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
+const { familyEditSections, applyFamilyEditSubmission, saveOwnSmsConsent } = require('../utils/memberFamilyEdit');
 const {
   resolveFamilyId: resolveIntakeFamilyId,
   createParentMember,
@@ -366,11 +367,13 @@ router.get('/', async (req, res) => {
   const roleFilter = [].concat(req.query.roleIds || []).map((v) => parseInt(v, 10)).filter(Boolean);
   const registeredFilter = ['yes', 'no'].includes(req.query.registered) ? req.query.registered : '';
 
-  let withRosters = (await membersWithDetails(typeFilter, familyFilter))
+  // Type, grade, age, family, member and semester (utils/memberFilters.js).
+  const memberFilters = memberFiltersLib.parseMemberFilters(req.query);
+  let withRosters = (await membersWithDetails())
     .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
+  withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFilters);
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
-  if (memberIdFilter) withRosters = withRosters.filter((m) => m.id === memberIdFilter);
   if (sectionFilter.length > 0) {
     const sectionIdsByMember = await sectionIdsForMembers(withRosters.map((m) => m.id));
     withRosters = withRosters.filter((m) => sectionFilter.some((id) => (sectionIdsByMember[m.id] || new Set()).has(id)));
@@ -391,6 +394,7 @@ router.get('/', async (req, res) => {
   // should stay together... each member list page doesn't have to be an
   // exact number of members" - see utils/pagination.js's own comment.
   const pagination = paginate(withRosters, parsePage(req.query.page), pageSize, memberFamilyGroupKey);
+  const memberFilterQs = memberFiltersLib.memberFilterQuery(memberFilters);
 
   // sections/roles also back the "Bulk Edit" dialog's own Add to
   // Section(s)/Portal(s) checkboxes (public/js/members-bulk-edit.js) -
@@ -427,9 +431,7 @@ router.get('/', async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref:
       `/main-admin/members?tab=${activeTab}&` +
-      (typeFilter ? `type=${typeFilter}&` : '') +
-      (familyFilter ? `family=${familyFilter}&` : '') +
-      (memberIdFilter ? `memberId=${memberIdFilter}&` : '') +
+      (memberFilterQs ? `${memberFilterQs}&` : '') +
       sectionFilter.map((id) => `sectionIds=${id}&`).join('') +
       roleFilter.map((id) => `roleIds=${id}&`).join('') +
       (registeredFilter ? `registered=${registeredFilter}&` : '') +
@@ -437,6 +439,9 @@ router.get('/', async (req, res) => {
     typeFilter,
     familyFilter,
     memberIdFilter,
+    memberFilters,
+    memberFilterQs,
+    memberFilterOptions: await memberFilterOptions(),
     sectionFilter,
     roleFilter,
     registeredFilter,
@@ -446,6 +451,7 @@ router.get('/', async (req, res) => {
     allMemberNames,
     sections,
     roles,
+    bulkPortalOptions: bulkPortalOptions(roles),
     sectionIdsByMember,
     portalStatusByMember,
     avatarColorFor,
@@ -473,9 +479,10 @@ router.get('/print', async (req, res) => {
   // preview shows the ARCHIVED list, not the live one.
   const showArchived = req.query.archived === '1';
 
-  let withRosters = (await membersWithDetails(typeFilter, familyFilter))
+  let withRosters = (await membersWithDetails())
     .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
+  withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFiltersLib.parseMemberFilters(req.query));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
 
   const sections = await db.prepare('SELECT * FROM sections ORDER BY LOWER(name)').all();
@@ -507,9 +514,10 @@ router.get('/download.pdf', async (req, res) => {
   const q = (req.query.q || '').trim().toLowerCase();
   const showArchived = req.query.archived === '1';
 
-  let withRosters = (await membersWithDetails(typeFilter, familyFilter))
+  let withRosters = (await membersWithDetails())
     .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
+  withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFiltersLib.parseMemberFilters(req.query));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
 
   const sections = await db.prepare('SELECT * FROM sections ORDER BY LOWER(name)').all();
@@ -537,13 +545,13 @@ router.get('/download.pdf', async (req, res) => {
 // via the shared utils/memberImport.js.
 router.get('/export.csv', async (req, res) => {
   const typeFilter = MEMBER_TYPES.includes(req.query.type) ? req.query.type : '';
-  const familyFilter = parseInt(req.query.family, 10) || null;
   // A real request: "members, archive. add export, print and pdf icons" -
   // the Archive tab's own copy carries archived=1 so this exports the
   // ARCHIVED list specifically, instead of the live/import-ready export
   // every member (active or not) below already defaults to.
   const showArchived = req.query.archived === '1';
-  let members = await membersWithDetails(typeFilter, familyFilter);
+  let members = (await membersWithDetails()).map((m) => ({ ...m, age: ageFromBirthday(m.birthday) }));
+  members = await memberFiltersLib.applyMemberFilters(members, memberFiltersLib.parseMemberFilters(req.query));
   if (showArchived) members = members.filter((m) => Number(m.active) === 0);
   const lines = memberImport.buildMembersExportCsvLines(members);
   sendCsv(res, `${showArchived ? 'archive' : 'members'}${typeFilter ? '-' + typeFilter : ''}.csv`, lines);
@@ -984,9 +992,33 @@ router.post('/bulk-add-sections', async (req, res) => {
   res.redirect(membersRedirectUrl(req, { notice: `Added ${memberIds.length} member(s) to ${sectionIds.length} section(s).` }));
 });
 
+// Choices for the Filter popup's dropdowns.
+async function memberFilterOptions() {
+  return {
+    types: memberFiltersLib.MEMBER_TYPE_OPTIONS,
+    grades: memberFiltersLib.GRADE_OPTIONS,
+    ages: memberFiltersLib.CHILD_AGE_OPTIONS,
+    semesters: await require('../utils/classSchedule').listSemesters(),
+  };
+}
+
+// Bulk Edit > Add to Portal(s) choices, in the Portal Choosing page's
+// order. A real request: "Bulk edit members. Add to portal. Family school
+// management portal is not listed as an option." Family School Management
+// has no role of its own - it comes with the Parent Portal role
+// (routes/portal-auth.js expandPortalRoles) - so its checkbox sends
+// "family_school" and grants that role.
+function bulkPortalOptions(roles) {
+  const options = roles.map((r) => ({ value: String(r.id), label: r.label, key: r.key }));
+  if (roles.some((r) => r.key === 'parent')) options.push({ value: 'family_school', label: 'Family School Management', key: 'family_school' });
+  return require('../utils/portalAuth').sortByPortalSwitcherOrder(options, (o) => o.key);
+}
+
 router.post('/bulk-add-roles', async (req, res) => {
   const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  const roleIds = [].concat(req.body.roleIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
+  const picked = [].concat(req.body.roleIds || []);
+  const parentRole = picked.includes('family_school') ? await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get() : null;
+  const roleIds = [...new Set(picked.map((id) => (id === 'family_school' ? parentRole && parentRole.id : parseInt(id, 10))).filter(Boolean))];
   let granted = 0;
   for (const memberId of memberIds) {
     if (await addMemberRoles(memberId, roleIds, req.portalAccount.id)) granted++;
@@ -1734,6 +1766,7 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   // non-transactional posture the rest of this route already has), so a
   // problem with one Additional Parent/Children block never blocks this
   // member's own already-valid edits from saving.
+  await saveOwnSmsConsent(id, req.body);
   const familyError = await applyFamilyEditSubmission(req, {
     familyId: finalFamilyId,
     address: { address: f.address, address2: f.address2, city: f.city, state: f.state, zip: f.zip },

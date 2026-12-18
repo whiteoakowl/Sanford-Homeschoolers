@@ -134,7 +134,10 @@ var otherChildren = famChildren.filter(function(m) { return m.id !== member.id; 
       <p class="hint">—</p>
     <% } else { %>
       <ul class="member-profile-plain-list">
-        <% memberPortalRoles.forEach(function(r) { %><li><%= r.label %></li><% }); %>
+        <%# Family School Management comes with the Parent Portal role
+            (routes/portal-auth.js expandPortalRoles), so it's listed right
+            after it, same as the Edit page shows it. %>
+        <% memberPortalRoles.forEach(function(r) { %><li><%= r.label %></li><% if (r.key === 'parent') { %><li>Family School Management</li><% } %><% }); %>
       </ul>
     <% } %>
   </section>

@@ -50,9 +50,8 @@ test('the Members page has a Filter button (not a plain dropdown) that opens a d
   assert.doesNotMatch(page.text, /<select id="type-select"/);
   assert.match(page.text, /<button type="button" class="roster-action-btn" onclick="document\.getElementById\('members-filter-dialog'\)\.showModal\(\)">/);
   assert.match(page.text, /<dialog id="members-filter-dialog" class="member-picker-dialog">/);
-  assert.match(page.text, /<input type="radio" name="type" value="parent"/);
-  assert.match(page.text, /<input type="radio" name="type" value="student"/);
-  assert.match(page.text, /<input type="radio" name="type" value="admin"/);
+  // Later: Member Type is a multiple-choice dropdown (utils/memberFilters.js).
+  for (const t of ['parent', 'primary_parent', 'student', 'teacher', 'admin']) assert.match(page.text, new RegExp(`name="types" value="${t}"`));
   assert.match(page.text, new RegExp(`<option value="${familyId}"[^>]*>Filter Popup Family Family</option>`));
 });
 
@@ -63,7 +62,7 @@ test('the Filter button label and the dialog pre-select the currently applied Ty
   const res = await request(app).get(`/main-admin/members?tab=members&type=student&family=${familyId}`).set('Cookie', cookie);
   assert.equal(res.status, 200);
   assert.match(res.text, /Filter: Student, Preselect Family Family/);
-  assert.match(res.text, /<input type="radio" name="type" value="student" checked/);
+  assert.match(res.text, /name="types" value="student" checked/);
   assert.match(res.text, new RegExp(`<option value="${familyId}" selected>Preselect Family Family</option>`));
 });
 

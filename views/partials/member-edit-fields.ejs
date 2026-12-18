@@ -73,6 +73,9 @@ const ownFields = isStudentType ? (typeof childFields !== 'undefined' ? childFie
     <label>Phone Number
       <input type="tel" name="phone" value="<%= member.phone || '' %>" placeholder="555-123-4567" />
     </label>
+    <% if (!isStudentType) { %>
+      <%- include('sms-consent-checkbox', { fieldName: 'smsConsent', shownName: 'smsConsentShown', checked: !!member.sms_consent }) %>
+    <% } %>
     <label class="member-form-full">Address
       <input type="text" name="address" value="<%= member.address || '' %>" />
     </label>

@@ -400,6 +400,11 @@ router.get('/rosters', requireAdmin, async (req, res) => {
     topTab: classId ? 'classes' : day,
     view: 'grid',
     classId,
+    // Class rosters get the Email/Text columns (a real request: "Make sure
+    // class rosters have the email and text column in co-op admin portal
+    // as well") - see views/partials/teacher-class-contact-dialogs.ejs.
+    contactStudentIds: classId ? await require('../utils/classContact').enrolledStudentIds(classId) : [],
+    senderChoices: classId ? await require('../utils/emailSenders').senderChoices({ ownEmail: (req.portalAccount && req.portalAccount.email) || null }) : null,
     day,
     role,
     tabLabel,

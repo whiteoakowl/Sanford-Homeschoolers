@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
+const memberFiltersLib = require('../utils/memberFilters');
 const router = express.Router();
 const multer = require('../utils/stagedMulter');
 const db = require('../db');
@@ -37,8 +38,6 @@ const {
   membersWithDetails,
   byLastName,
   avatarColorFor,
-  teacherMemberIds,
-  assistantMemberIds,
 } = require('../utils/members');
 const { GRADE_LEVELS, CLASS_DAY_LABELS_FULL, listActiveClassDays, listSemesters } = require('../utils/classSchedule');
 const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
@@ -52,7 +51,7 @@ const { familySectionNamesForMembers, setFamilySections } = require('../utils/se
 const memberImport = require('../utils/memberImport');
 const { clearVolunteerMembershipIfNotParent } = require('../utils/volunteers');
 const { uploadIntakePhotos } = require('../utils/memberIntake');
-const { familyEditSections, applyFamilyEditSubmission } = require('../utils/memberFamilyEdit');
+const { familyEditSections, applyFamilyEditSubmission, saveOwnSmsConsent } = require('../utils/memberFamilyEdit');
 const membershipFormFields = require('../utils/membershipFormFields');
 const { rememberMemberListUrl, memberListBackUrl } = require('../utils/memberListBack');
 
@@ -205,7 +204,7 @@ async function filteredMembersForPrint(req) {
         .all(...semesterArgs)
     ).map((r) => r.familyId)
   );
-  const filteredMembers = (await membersWithDetails(typeFilter, familyFilter))
+  const filteredMembers = (await membersWithDetails())
     .filter((m) => Number(m.active) === 1)
     .filter((m) => enrolledStudentIds.has(m.id) || (m.family_id != null && qualifyingFamilyIds.has(m.family_id)));
   // A real request: "this will then add their admin title label next to
@@ -214,8 +213,6 @@ async function filteredMembersForPrint(req) {
   const adminTitlesByMember = await adminPositionTitlesForMembers(filteredMembers.map((m) => m.id));
   // Teachers/assistants of the semester being viewed (the current default
   // semester unless another is picked).
-  const teacherIds = roleFilter === 'teacher' ? await teacherMemberIds(semesterFilter) : null;
-  const assistantIds = roleFilter === 'assistant' ? await assistantMemberIds(semesterFilter) : null;
   // Mobile shows which day(s) a member is actually on instead of the
   // Type column (a real request: "on mobile the column type shouldn't
   // be there. It should read whether they are on Wednesday or Monday
@@ -229,8 +226,10 @@ async function filteredMembersForPrint(req) {
     rosterDays: [...new Set(m.rosters.map((r) => r.schedule_day).filter(Boolean))],
   }));
   if (dayFilter) withRosters = withRosters.filter((m) => m.rosterDays.includes(dayFilter));
-  if (teacherIds) withRosters = withRosters.filter((m) => teacherIds.has(m.id));
-  if (assistantIds) withRosters = withRosters.filter((m) => assistantIds.has(m.id));
+  // Type (incl. teacher/class assistant for the semester being viewed),
+  // grade, age, family, member and signed-up semester (utils/memberFilters.js).
+  const memberFilters = memberFiltersLib.parseMemberFilters(req.query);
+  withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFilters, { staffSemesterId: semesterFilter });
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
   // Each row shows its family's sections (not rosters) - a real request.
   const sectionsByMember = await familySectionNamesForMembers(withRosters);
@@ -242,7 +241,7 @@ async function filteredMembersForPrint(req) {
     .filter((m) => enrolledStudentIds.has(m.id) || (m.family_id != null && qualifyingFamilyIds.has(m.family_id)))
     .sort(byLastName)
     .map((m) => ({ id: m.id, name: m.name, member_type: m.member_type }));
-  return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster };
+  return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster, memberFilters };
 }
 
 // ?semesterId=<id> | 'all'; with none, the current default semester.
@@ -256,7 +255,8 @@ async function memberSemesterFilter(req) {
 
 router.get('/members', async (req, res) => {
   rememberMemberListUrl(req, '/admin/members');
-  const { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster } = await filteredMembersForPrint(req);
+  const { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster, memberFilters } = await filteredMembersForPrint(req);
+  const memberFilterQs = memberFiltersLib.memberFilterQuery(memberFilters);
   const semesterQs = req.query.semesterId === 'all' ? 'all' : semesterFilter ? String(semesterFilter) : '';
   // The on-screen table only gets the current page's slice - the print
   // table (admin-members-print.ejs) still gets every filtered member,
@@ -288,15 +288,22 @@ router.get('/members', async (req, res) => {
     viewingAll: pageSize === Infinity,
     baseHref:
       '/admin/members?' +
-      (typeFilter ? `type=${typeFilter}&` : '') +
-      (familyFilter ? `family=${familyFilter}&` : '') +
+      (memberFilterQs ? `${memberFilterQs}&` : '') +
       (dayFilter ? `day=${dayFilter}&` : '') +
-      (roleFilter ? `role=${roleFilter}&` : '') +
       (q ? `q=${encodeURIComponent(q)}&` : '') +
       (semesterQs ? `semesterId=${semesterQs}&` : ''),
     semesterQs,
     semesterFilter,
     semesterRoster,
+    memberFilters,
+    memberFilterQs,
+    memberFilterOptions: {
+      types: memberFiltersLib.MEMBER_TYPE_OPTIONS,
+      grades: memberFiltersLib.GRADE_OPTIONS,
+      ages: memberFiltersLib.CHILD_AGE_OPTIONS,
+      semesters: await listSemesters(),
+    },
+    allMemberNames: semesterRoster.map((m) => ({ id: m.id, name: m.name })).sort((a, b) => String(a.name).localeCompare(String(b.name))),
     semesters: await listSemesters(),
     typeFilter,
     familyFilter,
@@ -397,8 +404,8 @@ router.get('/members/:id/schedule-fragment', async (req, res) => {
 // subset shown in the on-screen table.
 router.get('/members/export.csv', async (req, res) => {
   const typeFilter = MEMBER_TYPES.includes(req.query.type) ? req.query.type : '';
-  const familyFilter = parseInt(req.query.family, 10) || null;
-  const members = await membersWithDetails(typeFilter, familyFilter);
+  let members = (await membersWithDetails()).map((m) => ({ ...m, age: ageFromBirthday(m.birthday) }));
+  members = await memberFiltersLib.applyMemberFilters(members, memberFiltersLib.parseMemberFilters(req.query));
   const lines = memberImport.buildMembersExportCsvLines(members);
   sendCsv(res, `members${typeFilter ? '-' + typeFilter : ''}.csv`, lines);
 });
@@ -924,6 +931,7 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   // own separate, older session-based login has no portal account to
   // attribute a NEW family member's account to (same as every other
   // ensurePortalAccountForMember caller in this file already leaves it).
+  await saveOwnSmsConsent(id, req.body);
   const familyError = await applyFamilyEditSubmission(req, {
     familyId: f.familyId,
     address: { address: f.address, address2: f.address2, city: f.city, state: f.state, zip: f.zip },

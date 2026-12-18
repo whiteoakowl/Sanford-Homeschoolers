@@ -19,8 +19,8 @@
     <%
       // Export still needs every filter dimension on its own URL.
       function memberHref(overrides) {
-        var params = Object.assign({ type: typeFilter, family: familyFilter, day: dayFilter, role: roleFilter, q: q, semesterId: semesterQs }, overrides);
-        var qs = Object.keys(params).filter(function (k) { return params[k]; }).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+        var params = Object.assign({ day: dayFilter, q: q, semesterId: semesterQs }, overrides);
+        var qs = [memberFilterQs].concat(Object.keys(params).filter(function (k) { return params[k]; }).map(function (k) { return k + '=' + encodeURIComponent(params[k]); })).filter(Boolean).join('&');
         return '/admin/members' + (qs ? '?' + qs : '');
       }
 
@@ -32,16 +32,24 @@
       // since this page (unlike Main Admin's) filters by those too.
       // Print preview (below) carries every filter dimension this page
       // has, same shape as Export CSV's own inline querystring above.
-      var printQs = [typeFilter ? 'type=' + typeFilter : '', familyFilter ? 'family=' + familyFilter : '', dayFilter ? 'day=' + dayFilter : '', roleFilter ? 'role=' + roleFilter : '', q ? 'q=' + encodeURIComponent(q) : '', semesterQs ? 'semesterId=' + semesterQs : ''].filter(Boolean).join('&');
-      const selectedFamily = families.find(function (f) { return f.id === familyFilter; });
+      var printQs = [memberFilterQs, dayFilter ? 'day=' + dayFilter : '', q ? 'q=' + encodeURIComponent(q) : '', semesterQs ? 'semesterId=' + semesterQs : ''].filter(Boolean).join('&');
+      var mf = memberFilters;
+      var typeLabels = {};
+      memberFilterOptions.types.forEach(function (o) { typeLabels[o.value] = o.label; });
       const filterLabelParts = [];
-      if (typeFilter === 'parent') filterLabelParts.push('Parent');
-      else if (typeFilter === 'student') filterLabelParts.push('Student');
-      else if (typeFilter === 'admin') filterLabelParts.push('Admin');
+      if (mf.types.length === 1) filterLabelParts.push(typeLabels[mf.types[0]]);
+      else if (mf.types.length > 1) filterLabelParts.push(mf.types.length + ' Types');
+      if (mf.grades.length === 1) filterLabelParts.push(mf.grades[0]);
+      else if (mf.grades.length > 1) filterLabelParts.push(mf.grades.length + ' Grades');
+      if (mf.ages.length === 1) filterLabelParts.push('Age ' + mf.ages[0]);
+      else if (mf.ages.length > 1) filterLabelParts.push(mf.ages.length + ' Ages');
       if (dayFilter) filterLabelParts.push(dayLabels[dayFilter]);
-      if (roleFilter === 'teacher') filterLabelParts.push('Teacher');
-      else if (roleFilter === 'assistant') filterLabelParts.push('Class Assistant');
+      const selectedFamily = families.find(function (f) { return f.id === mf.familyId; });
       if (selectedFamily) filterLabelParts.push(selectedFamily.name + ' Family');
+      const selectedMember = allMemberNames.find(function (m) { return m.id === mf.memberId; });
+      if (selectedMember) filterLabelParts.push(selectedMember.name);
+      const selectedSignedUp = memberFilterOptions.semesters.find(function (x) { return x.id === mf.semesterId; });
+      if (selectedSignedUp) filterLabelParts.push(selectedSignedUp.title);
     %>
 
     <% if (error) { %>
@@ -89,10 +97,13 @@
     <div class="members-search-filter-row no-print">
       <form method="GET" action="/admin/members" class="members-search-bar">
         <input type="hidden" name="semesterId" value="<%= semesterQs %>" />
-        <input type="hidden" name="type" value="<%= typeFilter %>" />
-        <input type="hidden" name="family" value="<%= familyFilter || '' %>" />
+        <% memberFilters.types.forEach(function(v) { %><input type="hidden" name="types" value="<%= v %>" /><% }); %>
+        <% memberFilters.grades.forEach(function(v) { %><input type="hidden" name="grades" value="<%= v %>" /><% }); %>
+        <% memberFilters.ages.forEach(function(v) { %><input type="hidden" name="ages" value="<%= v %>" /><% }); %>
+        <input type="hidden" name="family" value="<%= memberFilters.familyId || '' %>" />
+        <input type="hidden" name="memberId" value="<%= memberFilters.memberId || '' %>" />
+        <input type="hidden" name="signedUpSemesterId" value="<%= memberFilters.semesterId || '' %>" />
         <input type="hidden" name="day" value="<%= dayFilter %>" />
-        <input type="hidden" name="role" value="<%= roleFilter %>" />
         <svg class="icon"><use href="#icon-search"/></svg>
         <input type="search" name="q" value="<%= q %>" placeholder="Search members&hellip;" aria-label="Search members" />
       </form>
@@ -102,40 +113,18 @@
       <form method="GET" action="/admin/members">
         <h3>Filter Members</h3>
         <input type="hidden" name="semesterId" value="<%= semesterQs %>" />
-        <div class="radio-group">
-          <label class="checkbox-option"><input type="radio" name="type" value="" <%= !typeFilter ? 'checked' : '' %> /> All</label>
-          <label class="checkbox-option"><input type="radio" name="type" value="parent" <%= typeFilter === 'parent' ? 'checked' : '' %> /> Parent</label>
-          <label class="checkbox-option"><input type="radio" name="type" value="student" <%= typeFilter === 'student' ? 'checked' : '' %> /> Student</label>
-          <label class="checkbox-option"><input type="radio" name="type" value="admin" <%= typeFilter === 'admin' ? 'checked' : '' %> /> Admin</label>
-        </div>
-        <div class="category-filter">
-          <label for="members-filter-day-select">Roster Day</label>
-          <select id="members-filter-day-select" name="day">
-            <option value="">Any Day</option>
-            <% activeDays.forEach(function(d) { %>
-              <option value="<%= d %>" <%= dayFilter === d ? 'selected' : '' %>><%= dayLabels[d] %></option>
-            <% }); %>
-          </select>
-        </div>
-        <div class="category-filter">
-          <label for="members-filter-role-select">Role</label>
-          <select id="members-filter-role-select" name="role">
-            <option value="">Any Role</option>
-            <option value="teacher" <%= roleFilter === 'teacher' ? 'selected' : '' %>>Teacher</option>
-            <option value="assistant" <%= roleFilter === 'assistant' ? 'selected' : '' %>>Class Assistant</option>
-          </select>
-        </div>
-        <% if (families.length > 0) { %>
-          <div class="category-filter">
-            <label for="members-filter-family-select">Family</label>
-            <select id="members-filter-family-select" name="family">
-              <option value="">All Families</option>
-              <% families.forEach(function(f) { %>
-                <option value="<%= f.id %>" <%= familyFilter === f.id ? 'selected' : '' %>><%= f.name %> Family</option>
+        <div class="member-filter-fields">
+          <%- include('partials/member-filter-fields', { memberFilters, memberFilterOptions, families, allMemberNames }) %>
+          <div class="member-filter-field">
+            <label class="member-filter-label" for="members-filter-day-select">Roster Day</label>
+            <select id="members-filter-day-select" name="day">
+              <option value="">Any Day</option>
+              <% activeDays.forEach(function(d) { %>
+                <option value="<%= d %>" <%= dayFilter === d ? 'selected' : '' %>><%= dayLabels[d] %></option>
               <% }); %>
             </select>
           </div>
-        <% } %>
+        </div>
         <div class="notes-dialog-actions">
           <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
           <button type="submit" class="primary-btn">Apply Filter</button>
@@ -167,7 +156,7 @@
             same icon-btn + icon-download/icon-printer pattern already
             used elsewhere (e.g. views/admin-accounting-list.ejs's own
             toolbar). %>
-        <a class="icon-btn" href="/admin/members/export.csv<%= (typeFilter || familyFilter) ? '?' : '' %><%= typeFilter ? 'type=' + typeFilter : '' %><%= (typeFilter && familyFilter) ? '&' : '' %><%= familyFilter ? 'family=' + familyFilter : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+        <a class="icon-btn" href="/admin/members/export.csv<%= printQs ? '?' + printQs : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
         <%# A real request: "all print button should show a print preview
             full real page on a page with a print button" - opens the
             dedicated admin-members-print.ejs view in a new tab instead of

@@ -48,8 +48,19 @@ const showLoginSection = typeof showLogin === 'undefined' || showLogin;
     <h3 data-adult-title></h3>
     <% if (!member) { %>
       <button type="button" class="icon-btn register-remove-adult" aria-label="Remove adult" title="Remove"><svg class="icon"><use href="#icon-trash"/></svg></button>
+    <% } else { %>
+      <%# A real request: "When editing a member in both admin portals and
+          parent portal. There should be a trash icon on each parent and
+          student listed to delete them if necessary." Marks this person
+          for deletion when the form is saved (public/js/member-family-
+          edit-form.js asks first; utils/memberFamilyEdit.js deletes). %>
+      <button type="button" class="icon-btn icon-btn-danger" data-delete-family-member data-member-name="<%= member.name %>" aria-label="Delete <%= member.name %>" title="Delete <%= member.name %>"><svg class="icon"><use href="#icon-trash"/></svg></button>
     <% } %>
   </div>
+  <% if (member) { %>
+    <input type="hidden" name="additionalParents[<%= index %>][delete]" value="" data-delete-family-member-flag />
+    <p class="alert alert-error" data-delete-family-member-note hidden><%= member.name %> will be deleted when you save. <button type="button" class="link-btn" data-undo-delete-family-member>Undo</button></p>
+  <% } %>
   <input type="hidden" name="additionalParents[<%= index %>][id]" value="<%= member ? member.id : '' %>" />
   <div class="member-form-grid">
     <label class="member-form-full">Photo
@@ -65,6 +76,7 @@ const showLoginSection = typeof showLogin === 'undefined' || showLogin;
     <label>Phone Number
       <input type="tel" name="additionalParents[<%= index %>][phone]" value="<%= m.phone || '' %>" placeholder="555-123-4567" />
     </label>
+    <%- include('sms-consent-checkbox', { fieldName: 'additionalParents[' + index + '][smsConsent]', shownName: 'additionalParents[' + index + '][smsConsentShown]', checked: !!(member && m.sms_consent) }) %>
   </div>
 
   <label class="checkbox-option">

@@ -3622,10 +3622,13 @@ form.member-edit-form-page { max-width: 960px; }
 .summary-noshow { background: var(--surface-muted, #eef1f5); color: var(--ink); }
 
 /* Per-member Totals at the end of each attendance row (views/partials/
-   attendance-row-totals.ejs): P, L, A and No Show counts, stacked. */
+   attendance-row-totals.ejs): P, L, A and No Show counts, side by side in
+   one row (a real request: "Present late absent and no show counts should
+   be in a row side by side on class rosters"). */
 .roster-row-totals-head { white-space: nowrap; }
 .roster-row-totals { white-space: nowrap; }
-.roster-row-total { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin: 0.1rem 0; }
+.roster-row-total { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin: 0 0.45rem 0 0; vertical-align: middle; }
+.roster-row-total:last-child { margin-right: 0; }
 .roster-row-total .summary-badge { min-width: 1.6rem; padding: 0.05rem 0.4rem; font-size: 0.8rem; }
 
 .roster-empty-state { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.25rem 1rem; }
@@ -6112,6 +6115,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .roster-scroll:has(.admins-table) { margin-top: 1rem; }
 /* Admins list: select column, header mail/text icons, per-row text icon. */
 .admins-table .admins-select-col { width: 1.75rem; text-align: center; }
+.admins-table .admins-select-col input[type=checkbox] { width: 0.85rem; height: 0.85rem; margin: 0; }
 .admins-table th .admins-header-icon { width: 1.75rem; height: 1.75rem; min-width: 0; padding: 0; margin-left: 0.25rem; vertical-align: middle; }
 .admins-table .admins-phone { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
 .admins-table .admins-text-link { width: 1.6rem; height: 1.6rem; min-width: 0; padding: 0; }
@@ -18886,11 +18890,12 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 /* Teacher class Attendance tab: Send Email / Send Text checkbox columns
    and the student info pop-up (views/partials/class-attendance-grid.ejs,
    teacher-student-info.ejs). */
-.roster-table .contact-col { text-align: center; white-space: nowrap; width: 2.25rem; min-width: 2.25rem; max-width: 2.25rem; padding-left: 0.2rem; padding-right: 0.2rem; }
-.roster-table td.contact-col input[type=checkbox] { width: 1.15rem; height: 1.15rem; }
+.roster-table .contact-col { text-align: center; white-space: nowrap; width: 2rem; min-width: 2rem; max-width: 2rem; padding-left: 0.15rem; padding-right: 0.15rem; }
+/* A real request: "Shrink the check boxes as well." */
+.roster-table td.contact-col input[type=checkbox] { width: 0.85rem; height: 0.85rem; margin: 0; }
 .contact-col-btn { display: flex; align-items: center; justify-content: center; margin: 0 auto 0.25rem; width: 1.75rem; height: 1.75rem; padding: 0; border-radius: 999px; border: 1px solid var(--brand, #2563eb); background: var(--brand-light, #eef4ff); color: var(--brand-dark, #1e3a8a); cursor: pointer; }
 .contact-col-btn .icon { width: 0.95rem; height: 0.95rem; }
-.contact-col-all { display: block; margin: 0 auto; width: 1rem; height: 1rem; }
+.contact-col-all { display: block; margin: 0 auto; width: 0.85rem; height: 0.85rem; }
 .roster-name-col .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--brand-dark, #1e3a8a); text-decoration: underline; cursor: pointer; text-align: left; }
 .teacher-student-info h3 { margin: 0 0 0.35rem; }
 .teacher-student-info h4 { margin: 1rem 0 0.35rem; }
@@ -20179,3 +20184,11 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 /* Email/Text Admins screens: the To list. */
 .admins-recipient-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
 .admins-recipient-list li { overflow-wrap: anywhere; }
+
+/* Members Filter popup (views/partials/member-filter-fields.ejs): one field
+   per row with room between them. */
+.member-filter-fields { display: grid; gap: 1rem; margin: 0.75rem 0 1.25rem; }
+.member-filter-field { display: grid; gap: 0.4rem; min-width: 0; }
+.member-filter-field select { width: 100%; }
+.member-filter-fields .member-filter-label { font-weight: 600; font-size: 1rem; color: inherit; margin: 0; }
+.member-filter-fields .radio-group { margin: 0; }

@@ -1,0 +1,48 @@
+<%# The shared Filter popup fields on both Members pages (utils/
+    memberFilters.js). A real request: "Child grade and age should be
+    dropdown menus to choose multiple like other pages. Add dropdown for
+    multiple choice again with parent, primary parent, student, teacher and
+    admin. Include choose a family dropdown. Include choosing a member
+    dropdown. Add dropdown to choose the semester they are signed up for...
+    Ensure adequate spacing between rows and features."
+    Locals: memberFilters, memberFilterOptions, families, allMemberNames. %>
+<% var mf = memberFilters; var mo = memberFilterOptions; var mfNames = typeof allMemberNames !== 'undefined' ? allMemberNames : []; %>
+<div class="member-filter-field">
+  <span class="member-filter-label">Member Type</span>
+  <%- include('multi-select-checkbox', { name: 'types', options: mo.types, selected: mf.types, placeholder: 'Any type' }) %>
+</div>
+<div class="member-filter-field">
+  <span class="member-filter-label">Child Grade</span>
+  <%- include('multi-select-checkbox', { name: 'grades', options: mo.grades, selected: mf.grades, placeholder: 'Any grade' }) %>
+</div>
+<div class="member-filter-field">
+  <span class="member-filter-label">Child Age</span>
+  <%- include('multi-select-checkbox', { name: 'ages', options: mo.ages, selected: mf.ages.map(String), placeholder: 'Any age' }) %>
+</div>
+<div class="member-filter-field">
+  <label class="member-filter-label" for="member-filter-family">Family</label>
+  <select id="member-filter-family" name="family">
+    <option value="">All Families</option>
+    <% families.forEach(function(f) { %>
+      <option value="<%= f.id %>" <%= mf.familyId === f.id ? 'selected' : '' %>><%= f.name %> Family</option>
+    <% }); %>
+  </select>
+</div>
+<div class="member-filter-field">
+  <label class="member-filter-label" for="member-filter-member">Member</label>
+  <select id="member-filter-member" name="memberId">
+    <option value="">Any Member</option>
+    <% mfNames.forEach(function(m) { %>
+      <option value="<%= m.id %>" <%= mf.memberId === m.id ? 'selected' : '' %>><%= m.name %></option>
+    <% }); %>
+  </select>
+</div>
+<div class="member-filter-field">
+  <label class="member-filter-label" for="member-filter-semester">Signed Up For Semester</label>
+  <select id="member-filter-semester" name="signedUpSemesterId">
+    <option value="">Any Semester</option>
+    <% mo.semesters.forEach(function(s) { %>
+      <option value="<%= s.id %>" <%= mf.semesterId === s.id ? 'selected' : '' %>><%= s.title %></option>
+    <% }); %>
+  </select>
+</div>

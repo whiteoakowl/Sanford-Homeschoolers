@@ -158,7 +158,7 @@
           (styles.css's own :has(#bulk-edit-btn) rule) to leave it and
           Filter the room they need. %>
       <div class="members-search-filter-row no-print">
-        <%- include('partials/members-type-filter', { activeTab, typeFilter, familyFilter, families, memberIdFilter, allMemberNames, sectionFilter, sections, roleFilter, roles, registeredFilter }) %>
+        <%- include('partials/members-type-filter', { activeTab, memberFilters, memberFilterOptions, families, allMemberNames, sectionFilter, sections, roleFilter, roles, registeredFilter }) %>
         <% if (activeTab === 'members') { %>
           <button type="button" class="roster-action-btn" id="bulk-edit-btn">Bulk Edit</button>
         <% } %>
@@ -169,16 +169,19 @@
             /download.pdf each take archived=1 to scope to this tab's own
             list instead of the live Members one. %>
         <% if (activeTab === 'archive') { %>
-          <a class="icon-btn" href="/main-admin/members/export.csv?archived=1<%= typeFilter ? '&type=' + typeFilter : '' %><%= familyFilter ? '&family=' + familyFilter : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
-          <a class="icon-btn" href="/main-admin/members/print?archived=1<%= typeFilter ? '&type=' + typeFilter : '' %><%= familyFilter ? '&family=' + familyFilter : '' %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
-          <a class="icon-btn" href="/main-admin/members/download.pdf?archived=1<%= typeFilter ? '&type=' + typeFilter : '' %><%= familyFilter ? '&family=' + familyFilter : '' %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+          <a class="icon-btn" href="/main-admin/members/export.csv?archived=1<%= memberFilterQs ? '&' + memberFilterQs : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+          <a class="icon-btn" href="/main-admin/members/print?archived=1<%= memberFilterQs ? '&' + memberFilterQs : '' %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+          <a class="icon-btn" href="/main-admin/members/download.pdf?archived=1<%= memberFilterQs ? '&' + memberFilterQs : '' %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
         <% } %>
 
         <form method="GET" action="/main-admin/members" class="members-search-bar">
           <input type="hidden" name="tab" value="<%= activeTab %>" />
-          <input type="hidden" name="type" value="<%= typeFilter %>" />
-          <input type="hidden" name="family" value="<%= familyFilter || '' %>" />
-          <input type="hidden" name="memberId" value="<%= memberIdFilter || '' %>" />
+          <% memberFilters.types.forEach(function(v) { %><input type="hidden" name="types" value="<%= v %>" /><% }); %>
+          <% memberFilters.grades.forEach(function(v) { %><input type="hidden" name="grades" value="<%= v %>" /><% }); %>
+          <% memberFilters.ages.forEach(function(v) { %><input type="hidden" name="ages" value="<%= v %>" /><% }); %>
+          <input type="hidden" name="family" value="<%= memberFilters.familyId || '' %>" />
+          <input type="hidden" name="memberId" value="<%= memberFilters.memberId || '' %>" />
+          <input type="hidden" name="signedUpSemesterId" value="<%= memberFilters.semesterId || '' %>" />
           <% (sectionFilter || []).forEach(function(id) { %><input type="hidden" name="sectionIds" value="<%= id %>" /><% }); %>
           <% (roleFilter || []).forEach(function(id) { %><input type="hidden" name="roleIds" value="<%= id %>" /><% }); %>
           <input type="hidden" name="registered" value="<%= registeredFilter || '' %>" />
@@ -221,7 +224,7 @@
                 same icon-btn + icon-download/icon-printer pattern already
                 used elsewhere (e.g. views/admin-accounting-list.ejs's own
                 toolbar). %>
-            <a class="icon-btn" href="/main-admin/members/export.csv<%= (typeFilter || familyFilter) ? '?' : '' %><%= typeFilter ? 'type=' + typeFilter : '' %><%= (typeFilter && familyFilter) ? '&' : '' %><%= familyFilter ? 'family=' + familyFilter : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+            <a class="icon-btn" href="/main-admin/members/export.csv<%= memberFilterQs ? '?' + memberFilterQs : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
             <%# A real request: "all print button should show a print
                 preview full real page on a page with a print button" -
                 opens the dedicated main-admin-members-print.ejs view in a
@@ -229,8 +232,8 @@
                 place (see routes/main-admin-members.js's own GET /print).
                 Carries the same Type/Family/search filters as Export CSV
                 above, plus the search box's own q. %>
-            <a class="icon-btn" href="/main-admin/members/print<%= (typeFilter || familyFilter || q) ? '?' : '' %><%= typeFilter ? 'type=' + typeFilter : '' %><%= (typeFilter && familyFilter) ? '&' : '' %><%= familyFilter ? 'family=' + familyFilter : '' %><%= ((typeFilter || familyFilter) && q) ? '&' : '' %><%= q ? 'q=' + encodeURIComponent(q) : '' %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
-            <a class="icon-btn" href="/main-admin/members/download.pdf<%= (typeFilter || familyFilter || q) ? '?' : '' %><%= typeFilter ? 'type=' + typeFilter : '' %><%= (typeFilter && familyFilter) ? '&' : '' %><%= familyFilter ? 'family=' + familyFilter : '' %><%= ((typeFilter || familyFilter) && q) ? '&' : '' %><%= q ? 'q=' + encodeURIComponent(q) : '' %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+            <a class="icon-btn" href="/main-admin/members/print<%= (function () { var x = [memberFilterQs, q ? 'q=' + encodeURIComponent(q) : ''].filter(Boolean).join('&'); return x ? '?' + x : ''; })() %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <a class="icon-btn" href="/main-admin/members/download.pdf<%= (function () { var x = [memberFilterQs, q ? 'q=' + encodeURIComponent(q) : ''].filter(Boolean).join('&'); return x ? '?' + x : ''; })() %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
           </div>
         </div>
 
@@ -267,10 +270,10 @@
 
             <div class="bulk-edit-subfields" id="bulk-edit-roles-fields" hidden>
               <p class="hint">Grant every checked member (with a portal account) these portal(s):</p>
-              <% roles.forEach(function(r) { %>
+              <% (typeof bulkPortalOptions !== 'undefined' ? bulkPortalOptions : roles.map(function(r) { return { value: r.id, label: r.label }; })).forEach(function(o) { %>
                 <label class="checkbox-option">
-                  <input type="checkbox" name="roleIds" value="<%= r.id %>" form="members-select-form" />
-                  <%= r.label %>
+                  <input type="checkbox" name="roleIds" value="<%= o.value %>" form="members-select-form" />
+                  <%= o.label %>
                 </label>
               <% }); %>
               <p class="hint">A member with no portal account yet is skipped - add one from their own Edit page first.</p>

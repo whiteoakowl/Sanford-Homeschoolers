@@ -79,7 +79,7 @@
           <th class="admins-select-col no-print"><input type="checkbox" data-select-all-for="admins-contact-form" aria-label="Select all admins" title="Select all admins" /></th>
           <th>Admin Position</th>
           <th>Admin Name</th>
-          <th>Phone <button type="submit" form="admins-contact-form" formaction="/main-admin/admins/text" class="icon-btn admins-header-icon no-print" aria-label="Text checked admins (all when none checked)" title="Text checked admins (all when none checked)"><svg class="icon"><use href="#icon-message-square"/></svg></button></th>
+          <th>Phone <button type="submit" form="admins-contact-form" formaction="/main-admin/admins/text" class="icon-btn admins-header-icon no-print" aria-label="Text checked admins (all when none checked)" title="Text checked admins (all when none checked)"><svg class="icon"><use href="#icon-smartphone"/></svg></button></th>
           <th>Email <button type="submit" form="admins-contact-form" formaction="/main-admin/admins/email" class="icon-btn admins-header-icon no-print" aria-label="Email checked admins (all when none checked)" title="Email checked admins (all when none checked)"><svg class="icon"><use href="#icon-mail"/></svg></button></th>
           <th></th>
         </tr></thead>
@@ -96,7 +96,7 @@
               <td>
                 <% if (row.member && row.member.phone) { %>
                   <span class="admins-phone"><%= row.member.phone %>
-                    <a class="icon-btn admins-text-link no-print" href="/main-admin/admins/text?memberIds=<%= row.member.id %>" aria-label="Text <%= row.member.name %>" title="Text <%= row.member.name %>"><svg class="icon"><use href="#icon-message-square"/></svg></a>
+                    <a class="icon-btn admins-text-link no-print" href="/main-admin/admins/text?memberIds=<%= row.member.id %>" aria-label="Text <%= row.member.name %>" title="Text <%= row.member.name %>"><svg class="icon"><use href="#icon-smartphone"/></svg></a>
                   </span>
                 <% } else { %>—<% } %>
               </td>

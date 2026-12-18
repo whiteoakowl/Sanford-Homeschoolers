@@ -139,7 +139,10 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body: data.body || '',
       icon: '/img/logo.png',
-      badge: '/img/logo.png',
+      // Android draws the status-bar icon from the badge's transparent
+      // shape only - the full-color logo has none, so it showed as a blank
+      // white square (a real report). This is a white owl on transparent.
+      badge: '/img/notification-badge.png',
       data: { url: typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/notifications' },
     })
   );

@@ -53,6 +53,30 @@ async function familyEditSections(memberId) {
 // OWN current address (already saved by the time this runs - see each
 // POST route's own call order), used whenever a block's own "sameAddress"
 // checkbox is checked.
+// Text message permission (partials/sms-consent-checkbox.ejs) - same
+// members.sms_consent the membership request form's checkbox sets. The
+// time is kept from when it was first given, and cleared when it's taken
+// away.
+async function saveSmsConsent(memberId, consent) {
+  if (consent) {
+    await db.prepare('UPDATE members SET sms_consent = true, sms_consent_at = COALESCE(sms_consent_at, ?) WHERE id = ?').run(new Date().toISOString(), memberId);
+  } else {
+    await db.prepare('UPDATE members SET sms_consent = false, sms_consent_at = NULL WHERE id = ?').run(memberId);
+  }
+}
+
+// The edited member's own checkbox (only on a parent's edit page).
+async function saveOwnSmsConsent(memberId, body) {
+  if (body && body.smsConsentShown === '1') await saveSmsConsent(memberId, body.smsConsent === '1');
+}
+
+// Deletes a family member marked with the trash icon - or archives them
+// when they have invoices or payments on file, same as Main Admin's own
+// Delete (utils/memberRemoval.js).
+async function deleteFamilyMember(memberId) {
+  await require('./memberRemoval').removeMember(memberId, (m) => deletePhotoFile(m.photo_path));
+}
+
 async function applyAdditionalParents(req, familyId, address, createdByAccountId, allowLogin) {
   const entries = parseArrayField(req.body, 'additionalParents');
   if (entries.length === 0) return null;
@@ -73,6 +97,11 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
     // shows the OLD family's people when this member was just moved to a
     // different family) is left alone - never re-created as a new copy.
     if (Number.isInteger(id) && !existing) continue;
+    // Trash icon on the edit page (data-delete-family-member).
+    if (existing && a.delete === '1') {
+      await deleteFamilyMember(existing.id);
+      continue;
+    }
     const photoFile = fileFor(req.files, `additionalParents[${i}][photo]`);
     const sameAddress = a.sameAddress === '1';
     const email = (a.email || '').trim() || null;
@@ -96,6 +125,7 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
         .run(name, email, phone, aAddress, aAddress2, aCity, aState, aZip, photoPath, existing.id);
       // Their login email follows (skipped if another login has it).
       await syncLoginEmail(existing.id, email);
+      if (a.smsConsentShown === '1') await saveSmsConsent(existing.id, a.smsConsent === '1');
 
       // A real request: "Allow member to create portal. The two
       // checkboxes on the member request form" - back to the opt-in
@@ -129,6 +159,7 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
       )
       .run(name, code, code, familyId, email, phone, aAddress, aAddress2, aCity, aState, aZip, photoPath);
     if (allowLogin && a.wantsLogin && email) await ensurePortalAccountForMember(info.lastInsertRowid, email, createdByAccountId, a.loginPassword || undefined);
+    if (a.smsConsent === '1') await saveSmsConsent(info.lastInsertRowid, true);
   }
   return null;
 }
@@ -153,6 +184,10 @@ async function applyChildren(req, familyId, createdByAccountId, allowLogin) {
     // shows the OLD family's people when this member was just moved to a
     // different family) is left alone - never re-created as a new copy.
     if (Number.isInteger(id) && !existing) continue;
+    if (existing && c.delete === '1') {
+      await deleteFamilyMember(existing.id);
+      continue;
+    }
     const photoFile = fileFor(req.files, `children[${i}][photo]`);
     const birthday = (c.birthdate || '').trim() || null;
     const medicalNotes = (c.medicalNotes || '').trim() || null;
@@ -225,4 +260,4 @@ async function applyFamilyEditSubmission(req, { familyId, address, createdByAcco
   return applyChildren(req, familyId, createdByAccountId, allowLogin);
 }
 
-module.exports = { familyEditSections, applyFamilyEditSubmission };
+module.exports = { saveSmsConsent, saveOwnSmsConsent, familyEditSections, applyFamilyEditSubmission };

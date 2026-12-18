@@ -54,10 +54,10 @@ test('the Filter dialog lists a Member Name select, a Section checkbox group, a 
 
   const res = await request(app).get('/main-admin/members?tab=members').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /id="members-filter-member-select"/);
+  assert.match(res.text, /id="member-filter-member"/);
   assert.match(res.text, /Filter Field Section/);
-  assert.match(res.text, /checkbox-group-label">Portal</);
-  assert.match(res.text, /Registered for Classes: Any/);
+  assert.match(res.text, /member-filter-label">Portal</);
+  assert.match(res.text, /member-filter-label">Registered for Classes</);
 });
 
 test('memberId filters the roster down to exactly that one member', async () => {

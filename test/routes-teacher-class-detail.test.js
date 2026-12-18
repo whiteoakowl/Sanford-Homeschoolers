@@ -330,7 +330,7 @@ test('Attendance tab: student names open their info; Email and Text columns mess
   assert.match(tab.text, new RegExp(`data-student-info="${kid}">Cody Contact<`));
   // Icon-only, narrow Email/Text columns.
   assert.match(tab.text, /data-contact-send="email" aria-label="Send Email" title="Send Email"><svg class="icon"><use href="#icon-mail"\/><\/svg><\/button>/);
-  assert.match(tab.text, /data-contact-send="text" aria-label="Send Text" title="Send Text"><svg class="icon"><use href="#icon-message-square"\/><\/svg><\/button>/);
+  assert.match(tab.text, /data-contact-send="text" aria-label="Send Text" title="Send Text"><svg class="icon"><use href="#icon-smartphone"\/><\/svg><\/button>/);
   assert.doesNotMatch(tab.text, /data-contact-send="[a-z]+"[^>]*>[^<]/, 'no button text, icon only');
   assert.doesNotMatch(tab.text, /\/> All<\/label>/);
   assert.match(tab.text, /data-contact-all="email"/);

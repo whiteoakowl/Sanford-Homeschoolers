@@ -6,6 +6,9 @@
   var msgDialog = document.getElementById('class-message-dialog');
   if (!msgDialog) return;
   var classId = msgDialog.getAttribute('data-class-id');
+  // Teacher Portal or Co-op Admin (views/partials/teacher-class-contact-dialogs.ejs).
+  var base = msgDialog.getAttribute('data-contact-base') || '/teacher/classes/' + classId;
+  var senderFields = msgDialog.querySelector('[data-message-sender-fields]');
   var infoDialog = document.getElementById('student-info-dialog');
   var form = msgDialog.querySelector('[data-class-message-form]');
   var errorBox = msgDialog.querySelector('[data-message-error]');
@@ -27,7 +30,7 @@
     var body = infoDialog.querySelector('[data-student-info-body]');
     body.innerHTML = '<p class="hint">Loading...</p>';
     infoDialog.showModal();
-    fetch('/teacher/classes/' + classId + '/students/' + btn.getAttribute('data-student-info') + '/info', { credentials: 'same-origin' })
+    fetch(base + '/students/' + btn.getAttribute('data-student-info') + '/info', { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
       .then(function (html) { body.innerHTML = html; })
       .catch(function () { body.innerHTML = '<p class="alert alert-error">Couldn\'t load this student. Please try again.</p>'; });
@@ -68,6 +71,7 @@
     msgDialog.querySelector('[data-message-title]').textContent = channel === 'text' ? 'Send Text' : 'Send Email';
     msgDialog.querySelector('[data-message-to]').textContent = 'To the parents of ' + (everyone ? 'the whole class (' + picked.length + ' students)' : picked.length + ' student' + (picked.length === 1 ? '' : 's')) + '.';
     msgDialog.querySelector('[data-message-subject-row]').hidden = channel === 'text';
+    if (senderFields) senderFields.hidden = channel === 'text';
     form.body.maxLength = channel === 'text' ? MAX_TEXT : 10000;
     countBox.hidden = channel !== 'text';
     errorBox.hidden = true;
@@ -81,10 +85,16 @@
     params.append('channel', channel);
     params.append('subject', form.subject.value);
     params.append('body', form.body.value);
+    if (senderFields && channel === 'email') {
+      ['fromEmail', 'replyTo', 'replyToOther'].forEach(function (name) {
+        var el = form.elements[name];
+        if (el) params.append(name, el.value);
+      });
+    }
     picked.forEach(function (id) { params.append('studentIds', id); });
     var btn = form.querySelector('[data-message-send]');
     btn.disabled = true;
-    fetch('/teacher/classes/' + classId + '/message', {
+    fetch(base + '/message', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'X-CSRF-Token': csrf() },

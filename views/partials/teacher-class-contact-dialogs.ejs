@@ -8,11 +8,18 @@
   </div>
 </dialog>
 
-<dialog id="class-message-dialog" class="member-picker-dialog" data-class-id="<%= cls.id %>">
+<% var base = typeof contactBase !== 'undefined' && contactBase ? contactBase : '/teacher/classes/' + cls.id; %>
+<dialog id="class-message-dialog" class="member-picker-dialog" data-class-id="<%= cls.id %>" data-contact-base="<%= base %>">
   <form data-class-message-form>
     <h3 data-message-title>Send Email</h3>
     <p class="hint" data-message-to></p>
     <div class="alert alert-error" data-message-error hidden></div>
+    <%# Co-op Admin's copy picks From and Reply-To (emails only). %>
+    <% if (typeof senderChoices !== 'undefined' && senderChoices) { %>
+      <div data-message-sender-fields>
+        <%- include('email-sender-fields', { senderChoices, senderIdPrefix: 'class-message' }) %>
+      </div>
+    <% } %>
     <label data-message-subject-row>Subject
       <input type="text" name="subject" maxlength="200" />
     </label>

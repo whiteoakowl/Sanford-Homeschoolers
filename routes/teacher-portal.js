@@ -448,26 +448,7 @@ function requireClassesOrAttendance(req, res, next) {
   return res.status(403).render('403', { title: 'Not Authorized', message: "You don't have permission to do that.", backHref: '/portal', backLabel: 'Back to My Portals' });
 }
 
-async function enrolledStudent(classId, studentId) {
-  return db
-    .prepare(
-      `SELECT m.* FROM class_enrollments ce JOIN members m ON m.id = ce.student_id
-       WHERE ce.class_id = ? AND ce.student_id = ? AND m.active = 1`
-    )
-    .get(classId, studentId);
-}
-
-async function parentsOfStudent(student) {
-  if (!student || !student.family_id) return [];
-  return db
-    .prepare(
-      `SELECT m.id, m.name, m.phone, COALESCE(NULLIF(TRIM(m.email), ''), ma.email) AS email, ma.id AS "accountId", ma.status AS "accountStatus"
-       FROM members m LEFT JOIN member_accounts ma ON ma.member_id = m.id
-       WHERE m.family_id = ? AND m.member_type IN ('parent', 'admin') AND m.active = 1
-       ORDER BY m.is_primary_parent DESC, m.name`
-    )
-    .all(student.family_id);
-}
+const { enrolledStudent, parentsOfStudent } = require('../utils/classContact');
 
 router.get('/classes/:id/students/:studentId/info', requireClassesOrAttendance, async (req, res) => {
   const cls = await teacherClassOr403(req, res);

@@ -110,7 +110,7 @@ test('GET /admin/members', async (t) => {
   await t.test('the Print link carries the current type filter', async () => {
     const res = await request(app).get('/admin/members?type=student').set('Cookie', cookie);
     assert.equal(res.status, 200);
-    assert.match(res.text, /href="\/admin\/members\/print\?type=student"/);
+    assert.match(res.text, /href="\/admin\/members\/print\?types=student[&"]/);
   });
 
   await t.test('the Download PDF button sits right beside Print', async () => {
