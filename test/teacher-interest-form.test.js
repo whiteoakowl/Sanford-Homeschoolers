@@ -85,7 +85,7 @@ test('the Co-op Admin homepage Pending Requests card counts the new request type
   await admin.post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
   const home = await admin.get('/admin');
   for (const [href, label] of [['/admin/schedule-changes', 'Schedule Change Requests'], ['/admin/coop-withdraw', 'Co-op Withdraw'], ['/admin/teachers/interest-form', 'Teacher Interest Forms']]) {
-    assert.match(home.text, new RegExp(`<a class="pr-card-item" href="${href}">[\\s\\S]*?<span class="pr-card-count"[^>]*>\\d+</span>[\\s\\S]*?${label}</span>`));
+    assert.match(home.text, new RegExp(`<a class="pr-card-item" href="${href}">[\\s\\S]*?<span class="pr-card-count"[^>]*>\\d+</span>[\\s\\S]*?${label.replace(/ (\S+)$/, '<br />$1')}</span>`));
   }
   await admin.get('/admin/teachers/interest-form');
   const after = await admin.get('/admin');

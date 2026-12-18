@@ -86,12 +86,12 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
   // Users tab was removed, this link was repointed at Members > Approvals
   // (the same underlying pending member_accounts queue - see
   // utils/membershipApprovals.js's own header comment).
-  assert.match(res.text, /class="pr-card-item" href="\/main-admin\/members\?tab=approvals"[^]*?Membership Requests/);
+  assert.match(res.text, /class="pr-card-item" href="\/main-admin\/members\?tab=approvals"[^]*?Membership<br \/>Requests/);
   assert.match(res.text, /href="\/main-admin\/events\?tab=requests"[^]*?Event<br \/>Requests/);
-  assert.match(res.text, /href="\/main-admin\/babysitters\?tab=approvals"[^]*?Babysitter Approvals/);
-  assert.match(res.text, /href="\/main-admin\/photos\?tab=submissions"[^]*?Photo Submissions/);
-  assert.match(res.text, /href="\/main-admin\/directory\?tab=requests"[^]*?Business Directory Requests/);
-  assert.match(res.text, /href="\/main-admin\/classifieds\?tab=requests"[^]*?Classifieds Requests/);
+  assert.match(res.text, /href="\/main-admin\/babysitters\?tab=approvals"[^]*?Babysitter<br \/>Approvals/);
+  assert.match(res.text, /href="\/main-admin\/photos\?tab=submissions"[^]*?Photo<br \/>Submissions/);
+  assert.match(res.text, /href="\/main-admin\/directory\?tab=requests"[^]*?Business Directory<br \/>Requests/);
+  assert.match(res.text, /href="\/main-admin\/classifieds\?tab=requests"[^]*?Classifieds<br \/>Requests/);
 
   // Roles & Permissions/Website/Co-op Admin Portal/Users cards are all
   // gone from the homepage grid - they moved to the gear dropdown below

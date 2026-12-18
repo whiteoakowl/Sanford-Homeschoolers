@@ -26,7 +26,7 @@ test('Co-op Admin homepage shows a Pending Requests box with lesson plan, reimbu
   assert.match(before.text, /<h2>Pending Requests<\/h2>/);
   assert.match(before.text, /Manage your pending requests\./);
   for (const [label, href] of [['Lesson Plan Approvals', '/admin/lesson-plans/approval'], ['Teacher Reimbursements', '/admin/teachers/reimbursements?status=submitted'], ['Name Tag Requests', '/admin/design?tab=requests']]) {
-    assert.match(before.text, new RegExp(`href="${href.replace(/[?]/g, '\\?')}">[\\s\\S]*?${label}`));
+    assert.match(before.text, new RegExp(`href="${href.replace(/[?]/g, '\\?')}">[\\s\\S]*?${label.replace(/ (\S+)$/, '<br />$1')}`));
   }
   assert.doesNotMatch(before.text, /class="pr-card-count"/, 'nothing waiting shows no count');
 
@@ -53,7 +53,7 @@ test('Main Admin homepage Pending Requests: nine request types, Refund Approvals
   assert.match(res.text, /href="\/main-admin\/members\/delete-requests"/);
   assert.match(res.text, /href="\/main-admin\/nature-news"/);
   for (const color of ['blue', 'purple', 'green', 'orange', 'teal', 'gold', 'red']) assert.match(res.text, new RegExp(`pr-card-item-icon pr-color-${color}`));
-  assert.match(res.text, /Business Directory Requests/);
+  assert.match(res.text, /Business Directory<br \/>Requests/);
   // Event Requests and Refund Approvals each on two lines (a real request).
   assert.match(res.text, /Refund<br \/>Approvals/);
   assert.match(res.text, /Event<br \/>Requests/);

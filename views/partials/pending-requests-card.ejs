@@ -25,11 +25,14 @@
           <svg class="icon"><use href="#icon-<%= r.icon %>"/></svg>
           <% if (n > 0) { %><span class="pr-card-count" aria-label="<%= n %> waiting"><%= n > 99 ? '99+' : n %></span><% } %>
         </span>
-        <%# twoLines: puts the label's first word on its own line (a real
-            request: "Events request make it two rows to save space.
-            Refund approvals, make it two rows."). %>
-        <% if (r.twoLines && r.label.indexOf(' ') > 0) { %>
-          <span class="pr-card-item-label"><%= r.label.slice(0, r.label.indexOf(' ')) %><br /><%= r.label.slice(r.label.indexOf(' ') + 1) %></span>
+        <%# A real request: "Make sure all titles on pending requests split
+            two word titles into two rows" - every label goes on two
+            lines: a two-word title one word per line, a longer one with
+            its last word on the second line (Business Directory /
+            Requests). A one-word title stays on one line. %>
+        <% var words = String(r.label).trim().split(/\s+/); %>
+        <% if (words.length >= 2) { %>
+          <span class="pr-card-item-label"><%= words.slice(0, -1).join(' ') %><br /><%= words[words.length - 1] %></span>
         <% } else { %>
           <span class="pr-card-item-label"><%= r.label %></span>
         <% } %>
