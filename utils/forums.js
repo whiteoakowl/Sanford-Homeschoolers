@@ -229,6 +229,14 @@ async function canAccessCategory(category, family, accountRoleKeys) {
   // or their own parent.
   const gradeOrAgeLocked = !!(category.lock_by_grade || category.lock_by_age);
   if (gradeOrAgeLocked && !roleKeys.some((k) => k === 'parent' || k === 'student')) return false;
+  // A real request: "Student portals. They should not see any of the
+  // group forums/chat groups. They should not see live chats that are not
+  // for their age group. They should only see the live chats and chat
+  // groups assigned to their age/grade." A student-only account sees a
+  // group forum or live chat only when it's locked to grades/ages (and,
+  // below, only when they're in one of them) - never an open one. Their
+  // own class chats are unaffected.
+  if (category.scope !== 'class' && !gradeOrAgeLocked && roleKeys.length > 0 && roleKeys.every((k) => k === 'student')) return false;
   if (!gradeOrAgeLocked) {
     const allowedRoles = await categoryRoleKeys(category.id);
     if (allowedRoles.length > 0 && !roleKeys.some((k) => allowedRoles.includes(k))) return false;

@@ -264,7 +264,10 @@ test('Parents see their child\'s student chats (View Only) in the normal section
   assert.doesNotMatch(list.text, /Student Chat Groups/);
   const card = (name) => { const i = list.text.indexOf(name); return list.text.slice(i, list.text.indexOf('</div>', i)); };
   assert.match(card('Fifth Grade Room'), /View Only/);
-  assert.match(card('Student Lounge'), /View Only/);
+  // A later real request: students only see chats locked to their own
+  // grade/age, so a Student-only chat with no grade lock is hidden from
+  // them - and from their parents.
+  assert.doesNotMatch(list.text, /Student Lounge/);
   assert.doesNotMatch(card('Families Board'), /View Only/);
   assert.doesNotMatch(list.text, /Teen Hangout Room/);
   const live = list.text.slice(list.text.indexOf('>Live Chat<'), list.text.indexOf('>Co-op Class Chat<'));
@@ -285,4 +288,41 @@ test('Parents see their child\'s student chats (View Only) in the normal section
   // An ordinary chat is unchanged.
   const board = await request(app).get(`/forums/${everyone}`).set('Cookie', parent.cookie);
   assert.match(board.text, /\+ New Thread/);
+});
+
+// A real request: "Student portals. They should not see any of the group
+// forums/chat groups. They should not see live chats that are not for
+// their age group. They should only see the live chats and chat groups
+// assigned to their age/grade."
+test('Student accounts only see group forums and live chats locked to their own grade/age', async () => {
+  const forums = require('../utils/forums');
+  familyCounter += 1;
+  const familyId = (await db.prepare('INSERT INTO families (name) VALUES (?)').run(`Student Chat Family ${familyCounter}`)).lastInsertRowid;
+  const code = await generateMemberCode();
+  const studentId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, grade_level, active) VALUES ('Kid Seven', ?, ?, 'student', ?, '7th', 1)").run(code, code, familyId)).lastInsertRowid;
+  const email = `student-chat${familyCounter}@example.com`;
+  const accountId = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, ?, ?, 'active', now_text())").run(studentId, email, hashPassword('testpassword123'))).lastInsertRowid;
+  const studentRole = await db.prepare("SELECT id FROM roles WHERE key = 'student'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(accountId, studentRole.id);
+  const cookie = (await request(app).post('/login').type('form').send({ email, password: 'testpassword123', next: '/student' })).headers['set-cookie'];
+
+  const seventh = await forums.createCategory({ name: 'Seventh Grade Live', scope: 'general', isChatRoom: true });
+  await db.prepare("UPDATE forum_categories SET lock_by_grade = 1, grade_restriction = '7th' WHERE id = ?").run(seventh);
+  const seventhGroup = await forums.createCategory({ name: 'Seventh Grade Group', scope: 'general' });
+  await db.prepare("UPDATE forum_categories SET lock_by_grade = 1, grade_restriction = '7th,8th' WHERE id = ?").run(seventhGroup);
+  const littles = await forums.createCategory({ name: 'Littles Live Room', scope: 'general', isChatRoom: true });
+  await db.prepare("UPDATE forum_categories SET lock_by_grade = 1, grade_restriction = '1st,2nd' WHERE id = ?").run(littles);
+  const openBoard = await forums.createCategory({ name: 'Open Co-op Board', scope: 'general' });
+  const studentShown = await forums.createCategory({ name: 'Student Shown Room', scope: 'general', isChatRoom: true });
+  await db.prepare("INSERT INTO forum_category_roles (category_id, role_key) VALUES (?, 'student')").run(studentShown);
+
+  const list = await request(app).get('/forums?portal=student').set('Cookie', cookie);
+  assert.equal(list.status, 200);
+  assert.match(list.text, /Seventh Grade Live/);
+  assert.match(list.text, /Seventh Grade Group/);
+  assert.doesNotMatch(list.text, /Littles Live Room/);
+  assert.doesNotMatch(list.text, /Open Co-op Board/);
+  assert.doesNotMatch(list.text, /Student Shown Room/);
+  assert.equal((await request(app).get(`/forums/${openBoard}?portal=student`).set('Cookie', cookie)).status, 403);
+  assert.equal((await request(app).get(`/forums/${littles}?portal=student`).set('Cookie', cookie)).status, 403);
 });
