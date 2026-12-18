@@ -22,13 +22,15 @@ test('Main Admin and Co-op Admin home pages greet the member by name', async () 
   for (const url of ['/main-admin', '/admin']) {
     const res = await agent.get(url);
     assert.equal(res.status, 200, url);
-    assert.match(res.text, /class="portal-greeting">Hello, Main Admin</, url);
+    // First name only, as the page's own title (a later real request).
+    assert.match(res.text, /<h1 class="portal-hello" data-fit-title>Hello, Main<\/h1>/, url);
+    assert.doesNotMatch(res.text, /<h1>(Homepage|Dashboard)<\/h1>/, url);
   }
 });
 
 test('Parent, Student and Teacher home pages say Hello, not Welcome', () => {
   for (const view of ['parent-home', 'student-home', 'teacher-home']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'views', `${view}.ejs`), 'utf8');
-    assert.match(src, /<h1>Hello, <%= member\.name %><\/h1>/, view);
+    assert.match(src, /include\('partials\/portal-greeting', \{ greetingName: member\.name \}\)/, view);
   }
 });

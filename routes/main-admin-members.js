@@ -702,7 +702,7 @@ async function startupRecipients() {
     .prepare(
       `SELECT ma.id AS account_id, ma.email, ma.password_hash, m.id AS member_id, m.name, m.phone
          FROM members m JOIN member_accounts ma ON ma.member_id = m.id
-        WHERE m.active = 1 AND m.member_type = 'parent' AND ma.status = 'active'
+        WHERE m.active = 1 AND m.member_type IN ('parent', 'admin') AND ma.status = 'active'
         ORDER BY m.name, m.id`
     )
     .all();
@@ -1449,7 +1449,7 @@ router.get('/:id', async (req, res) => {
     .get(id);
   const restOfFamily = await familyOf(id);
   const familyRoster = [member, ...restOfFamily].sort(byLastName);
-  const familyAllDefault = familyRoster.length > 1 && member.member_type === 'parent';
+  const familyAllDefault = familyRoster.length > 1 && (member.member_type === 'parent' || member.member_type === 'admin');
   const scheduleFamilyAll = tab === 'schedule' && familyRoster.length > 1 && (req.query.family === 'all' || familyAllDefault);
   const attendanceFamilyAll = tab === 'attendance' && familyRoster.length > 1 && (req.query.family === 'all' || familyAllDefault);
 

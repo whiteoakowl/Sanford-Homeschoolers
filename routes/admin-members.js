@@ -212,8 +212,10 @@ async function filteredMembersForPrint(req) {
   // their name... on member lists." Batched (not per-row) for the same
   // N+1 reason as nameTagData.js's own bulk-print title lookup.
   const adminTitlesByMember = await adminPositionTitlesForMembers(filteredMembers.map((m) => m.id));
-  const teacherIds = roleFilter === 'teacher' ? await teacherMemberIds() : null;
-  const assistantIds = roleFilter === 'assistant' ? await assistantMemberIds() : null;
+  // Teachers/assistants of the semester being viewed (the current default
+  // semester unless another is picked).
+  const teacherIds = roleFilter === 'teacher' ? await teacherMemberIds(semesterFilter) : null;
+  const assistantIds = roleFilter === 'assistant' ? await assistantMemberIds(semesterFilter) : null;
   // Mobile shows which day(s) a member is actually on instead of the
   // Type column (a real request: "on mobile the column type shouldn't
   // be there. It should read whether they are on Wednesday or Monday
@@ -652,7 +654,7 @@ router.get('/members/:id', async (req, res) => {
   // view instead of requiring "All" to be picked explicitly every time
   // (a student's profile still defaults to just their own schedule/
   // history, same as before - "All" is still there for them to opt in).
-  const familyAllDefault = familyRoster.length > 1 && member.member_type === 'parent';
+  const familyAllDefault = familyRoster.length > 1 && (member.member_type === 'parent' || member.member_type === 'admin');
   const scheduleFamilyAll = tab === 'schedule' && familyRoster.length > 1 && (req.query.family === 'all' || familyAllDefault);
   const attendanceFamilyAll = tab === 'attendance' && familyRoster.length > 1 && (req.query.family === 'all' || familyAllDefault);
 

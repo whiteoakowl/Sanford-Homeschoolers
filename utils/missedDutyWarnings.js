@@ -124,7 +124,7 @@ async function noShowRows() {
               m.family_id AS "familyId", f.name AS "familyName"
        FROM roster_dates rd
        JOIN roster_members rm ON rm.roster_id = rd.roster_id
-       JOIN members m ON m.id = rm.member_id AND m.member_type = 'parent'
+       JOIN members m ON m.id = rm.member_id AND m.member_type IN ('parent', 'admin')
        LEFT JOIN families f ON f.id = m.family_id
        WHERE rd.roster_id IN (${placeholders})
          AND rd.session_date <= ?
@@ -192,7 +192,7 @@ async function sendForSessionDate(sessionDate, { settings = null } = {}) {
   const rosterId = (await ensureDayMemberRosters())[day].parent;
   const families = await db
     .prepare(
-      `SELECT DISTINCT f.id, f.name FROM roster_members rm JOIN members m ON m.id = rm.member_id AND m.member_type = 'parent' AND m.active = 1
+      `SELECT DISTINCT f.id, f.name FROM roster_members rm JOIN members m ON m.id = rm.member_id AND m.member_type IN ('parent', 'admin') AND m.active = 1
        JOIN families f ON f.id = m.family_id WHERE rm.roster_id = ?`
     )
     .all(rosterId);
@@ -223,7 +223,7 @@ async function sendForSessionDate(sessionDate, { settings = null } = {}) {
     const accounts = await db
       .prepare(
         `SELECT DISTINCT a.email FROM member_accounts a JOIN members m ON m.id = a.member_id
-         WHERE m.family_id = ? AND m.member_type = 'parent' AND a.status IN ('active', 'suspended') AND a.email IS NOT NULL`
+         WHERE m.family_id = ? AND m.member_type IN ('parent', 'admin') AND a.status IN ('active', 'suspended') AND a.email IS NOT NULL`
       )
       .all(fam.id);
     for (const a of accounts) {

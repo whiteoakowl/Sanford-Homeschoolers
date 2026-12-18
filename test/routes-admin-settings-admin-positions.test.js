@@ -79,7 +79,10 @@ test('Main Admin Settings: Admins tab', async (t) => {
   // address" (Contact Admins feature) - the per-member contactEmail
   // override lives on member_admin_positions itself, set via this same
   // position-update form.
-  await t.test('setting a Contact Email for a chosen member persists on member_admin_positions', async () => {
+  // A later real request moved it to the position itself: "this should
+  // not be an option for each member listed as the admin for the spot. It
+  // should be a single setting for that admin position."
+  await t.test('setting the position\'s Contact Email persists on admin_positions', async () => {
     // A position of its own (not 'President') - the leaders table's own
     // delete button only ever shows for a position with zero members
     // (views/main-admin-admins.ejs), so assigning a member to 'President'
@@ -100,11 +103,11 @@ test('Main Admin Settings: Admins tab', async (t) => {
       .post(`/main-admin/admins/positions/${position.id}/update`)
       .set('Cookie', cookie)
       .type('form')
-      .send({ memberId: member.id, email: 'treasurer@example.com', contactEmail: 'treasurer-department@example.com', _csrf: csrfToken });
+      .send({ memberId: member.id, email: 'treasurer@example.com', positionContactEmail: 'treasurer-department@example.com', _csrf: csrfToken });
     assert.equal(res.status, 200);
 
-    const link = await db.prepare('SELECT contact_email FROM member_admin_positions WHERE member_id = ? AND admin_position_id = ?').get(member.id, position.id);
-    assert.equal(link.contact_email, 'treasurer-department@example.com');
+    const saved = await db.prepare('SELECT contact_email FROM admin_positions WHERE id = ?').get(position.id);
+    assert.equal(saved.contact_email, 'treasurer-department@example.com');
 
     // Clean up this test's own scratch position so later subtests (which
     // assume 'President' is the only position on the list) aren't thrown

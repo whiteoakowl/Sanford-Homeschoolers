@@ -44,7 +44,7 @@ async function getListByDay(day, semesterId) {
 // away from parent can't leave stale floater rows behind from just one of
 // the two.
 async function clearVolunteerMembershipIfNotParent(memberId, memberType) {
-  if (memberType === 'parent') return;
+  if (memberType === 'parent' || memberType === 'admin') return;
   await db.prepare('DELETE FROM volunteer_members WHERE member_id = ?').run(memberId);
 }
 

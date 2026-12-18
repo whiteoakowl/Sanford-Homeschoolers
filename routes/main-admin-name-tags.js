@@ -513,7 +513,7 @@ router.post('/print-plain-parent', async (req, res) => {
   }
 
   const placeholders = memberIds.map(() => '?').join(',');
-  const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders}) AND member_type = 'parent'`).all(...memberIds)).sort(byLastName);
+  const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders}) AND member_type IN ('parent', 'admin')`).all(...memberIds)).sort(byLastName);
   if (members.length === 0) {
     return res.redirect('/main-admin/name-tags?tab=print&error=' + encodeURIComponent('Select at least one parent to print a plain parent tag.'));
   }
@@ -541,7 +541,7 @@ router.post('/print-plain-parent/download.pdf', async (req, res) => {
   }
 
   const placeholders = memberIds.map(() => '?').join(',');
-  const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders}) AND member_type = 'parent'`).all(...memberIds)).sort(byLastName);
+  const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders}) AND member_type IN ('parent', 'admin')`).all(...memberIds)).sort(byLastName);
   if (members.length === 0) {
     return res.redirect('/main-admin/name-tags?tab=print&error=' + encodeURIComponent('Select at least one parent to print a plain parent tag.'));
   }

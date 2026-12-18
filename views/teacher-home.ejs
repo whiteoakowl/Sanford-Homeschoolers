@@ -7,7 +7,7 @@
   <%- include('partials/portal-nav', { portalTitle: 'Co-op Teacher Portal' }) %>
 
   <main id="main-content" tabindex="-1" class="admin-main">
-    <h1>Hello, <%= member.name %></h1>
+    <%- include('partials/portal-greeting', { greetingName: member.name }) %>
 
     <section class="portal-dashboard-section">
       <h2>Announcements</h2>

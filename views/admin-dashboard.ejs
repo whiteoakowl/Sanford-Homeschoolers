@@ -7,7 +7,6 @@
   <%- include('partials/admin-nav') %>
   <main id="main-content" tabindex="-1" class="admin-main">
     <%- include('partials/portal-greeting') %>
-    <h1>Dashboard</h1>
 
     <%# A real request: "add kiosk button link on co-op admin homepage" -
         Main Admin already links out to the kiosk from Quick Links/
@@ -50,42 +49,43 @@
         admin.js's own comment on why Co-op Member Counts itself doesn't
         change with it), and a full-width colored header bar per day
         instead of the small pill this used to open each column with. %>
-    <div class="family-student-counts-card">
-      <div class="family-student-counts-header">
-        <svg class="icon"><use href="#icon-users"/></svg>
-        <h2>Co-op Member Counts</h2>
-        <form method="GET" action="/admin" class="dashboard-date-picker">
-          <svg class="icon"><use href="#icon-calendar-check"/></svg>
-          <span class="dashboard-date-picker-label"><%= selectedDateLabel %></span>
-          <svg class="icon"><use href="#icon-chevron-down"/></svg>
-          <input type="date" name="date" value="<%= selectedDate %>" aria-label="Choose a date" onchange="this.form.requestSubmit()" />
-        </form>
-      </div>
-      <div class="family-student-counts-columns">
-        <% memberCountsByDay.forEach(function(d) { %>
-          <div class="family-student-counts-column">
-            <div class="family-student-day-header family-student-day-header-<%= d.colorClass %>">
-              <span class="family-student-day-header-icon"><svg class="icon"><use href="#icon-calendar-check"/></svg></span>
-              <%= d.label %>
-            </div>
-            <div class="family-student-row">
-              <span class="family-student-row-icon family-student-row-icon-<%= d.colorClass %>"><svg class="icon"><use href="#icon-users"/></svg></span>
-              <span class="family-student-row-label">Parents</span>
-              <span class="family-student-row-value"><%= d.parentCount %></span>
-            </div>
-            <div class="family-student-row">
-              <span class="family-student-row-icon family-student-row-icon-<%= d.colorClass %>"><svg class="icon"><use href="#icon-graduation-cap"/></svg></span>
-              <span class="family-student-row-label">Students</span>
-              <span class="family-student-row-value"><%= d.studentCount %></span>
-            </div>
-            <div class="family-student-row">
-              <span class="family-student-row-icon family-student-row-icon-<%= d.colorClass %>"><svg class="icon"><use href="#icon-home"/></svg></span>
-              <span class="family-student-row-label">Families</span>
-              <span class="family-student-row-value"><%= d.familyCount %></span>
-            </div>
+    <%# A real request: "Make co-op member counts on co-op admin portal
+        homepage look like the member counts on the homepage for main
+        admin portal" - one Main Admin-style counts card (same .mah-card /
+        .mah-members look as partials/member-counts-card.ejs) per class
+        day, its header colors alternating orange/blue as before. The date
+        picker (drives Today's Attendance/the Alert Log below) stays in
+        the first card's header. %>
+    <div class="coop-member-counts">
+      <% memberCountsByDay.forEach(function(d, i) { %>
+        <section class="mah-card member-counts-card coop-member-counts-card">
+          <div class="mah-card-header mah-card-header-<%= d.colorClass %>">
+            <svg class="icon"><use href="#icon-calendar-check"/></svg>
+            <h2><%= d.label %> Members</h2>
+            <% if (i === 0) { %>
+              <form method="GET" action="/admin" class="dashboard-date-picker">
+                <svg class="icon"><use href="#icon-calendar-check"/></svg>
+                <span class="dashboard-date-picker-label"><%= selectedDateLabel %></span>
+                <svg class="icon"><use href="#icon-chevron-down"/></svg>
+                <input type="date" name="date" value="<%= selectedDate %>" aria-label="Choose a date" onchange="this.form.requestSubmit()" />
+              </form>
+            <% } %>
           </div>
-        <% }); %>
-      </div>
+          <div class="mah-members">
+            <% [
+              { icon: 'home', label: 'Families', value: d.familyCount, href: '/admin/members?day=' + d.day },
+              { icon: 'users', label: 'Parents', value: d.parentCount, href: '/admin/members?type=parent&day=' + d.day },
+              { icon: 'graduation-cap', label: 'Students', value: d.studentCount, href: '/admin/members?type=student&day=' + d.day },
+            ].forEach(function(m) { %>
+              <a class="mah-member" href="<%= m.href %>">
+                <span class="mah-member-icon"><svg class="icon"><use href="#icon-<%= m.icon %>"/></svg></span>
+                <span class="mah-member-value"><%= m.value %></span>
+                <span class="mah-member-label"><%= m.label %></span>
+              </a>
+            <% }); %>
+          </div>
+        </section>
+      <% }); %>
     </div>
 
       </div>

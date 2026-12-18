@@ -210,6 +210,14 @@ async function removeAdminPositionForMember(memberId, positionId) {
 // contact_email), not on the member record, since the same person could
 // hold two positions and want Contact Admins messages for one routed
 // somewhere other than their own account email.
+// The position's own Contact Email (Settings > Admins, below the member
+// information) - one per position, a real request: "this should not be an
+// option for each member listed as the admin for the spot."
+async function setAdminPositionContactEmail(positionId, contactEmail) {
+  const trimmed = (contactEmail || '').trim();
+  await db.prepare('UPDATE admin_positions SET contact_email = ? WHERE id = ?').run(trimmed || null, positionId);
+}
+
 async function setMemberAdminPositionContactEmail(memberId, positionId, contactEmail) {
   const trimmed = (contactEmail || '').trim();
   await db
@@ -253,23 +261,23 @@ async function activeAdminPositionsWithRecipients() {
     .map((position) => ({
       id: position.id,
       title: position.title,
-      recipientEmails: recipientEmailsForMembers(byPosition[position.id] || []),
+      recipientEmails: recipientEmailsFor(position, byPosition[position.id] || []),
     }))
     .filter((position) => position.recipientEmails.length > 0);
 }
 
-// contact_email override wins when set; otherwise falls back to the
-// member's own account email. Members with neither are dropped rather than
-// sending to a blank address. De-duplicated since the same contact_email
-// could be set on more than one holder of the same position.
-function recipientEmailsForMembers(members) {
-  const emails = members.map((m) => (m.contactEmail || m.email || '').trim()).filter(Boolean);
-  return [...new Set(emails)];
+// The position's own Contact Email when set (and someone holds the
+// position); otherwise every holder's own email.
+function recipientEmailsFor(position, members) {
+  if (members.length === 0) return [];
+  const own = position && position.contact_email ? String(position.contact_email).trim() : '';
+  if (own) return [own];
+  return [...new Set(members.map((m) => (m.email || '').trim()).filter(Boolean))];
 }
 
 async function recipientEmailsForPosition(positionId) {
-  const byPosition = await membersByAdminPosition();
-  return recipientEmailsForMembers(byPosition[positionId] || []);
+  const [position, byPosition] = await Promise.all([getAdminPosition(positionId), membersByAdminPosition()]);
+  return recipientEmailsFor(position, byPosition[positionId] || []);
 }
 
 module.exports = {
@@ -288,6 +296,7 @@ module.exports = {
   addAdminPositionForMember,
   removeAdminPositionForMember,
   setMemberAdminPositionContactEmail,
+  setAdminPositionContactEmail,
   membersByAdminPosition,
   activeAdminPositionsWithRecipients,
   recipientEmailsForPosition,

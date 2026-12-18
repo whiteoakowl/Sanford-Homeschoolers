@@ -313,7 +313,7 @@ test('the Dashboard "Co-op Member Counts" card shows a Tuesday column with its o
   assert.equal(dashboard.status, 200);
   assert.match(
     dashboard.text,
-    /family-student-day-header family-student-day-header-(orange|blue)">[\s\S]*?Tuesday/,
+    /mah-card-header mah-card-header-(orange|blue)">[\s\S]*?<h2>Tuesday Members<\/h2>/,
     'the Co-op Member Counts card used to hardcode exactly Monday+Wednesday columns, so a 3rd+ day never showed up at all'
   );
 });

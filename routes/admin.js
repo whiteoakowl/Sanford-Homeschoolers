@@ -12,6 +12,7 @@ const {
   classesNeedingStaffForDay,
   CLASS_DAY_LABELS_FULL,
   listActiveClassDays,
+  listKioskClassDays,
   listSemesters,
   CLASS_DAYS,
   listClassSchedules,
@@ -282,7 +283,11 @@ router.get('/', requireAdmin, async (req, res) => {
   // additional sequential round trip is real added latency, not
   // effectively free the way it is against a local synchronous SQLite
   // connection.
-  const activeDays = await listActiveClassDays();
+  // A real request: "If the default semester is only one day it will only
+  // show counts for the one day, not two" - the current default semester's
+  // own days (Settings > Semesters), or every active semester's days when
+  // none is set (listKioskClassDays).
+  const activeDays = await listKioskClassDays();
   const [previousDate, dayCounts, alertResult] = await Promise.all([
     previousSessionDate(today),
     Promise.all(

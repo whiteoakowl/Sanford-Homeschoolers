@@ -197,7 +197,7 @@ async function ensurePortalAccountForMember(memberId, email, createdByAccountId,
   // made when someone enters that student's own email and password - the
   // Student Portal.
   const member = await db.prepare('SELECT member_type FROM members WHERE id = ?').get(memberId);
-  const roleKey = member && member.member_type === 'parent' ? 'parent' : member && member.member_type === 'student' ? 'student' : null;
+  const roleKey = member && (member.member_type === 'parent' || member.member_type === 'admin') ? 'parent' : member && member.member_type === 'student' ? 'student' : null;
   if (roleKey) {
     await db
       .prepare(

@@ -1574,7 +1574,7 @@
       filterSelect.addEventListener('change', () => {
         const filter = filterSelect.value;
         bulkList.querySelectorAll('.member-picker-row').forEach((row) => {
-          row.style.display = filter === 'all' || row.dataset.type === filter ? '' : 'none';
+          row.style.display = filter === 'all' || row.dataset.type === filter || (filter === 'parent' && row.dataset.type === 'admin') ? '' : 'none';
         });
       });
     }

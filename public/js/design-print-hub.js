@@ -270,7 +270,7 @@
   function memberRowMatches(row, f) {
     const type = f.type || '';
     const typeOk =
-      !type || (type === 'teacher' ? row.dataset.teacher === '1' : type === 'primaryParent' ? row.dataset.primary === '1' : row.dataset.type === type);
+      !type || (type === 'teacher' ? row.dataset.teacher === '1' : type === 'primaryParent' ? row.dataset.primary === '1' : (row.dataset.type === type || (type === 'parent' && row.dataset.type === 'admin')));
     const familyOk = !f.family || row.dataset.familyId === f.family;
     const semesterOk = !f.semester || listOf(row.dataset.semesters).includes(f.semester);
     const dayOk = !f.day || listOf(row.dataset.days).includes(f.day);

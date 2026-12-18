@@ -1,3 +1,8 @@
-<%# A real request: "Every portal should say hello, [members name]" -
-    the portal home pages whose own title isn't already the greeting. %>
-<p class="portal-greeting">Hello<% if (typeof greetingName !== 'undefined' && greetingName) { %>, <%= greetingName %><% } %></p>
+<%# A real request: "Hello member name should be first name only and
+    spaced out to fill the mobile title space. Remove homepage title. Do
+    this for all portals." The greeting IS each portal homepage's title -
+    first name only, sized to fill the title row on phones
+    (public/js/fit-title.js). locals: greetingName (full name). %>
+<% var helloFirst = (typeof greetingName !== 'undefined' && greetingName ? String(greetingName).trim().split(/\s+/)[0] : ''); %>
+<h1 class="portal-hello" data-fit-title>Hello<% if (helloFirst) { %>, <%= helloFirst %><% } %></h1>
+<script src="/js/fit-title.js" defer></script>

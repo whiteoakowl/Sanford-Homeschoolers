@@ -176,7 +176,7 @@ async function applySectionClassSemesterRules(sectionId) {
          JOIN class_schedules cs ON cs.id = ANY(s.auto_teacher_schedule_ids)
          JOIN classes c ON c.day = cs.day_of_week AND c.semester_id = cs.semester_id AND c.archived_at IS NULL
          JOIN class_staff st ON st.class_id = c.id AND st.role = 'teacher'
-         JOIN members rm ON rm.id = st.member_id AND rm.member_type = 'parent'
+         JOIN members rm ON rm.id = st.member_id AND rm.member_type IN ('parent', 'admin')
          JOIN members fm ON fm.id = rm.id OR (rm.family_id IS NOT NULL AND fm.family_id = rm.family_id)
          WHERE cardinality(s.auto_teacher_schedule_ids) > 0 ${sectionId ? 'AND s.id = ?' : ''}
          ON CONFLICT DO NOTHING`
@@ -225,7 +225,7 @@ async function syncSectionTeacherAccess({ memberId = null } = {}) {
         `SELECT DISTINCT m.id AS member_id, ma.id AS account_id
          FROM member_sections ms
          JOIN sections s ON s.id = ms.section_id AND s.grants_teacher_portal
-         JOIN members m ON m.id = ms.member_id AND m.member_type = 'parent' AND m.active = 1
+         JOIN members m ON m.id = ms.member_id AND m.member_type IN ('parent', 'admin') AND m.active = 1
          JOIN member_accounts ma ON ma.member_id = m.id
          WHERE 1 = 1${filter}`
       )

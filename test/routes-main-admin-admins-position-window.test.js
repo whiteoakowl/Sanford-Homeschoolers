@@ -58,22 +58,22 @@ test('a position window lists its members with saved contact info, saves a conta
       holderId: String(firstId),
       holderEmail: 'wendy@example.com',
       holderPhone: '555-111-2222',
-      holderContactEmail: 'treasurer@example.com',
+      positionContactEmail: 'treasurer@example.com',
       memberId: String(secondId),
       email: '',
       phone: '',
-      contactEmail: '',
     });
   assert.equal(res.status, 200);
 
-  const saved = await db.prepare('SELECT contact_email FROM member_admin_positions WHERE member_id = ? AND admin_position_id = ?').get(firstId, positionId);
-  assert.equal(saved.contact_email, 'treasurer@example.com', 'the contact email saved without picking the member again');
+  const saved = await db.prepare('SELECT contact_email FROM admin_positions WHERE id = ?').get(positionId);
+  assert.equal(saved.contact_email, 'treasurer@example.com', 'one Contact Email for the whole position');
   assert.ok(await db.prepare('SELECT 1 FROM member_admin_positions WHERE member_id = ? AND admin_position_id = ?').get(secondId, positionId), 'the second member was added');
   const walt = await db.prepare('SELECT email, phone FROM members WHERE id = ?').get(secondId);
   assert.deepEqual({ ...walt }, { email: 'walt@example.com', phone: '555-333-4444' }, 'blank boxes left the added member\'s own email/phone alone');
 
   page = await request(app).get('/main-admin/admins').set('Cookie', cookie);
   const after = page.text.slice(page.text.indexOf(`id="edit-position-dialog-${positionId}"`));
-  assert.match(after, /name="holderContactEmail" value="treasurer@example.com"/, 'the saved contact email shows when the window is reopened');
+  assert.match(after, /name="positionContactEmail" value="treasurer@example.com"/, 'the saved contact email shows when the window is reopened');
+  assert.doesNotMatch(after, /holderContactEmail/, 'no per-member contact email box');
   assert.match(after, /<legend>Walt Window<\/legend>/);
 });

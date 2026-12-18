@@ -71,7 +71,7 @@ async function findMemberByName(name, memberType) {
 // Every active parent-type member - the picker list on the public
 // Absence/Late and Name Tag Request forms.
 async function activeParentOptions() {
-  return (await db.prepare("SELECT id, name FROM members WHERE active = 1 AND member_type = 'parent'").all()).sort(byLastName);
+  return (await db.prepare("SELECT id, name FROM members WHERE active = 1 AND member_type IN ('parent', 'admin')").all()).sort(byLastName);
 }
 
 // Same as activeParentOptions above, plus admin/leader members - a real
@@ -94,7 +94,7 @@ async function activeParentAndAdminOptions() {
 // parent-facing event page: "will show on parent portal who organized
 // the event and their email address."
 async function activeParentOptionsWithEmail() {
-  return (await db.prepare("SELECT id, name, email FROM members WHERE active = 1 AND member_type = 'parent'").all()).sort(byLastName);
+  return (await db.prepare("SELECT id, name, email FROM members WHERE active = 1 AND member_type IN ('parent', 'admin')").all()).sort(byLastName);
 }
 
 // Every active member, any type - a real request: "the drop down menu of
@@ -383,18 +383,26 @@ function sortMembersByFamily(members) {
 // teachers here (a separate role in the same table) - the Design/Print
 // hub's "Teachers Only" filter is specifically for who to hand a class
 // roster/mailing label to as the instructor of record.
-async function teacherMemberIds() {
-  const rows = await db.prepare("SELECT DISTINCT member_id FROM class_staff WHERE role = 'teacher'").all();
+// semesterId (optional): only classes in that semester - a real request:
+// "Member count on all admin portals only count teachers for the default
+// semester set in co-op admin portal."
+async function staffMemberIdsForRole(role, semesterId) {
+  const rows = semesterId
+    ? await db.prepare('SELECT DISTINCT cs.member_id FROM class_staff cs JOIN classes c ON c.id = cs.class_id WHERE cs.role = ? AND c.semester_id = ? AND c.archived_at IS NULL').all(role, semesterId)
+    : await db.prepare('SELECT DISTINCT member_id FROM class_staff WHERE role = ?').all(role);
   return new Set(rows.map((r) => r.member_id));
+}
+
+async function teacherMemberIds(semesterId) {
+  return staffMemberIdsForRole('teacher', semesterId);
 }
 
 // Same shape as teacherMemberIds, for class_staff.role = 'assistant' - the
 // Co-op Admin Members page's own Filter dropdown ("dropdown member search
 // should include teachers and class assistants") needs both roles as
 // filterable groups, not just the member_type column.
-async function assistantMemberIds() {
-  const rows = await db.prepare("SELECT DISTINCT member_id FROM class_staff WHERE role = 'assistant'").all();
-  return new Set(rows.map((r) => r.member_id));
+async function assistantMemberIds(semesterId) {
+  return staffMemberIdsForRole('assistant', semesterId);
 }
 
 // Family is now a named entity (families.name, e.g. "Anderson") rather
@@ -405,7 +413,8 @@ async function assistantMemberIds() {
 // Print hub's bulk print picker lists).
 async function membersWithDetails(typeFilter, familyId) {
   const allMembers = await db.prepare('SELECT m.*, f.name AS family_name FROM members m LEFT JOIN families f ON f.id = m.family_id').all();
-  let members = typeFilter ? allMembers.filter((m) => m.member_type === typeFilter) : allMembers;
+  // A parent who is also an admin is still a parent (a real request).
+  let members = typeFilter ? allMembers.filter((m) => m.member_type === typeFilter || (typeFilter === 'parent' && m.member_type === 'admin')) : allMembers;
   if (familyId) members = members.filter((m) => m.family_id === familyId);
   const sorted = sortMembersByFamily(members);
   const rostersById = await rostersByMemberIds(sorted.map((m) => m.id));

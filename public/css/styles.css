@@ -19921,6 +19921,9 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 
 /* "Hello, [name]" above a portal home page's own title. */
 .portal-greeting { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 600; color: var(--muted-dark); }
+/* Portal homepage title: "Hello, <first name>" (public/js/fit-title.js sizes it to fill the row on phones). */
+.portal-hello { margin: 0 0 0.75rem; line-height: 1.15; }
+@media (max-width: 700px) { .portal-hello { text-align: center; overflow: hidden; } }
 .notification-list-heading { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
 .notification-admin-email-form { padding: 0.75rem 0 0; }
 
@@ -20158,3 +20161,11 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
   .site-hits-day { min-height: 3.2rem; padding: 0.2rem; }
   .site-hits-count { font-size: 1rem; }
 }
+
+/* Co-op Admin homepage: one Main Admin-style member counts card per class
+   day (views/admin-dashboard.ejs). */
+.coop-member-counts { display: grid; gap: 1rem; margin: 1rem 0; }
+.coop-member-counts-card .mah-card-header .dashboard-date-picker { margin-left: auto; }
+.coop-member-counts-card .mah-card-header h2 { margin: 0; }
+.coop-member-counts-card .mah-members { grid-template-columns: repeat(3, 1fr); }
+.coop-member-counts .mah-card { margin: 0; }

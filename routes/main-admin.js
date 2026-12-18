@@ -28,7 +28,7 @@ const {
   setPositionPermissions,
   addAdminPositionForMember,
   removeAdminPositionForMember,
-  setMemberAdminPositionContactEmail,
+  setAdminPositionContactEmail,
   membersByAdminPosition,
 } = require('../utils/adminPositions');
 const { activeMemberOptions } = require('../utils/members');
@@ -435,13 +435,12 @@ router.post('/admins/positions/:id/delete', requirePortalPermission('manage_user
 // double as "update this existing leader's contact info" without a
 // separate control. Permissions replace the position's whole set.
 // A blank Email/Phone box leaves the member's saved one alone rather than
-// erasing it; Contact Email blank means "use their own email".
-async function saveAdminContact(memberId, positionId, email, phone, contactEmail) {
+// erasing it.
+async function saveAdminContact(memberId, email, phone) {
   const e = String(email || '').trim();
   const ph = String(phone || '').trim();
   if (e) await db.prepare('UPDATE members SET email = ? WHERE id = ?').run(e, memberId);
   if (ph) await db.prepare('UPDATE members SET phone = ? WHERE id = ?').run(ph, memberId);
-  await setMemberAdminPositionContactEmail(memberId, positionId, contactEmail);
 }
 
 router.post('/admins/positions/:id/update', requirePortalPermission('manage_users'), async (req, res) => {
@@ -461,18 +460,20 @@ router.post('/admins/positions/:id/update', requirePortalPermission('manage_user
   const holderIds = [].concat(req.body.holderId || []);
   const holderEmails = [].concat(req.body.holderEmail || []);
   const holderPhones = [].concat(req.body.holderPhone || []);
-  const holderContactEmails = [].concat(req.body.holderContactEmail || []);
   for (let i = 0; i < holderIds.length; i++) {
     const holderId = parseInt(holderIds[i], 10);
     if (!holderId) continue;
-    await saveAdminContact(holderId, positionId, holderEmails[i], holderPhones[i], holderContactEmails[i]);
+    await saveAdminContact(holderId, holderEmails[i], holderPhones[i]);
   }
 
   const memberId = req.body.memberId ? parseInt(req.body.memberId, 10) : null;
   if (memberId) {
     await addAdminPositionForMember(memberId, positionId);
-    await saveAdminContact(memberId, positionId, req.body.email, req.body.phone, req.body.contactEmail);
+    await saveAdminContact(memberId, req.body.email, req.body.phone);
   }
+  // One Contact Email for the whole position (a real request: "should be a
+  // single setting for that admin position below the member information").
+  if (req.body.positionContactEmail !== undefined) await setAdminPositionContactEmail(positionId, req.body.positionContactEmail);
 
   await renderAdmins(req, res, null, 'Saved.');
 });

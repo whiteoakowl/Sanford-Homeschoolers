@@ -211,8 +211,13 @@ async function badgeDataForMember(member) {
   // no grade/allergies (those are student-only concepts).
   if (member.member_type === 'admin') {
     const adminPosition = await adminPositionTitlesForMember(member.id);
+    // A parent who is an admin is still a parent (a real request) - their
+    // family's Setup/Cleanup team rides along too.
+    const teamRows = member.family_id != null ? await cleanupTeamRowsForFamily(member.family_id) : await cleanupTeamRowsForParent(member.id);
     return {
       name: splitNameLines(member.name),
+      cleanupTeam: teamRows.map((r) => r.title).join(', '),
+      ...setupCleanupJobLabels(teamRows),
       adminPosition,
       positionLine: adminPosition.join(' • '),
       memberCode,
@@ -238,7 +243,7 @@ async function badgeDataForMember(member) {
 // ~800-member bulk print time out. Returns
 // { [memberId]: <same shape badgeDataForMember returns> }.
 async function badgeDataForMembers(members) {
-  const parents = members.filter((m) => m.member_type === 'parent');
+  const parents = members.filter((m) => m.member_type === 'parent' || m.member_type === 'admin');
   // Family-wide (see cleanupTeamRowsForFamilies' own comment) for parents
   // with a family, one batched query for every distinct family instead of
   // one per parent; family-less parents (family_id null) fall back to
@@ -262,8 +267,11 @@ async function badgeDataForMembers(members) {
         barcodeValue: member.barcode,
       };
     } else if (member.member_type === 'admin') {
+      const adminTeamRows = (member.family_id != null ? teamRowsByFamily[member.family_id] : teamRowsByParent[member.id]) || [];
       result[member.id] = {
         name: splitNameLines(member.name),
+        cleanupTeam: adminTeamRows.map((r) => r.title).join(', '),
+        ...setupCleanupJobLabels(adminTeamRows),
         adminPosition: positionTitlesByMember[member.id] || [],
         positionLine: (positionTitlesByMember[member.id] || []).join(' • '),
         memberCode,

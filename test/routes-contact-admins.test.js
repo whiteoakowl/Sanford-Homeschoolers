@@ -29,7 +29,7 @@ const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
 const { hashPassword } = require('../utils/portalAuth');
-const { addAdminPosition, addAdminPositionForMember, setMemberAdminPositionContactEmail } = require('../utils/adminPositions');
+const { addAdminPosition, addAdminPositionForMember, setAdminPositionContactEmail } = require('../utils/adminPositions');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -132,7 +132,7 @@ test('POST /contact-admins: a per-position contact_email override wins over the 
   const positionId = await addAdminPosition('Vice President (Override)');
   const holder = await loginAsPortalRole('teacher');
   await addAdminPositionForMember(holder.memberId, positionId);
-  await setMemberAdminPositionContactEmail(holder.memberId, positionId, 'department-override@example.com');
+  await setAdminPositionContactEmail(positionId, 'department-override@example.com');
 
   const sender = await loginAsPortalRole('teacher');
   const page = await request(app).get('/contact-admins').set('Cookie', sender.cookie);

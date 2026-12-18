@@ -46,5 +46,7 @@ test('Main Admin homepage Pending Requests uses the new card with seven request 
   assert.equal((res.text.match(/<a class="pr-card-item"/g) || []).length, 7);
   for (const color of ['blue', 'purple', 'green', 'orange', 'teal', 'gold']) assert.match(res.text, new RegExp(`pr-card-item-icon pr-color-${color}`));
   assert.match(res.text, /Business Directory Requests/);
-  assert.match(res.text, /Refund Approvals/);
+  // Event Requests and Refund Approvals each on two lines (a real request).
+  assert.match(res.text, /Refund<br \/>Approvals/);
+  assert.match(res.text, /Event<br \/>Requests/);
 });

@@ -57,7 +57,7 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
 
   // A later request: "should be called homepage, remove the description,
   // people title should say members."
-  assert.match(res.text, /<h1>Homepage<\/h1>/);
+  assert.match(res.text, /<h1 class="portal-hello" data-fit-title>Hello/);
   assert.doesNotMatch(res.text, /control center for the whole platform/);
   assert.match(res.text, /<h2>Members<\/h2>/);
   assert.doesNotMatch(res.text, /<h2>People<\/h2>/);
@@ -87,7 +87,7 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
   // (the same underlying pending member_accounts queue - see
   // utils/membershipApprovals.js's own header comment).
   assert.match(res.text, /class="pr-card-item" href="\/main-admin\/members\?tab=approvals"[^]*?Membership Requests/);
-  assert.match(res.text, /href="\/main-admin\/events\?tab=requests"[^]*?Event Requests/);
+  assert.match(res.text, /href="\/main-admin\/events\?tab=requests"[^]*?Event<br \/>Requests/);
   assert.match(res.text, /href="\/main-admin\/babysitters\?tab=approvals"[^]*?Babysitter Approvals/);
   assert.match(res.text, /href="\/main-admin\/photos\?tab=submissions"[^]*?Photo Submissions/);
   assert.match(res.text, /href="\/main-admin\/directory\?tab=requests"[^]*?Business Directory Requests/);

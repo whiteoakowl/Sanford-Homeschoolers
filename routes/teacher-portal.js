@@ -408,7 +408,7 @@ async function classRosterStudents(classId) {
   students.sort(byLastName);
   for (const s of students) {
     const parents = s.family_id
-      ? await db.prepare("SELECT name, phone FROM members WHERE family_id = ? AND member_type = 'parent' AND active = 1 ORDER BY is_primary_parent DESC, name").all(s.family_id)
+      ? await db.prepare("SELECT name, phone FROM members WHERE family_id = ? AND member_type IN ('parent', 'admin') AND active = 1 ORDER BY is_primary_parent DESC, name").all(s.family_id)
       : [];
     s.parentNames = parents.map((p) => p.name).join(', ');
     s.parentPhones = parents.map((p) => p.phone).filter(Boolean).join(', ');
@@ -463,7 +463,7 @@ async function parentsOfStudent(student) {
     .prepare(
       `SELECT m.id, m.name, m.phone, COALESCE(NULLIF(TRIM(m.email), ''), ma.email) AS email, ma.id AS "accountId", ma.status AS "accountStatus"
        FROM members m LEFT JOIN member_accounts ma ON ma.member_id = m.id
-       WHERE m.family_id = ? AND m.member_type = 'parent' AND m.active = 1
+       WHERE m.family_id = ? AND m.member_type IN ('parent', 'admin') AND m.active = 1
        ORDER BY m.is_primary_parent DESC, m.name`
     )
     .all(student.family_id);

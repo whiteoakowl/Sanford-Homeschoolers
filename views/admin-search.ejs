@@ -31,7 +31,7 @@
                 <% members.forEach(function(m) { %>
                   <tr>
                     <td><a class="member-name-link" href="/admin/members/<%= m.id %>"><%= m.name %></a></td>
-                    <td><span class="badge-pill"><%= m.memberType === 'parent' ? 'Parent' : 'Student' %></span></td>
+                    <td><span class="badge-pill"><%= m.memberType === 'parent' ? 'Parent' : m.memberType === 'admin' ? 'Admin' : 'Student' %></span></td>
                     <td class="search-found-in-cell">
                       <% if (m.hasAttendance) { %>
                         <a class="badge-pill badge-pill-present" href="/admin/members/<%= m.id %>?tab=attendance">Attendance</a>

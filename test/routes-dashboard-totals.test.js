@@ -40,8 +40,13 @@ async function loginAsAdmin() {
 // card's own HTML - Monday's column first, Wednesday's second (see
 // views/admin-dashboard.ejs) - so index 0/1 of this array are exactly
 // that day split, in that order.
+// The per-day counts are now Main Admin-style cards (a real request: "Make
+// co-op member counts on co-op admin portal homepage look like the member
+// counts on the homepage for main admin portal").
 function statValuesFor(html, label) {
-  const re = new RegExp(`<span class="family-student-row-label">${label}</span>\\s*<span class="family-student-row-value">(\\d+)</span>`, 'g');
+  const start = html.indexOf('<div class="coop-member-counts">');
+  html = start === -1 ? '' : html.slice(start);
+  const re = new RegExp(`<span class="mah-member-value">(\\d+)</span>\\s*<span class="mah-member-label">${label}</span>`, 'g');
   const values = [];
   let m;
   while ((m = re.exec(html))) values.push(parseInt(m[1], 10));
@@ -57,9 +62,8 @@ test('the Co-op Member Counts card renders Monday and Wednesday columns with Par
   const cookie = await loginAsAdmin();
   const res = await request(app).get('/admin').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /Co-op Member Counts/);
-  assert.match(res.text, /family-student-day-header family-student-day-header-orange">[\s\S]*?Monday/);
-  assert.match(res.text, /family-student-day-header family-student-day-header-blue">[\s\S]*?Wednesday/);
+  assert.match(res.text, /mah-card-header mah-card-header-orange">[\s\S]*?<h2>Monday Members<\/h2>/);
+  assert.match(res.text, /mah-card-header mah-card-header-blue">[\s\S]*?<h2>Wednesday Members<\/h2>/);
   assert.equal(statValuesFor(res.text, 'Parents').length, 2, 'Parents should appear once per day column');
   assert.equal(statValuesFor(res.text, 'Students').length, 2, 'Students should appear once per day column');
   assert.equal(statValuesFor(res.text, 'Families').length, 2, 'Families should appear once per day column, not a single flat total');

@@ -25,7 +25,14 @@
           <svg class="icon"><use href="#icon-<%= r.icon %>"/></svg>
           <% if (n > 0) { %><span class="pr-card-count" aria-label="<%= n %> waiting"><%= n > 99 ? '99+' : n %></span><% } %>
         </span>
-        <span class="pr-card-item-label"><%= r.label %></span>
+        <%# twoLines: puts the label's first word on its own line (a real
+            request: "Events request make it two rows to save space.
+            Refund approvals, make it two rows."). %>
+        <% if (r.twoLines && r.label.indexOf(' ') > 0) { %>
+          <span class="pr-card-item-label"><%= r.label.slice(0, r.label.indexOf(' ')) %><br /><%= r.label.slice(r.label.indexOf(' ') + 1) %></span>
+        <% } else { %>
+          <span class="pr-card-item-label"><%= r.label %></span>
+        <% } %>
       </a>
     <% }); %>
     <%# A real request: "Pending requests on main admin homepage some of

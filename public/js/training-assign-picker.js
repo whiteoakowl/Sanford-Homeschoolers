@@ -16,7 +16,7 @@
     list.querySelectorAll('.print-picker-row').forEach((row) => {
       const matches =
         filter === 'all' ||
-        (filter === 'teacher' ? row.dataset.teacher === '1' : filter === 'primaryParent' ? row.dataset.primary === '1' : row.dataset.type === filter);
+        (filter === 'teacher' ? row.dataset.teacher === '1' : filter === 'primaryParent' ? row.dataset.primary === '1' : (row.dataset.type === filter || (filter === 'parent' && row.dataset.type === 'admin')));
       row.style.display = matches ? '' : 'none';
     });
   }
