@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body class="public-page portal-switcher-page">
+  <%- include('partials/icon-sprite') %>
+  <main id="main-content" tabindex="-1" class="form-wrap form-wrap-roster">
+    <div class="form-outer-panel">
+      <div class="kiosk-header">
+        <img class="form-logo" src="/img/logo.png" alt="Sanford Homeschoolers" />
+        <div class="kiosk-header-text">
+          <h1>Student Portal</h1>
+          <%# A real request: "When parent clicks on student portal in the
+              portal picker it will show a list of that parent's students
+              to choose from." routes/portal-auth.js's /portal/students. %>
+          <p class="kiosk-subhead">Choose a student to open their Student Portal.</p>
+        </div>
+      </div>
+      <% if (!students.length) { %>
+        <p class="hint portal-picker-empty">No students are linked to your family yet.</p>
+      <% } else { %>
+        <div class="portal-picker-grid">
+          <% students.forEach(function(s) { %>
+            <form method="POST" action="/portal/students/<%= s.id %>" class="portal-student-pick-form">
+              <button type="submit" class="portal-picker-card portal-picker-student">
+                <span class="portal-picker-title"><%= s.name %></span>
+                <% if (s.grade_level) { %><span class="portal-picker-description">Grade <%= s.grade_level %></span><% } %>
+              </button>
+            </form>
+          <% }); %>
+        </div>
+      <% } %>
+      <p class="portal-student-pick-back"><a href="/portal">&larr; Back to My Portals</a></p>
+    </div>
+  </main>
+</body>
+</html>

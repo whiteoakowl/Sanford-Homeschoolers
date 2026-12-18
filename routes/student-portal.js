@@ -16,8 +16,7 @@ const fs = require('fs');
 const db = require('../db');
 const { isClassArchived } = require('../utils/classSchedule');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
-const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
-const { memberForAccount } = require('../utils/portalAuth');
+const { requirePortalAuth, requirePortal, requirePortalPermission, studentPortalMember } = require('../middleware/portalAuth');
 const {
   allClassesList,
   attendanceHistoryForRoster,
@@ -242,7 +241,7 @@ router.get('/', async (req, res) => {
   // alongside memberForAccount instead of after it. classesForStudent
   // genuinely needs `member` first, so it stays a separate await.
   const [member, announcements, natureNewsLatest] = await Promise.all([
-    memberForAccount(req.portalAccount.id),
+    studentPortalMember(req),
     announcementsForAccount(req.portalAccount.id),
     natureNews.listApproved(3),
   ]);
@@ -267,7 +266,7 @@ router.get('/', async (req, res) => {
 // instead of the whole family (utils/events.js's own
 // eventRegistrationsForMembers).
 router.get('/events', requirePortalPermission('view_student_event_registrations'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const registrations = member ? await events.eventRegistrationsForMembers([member.id]) : [];
   res.render('student-event-registrations', {
     title: 'My Event Registrations',
@@ -314,7 +313,7 @@ async function studentRulesFileView() {
 }
 
 router.get('/co-op', requirePortalPermission('view_student_classes'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const view = await studentRulesFileView();
   res.render('student-coop-info', {
     title: 'Student Co-op Information',
@@ -349,7 +348,7 @@ router.get('/co-op/rules/print', requirePortalPermission('view_student_classes')
 // for this student, the same rows the old Assignments page listed.
 // Homeschool grades stay on /student/family-school/grades.
 router.get('/co-op/grades', requirePortalPermission('view_student_grades'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const classes = await classesForStudent(member);
   const assignments = member ? await assignmentsForStudent(member.id, classes.map((c) => c.id)) : [];
   res.render('student-coop-grades', { title: 'Co-op Grades', assignments });
@@ -375,7 +374,7 @@ router.get('/classes', requirePortalPermission('view_student_classes'), async (r
   const selectedSemesterId = selectedCombo ? selectedCombo.semesterId || null : null;
   const gridSemesterId = selectedSemesterId === null ? undefined : selectedSemesterId;
 
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const enrolledClassIds = member ? (await classesForStudent(member)).map((c) => c.id) : [];
 
   const roomGrid = await hideClassesNotVisibleToMembers(await roomGridForDay(day, gridSemesterId));
@@ -518,7 +517,7 @@ router.get('/classes/dashboard', requirePortalPermission('view_student_classes_d
   // classes live on the Homeschool Classes tab (/student/family-school).
   // The old ?type=family pill link sends the student there.
   if (req.query.type === 'family') return res.redirect('/student/family-school');
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const classes = await classesForStudent(member);
   res.render('student-class-dashboard', {
     title: 'Classroom Dashboard',
@@ -568,7 +567,7 @@ const CLASS_DETAIL_TABS = ['details', 'assignments', 'lessons', 'forum', 'resour
 // /classes/dashboard/* namespace, so it - and not Co-op Schedule - wins.
 router.get('/classes/dashboard/:id', requirePortalPermission('view_student_classes'), async (req, res) => {
   const classId = parseInt(req.params.id, 10);
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const classes = await classesForStudent(member);
   const cls = classes.find((c) => c.id === classId);
   if (!cls) return res.status(404).render('404', { title: 'Not Found' });
@@ -593,7 +592,7 @@ router.get('/classes/dashboard/:id', requirePortalPermission('view_student_class
 // "complete" answer than the Lessons tab it was reached from.
 router.get('/content/:id', requirePortalPermission('view_student_classes_dashboard'), async (req, res) => {
   const contentItemId = parseInt(req.params.id, 10);
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItem = await getStudentVisibleContentItem(contentItemId);
   if (!contentItem) return res.status(404).render('404', { title: 'Not Found' });
   const assignment = await db.prepare('SELECT * FROM class_assignments WHERE id = ?').get(contentItem.assignment_id);
@@ -627,7 +626,7 @@ router.get('/content/:id', requirePortalPermission('view_student_classes_dashboa
 // from scratch (never trusts the content item id alone) so a student
 // can't take a quiz that isn't even in one of their own classes.
 async function contentItemForStudent(req, contentItemId) {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItem = await getStudentVisibleContentItem(contentItemId);
   if (!contentItem || contentItem.type !== 'quiz') return null;
   const assignment = await db.prepare('SELECT * FROM class_assignments WHERE id = ?').get(contentItem.assignment_id);
@@ -671,7 +670,7 @@ router.post('/content/:id/quiz', requirePortalPermission('view_student_classes_d
 // student can't mark complete a lesson that isn't even in one of their
 // own classes.
 router.post('/content/:id/complete', requirePortalPermission('view_student_classes_dashboard'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItem = await getStudentVisibleContentItem(parseInt(req.params.id, 10));
   if (!contentItem || contentItem.type === 'quiz') return res.status(404).render('404', { title: 'Not Found' });
   const assignment = await db.prepare('SELECT * FROM class_assignments WHERE id = ?').get(contentItem.assignment_id);
@@ -691,7 +690,7 @@ const MAX_ASSIGNMENT_SUBMISSION_BYTES = 10 * 1024 * 1024;
 const uploadAssignmentSubmission = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_ASSIGNMENT_SUBMISSION_BYTES }, fileFilter: lessonAttachmentFileFilter });
 
 router.post('/content/:id/submit', requirePortalPermission('view_student_classes_dashboard'), uploadAssignmentSubmission.single('submissionFile'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItem = await getStudentVisibleContentItem(parseInt(req.params.id, 10));
   // A real request: students hand in an "Assignment Upload" or
   // "Assignment (student uploads work)" item by typing a response in the
@@ -711,7 +710,7 @@ router.post('/content/:id/submit', requirePortalPermission('view_student_classes
 });
 
 router.get('/assignments', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const classes = await classesForStudent(member);
   const assignments = member ? await assignmentsForStudent(member.id, classes.map((c) => c.id)) : [];
   res.render('student-assignments', { title: 'Assignments', assignments });
@@ -727,7 +726,7 @@ router.get('/assignments', async (req, res) => {
 // own route used.
 router.get('/transcript', requirePortalPermission('view_student_transcript'), async (req, res) => {
   await generateTranscriptsForEndedClasses();
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const { current, history } = member ? await transcriptForStudent(member.id) : { current: [], history: [] };
   res.render('student-transcript', { title: 'Transcript', member, current, history, dayLabels: CLASS_DAY_LABELS_FULL });
 });
@@ -736,7 +735,7 @@ router.get('/transcript', requirePortalPermission('view_student_transcript'), as
 // transcript" - mock four-year transcript on the family transcript
 // template with this student's family header, marked EXAMPLE.
 async function studentExampleLocals(req, forPdf) {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   let familySettings = member ? await getFamilySchoolSettings(member.family_id) : null;
   if (forPdf) familySettings = await familySettingsForPdf(familySettings);
   return {
@@ -769,7 +768,7 @@ function sendPdf(res, filename, pdfBuffer) {
 }
 
 router.get('/diploma', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const diploma = member ? await diplomaForStudent(member.id) : null;
   res.render('student-diploma', { title: 'Diploma', member, diploma, familySettings: member ? await getFamilySchoolSettings(member.family_id) : null });
 });
@@ -783,7 +782,7 @@ router.get('/diploma', async (req, res) => {
 // (routes/parent-portal.js's /academics/diplomas/:studentId/print) already
 // renders.
 router.get('/diploma/print', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const diploma = member ? await diplomaForStudent(member.id) : null;
   res.render('student-diploma-print', { title: 'Diploma', member, diploma, familySettings: member ? await getFamilySchoolSettings(member.family_id) : null });
 });
@@ -793,7 +792,7 @@ router.get('/diploma/print', async (req, res) => {
 // diploma (memberForAccount already scopes it, same as the Print
 // preview above), now a PDF built from that same -print.ejs view.
 router.get('/diploma/download.pdf', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const diploma = member ? await diplomaForStudent(member.id) : null;
   const pdf = await renderViewToPdf(req, 'student-diploma-print', { title: 'Diploma', member, diploma, familySettings: member ? await familySettingsForPdf(await getFamilySchoolSettings(member.family_id)) : null });
   sendPdf(res, `${(member ? member.name : 'diploma').replace(/[^a-z0-9]+/gi, '-')}-diploma.pdf`, pdf);
@@ -824,12 +823,12 @@ router.get('/resources', requirePortalPermission('view_student_resources'), asyn
 // views/main-admin-name-tag-bulk-print.ejs) so the printed tag matches
 // whatever Main/Co-op Admin has designed.
 router.get('/name-tag', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   res.render('student-name-tag', { title: 'Name Tag Form', member, error: req.query.error || null });
 });
 
 router.post('/name-tag/print', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/name-tag?error=' + encodeURIComponent('No student profile found for your account.'));
 
   const templates = { student: await getTemplate('student') };
@@ -855,13 +854,13 @@ router.post('/name-tag/print', async (req, res) => {
 // any changes or submissions." Own member record only - no picker, since
 // a student portal account has exactly one member to submit for.
 router.get('/babysitter', requirePortalPermission('view_student_babysitter_profile'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const profile = member ? await babysitters.profileForMember(member.id) : null;
   res.render('student-babysitter', { title: 'Babysitter Profile', member, profile, error: req.query.error || null, notice: req.query.notice || null });
 });
 
 router.post('/babysitter', requirePortalPermission('view_student_babysitter_profile'), uploadBabysitterPhoto.single('photo'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/babysitter?error=' + encodeURIComponent('No student profile found for your account.'));
 
   let photoKey = null;
@@ -903,13 +902,13 @@ router.post('/babysitter', requirePortalPermission('view_student_babysitter_prof
 // reachable from Main Admin's own portal too, not just this
 // student-only router).
 router.get('/nature-news', requirePortalPermission('view_student_nature_news'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const posts = member ? await natureNews.postsForMember(member.id) : [];
   res.render('student-nature-news', { title: 'Nature News', posts, error: req.query.error || null, notice: req.query.notice || null });
 });
 
 router.post('/nature-news', requirePortalPermission('view_student_nature_news'), uploadNatureNewsPhoto.single('image'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/nature-news?error=' + encodeURIComponent('No student profile found for your account.'));
   if (!req.file) return res.redirect('/student/nature-news?error=' + encodeURIComponent('Please attach a photo.'));
 
@@ -935,7 +934,7 @@ router.post('/nature-news', requirePortalPermission('view_student_nature_news'),
 const PET_CARE_ACTIONS = new Set(['feed', 'play', 'bathe']);
 
 router.get('/pets', requirePortalPermission('view_student_pets'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const pet = member ? await pets.getPetForMember(member.id) : null;
   if (!pet) return res.redirect('/student/pets/customize');
   res.render('student-pets', {
@@ -956,7 +955,7 @@ router.get('/pets', requirePortalPermission('view_student_pets'), async (req, re
 });
 
 router.get('/pets/customize', requirePortalPermission('view_student_pets'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const existing = member ? await pets.getPetForMember(member.id) : null;
   res.render('student-pets-customize', {
     title: existing ? 'Edit Pet' : 'Choose Your Pet',
@@ -968,7 +967,7 @@ router.get('/pets/customize', requirePortalPermission('view_student_pets'), asyn
 });
 
 router.post('/pets/customize', requirePortalPermission('view_student_pets'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/pets/customize?error=' + encodeURIComponent('No student profile found for your account.'));
   await pets.savePet(member.id, {
     name: req.body.name,
@@ -978,14 +977,14 @@ router.post('/pets/customize', requirePortalPermission('view_student_pets'), asy
 });
 
 router.post('/pets/name', requirePortalPermission('view_student_pets'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/pets?error=' + encodeURIComponent('No student profile found for your account.'));
   await pets.renamePet(member.id, req.body.name);
   res.redirect('/student/pets?notice=' + encodeURIComponent('Name updated.'));
 });
 
 async function careAction(kind, notice, req, res) {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/pets?error=' + encodeURIComponent('No student profile found for your account.'));
   const result = await pets.performCareAction(member.id, kind);
   if (!result.ok) return res.redirect('/student/pets?error=' + encodeURIComponent(result.error));
@@ -1002,7 +1001,7 @@ router.post('/pets/bathe', requirePortalPermission('view_student_pets'), (req, r
 // comment for how points/streak/level/achievements/leaderboard are all
 // derived from the raw reading_logs rows.
 router.get('/reading', requirePortalPermission('view_student_reading'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const dashboard = member ? await reading.dashboardForMember(member.id) : null;
   res.render('student-reading', {
     title: 'Reading Challenge',
@@ -1019,7 +1018,7 @@ router.get('/reading', requirePortalPermission('view_student_reading'), async (r
 // own tabs in the Activities nav section (views/partials/portal-nav.ejs's
 // own STUDENT_ACTIVITY_LINKS) split them into their own routes/views.
 router.get('/achievements', requirePortalPermission('view_student_achievements'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const dashboard = member ? await reading.dashboardForMember(member.id) : null;
   res.render('student-achievements', { title: 'Achievements', dashboard });
 });
@@ -1032,7 +1031,7 @@ router.get('/achievements', requirePortalPermission('view_student_achievements')
 // multiple of hours, so the two rankings are always identical order -
 // just a different displayed unit per section).
 router.get('/leaderboard', requirePortalPermission('view_student_leaderboard'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const readingLeaders = await reading.leaderboard(5);
   const gameLeaders = await gameStats.topScorePerGame();
   const spellingLeaders = await spellingBee.topPlayers(5);
@@ -1046,7 +1045,7 @@ router.get('/leaderboard', requirePortalPermission('view_student_leaderboard'), 
 });
 
 router.post('/reading/log', requirePortalPermission('view_student_reading'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/reading?error=' + encodeURIComponent('No student profile found for your account.'));
   const result = await reading.addLog(member.id, {
     bookTitle: req.body.book_title,
@@ -1059,7 +1058,7 @@ router.post('/reading/log', requirePortalPermission('view_student_reading'), asy
 });
 
 router.post('/reading/goal', requirePortalPermission('view_student_reading'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.redirect('/student/reading?error=' + encodeURIComponent('No student profile found for your account.'));
   const result = await reading.setWeeklyGoal(member.id, req.body.weekly_goal_hours);
   if (!result.ok) return res.redirect('/student/reading?error=' + encodeURIComponent(result.error));
@@ -1096,7 +1095,7 @@ function lobbyGameChoices() {
 }
 
 router.get('/games', requirePortalPermission('view_student_games'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const stats = member ? await gameStats.statsForMember(member.id) : { gamesPlayed: 0, streak: 0, highScore: null };
   res.render('student-games', { title: 'Games', games: GAMES, categoryLabels: CATEGORY_LABELS, stats, dailyGame: gameOfTheDay(), lobbyGames: lobbyGameChoices() });
 });
@@ -1104,7 +1103,7 @@ router.get('/games', requirePortalPermission('view_student_games'), async (req, 
 router.get('/games/play/:key', requirePortalPermission('view_student_games'), async (req, res) => {
   const game = gameByKey(req.params.key);
   if (!game) return res.redirect('/student/games');
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (member) await gameStats.logPlay(member.id, game.key);
   // ?match=ID: an online two-player game (public/js/games/game-online.js
   // takes over); otherwise the usual solo/pass-and-play game plus the
@@ -1125,7 +1124,7 @@ router.get('/games/play/:key', requirePortalPermission('view_student_games'), as
 // utils/gameStats.js's own SCORING_GAMES comment for why the rest never
 // call this).
 router.post('/games/score', requirePortalPermission('view_student_games'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.status(401).json({ ok: false });
   const result = await gameStats.logScore(member.id, req.body.key, req.body.score);
   res.json(result);
@@ -1151,7 +1150,7 @@ function shuffle(arr) {
 }
 
 router.get('/vocabulary', requirePortalPermission('view_student_vocabulary'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const level = spellingBee.levelForMember(member);
   const round = shuffle(spellingBee.wordsForLevel(level)).slice(0, 8);
   const topPlayers = await spellingBee.topPlayers(5);
@@ -1165,7 +1164,7 @@ router.get('/vocabulary', requirePortalPermission('view_student_vocabulary'), as
 });
 
 router.post('/vocabulary/score', requirePortalPermission('view_student_vocabulary'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   if (!member) return res.status(401).json({ ok: false });
   const correctCount = Math.max(0, Math.min(50, parseInt(req.body.correctCount, 10) || 0));
   const roundTotal = Math.max(1, Math.min(50, parseInt(req.body.roundTotal, 10) || 1));

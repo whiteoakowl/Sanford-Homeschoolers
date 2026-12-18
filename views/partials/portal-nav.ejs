@@ -1028,3 +1028,15 @@ const communityLinksTitle = 'Community';
 <% if (portalTitle === 'Student Portal' && isAllowed('view_student_games')) { %>
 <script src="/js/game-lobby.js" defer></script>
 <% } %>
+<%# A real request: "Parents can access student portal... click that
+    student and the student portal will open to that student's settings."
+    A parent viewing a student's portal sees whose it is, with a way to
+    switch (middleware/portalAuth.js's applyActingStudent). %>
+<% if (portalTitle === 'Student Portal' && typeof actingStudent !== 'undefined' && actingStudent) { %>
+<div class="acting-student-bar no-print">Viewing <%= actingStudent.name %>'s Student Portal <a href="/portal/students">Switch student</a> <a href="/parent">Back to Parent Portal</a></div>
+<% } %>
+<%# Keeps push notifications on for a device where the member turned them
+    on (a real report: push "had turned off" by itself). %>
+<% if (typeof pushPublicKey !== 'undefined' && pushPublicKey) { %>
+<script src="/js/push-keepalive.js" data-public-key="<%= pushPublicKey %>" defer></script>
+<% } %>

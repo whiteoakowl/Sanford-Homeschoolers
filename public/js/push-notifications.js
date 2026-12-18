@@ -34,6 +34,25 @@
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
+  // public/js/push-keepalive.js re-subscribes this device on later visits
+  // while this is set (a real report: push "had turned off" by itself).
+  function rememberWanted(on) {
+    try {
+      if (on) window.localStorage.setItem('shPushWanted', '1');
+      else window.localStorage.removeItem('shPushWanted');
+      window.sessionStorage.removeItem('shPushSynced');
+    } catch (e) { /* private mode - nothing to remember */ }
+  }
+  function wantedOnThisDevice() {
+    try { return window.localStorage.getItem('shPushWanted') === '1'; } catch (e) { return false; }
+  }
+  function subscribeAndSave(reg) {
+    return reg.pushManager.getSubscription().then(function (existing) {
+      return existing || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
+    }).then(function (sub) {
+      return post('/notifications/push/subscribe', { subscription: sub.toJSON() });
+    });
+  }
   function post(url, body) {
     return fetch(url, {
       method: 'POST',
@@ -76,7 +95,17 @@
       return Promise.resolve();
     }
     return registration().then(function (reg) {
-      return reg.pushManager.getSubscription();
+      // Turned on before but the browser dropped it since: quietly turn
+      // it back on (permission is still granted) instead of showing Off.
+      // Either way the server gets this device's current subscription.
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub && !(wantedOnThisDevice() && Notification.permission === 'granted')) return null;
+        return subscribeAndSave(reg).then(function () {
+          return reg.pushManager.getSubscription();
+        }).catch(function () {
+          return sub;
+        });
+      });
     }).then(function (sub) {
       if (sub) {
         setStatus('On: this device will get push notifications.');
@@ -100,15 +129,11 @@
         return registration();
       })
       .then(function (reg) {
-        return reg.pushManager.getSubscription().then(function (existing) {
-          return existing || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
-        });
-      })
-      .then(function (sub) {
-        return post('/notifications/push/subscribe', { subscription: sub.toJSON() });
+        return subscribeAndSave(reg);
       })
       .then(function (result) {
         if (!result.ok) throw new Error(result.error || 'save');
+        rememberWanted(true);
       })
       .catch(function (err) {
         setStatus(err && err.message === 'permission' ? 'Notifications were not allowed. You can turn them on any time.' : 'Could not turn on push notifications on this device. Please try again.');
@@ -121,6 +146,7 @@
 
   offBtn.addEventListener('click', function () {
     offBtn.disabled = true;
+    rememberWanted(false);
     registration()
       .then(function (reg) {
         return reg.pushManager.getSubscription();

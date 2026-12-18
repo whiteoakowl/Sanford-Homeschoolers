@@ -639,9 +639,50 @@ router.get('/portal', async (req, res) => {
     const coopAdmin = await db.prepare("SELECT * FROM roles WHERE key = 'coop_admin'").get();
     if (coopAdmin) allRoles.push(coopAdmin);
   }
+  // A real request: "Parents can access student portal. All parents get
+  // access to student portal." A parent with no Student login of their
+  // own gets a Student Portal card that opens the student picker below.
+  let homeRoutes = PORTAL_HOME_ROUTES;
+  if (res.locals.parentCanUseStudentPortal && !allRoles.some((r) => r.key === 'student')) {
+    const studentRole = await db.prepare("SELECT * FROM roles WHERE key = 'student'").get();
+    if (studentRole) allRoles.push(studentRole);
+    homeRoutes = { ...PORTAL_HOME_ROUTES, student: '/portal/students' };
+  }
   const roles = sortForPortalSwitcher(expandPortalRoles(allRoles));
-  if (roles.length === 1) return res.redirect(PORTAL_HOME_ROUTES[roles[0].key] || '/portal');
-  res.render('portal-switcher', { title: 'My Portals', roles, portalHomeRoutes: PORTAL_HOME_ROUTES });
+  if (roles.length === 1) return res.redirect(homeRoutes[roles[0].key] || '/portal');
+  res.render('portal-switcher', { title: 'My Portals', roles, portalHomeRoutes: homeRoutes });
+});
+
+// "When parent clicks on student portal in the portal picker it will show
+// a list of that parent's students to choose from. They can then click
+// that student and the student portal will open to that student's
+// settings." middleware/portalAuth.js's applyActingStudent does the rest.
+async function familyStudentsForAccount(account) {
+  if (!account || !account.member_id) return [];
+  return db
+    .prepare(
+      `SELECT s.id, s.name, s.grade_level FROM members s JOIN members p ON p.id = ? AND p.family_id IS NOT NULL AND s.family_id = p.family_id
+       WHERE s.member_type = 'student' AND s.active = 1 ORDER BY s.name`
+    )
+    .all(account.member_id);
+}
+
+router.get('/portal/students', async (req, res) => {
+  if (!req.portalAccount) return res.redirect('/login?next=%2Fportal%2Fstudents');
+  if (req.portalAccount.status === 'suspended') return res.redirect('/accounting?locked=1');
+  if (!res.locals.parentCanUseStudentPortal) return res.redirect('/portal');
+  res.render('portal-student-picker', { title: 'Student Portal', students: await familyStudentsForAccount(req.portalAccount) });
+});
+
+router.post('/portal/students/:id', async (req, res) => {
+  if (!req.portalAccount) return res.redirect('/login?next=%2Fportal%2Fstudents');
+  if (!res.locals.parentCanUseStudentPortal) return res.redirect('/portal');
+  const { actingStudentFor } = require('../middleware/portalAuth');
+  const student = await actingStudentFor(req.portalAccount, parseInt(req.params.id, 10));
+  if (!student) return res.redirect('/portal/students');
+  req.session.actingStudentId = student.id;
+  req.session.sharedPortal = 'student';
+  res.redirect('/student');
 });
 
 // Account-level settings (not tied to any one portal role) - reached via

@@ -11,8 +11,7 @@ const router = express.Router();
 const multer = require('../utils/stagedMulter');
 const db = require('../db');
 const { sanitizePostBody } = require('../utils/sanitizeHtml');
-const { requirePortalAuth, requirePortal, requirePortalPermission } = require('../middleware/portalAuth');
-const { memberForAccount } = require('../utils/portalAuth');
+const { requirePortalAuth, requirePortal, requirePortalPermission, studentPortalMember } = require('../middleware/portalAuth');
 const { lessonAttachmentFileFilter } = require('../utils/uploads');
 const { formatDateLabel, formatTime } = require('../utils/dates');
 const { avatarColorFor } = require('../utils/members');
@@ -93,7 +92,7 @@ function groupAttendanceByRoster(history) {
 }
 
 router.get('/family-school', async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   res.render('student-family-school-classes', {
     title: 'Homeschool Classes',
     classes: await classesForStudent(member.id),
@@ -101,7 +100,7 @@ router.get('/family-school', async (req, res) => {
 });
 
 router.get('/family-school/grades', requirePortalPermission('view_student_grades'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   res.render('student-family-school-grades', { title: 'Homeschool Grades', grades: await gradesForStudent(member.id) });
 });
 
@@ -131,7 +130,7 @@ router.get('/family-school/attendance', requirePortalPermission('view_student_at
   // Co-op Classes subpage (/student/co-op/attendance below); the old
   // ?view=coop link still lands there.
   if (req.query.view === 'coop') return res.redirect('/student/co-op/attendance');
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const schoolYear = currentSchoolYear();
   const months = await attendanceForSchoolYear(member.id, parseInt(schoolYear.slice(0, 4), 10));
   res.render('student-family-school-attendance', { title: 'Homeschool Attendance', view: 'family', schoolYear, MONTH_NAMES, months, coopGroups: [] });
@@ -140,7 +139,7 @@ router.get('/family-school/attendance', requirePortalPermission('view_student_at
 // Co-op Attendance - the Co-op Classes tab's own subpage. Read-only,
 // grouped by class/roster, this account's own member only.
 router.get('/co-op/attendance', requirePortalPermission('view_student_attendance'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const coopGroups = groupAttendanceByRoster(formatAttendanceHistory(await attendanceHistoryForMember(member.id)));
   res.render('student-family-school-attendance', { title: 'Co-op Attendance', view: 'coop', schoolYear: currentSchoolYear(), MONTH_NAMES, months: [], coopGroups });
 });
@@ -150,7 +149,7 @@ router.get('/co-op/attendance', requirePortalPermission('view_student_attendance
 // their parent keeps in Family School Management (routes/parent-family-
 // school.js's own /family-school/volunteer-hours). Nothing to add here.
 router.get('/family-school/volunteer-hours', requirePortalPermission('view_student_volunteer_hours'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const entries = (await volunteerHoursForStudent(member.id)).map((e) => ({ ...e, dateLabel: e.hour_date ? formatDateLabel(e.hour_date) : '' }));
   const totalHours = entries.reduce((sum, e) => sum + Number(e.hours || 0), 0);
   res.render('student-family-school-volunteer-hours', { title: 'Volunteer Hours', entries, totalHours });
@@ -167,7 +166,7 @@ router.get('/family-school/volunteer-hours', requirePortalPermission('view_stude
 // (GPA/attendance/classes, a plain subset of what this page already
 // shows) in favor of this one.
 router.get('/family-school/portfolio', requirePortalPermission('view_student_portfolio'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const portfolio = await portfolioForStudent(member.id, null);
   res.render('student-family-school-portfolio', { title: 'Portfolio', portfolio, avatarColorFor });
 });
@@ -180,7 +179,7 @@ router.get('/family-school/portfolio', requirePortalPermission('view_student_por
 // student. Picking a week shows its grid; nothing here can add,
 // delete, or print one of those - only the parent who created it can.
 router.get('/family-school/weekly-planner', requirePortalPermission('view_student_weekly_planner'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const ownWeeks = await weeksForOwner(member.family_id, 'student', member.id);
   const familyWeeks = await weeksForOwner(member.family_id, 'family', null);
   const weeks = [...ownWeeks, ...familyWeeks];
@@ -211,7 +210,7 @@ router.get('/family-school/weekly-planner', requirePortalPermission('view_studen
 const FAMILY_CLASS_DETAIL_TABS = ['details', 'lessons', 'grades'];
 
 router.get('/family-school/classes/:id', requirePortalPermission('view_student_classes_dashboard'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const classId = parseInt(req.params.id, 10);
   const classes = await classesForStudent(member.id);
   const cls = classes.find((c) => c.id === classId);
@@ -228,7 +227,7 @@ router.get('/family-school/classes/:id', requirePortalPermission('view_student_c
 });
 
 router.get('/family-school/content/:id', requirePortalPermission('view_student_classes_dashboard'), async (req, res) => {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItemId = parseInt(req.params.id, 10);
   const contentItem = await getContentItem(contentItemId);
   if (!contentItem) return res.status(404).render('404', { title: 'Not Found' });
@@ -246,7 +245,7 @@ router.get('/family-school/content/:id', requirePortalPermission('view_student_c
 });
 
 async function ownContentItem(req, contentItemId) {
-  const member = await memberForAccount(req.portalAccount.id);
+  const member = await studentPortalMember(req);
   const contentItem = await getContentItem(contentItemId);
   if (!contentItem) return null;
   const lesson = await getLesson(contentItem.lesson_id);

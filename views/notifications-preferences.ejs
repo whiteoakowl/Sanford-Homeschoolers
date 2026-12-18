@@ -41,37 +41,45 @@
     <form method="POST" action="/notifications/preferences">
       <% if (navPortal) { %><input type="hidden" name="portal" value="<%= navPortal %>" /><% } %>
       <div class="roster-scroll">
-        <table class="roster-table members-table condensed-table">
+        <%# A real request: "Parent portal push notifications. Wrap the text
+            so it all fits in the mobile view. Check box in first column to
+            turn push notifications off or on" - Push is the first column
+            (its header box turns every type on or off), and the type
+            name/description wrap instead of scrolling sideways. %>
+        <table class="roster-table members-table condensed-table notif-prefs-table">
           <thead>
-            <tr><th>Type</th><th>Email</th><th>Text</th><th>Push</th></tr>
+            <tr>
+              <th class="notif-prefs-check"><label class="notif-prefs-all">Push<input type="checkbox" data-push-all aria-label="Turn push on or off for every type" /></label></th>
+              <th>Type</th><th class="notif-prefs-check">Email</th><th class="notif-prefs-check">Text</th>
+            </tr>
           </thead>
           <tbody>
             <% preferences.forEach(function(p) { %>
               <tr>
-                <td><%= p.type.label %><br /><span class="hint"><%= p.type.description %></span></td>
+                <%# Push goes to every device where this member turned
+                    push on (card above) - see utils/pushProvider.js. %>
+                <td class="notif-prefs-check"><input type="checkbox" name="push_<%= p.type.key %>" value="1" <%= p.push ? 'checked' : '' %> data-push-pref aria-label="Push: <%= p.type.label %>" /></td>
+                <td class="notif-prefs-type"><%= p.type.label %><br /><span class="hint"><%= p.type.description %></span></td>
                 <%# A real request: several types are text-only or
                     email-only by design (see utils/notifications.js's
                     own notify() - email_enabled/sms_enabled), not just
                     by this account's own preference - greyed out
                     instead of hidden, so it's clear this isn't
                     something the member can turn on. %>
-                <td>
+                <td class="notif-prefs-check">
                   <% if (p.type.email_enabled) { %>
                     <input type="checkbox" name="email_<%= p.type.key %>" value="1" <%= p.email ? 'checked' : '' %> />
                   <% } else { %>
                     <span class="hint" title="This notification type is always text-only.">N/A</span>
                   <% } %>
                 </td>
-                <td>
+                <td class="notif-prefs-check">
                   <% if (p.type.sms_enabled) { %>
                     <input type="checkbox" name="sms_<%= p.type.key %>" value="1" <%= p.sms ? 'checked' : '' %> />
                   <% } else { %>
                     <span class="hint" title="This notification type is always email-only.">N/A</span>
                   <% } %>
                 </td>
-                <%# Push goes to every device where this member turned
-                    push on (card above) - see utils/pushProvider.js. %>
-                <td><input type="checkbox" name="push_<%= p.type.key %>" value="1" <%= p.push ? 'checked' : '' %> /></td>
               </tr>
             <% }); %>
           </tbody>
@@ -81,5 +89,23 @@
     </form>
   </main>
   <script src="/js/push-notifications.js" defer></script>
+  <script>
+    (function () {
+      var all = document.querySelector('[data-push-all]');
+      if (!all) return;
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-push-pref]'));
+      function sync() {
+        var on = boxes.filter(function (b) { return b.checked; }).length;
+        all.checked = on === boxes.length && on > 0;
+        all.indeterminate = on > 0 && on < boxes.length;
+      }
+      all.addEventListener('change', function () {
+        boxes.forEach(function (b) { b.checked = all.checked; });
+        sync();
+      });
+      boxes.forEach(function (b) { b.addEventListener('change', sync); });
+      sync();
+    })();
+  </script>
 </body>
 </html>

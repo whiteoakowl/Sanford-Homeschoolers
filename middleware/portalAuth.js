@@ -5,7 +5,7 @@
 // account have this role" itself. Manually navigating to an
 // unauthorized portal URL always hits this same check; nothing about
 // portal access is UI-only.
-const { findAccountById, rolesForAccount, permissionsForAccount, masterAccountId } = require('../utils/portalAuth');
+const { findAccountById, rolesForAccount, permissionsForAccount, masterAccountId, memberForAccount } = require('../utils/portalAuth');
 
 // Loads the signed-in account (if any) onto req.portalAccount/
 // req.portalRoles/req.portalPermissions for every request, whether or
@@ -132,8 +132,69 @@ async function loadPortalSession(req, res, next) {
   res.locals.portalAccount = account;
   res.locals.portalRoles = req.portalRoles;
   res.locals.portalPermissions = req.portalPermissions;
+  res.locals.pushPublicKey = require('../utils/pushProvider').publicKey();
   await applyAutoLock(req);
+  if (await applyActingStudent(req, res)) return;
   next();
+}
+
+// A real request: "Parents can access student portal. All parents get
+// access to student portal. When parent clicks on student portal in the
+// portal picker it will show a list of that parent's students to choose
+// from. They can then click that student and the student portal will
+// open to that student's settings." A parent (with no Student login of
+// their own) picks one of their own family's students at /portal/students
+// (routes/portal-auth.js), stored as session.actingStudentId. On Student
+// Portal pages (/student...) only, that student is req.actingStudent and
+// the request carries the Student role and its permissions, so every
+// Student Portal page works for them as that student. Returns true when
+// it already answered the request (sent to the student picker).
+async function actingStudentFor(account, studentId) {
+  if (!account || !account.member_id || !studentId) return null;
+  const db = require('../db');
+  return db
+    .prepare(
+      `SELECT s.* FROM members s JOIN members p ON p.id = ? AND p.family_id IS NOT NULL AND s.family_id = p.family_id
+       WHERE s.id = ? AND s.member_type = 'student' AND s.active = 1`
+    )
+    .get(account.member_id, studentId);
+}
+
+async function applyActingStudent(req, res) {
+  const roles = req.portalRoles;
+  if (roles.some((r) => r.key === 'student') || !roles.some((r) => r.key === 'parent')) return false;
+  res.locals.parentCanUseStudentPortal = true;
+  if (!/^\/student(\/|$)/.test(req.path)) return false;
+  const student = await actingStudentFor(req.portalAccount, req.session && req.session.actingStudentId);
+  if (!student) {
+    if (req.session) req.session.actingStudentId = null;
+    // Only a real page visit (a browser asking for HTML) goes to the
+    // picker - a data request still gets the normal refusal.
+    if (req.method === 'GET' && /text\/html/.test(req.get('Accept') || '')) {
+      res.redirect('/portal/students');
+      return true;
+    }
+    return false;
+  }
+  const db = require('../db');
+  const studentRole = await db.prepare("SELECT * FROM roles WHERE key = 'student'").get();
+  if (studentRole) req.portalRoles = [...roles, studentRole];
+  const studentPerms = await db
+    .prepare("SELECT p.key FROM permissions p JOIN role_permissions rp ON rp.permission_id = p.id JOIN roles r ON r.id = rp.role_id WHERE r.key = 'student'")
+    .all();
+  req.portalPermissions = new Set([...req.portalPermissions, ...studentPerms.map((r) => r.key)]);
+  req.actingStudent = student;
+  res.locals.actingStudent = student;
+  res.locals.portalRoles = req.portalRoles;
+  res.locals.portalPermissions = req.portalPermissions;
+  return false;
+}
+
+// The Student Portal's own "who am I" - the signed-in student, or the
+// student a parent picked (applyActingStudent above).
+async function studentPortalMember(req) {
+  if (req.actingStudent) return req.actingStudent;
+  return memberForAccount(req.portalAccount.id);
 }
 
 // A real request: "Parked under accounting page should be removed... Make
@@ -300,4 +361,4 @@ function blockTeacherOnlyAccounts(req, res, next) {
   next();
 }
 
-module.exports = { loadPortalSession, requirePortalAuth, requirePortal, requirePortalPermission, requireAnyPortalPermission, blockTeacherOnlyAccounts };
+module.exports = { actingStudentFor, studentPortalMember, loadPortalSession, requirePortalAuth, requirePortal, requirePortalPermission, requireAnyPortalPermission, blockTeacherOnlyAccounts };

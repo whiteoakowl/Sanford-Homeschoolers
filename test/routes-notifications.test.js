@@ -214,7 +214,10 @@ test('GET /notifications/preferences shows a Push column, and a saved push prefe
 
   const page = await request(app).get('/notifications/preferences').set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<tr><th>Type<\/th><th>Email<\/th><th>Text<\/th><th>Push<\/th><\/tr>/);
+  // A later real request: Push is the FIRST column, with a header box
+  // that turns every type on or off.
+  const head = page.text.slice(page.text.indexOf('notif-prefs-table'), page.text.indexOf('</thead>'));
+  assert.match(head, /<th class="notif-prefs-check"><label class="notif-prefs-all">Push<input type="checkbox" data-push-all[\s\S]*<th>Type<\/th><th class="notif-prefs-check">Email<\/th><th class="notif-prefs-check">Text<\/th>/);
 
   const types = await notifications.listTypes();
   const payload = { _csrf: parent.csrfToken };
@@ -232,11 +235,12 @@ test('GET /notifications/preferences shows a Push column, and a saved push prefe
   assert.equal(otherPref.push, 1);
 
   const reloaded = await request(app).get('/notifications/preferences').set('Cookie', parent.cookie);
-  const newsletterRow = /<td>Newsletter Sent<[\s\S]*?<\/tr>/.exec(reloaded.text)[0];
+  const rowFor = (label) => reloaded.text.split('<tr>').find((r) => r.includes(`notif-prefs-type">${label}<`));
+  const newsletterRow = rowFor('Newsletter Sent');
   assert.doesNotMatch(newsletterRow, /name="push_newsletter_sent" value="1" checked/);
   // forum_reply's own stable type_key is untouched by the Forums-to-
   // Chat rename - only its own label column changed to "Chat Reply".
-  const chatReplyRow = /<td>Chat Reply<[\s\S]*?<\/tr>/.exec(reloaded.text)[0];
+  const chatReplyRow = rowFor('Chat Reply');
   assert.match(chatReplyRow, /name="push_forum_reply" value="1" checked/);
 });
 
