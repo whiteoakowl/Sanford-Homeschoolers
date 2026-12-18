@@ -771,7 +771,8 @@ router.post('/bulk-create-accounts', async (req, res) => {
 
 router.post('/approvals/:accountId/approve', async (req, res) => {
   const account = await membershipApprovals.approveRequest(parseInt(req.params.accountId, 10), req.portalAccount.id);
-  res.redirect('/main-admin/members?tab=approvals&notice=' + encodeURIComponent(account ? `${account.memberName} approved.` : 'Request approved.'));
+  const feeNote = account && account.feeInvoiceId ? ' Membership fee invoice added to their account.' : '';
+  res.redirect('/main-admin/members?tab=approvals&notice=' + encodeURIComponent(account ? `${account.memberName} approved.${feeNote}` : 'Request approved.'));
 });
 
 router.post('/approvals/:accountId/deny', async (req, res) => {

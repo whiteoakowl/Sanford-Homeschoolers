@@ -66,6 +66,10 @@ async function bootRosters() {
   // before removing a day removed its classes (e.g. Spring Monday).
   const removed = await cleanupClassesOfRemovedSemesterDays();
   if (removed) console.log(`Removed ${removed} class(es) left on days no longer in their semester.`);
+  // One time only: the membership fee invoice for families approved in
+  // the week before approving started billing it.
+  const feeInvoices = await require('./utils/membershipApprovals').backfillRecentMembershipFeeInvoices();
+  if (feeInvoices) console.log(`Added ${feeInvoices} membership fee invoice(s) for recently approved families.`);
   for (const day of await listActiveClassDays()) {
     for (const role of ['parent', 'student']) await ensureDayRoster(day, role);
     await syncDayMemberRosters(day);

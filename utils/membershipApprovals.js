@@ -116,7 +116,57 @@ async function approveRequest(accountId, approvedByAccountId) {
   if (!account) return null;
   await db.prepare("UPDATE member_accounts SET status = 'active', approved_at = now_text(), approved_by_account_id = ? WHERE id = ?").run(approvedByAccountId, accountId);
   await sendLetter(accountId, 'approval', account.memberName);
+  account.feeInvoiceId = await createMembershipFeeInvoice(account.member_id);
   return account;
+}
+
+// A real request: "Someone just requested membership and it has been
+// approved. It is not showing the membership fee invoice on their
+// account." Approving now bills the Membership Fee set under Members >
+// Settings > Membership Fee & Payment (with its accounting category) to
+// the family's billing parent - the same "only the primary parent is
+// billed for the entire family" rule as every other invoice - due in 30
+// days, so it shows on their Accounting page right away. Once per family:
+// a second approved login in the same family (the other parent, a
+// teen) never bills it again. No fee set = no invoice. Returns the new
+// charge id, or null.
+const MEMBERSHIP_FEE_SOURCE = 'membership_fee';
+const MEMBERSHIP_FEE_DUE_DAYS = 30;
+async function createMembershipFeeInvoice(memberId) {
+  const membershipHandbook = require('./membershipHandbook');
+  const payments = require('./payments');
+  const { primaryParentForBilling } = require('./members');
+  const { feeCents, categoryId } = await membershipHandbook.getPaymentInfo();
+  if (!feeCents || !memberId) return null;
+  const payerId = await primaryParentForBilling(memberId);
+  const existing = await db
+    .prepare("SELECT 1 FROM payment_charges WHERE member_id = ? AND source_type = ? AND status != 'cancelled' LIMIT 1")
+    .get(payerId, MEMBERSHIP_FEE_SOURCE);
+  if (existing) return null;
+  const chargeId = await payments.createCharge(payerId, null, MEMBERSHIP_FEE_SOURCE, null, 'Membership Fee', feeCents);
+  const dueDate = new Date(Date.now() + MEMBERSHIP_FEE_DUE_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await payments.setChargeDetails(chargeId, { categoryId, dueDate, emailFamily: true });
+  return chargeId;
+}
+
+// One time, at boot: families approved in the week before this shipped
+// (the request above was one) get the invoice they should have gotten.
+// Only that recent - families approved long ago are existing members who
+// already paid some other way - and only real requests (approved after
+// they were created); a login an admin created directly for an existing
+// member is "approved" the same second it is created and is skipped.
+const BACKFILL_FLAG = 'backfill_membership_fee_invoices_v1';
+async function backfillRecentMembershipFeeInvoices() {
+  const { appSetting, setAppSetting } = require('./appSettings');
+  if (await appSetting(BACKFILL_FLAG, '')) return 0;
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  const rows = await db
+    .prepare("SELECT member_id FROM member_accounts WHERE status = 'active' AND approved_at IS NOT NULL AND approved_at >= ? AND approved_at > created_at ORDER BY approved_at")
+    .all(cutoff);
+  let created = 0;
+  for (const r of rows) if (await createMembershipFeeInvoice(r.member_id)) created++;
+  await setAppSetting(BACKFILL_FLAG, new Date().toISOString());
+  return created;
 }
 
 async function denyRequest(accountId) {
@@ -145,6 +195,8 @@ module.exports = {
   getLetterTemplates,
   updateLetterTemplate,
   approveRequest,
+  createMembershipFeeInvoice,
+  backfillRecentMembershipFeeInvoices,
   denyRequest,
   deleteRequest,
 };

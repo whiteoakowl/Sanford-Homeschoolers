@@ -69,13 +69,10 @@ async function getPaymentInfo() {
 }
 
 // A real request: "add a drop down menu for selecting which payment
-// category to use." This fee is still informational only (see this
-// file's own header comment - no online charge is created from it), so
-// the category picked here isn't attached to anything automatically; it
-// just records which of the existing accounting categories (utils/
-// events.js's own listAccountingCategories, the same list the manual
-// Add Charge form on the Accounting page uses) an admin creating that
-// charge by hand should file it under.
+// category to use." Approving a membership request bills this fee as an
+// invoice filed under this category (utils/membershipApprovals.js's
+// createMembershipFeeInvoice), as do renewal invoices
+// (utils/membershipRenewal.js).
 async function setPaymentInfo(feeCents, instructions, categoryId) {
   await setAppSetting(FEE_CENTS_KEY, String(Math.max(0, Math.round(feeCents) || 0)));
   await setAppSetting(PAYMENT_INSTRUCTIONS_KEY, instructions || '');
