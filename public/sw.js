@@ -138,10 +138,13 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',
-      icon: '/img/logo.png',
+      // "Change push notifications to this. White owl with black
+      // background" - the owl silhouette the co-op sent, white on black.
+      icon: '/img/notification-icon.png',
       // Android draws the status-bar icon from the badge's transparent
       // shape only - the full-color logo has none, so it showed as a blank
-      // white square (a real report). This is a white owl on transparent.
+      // white square (a real report). Same owl silhouette, white on
+      // transparent.
       badge: '/img/notification-badge.png',
       data: { url: typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/notifications' },
     })
