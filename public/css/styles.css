@@ -756,11 +756,13 @@ textarea:focus-visible,
    the next page the button texts are drifting off the buttons. Shrink to
    make sure text fits on buttons". Long single words ("Achievements",
    "Leaderboard", "Photos/Yearbook") were wider than the label's room, so
-   the label may now shrink inside its card (min-width: 0), uses a
-   smaller size, and as a last resort wraps instead of spilling past the
-   card's edge. */
+   the label may now shrink inside its card (min-width: 0) and uses a
+   smaller size. Follow-up: "Those texts should not split the word onto
+   different rows" - words only ever wrap BETWEEN words, never inside
+   one; public/js/shrink-title-to-fit.js shrinks the font further on any
+   device where the longest word still doesn't fit whole. */
 .landing-grid-sub-dashboard .landing-card { min-width: 0; overflow: hidden; }
-.landing-grid-sub-dashboard .landing-label { min-width: 0; overflow-wrap: break-word; line-height: 1.15; }
+.landing-grid-sub-dashboard .landing-label { min-width: 0; overflow-wrap: normal; word-break: keep-all; line-height: 1.15; }
 @media (max-width: 340px) {
   .landing-grid-sub-dashboard .landing-card { padding: 0.55rem 0.45rem; gap: 0.35rem; }
   .landing-grid-sub-dashboard .landing-icon { width: 1.4rem; height: 1.4rem; font-size: 0.8rem; }

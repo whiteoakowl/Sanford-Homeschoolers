@@ -159,6 +159,11 @@
       }
     });
     if (phoneGrid) document.querySelectorAll('.class-schedule-room-grid .class-card-line').forEach(wrapWordsToFit);
+    // A real request: "Those texts should not split the word onto
+    // different rows" - the Student Portal's Group/Classroom/Fun
+    // dashboard buttons (views/student-dashboard-category.ejs) wrap only
+    // between words, shrinking until the longest word fits whole.
+    document.querySelectorAll('.landing-grid-sub-dashboard .landing-label').forEach(wrapWordsToFit);
   }
 
   var WORD_MIN_FONT_SIZE_PX = 6;
