@@ -19804,6 +19804,10 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem 1rem; }
 .event-theme-form .cfe-theme-picker { margin: 0.85rem 0 1.75rem; }
 .event-theme-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+/* "The theme save is also not showing" - Title Font + Save Theme now sit
+   above the theme pictures (with one more Save Theme after them). */
+.event-theme-form > .event-theme-actions:first-child { margin-top: 0.85rem; }
+.event-theme-saved { margin: 0.5rem 0 0; }
 .event-theme-actions label { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; min-width: 180px; }
 
 /* The theme's header picture (forms: partials/custom-form-stage-top.ejs;

@@ -52,3 +52,16 @@ test('event editor has a View Event button that previews even a draft for Main A
   const anonymous = await request(app).get(`/events/${eventId}?preview=1`);
   assert.equal(anonymous.status, 404);
 });
+
+// A real request: "Date and time on parent portal event view should be
+// formatted like the rest of the site" - registration opens showed as
+// "2027-01-01 08:00:00".
+test('event page shows registration opening as M-D-YYYY h:mmam', async () => {
+  const db = require('../db');
+  const id = (await db.prepare("INSERT INTO events (title, starts_at, status, registration_opens_at) VALUES ('Opens Later', '2099-04-10 14:00:00', 'published', '2099-01-01 08:00:00') RETURNING id").get()).id;
+  const admin = await loginAsMainAdmin();
+  const page = await request(app).get(`/events/${id}`).set('Cookie', admin.cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Registration opens 1-1-2099 8:00am\./);
+  assert.doesNotMatch(page.text, /2099-01-01 08:00:00/);
+});

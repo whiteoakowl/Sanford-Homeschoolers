@@ -69,9 +69,10 @@ test('saving a theme shows a themed banner on the event page; Plain removes it',
   const save = await request(app).post(`/main-admin/events/${eventId}/theme`).set('Cookie', admin.cookie).type('form')
     .send({ themePreset: 'halloween', titleFont: 'serif', _csrf: admin.csrfToken });
   assert.equal(save.status, 302);
-  assert.match(save.headers.location, /tab=settings&notice=Theme%20saved/);
+  assert.match(save.headers.location, /tab=settings&themeSaved=1#event-theme$/);
 
-  const settings = await request(app).get(`/main-admin/events/${eventId}/builder?tab=settings`).set('Cookie', admin.cookie);
+  const settings = await request(app).get(`/main-admin/events/${eventId}/builder?tab=settings&themeSaved=1`).set('Cookie', admin.cookie);
+  assert.match(settings.text, /class="alert alert-success event-theme-saved">Theme saved\.</);
   assert.match(settings.text, /name="themePreset" value="halloween" data-event-theme-radio checked/);
   assert.match(settings.text, /<option value="serif" selected>Serif<\/option>/);
 

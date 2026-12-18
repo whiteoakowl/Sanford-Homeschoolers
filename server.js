@@ -291,6 +291,7 @@ app.locals.BADGE_FONTS_URL = require('./utils/nameTagBadge').BADGE_FONTS_URL;
 app.locals.formatClockTime = require('./utils/dates').formatClockTime;
 app.locals.formatDateDashed = require('./utils/dates').formatDateDashed;
 app.locals.formatDateMDY = require('./utils/dates').formatDateMDY;
+app.locals.formatWallDateTime = require('./utils/dates').formatWallDateTime;
 app.locals.familyClassImageUrl = (c) => (c && c.image_key ? `/family-school/files/${encodeURIComponent(c.image_key)}` : null);
 app.locals.todayISO = require('./utils/dates').todayISO;
 // Security audit: views embed JSON with <%- jsonScriptSafe(x) %>, never

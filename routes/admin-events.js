@@ -860,6 +860,7 @@ async function loadBuilder(req, res) {
   const activeSection = VOLUNTEER_SECTIONS.includes(req.query.section) ? req.query.section : 'volunteers';
   res.render('admin-events-builder', {
     title: event.title,
+    themeSaved: req.query.themeSaved === '1',
     event,
     activeTab,
     activeSection,
@@ -1094,7 +1095,7 @@ router.post('/:id/theme', async (req, res) => {
   const preset = customForms.isThemePresetKey(req.body.themePreset) ? req.body.themePreset : 'none';
   const font = customForms.TITLE_FONTS.some((f) => f.key === req.body.titleFont) ? req.body.titleFont : 'theme';
   await db.prepare('UPDATE events SET theme_preset = ?, theme_title_font = ? WHERE id = ?').run(preset, font, id);
-  res.redirect(`/main-admin/events/${id}/builder?tab=settings&notice=` + encodeURIComponent('Theme saved.'));
+  res.redirect(`/main-admin/events/${id}/builder?tab=settings&themeSaved=1#event-theme`);
 });
 
 // Volunteers/Donations/Food tabs' own "include this section?" + "how many

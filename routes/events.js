@@ -435,6 +435,7 @@ router.get('/:id', async (req, res) => {
     registrantFamilyGroups,
     eligibilityLabel: events.eligibilitySummary(event),
     isRegistrationWindowOpen: await events.isRegistrationWindowOpen(event),
+    registrationNotYetOpen: event.registration_opens_at ? (await db.prepare('SELECT now_text() AS now').get()).now < event.registration_opens_at : false,
     priceLabel: event.price_cents == null ? null : `$${(event.price_cents / 100).toFixed(2)} per ${event.price_per}`,
     error: req.query.error || null,
     notice: req.query.notice || null,

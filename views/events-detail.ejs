@@ -187,8 +187,7 @@
             <% } %>
             <% if (!isRegistrationWindowOpen) { %>
               <p class="hint">
-                <% if (event.registration_opens_at) { %>Registration opens <%= event.registration_opens_at %>.<% } %>
-                <% if (event.registration_closes_at) { %> Registration closed <%= event.registration_closes_at %>.<% } %>
+                <% if (typeof registrationNotYetOpen !== 'undefined' && registrationNotYetOpen) { %>Registration opens <%= formatWallDateTime(event.registration_opens_at) %>.<% } else if (event.registration_closes_at) { %>Registration closed <%= formatWallDateTime(event.registration_closes_at) %>.<% } %>
               </p>
             <% } else {
               // A real request: "when you click register next to a
