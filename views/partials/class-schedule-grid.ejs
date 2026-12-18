@@ -31,122 +31,6 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
       <button type="button" class="roster-action-btn" onclick="document.getElementById('color-key-dialog-<%= day %>').showModal()">Color Key</button>
     </div>
   <% } %>
-  <div class="filter-row">
-    <%# A real request: "Bulk edit classes filter, select all, list vs
-        grid view all pn [on] the same row, button should all be on the
-        same row, side by side." Moved in from the old combined button
-        row below (data-bulk-edit-toggle/data-bulk-edit-dialog are
-        attribute selectors, not positional - see public/js/class-
-        schedule-bulk-edit.js - so this move needed no JS changes). %>
-    <%# A real request: "Class page filter drop down. Filter button, grade
-        level, hour, day, full, for co-op admin" - a follow-up confirmed
-        Date/Hour (already standalone dropdowns here) move into this same
-        button too, and Day is dropped entirely (Monday/Wednesday are
-        already their own separate tabs, so a Day field here would just be
-        a confusing second way to do the same thing). Grade Level and Full
-        filter BOTH Grid and List views (public/js/class-schedule-filters.js);
-        Hour still only really does anything in List view, same as before -
-        see that file's own comment on why. %>
-    <details class="filter-details" data-filter-details>
-      <summary class="roster-action-btn">Filter</summary>
-      <div class="filter-panel">
-        <div class="category-filter">
-          <label for="date-select-<%= day %>">Highlight Absences For</label>
-          <input
-            type="date"
-            id="date-select-<%= day %>"
-            value="<%= selectedDate %>"
-            onchange="window.fullscreenNavigate('<%= gridBasePath %>' + (this.value ? '<%= dateParamSep %>date=' + this.value : ''))"
-          />
-        </div>
-        <div class="category-filter">
-          <label for="class-schedule-hour-select-<%= day %>">Hour</label>
-          <select id="class-schedule-hour-select-<%= day %>" data-class-schedule-hour-filter="<%= day %>">
-            <option value="">All Hours</option>
-            <% hours.forEach(function(h) { %><option value="<%= h.position %>"><%= h.label %></option><% }); %>
-          </select>
-        </div>
-        <div class="category-filter">
-          <label for="class-schedule-grade-select-<%= day %>">Grade Level</label>
-          <select id="class-schedule-grade-select-<%= day %>" data-class-schedule-grade-filter="<%= day %>">
-            <option value="">All Grades</option>
-            <% (typeof gradeLevels !== 'undefined' ? gradeLevels : []).forEach(function(g) { %><option value="<%= g %>"><%= g %></option><% }); %>
-          </select>
-        </div>
-        <div class="category-filter">
-          <label for="class-schedule-full-select-<%= day %>">Full</label>
-          <select id="class-schedule-full-select-<%= day %>" data-class-schedule-full-filter="<%= day %>">
-            <option value="">All Classes</option>
-            <option value="full">Full Only</option>
-            <option value="open">Open Only</option>
-          </select>
-        </div>
-        <%# A real request: "add semester choice dropdown settings to...
-            all classes" - same client-side filter shape as Grade/Hour/
-            Full right above (public/js/class-schedule-filters.js),
-            filtering both Grid and List views by whichever semester a
-            class is tagged with. %>
-        <% if (typeof semesters !== 'undefined' && semesters.length > 0) { %>
-          <%
-          // A real request: "I need to be able to switch between semester
-          // views on... classes." The new Semester/Day combo picker above
-          // the grid (admin-schedule.ejs) navigates here with its own
-          // ?semesterId= already set - pre-selects this filter to match
-          // (public/js/class-schedule-filters.js applies it once on load
-          // too, see that file's own comment) so the combo picker and this
-          // older, narrower per-grid filter never show two different
-          // answers to "which semester am I looking at" at once.
-          var filterSelected = typeof selectedSemesterId !== 'undefined' ? String(selectedSemesterId) : '';
-          %>
-          <div class="category-filter">
-            <label for="class-schedule-semester-select-<%= day %>">Semester</label>
-            <select id="class-schedule-semester-select-<%= day %>" data-class-schedule-semester-filter="<%= day %>">
-              <option value="" <%= filterSelected === '' ? 'selected' : '' %>>All Semesters</option>
-              <option value="none" <%= filterSelected === 'none' ? 'selected' : '' %>>No Semester</option>
-              <% semesters.forEach(function(s) { %>
-                <option value="<%= s.id %>" <%= filterSelected === String(s.id) ? 'selected' : '' %>><%= s.title %></option>
-              <% }); %>
-            </select>
-          </div>
-        <% } %>
-      </div>
-    </details>
-    <% if (!gridReadOnly) { %>
-      <%# Bulk Edit's own Select All lives in List view instead of Grid -
-          the checkboxes themselves only exist on the list rows (see
-          below), so there's nothing to select while Grid is showing. %>
-      <div class="class-schedule-archive-controls" id="class-schedule-bulk-edit-controls-<%= day %>" data-bulk-edit-controls="class-bulk-edit-form-<%= day %>" hidden>
-        <label class="checkbox-option class-schedule-select-all">
-          <input type="checkbox" data-select-all-for="class-bulk-edit-form-<%= day %>" data-select-visible-only />
-          Select All
-        </label>
-      </div>
-    <% } %>
-    <%# Grid view already lays every hour out as its own column, so this
-        filter's only real effect is on List view's flat row-per-class
-        table below - kept visible in both views (a real request) rather
-        than hidden away when Grid is active. %>
-    <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
-      <button
-        type="button"
-        class="icon-btn icon-btn-active"
-        data-class-schedule-view-btn="grid"
-        data-class-schedule-day="<%= day %>"
-        aria-pressed="true"
-        aria-label="Grid view"
-        title="Grid view"
-      ><svg class="icon"><use href="#icon-grid"/></svg></button>
-      <button
-        type="button"
-        class="icon-btn"
-        data-class-schedule-view-btn="list"
-        data-class-schedule-day="<%= day %>"
-        aria-pressed="false"
-        aria-label="List view"
-        title="List view"
-      ><svg class="icon"><use href="#icon-clipboard-list"/></svg></button>
-    </div>
-  </div>
   <%# A real request: "Underneath that row should be all of the import,
       export, pdf and print icons, side by side." Own .roster-btn-row,
       same "icons together in their own row" shape Row A above and the
@@ -596,6 +480,127 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
 
 <%# A real request: "Class schedule on all portals, move the color key to above the schedule grid for easier viewing." %>
 <%- include('class-color-key', { entries: keyRows.filter(function (r) { return r.label; }) }) %>
+<%# A real request: "Co-op admin, class schedule page, filter, select all
+    grid and list view should be on the same row below the key and above
+    the calendar grid." %>
+<div class="roster-toolbar no-print class-schedule-filter-toolbar">
+  <div class="filter-row">
+    <%# A real request: "Bulk edit classes filter, select all, list vs
+        grid view all pn [on] the same row, button should all be on the
+        same row, side by side." Moved in from the old combined button
+        row below (data-bulk-edit-toggle/data-bulk-edit-dialog are
+        attribute selectors, not positional - see public/js/class-
+        schedule-bulk-edit.js - so this move needed no JS changes). %>
+    <%# A real request: "Class page filter drop down. Filter button, grade
+        level, hour, day, full, for co-op admin" - a follow-up confirmed
+        Date/Hour (already standalone dropdowns here) move into this same
+        button too, and Day is dropped entirely (Monday/Wednesday are
+        already their own separate tabs, so a Day field here would just be
+        a confusing second way to do the same thing). Grade Level and Full
+        filter BOTH Grid and List views (public/js/class-schedule-filters.js);
+        Hour still only really does anything in List view, same as before -
+        see that file's own comment on why. %>
+    <details class="filter-details" data-filter-details>
+      <summary class="roster-action-btn">Filter</summary>
+      <div class="filter-panel">
+        <div class="category-filter">
+          <label for="date-select-<%= day %>">Highlight Absences For</label>
+          <input
+            type="date"
+            id="date-select-<%= day %>"
+            value="<%= selectedDate %>"
+            onchange="window.fullscreenNavigate('<%= gridBasePath %>' + (this.value ? '<%= dateParamSep %>date=' + this.value : ''))"
+          />
+        </div>
+        <div class="category-filter">
+          <label for="class-schedule-hour-select-<%= day %>">Hour</label>
+          <select id="class-schedule-hour-select-<%= day %>" data-class-schedule-hour-filter="<%= day %>">
+            <option value="">All Hours</option>
+            <% hours.forEach(function(h) { %><option value="<%= h.position %>"><%= h.label %></option><% }); %>
+          </select>
+        </div>
+        <div class="category-filter">
+          <label for="class-schedule-grade-select-<%= day %>">Grade Level</label>
+          <select id="class-schedule-grade-select-<%= day %>" data-class-schedule-grade-filter="<%= day %>">
+            <option value="">All Grades</option>
+            <% (typeof gradeLevels !== 'undefined' ? gradeLevels : []).forEach(function(g) { %><option value="<%= g %>"><%= g %></option><% }); %>
+          </select>
+        </div>
+        <div class="category-filter">
+          <label for="class-schedule-full-select-<%= day %>">Full</label>
+          <select id="class-schedule-full-select-<%= day %>" data-class-schedule-full-filter="<%= day %>">
+            <option value="">All Classes</option>
+            <option value="full">Full Only</option>
+            <option value="open">Open Only</option>
+          </select>
+        </div>
+        <%# A real request: "add semester choice dropdown settings to...
+            all classes" - same client-side filter shape as Grade/Hour/
+            Full right above (public/js/class-schedule-filters.js),
+            filtering both Grid and List views by whichever semester a
+            class is tagged with. %>
+        <% if (typeof semesters !== 'undefined' && semesters.length > 0) { %>
+          <%
+          // A real request: "I need to be able to switch between semester
+          // views on... classes." The new Semester/Day combo picker above
+          // the grid (admin-schedule.ejs) navigates here with its own
+          // ?semesterId= already set - pre-selects this filter to match
+          // (public/js/class-schedule-filters.js applies it once on load
+          // too, see that file's own comment) so the combo picker and this
+          // older, narrower per-grid filter never show two different
+          // answers to "which semester am I looking at" at once.
+          var filterSelected = typeof selectedSemesterId !== 'undefined' ? String(selectedSemesterId) : '';
+          %>
+          <div class="category-filter">
+            <label for="class-schedule-semester-select-<%= day %>">Semester</label>
+            <select id="class-schedule-semester-select-<%= day %>" data-class-schedule-semester-filter="<%= day %>">
+              <option value="" <%= filterSelected === '' ? 'selected' : '' %>>All Semesters</option>
+              <option value="none" <%= filterSelected === 'none' ? 'selected' : '' %>>No Semester</option>
+              <% semesters.forEach(function(s) { %>
+                <option value="<%= s.id %>" <%= filterSelected === String(s.id) ? 'selected' : '' %>><%= s.title %></option>
+              <% }); %>
+            </select>
+          </div>
+        <% } %>
+      </div>
+    </details>
+    <% if (!gridReadOnly) { %>
+      <%# Bulk Edit's own Select All lives in List view instead of Grid -
+          the checkboxes themselves only exist on the list rows (see
+          below), so there's nothing to select while Grid is showing. %>
+      <div class="class-schedule-archive-controls" id="class-schedule-bulk-edit-controls-<%= day %>" data-bulk-edit-controls="class-bulk-edit-form-<%= day %>" hidden>
+        <label class="checkbox-option class-schedule-select-all">
+          <input type="checkbox" data-select-all-for="class-bulk-edit-form-<%= day %>" data-select-visible-only />
+          Select All
+        </label>
+      </div>
+    <% } %>
+    <%# Grid view already lays every hour out as its own column, so this
+        filter's only real effect is on List view's flat row-per-class
+        table below - kept visible in both views (a real request) rather
+        than hidden away when Grid is active. %>
+    <div class="class-schedule-view-toggle" role="group" aria-label="Grid or list view">
+      <button
+        type="button"
+        class="icon-btn icon-btn-active"
+        data-class-schedule-view-btn="grid"
+        data-class-schedule-day="<%= day %>"
+        aria-pressed="true"
+        aria-label="Grid view"
+        title="Grid view"
+      ><svg class="icon"><use href="#icon-grid"/></svg></button>
+      <button
+        type="button"
+        class="icon-btn"
+        data-class-schedule-view-btn="list"
+        data-class-schedule-day="<%= day %>"
+        aria-pressed="false"
+        aria-label="List view"
+        title="List view"
+      ><svg class="icon"><use href="#icon-clipboard-list"/></svg></button>
+    </div>
+  </div>
+</div>
 <div class="roster-scroll" data-class-schedule-view="grid" data-class-schedule-day="<%= day %>">
   <table class="roster-table class-schedule-room-grid"<% if (!gridReadOnly) { %> data-room-reorder-day="<%= day %>" data-room-reorder-semester="<%= typeof selectedSemesterId !== 'undefined' && selectedSemesterId ? selectedSemesterId : '' %>"<% } %>>
     <thead>
