@@ -220,6 +220,13 @@
     var one = 0;
     h1.style.whiteSpace = 'nowrap';
     for (size = base; size >= 12; size -= 1) if (fits(size, 1)) { one = size; break; }
+    // Homepage greeting: always one line, a little under the largest
+    // size that fits, so it sits comfortably inside the box ("Shrink the
+    // text to fit nicely in the box").
+    if (banner.classList.contains('ph-banner-home')) {
+      h1.style.fontSize = Math.max(12, Math.floor((one || 12) * 0.9)) + 'px';
+      return;
+    }
     if (one === base) return;
     h1.style.whiteSpace = '';
     h1.classList.add('is-two-line');
@@ -242,8 +249,11 @@
     // Portal pages only (the portal layouts give <main> .admin-main).
     if (!main.classList.contains('admin-main')) return;
     var path = window.location.pathname.replace(/\/+$/, '') || '/';
-    if (isHomepage(path)) return;
-    var h1 = findTitle(main);
+    // Homepages: only their "Hello, Name" greeting gets the banner, without
+    // Back or Menu (a later request: "Hello, member name on each homepage
+    // should be in the same decorative page header on all other pages").
+    var homeMode = isHomepage(path);
+    var h1 = homeMode ? main.querySelector('h1[data-home-banner-title]') : findTitle(main);
     if (!h1) return;
     // A save can bring back a plain title next to the old banner - the
     // new title wins, the old banner goes.
@@ -251,11 +261,11 @@
     loadTitleFont();
 
     var banner = document.createElement('div');
-    banner.className = 'ph-banner';
+    banner.className = 'ph-banner' + (homeMode ? ' ph-banner-home' : '');
     banner.setAttribute('data-page-banner', '');
 
     // Back
-    var backLink = ownBackLink(main, h1);
+    var backLink = homeMode ? null : ownBackLink(main, h1);
     var back = document.createElement('a');
     back.className = 'ph-back';
     back.innerHTML = svgIcon('arrow-right') + '<span>Back</span>';

@@ -19932,7 +19932,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 
 /* "Hello, [name]" above a portal home page's own title. */
 .portal-greeting { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 600; color: var(--muted-dark); }
-/* Portal homepage title: "Hello, <first name>" (public/js/fit-title.js sizes it to fill the row on phones). */
+/* Portal homepage title: "Hello, <first name>" (public/js/page-header-banner.js puts it in the page banner and sizes it to fit). */
 .portal-hello { margin: 0 0 0.75rem; line-height: 1.15; }
 @media (max-width: 700px) { .portal-hello { text-align: center; overflow: hidden; } }
 .notification-list-heading { font-size: 1.15rem; margin: 1rem 0 0.25rem; }
@@ -20200,3 +20200,29 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .sms-consent-option input[type="checkbox"] { flex: 0 0 auto; margin-top: 0.2rem; }
 .sms-consent-text { flex: 1 1 auto; min-width: 0; font-size: 0.75rem; line-height: 1.35; }
 .sms-consent-links { margin: 0; padding-left: 1.85rem; font-size: 0.75rem; }
+
+/* Portal homepages: the "Hello, Name" greeting sits in the same decorative
+   page banner as every other page (public/js/page-header-banner.js), with
+   no Back or Menu - the title is centered and sized to fit the box. */
+.ph-banner-home .ph-back,
+.ph-banner-home .ph-menu-btn { display: none; }
+.ph-banner-home { grid-template-columns: minmax(0, 1fr); }
+.ph-banner-home .ph-title.portal-hello { margin: 0; text-align: center; }
+
+/* Semester list + edit form fit a phone screen with no sideways scroll
+   (a real request: "Semester editing should all fit in mobile view"). */
+@media (max-width: 700px) {
+  .semester-list-table { width: 100%; table-layout: auto; }
+  .semester-list-table th, .semester-list-table td { white-space: normal; overflow-wrap: break-word; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td:nth-child(3) { white-space: nowrap; }
+  .semester-list-table .semester-actions-col { white-space: nowrap; width: 1%; }
+  .semester-list-table .semester-edit-row > td { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
+  .semester-edit-row .checkbox-option, .semester-edit-row .hint { white-space: normal; }
+  .semester-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .semester-edit-actions > * { flex: 1 1 8rem; }
+}
+/* Keep the greeting clear of the leaf branches and a touch smaller. */
+.ph-banner-home .ph-center { padding: 0 2.25rem; }
+@media (max-width: 860px) { .ph-banner-home .ph-center { padding: 0 1.6rem; } }

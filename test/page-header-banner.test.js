@@ -30,7 +30,7 @@ test('one cream look: leaves, sparkles, dotted line, Back and Menu pills', () =>
   assert.match(js, /sparkles\('ph-sparkles-l', SPARKS_LEFT\)/);
 });
 
-test('portal homepages keep a plain title - no banner, no Menu', () => {
+test('portal homepages get the banner only around their Hello greeting, with no Back or Menu', () => {
   const src = read('public/js/page-header-banner.js');
   const start = src.indexOf('  var HOMEPAGES = [');
   const end = src.indexOf('  // A leaf branch');
@@ -38,7 +38,9 @@ test('portal homepages keep a plain title - no banner, no Menu', () => {
   vm.runInNewContext(src.slice(start, end) + '\nthis.isHomepage = isHomepage;', ctx);
   for (const p of ['/admin', '/main-admin', '/parent', '/parent/family-school', '/teacher', '/student', '/portal']) assert.equal(ctx.isHomepage(p), true, p);
   for (const p of ['/main-admin/events', '/admin/members', '/parent/classes', '/teacher/classes/3']) assert.equal(ctx.isHomepage(p), false, p);
-  assert.match(src, /if \(isHomepage\(path\)\) return;/);
+  assert.match(src, /var homeMode = isHomepage\(path\);/);
+  assert.match(src, /homeMode \? main\.querySelector\('h1\[data-home-banner-title\]'\)/);
+  assert.match(read('public/css/styles.css'), /\.ph-banner-home \.ph-back,\s*\.ph-banner-home \.ph-menu-btn \{ display: none; \}/);
 });
 
 // A real bug report: "pdf and print bleed onto 2nd page" - a print

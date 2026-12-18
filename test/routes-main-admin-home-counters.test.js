@@ -57,7 +57,7 @@ test('GET /main-admin shows Families/Parents/Students counters and a plain setti
 
   // A later request: "should be called homepage, remove the description,
   // people title should say members."
-  assert.match(res.text, /<h1 class="portal-hello" data-fit-title>Hello/);
+  assert.match(res.text, /<h1 class="portal-hello" data-home-banner-title>Hello/);
   assert.doesNotMatch(res.text, /control center for the whole platform/);
   assert.match(res.text, /<h2>Members<\/h2>/);
   assert.doesNotMatch(res.text, /<h2>People<\/h2>/);

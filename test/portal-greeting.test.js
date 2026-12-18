@@ -23,7 +23,7 @@ test('Main Admin and Co-op Admin home pages greet the member by name', async () 
     const res = await agent.get(url);
     assert.equal(res.status, 200, url);
     // First name only, as the page's own title (a later real request).
-    assert.match(res.text, /<h1 class="portal-hello" data-fit-title>Hello, Main<\/h1>/, url);
+    assert.match(res.text, /<h1 class="portal-hello" data-home-banner-title>Hello, Main<\/h1>/, url);
     assert.doesNotMatch(res.text, /<h1>(Homepage|Dashboard)<\/h1>/, url);
   }
 });

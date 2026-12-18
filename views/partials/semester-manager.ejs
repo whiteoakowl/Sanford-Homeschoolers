@@ -106,8 +106,7 @@ function daysForSemester(semesterId) {
                       semester." The same setting as Settings > Kiosk. %>
                   <label class="checkbox-option member-form-full">
                     <input type="checkbox" name="makeCurrent" value="1" <%= typeof activeKioskSemesterId !== 'undefined' && activeKioskSemesterId === s.id ? 'checked disabled' : '' %> />
-                    Current default semester
-                    <span class="hint">Name tags, schedule cards and the kiosk only show this semester's class schedules.</span>
+<span class="class-settings-lock-text"><strong class="class-settings-lock-title">Current default semester</strong><span class="class-settings-lock-desc">Name tags, schedule cards and the kiosk only show this semester's class schedules.</span></span>
                   </label>
                   <div class="member-form-full">
                     <span class="checkbox-group-label">Days</span>

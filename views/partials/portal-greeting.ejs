@@ -2,7 +2,11 @@
     spaced out to fill the mobile title space. Remove homepage title. Do
     this for all portals." The greeting IS each portal homepage's title -
     first name only, sized to fill the title row on phones
-    (public/js/fit-title.js). locals: greetingName (full name). %>
+    (public/js/page-header-banner.js, which now wraps it in the page banner). locals: greetingName (full name). %>
 <% var helloFirst = (typeof greetingName !== 'undefined' && greetingName ? String(greetingName).trim().split(/\s+/)[0] : ''); %>
-<h1 class="portal-hello" data-fit-title>Hello<% if (helloFirst) { %>, <%= helloFirst %><% } %></h1>
-<script src="/js/fit-title.js" defer></script>
+<%# A later request: "Hello, member name on each homepage should be in the
+    same decorative page header on all other pages. Shrink the text to fit
+    nicely in the box." So public/js/page-header-banner.js wraps this
+    heading in the banner too (homepage style: no Back or Menu) and sizes
+    it to fit. %>
+<h1 class="portal-hello" data-home-banner-title>Hello<% if (helloFirst) { %>, <%= helloFirst %><% } %></h1>
