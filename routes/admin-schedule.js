@@ -1121,8 +1121,8 @@ router.get('/schedule/staffregistrationlog/export.csv', requireAdmin, async (req
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
   const rows = await require('../utils/classRegistration').staffRegistrationLogRows({ dateFilter, search: String(req.query.q || '') });
   sendCsv(res, 'teacher-assistant-registration-log.csv', [
-    toCsvRow(['Date', 'Time', 'Family', 'Name', 'Class', 'Day', 'Role', 'Action', 'By']),
-    ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? 'Admin' : 'Member'])),
+    toCsvRow(['Date', 'Time', 'Family', 'Name', 'Class', 'Day', 'Class Time', 'Role', 'Action', 'By']),
+    ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.classTimeLabel || '', r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? 'Admin' : 'Member'])),
   ]);
 });
 

@@ -82,7 +82,7 @@
                 <tr>
                   <td class="table-stack-heading"><%= r.memberName %></td>
                   <td data-label="Family"><%= r.familyName || '—' %></td>
-                  <td data-label="Class"><%= r.className %> <span class="hint"><%= r.classDayLabel %></span></td>
+                  <td data-label="Class"><%= r.className %> <span class="hint"><%= r.classDayLabel %><% if (r.classTimeLabel) { %> &middot; <%= r.classTimeLabel %><% } %></span></td>
                   <td data-label="Status"><span class="crl-status crl-status-<%= r.status %>"><%= r.statusLabel %></span></td>
                   <td data-label="Registered On"><%= r.registeredOnLabel %> <span class="hint"><%= r.registeredAtLabel %></span></td>
                 </tr>

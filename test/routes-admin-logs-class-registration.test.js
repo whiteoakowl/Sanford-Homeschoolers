@@ -99,7 +99,7 @@ test('Logs > Class Registration lists real registrations grouped by family and d
   assert.equal(page.status, 200);
   assert.match(page.text, /Logreg Family/);
   assert.match(page.text, /Logs Test Pottery/);
-  assert.match(page.text, /\(Monday\)/);
+  assert.match(page.text, /\(Monday(, [^)]+)?\)/);
   assert.match(page.text, /Confirmed/);
   assert.match(page.text, new RegExp(family.childName));
 
@@ -203,11 +203,11 @@ test('both class registration logs mark a member\'s first sign-up as New, not a 
   }
 
   const csv = (await request(app).get('/admin/logs/classregistration/export.csv').set('Cookie', admin.cookie)).text;
-  assert.match(csv, /"Name","New","Class","Day","Date","Time","Status"/);
+  assert.match(csv, /"Name","New","Class","Day","Class Time","Date","Time","Status"/);
   assert.ok(csv.split('\n').some((l) => l.includes(newbie.childName) && l.includes(',"New",')));
   assert.ok(csv.split('\n').some((l) => l.includes(returning.childName) && l.includes('Weaving') && l.includes(',"",')));
   const csv2 = (await request(app).get('/admin/schedule/classregistrationlog/export.csv').set('Cookie', admin.cookie)).text;
-  assert.match(csv2, /"Date","Time","Family","Name","New","Class","Day","Action"/);
+  assert.match(csv2, /"Date","Time","Family","Name","New","Class","Day","Class Time","Action"/);
   assert.ok(csv2.split('\n').some((l) => l.includes(newbie.childName) && l.includes(',"New",')));
 });
 

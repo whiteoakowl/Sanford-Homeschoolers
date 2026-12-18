@@ -21,7 +21,7 @@ const { getActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { membersWithMedicalNotes, lastNameOf } = require('../utils/members');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
 
-const { easternStamp, classRegistrationLogRows, classRegistrationLogCounts } = require('../utils/classRegistration');
+const { easternStamp, classRegistrationLogRows, classRegistrationLogCounts, withClassTimes } = require('../utils/classRegistration');
 
 const LOG_TABS = ['absence', 'checkinout', 'classcheckinout', 'nametag', 'classrisk', 'substitutes', 'allergies', 'classregistration', 'missedduty'];
 
@@ -152,7 +152,7 @@ async function absenceSubmissionDates() {
 // duplicating it, since the grouping key (familyId/familyName/memberName/
 // date/dateLabel) lines up exactly.
 async function allClassRegistrations(dateFilter) {
-  let sql = `SELECT m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName",
+  let sql = `SELECT c.id AS "classId", m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName",
              c.class_name AS "className", c.day AS "classDay",
              cr.status AS status, cr.created_at AS "createdAt",
              (SELECT MIN(cr2.created_at) FROM class_registrations cr2 WHERE cr2.student_id = cr.student_id) AS "firstAt"
@@ -169,9 +169,9 @@ async function allClassRegistrations(dateFilter) {
   // Dates are the Eastern calendar day it was registered (same as the
   // on-screen log, utils/classRegistration.js's classRegistrationLogRows) -
   // created_at is UTC, so an evening sign-up is already "tomorrow" there.
-  return (await db
+  return (await withClassTimes(await db
     .prepare(sql)
-    .all())
+    .all()))
     .map((r) => ({ ...r, easternDate: easternStamp(r.createdAt).date, firstEasternDate: easternStamp(r.firstAt).date }))
     .filter((r) => !dateFilter || r.easternDate === dateFilter)
     .map((r) => ({
@@ -180,6 +180,7 @@ async function allClassRegistrations(dateFilter) {
       familyName: r.familyName,
       className: r.className,
       classDayLabel: CLASS_DAY_LABELS_FULL[r.classDay] || r.classDay,
+      classTimeLabel: r.classTimeLabel,
       date: r.easternDate,
       dateLabel: formatDateLabel(r.easternDate),
       statusLabel: r.status === 'waitlisted' ? 'Waitlisted' : r.status === 'cancelled' ? 'Cancelled' : 'Confirmed',
@@ -995,8 +996,8 @@ router.get('/logs/classregistration/export.csv', requireAdmin, async (req, res) 
   const dateFilter = req.query.date || '';
   const registrations = await allClassRegistrations(dateFilter);
   const lines = [
-    toCsvRow(['Name', 'New', 'Class', 'Day', 'Date', 'Time', 'Status']),
-    ...registrations.map((r) => toCsvRow([r.memberName, r.isNew ? 'New' : '', r.className, r.classDayLabel, r.dateLabel, r.timeLabel, r.statusLabel])),
+    toCsvRow(['Name', 'New', 'Class', 'Day', 'Class Time', 'Date', 'Time', 'Status']),
+    ...registrations.map((r) => toCsvRow([r.memberName, r.isNew ? 'New' : '', r.className, r.classDayLabel, r.classTimeLabel || '', r.dateLabel, r.timeLabel, r.statusLabel])),
   ];
   sendCsv(res, 'class-registration-log.csv', lines);
 });

@@ -97,7 +97,7 @@
                           </form>
                         <% } %>
                       </div>
-                      <div class="classreg-log-line"><span class="classreg-log-label">Class</span> <%= r.className %> (<%= r.classDayLabel %>)</div>
+                      <div class="classreg-log-line"><span class="classreg-log-label">Class</span> <%= r.className %> (<%= r.classDayLabel %><% if (r.classTimeLabel) { %>, <%= r.classTimeLabel %><% } %>)</div>
                       <div class="classreg-log-line"><span class="classreg-log-label">Registered</span> <%= r.registeredOnLabel %> <%= r.registeredAtLabel %></div>
                       <div class="classreg-log-line"><span class="classreg-log-label">Canceled</span> <%= r.cancelledOnLabel ? r.cancelledOnLabel + ' ' + r.cancelledAtLabel : (r.status === 'cancelled' ? 'Yes' : '—') %></div>
                     </div>

@@ -589,6 +589,22 @@ async function adminPromoteWaitlisted(registrationId, adminAccountId) {
   return { ok: true, studentId: student.id, studentName: student.name };
 }
 
+// A real request: "Registration log should show class time. All class
+// registration logs." Adds classTimeLabel (e.g. "10:00 AM - 11:00 AM",
+// the same time the Class Schedule shows) to each row with a classId -
+// one lookup per class, not per row.
+async function withClassTimes(rows) {
+  const { timeRangeForClass } = require('./classSchedule');
+  const labels = new Map();
+  for (const r of rows) {
+    if (r.classId == null || labels.has(r.classId)) continue;
+    const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(r.classId);
+    labels.set(r.classId, cls ? await timeRangeForClass(cls) : '');
+  }
+  for (const r of rows) r.classTimeLabel = labels.get(r.classId) || '';
+  return rows;
+}
+
 // A real request: "add a subapage called class registration log[,] setup
 // the same way as I described the new event log[:] record every time a
 // member registers for a class or cancels[,] organized by date and then
@@ -612,7 +628,7 @@ async function adminPromoteWaitlisted(registrationId, adminAccountId) {
 async function allClassRegistrationActions() {
   const rows = await db
     .prepare(
-      `SELECT c.class_name AS "className", c.day AS "classDay",
+      `SELECT c.id AS "classId", c.class_name AS "className", c.day AS "classDay",
               m.name AS "memberName", m.family_id AS "familyId", f.name AS "familyName",
               cr.status, cr.created_at AS "createdAt", cr.cancelled_at AS "cancelledAt",
               (SELECT MIN(substr(cr2.created_at, 1, 10)) FROM class_registrations cr2 WHERE cr2.student_id = cr.student_id) AS "firstDate"
@@ -628,6 +644,7 @@ async function allClassRegistrationActions() {
   for (const r of rows) {
     const date = r.createdAt.slice(0, 10);
     actions.push({
+      classId: r.classId,
       memberName: r.memberName,
       familyId: r.familyId,
       familyName: r.familyName,
@@ -646,6 +663,7 @@ async function allClassRegistrationActions() {
     if (r.cancelledAt) {
       const cancelDate = r.cancelledAt.slice(0, 10);
       actions.push({
+        classId: r.classId,
         memberName: r.memberName,
         familyId: r.familyId,
         familyName: r.familyName,
@@ -659,6 +677,7 @@ async function allClassRegistrationActions() {
     }
   }
 
+  await withClassTimes(actions);
   return actions.sort(
     (a, b) =>
       b.date.localeCompare(a.date) ||
@@ -713,6 +732,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
     )
     .all();
   const needle = String(search || '').trim().toLowerCase();
+  await withClassTimes(rows);
   return rows
     .map((r) => {
       const stamp = easternStamp(r.createdAt);
@@ -725,6 +745,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
         familyName: r.familyName,
         className: r.className,
         classDayLabel: CLASS_DAY_LABELS_FULL[r.classDay] || r.classDay,
+        classTimeLabel: r.classTimeLabel,
         status: r.status,
         statusLabel: r.status === 'waitlisted' ? 'Waitlisted' : r.status === 'cancelled' ? 'Cancelled' : 'Confirmed',
         createdAt: r.createdAt,
@@ -791,6 +812,7 @@ async function staffSignupLogEntries(classWhere) {
        ORDER BY l.created_at DESC, l.id DESC`
     )
     .all();
+  await withClassTimes(rows);
   return rows.map((r) => {
     const stamp = easternStamp(r.createdAt);
     const roleLabel = r.role === 'assistant' ? 'Assistant' : 'Teacher';
@@ -804,6 +826,7 @@ async function staffSignupLogEntries(classWhere) {
       familyName: r.familyName,
       className: r.className,
       classDayLabel: CLASS_DAY_LABELS_FULL[r.classDay] || r.classDay,
+      classTimeLabel: r.classTimeLabel,
       role: r.role,
       action: r.action,
       status: withdrew ? 'staff-withdrew' : `staff-${r.role}`,
@@ -845,16 +868,17 @@ function classRegistrationLogCounts(rows) {
   };
 }
 
-const CLASS_REGISTRATION_LOG_EXPORT_HEADER = ['Date', 'Time', 'Family', 'Name', 'New', 'Class', 'Day', 'Action'];
+const CLASS_REGISTRATION_LOG_EXPORT_HEADER = ['Date', 'Time', 'Family', 'Name', 'New', 'Class', 'Day', 'Class Time', 'Action'];
 
 function buildClassRegistrationLogExportCsvLines(actions) {
   return [
     toCsvRow(CLASS_REGISTRATION_LOG_EXPORT_HEADER),
-    ...actions.map((a) => toCsvRow([a.dateLabel, a.timeLabel || '', a.familyName || '', a.memberName, a.isNew ? 'New' : '', a.className, a.classDayLabel, a.actionLabel])),
+    ...actions.map((a) => toCsvRow([a.dateLabel, a.timeLabel || '', a.familyName || '', a.memberName, a.isNew ? 'New' : '', a.className, a.classDayLabel, a.classTimeLabel || '', a.actionLabel])),
   ];
 }
 
 module.exports = {
+  withClassTimes,
   staffSignupLimit,
   clubSignupLimit,
   easternStamp,

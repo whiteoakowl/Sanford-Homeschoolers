@@ -3266,6 +3266,7 @@ async function membersForSectionRaw(listId, sectionId) {
 }
 
 module.exports = {
+  timeRangeForClass,
   setSemesterFeesDueDate,
   getColumnOrder,
   saveColumnOrder,
