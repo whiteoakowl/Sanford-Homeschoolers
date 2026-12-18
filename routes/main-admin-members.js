@@ -188,7 +188,7 @@ const MEMBERS_TABS = ['members', 'approvals', 'settings', 'archive', 'locked'];
 // these member settings are currently on one page. They should be moved
 // to their own tabs." - nested tabs under the Settings tab above, in the
 // order the request listed them.
-const SETTINGS_SUBTABS = ['grade-levels', 'fee-payment', 'form-fields', 'approval-denial', 'handbook'];
+const SETTINGS_SUBTABS = ['grade-levels', 'fee-payment', 'form-fields', 'approval-denial', 'handbook', 'refund-policy'];
 
 // A real request: "permission to view each of these pages and
 // subpages... unchecking removes the permission and the page
@@ -333,6 +333,8 @@ router.get('/', async (req, res) => {
       templates: await membershipApprovals.getLetterTemplates(),
       handbookHtml: await membershipHandbook.getHandbookHtml(),
       handbookFile: await membershipHandbook.getHandbookFile(),
+      refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
+      refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
       paymentInfo: await membershipHandbook.getPaymentInfo(),
       membershipFeeDueDayOptions: membershipHandbook.DUE_DAYS_OPTIONS,
       accountingCategories: await listAccountingCategories(),
@@ -855,6 +857,58 @@ router.post('/settings/handbook/file/delete', async (req, res) => {
     await membershipHandbook.setHandbookFile(null);
   }
   res.redirect('/main-admin/members?tab=settings&settingsTab=handbook&notice=' + encodeURIComponent('Policy Handbook file removed.'));
+});
+
+// A real request: "Add one for refund policy with checkbox and link.
+// Refund policy card under admin settings to upload a file or type one
+// with full editing settings." Same as the Policy Handbook routes above:
+// typed rich text, plus an optional uploaded file (replacing any earlier
+// one), shown on the application behind the Refund Policy checkbox.
+const REFUND_BACK = '/main-admin/members?tab=settings&settingsTab=refund-policy';
+router.post('/settings/refund-policy', async (req, res) => {
+  await membershipHandbook.setRefundPolicyHtml(sanitizePostBody(req.body.refundPolicyHtml || ''));
+  res.redirect(REFUND_BACK + '&notice=' + encodeURIComponent('Refund Policy saved.'));
+});
+
+async function removeStoredDocument(file) {
+  if (!file) return;
+  const client = createStorageClient();
+  if (client) await deleteFile(client, HANDBOOK_FILE_BUCKET, file.key).catch(() => {});
+  else {
+    const oldPath = path.join(HANDBOOK_FILE_DIR, file.key);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+}
+
+router.post('/settings/refund-policy/file', handbookFileUpload.single('file'), async (req, res) => {
+  if (!req.file) return res.redirect(REFUND_BACK + '&error=' + encodeURIComponent('Choose a PDF or Word file to upload.'));
+  const existing = await membershipHandbook.getRefundPolicyFile();
+  const client = createStorageClient();
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  const mimeType = DOCUMENT_MIME_BY_EXT[ext] || req.file.mimetype;
+  let key;
+  try {
+    if (client) {
+      key = await uploadFile(client, HANDBOOK_FILE_BUCKET, req.file.buffer, req.file.originalname, mimeType);
+    } else {
+      key = generateKey(req.file.originalname);
+      fs.writeFileSync(path.join(HANDBOOK_FILE_DIR, key), req.file.buffer);
+    }
+  } catch (err) {
+    return res.redirect(REFUND_BACK + '&error=' + encodeURIComponent(`Upload failed: ${err.message}`));
+  }
+  await removeStoredDocument(existing);
+  await membershipHandbook.setRefundPolicyFile({ key, originalName: req.file.originalname, mimeType });
+  res.redirect(REFUND_BACK + '&notice=' + encodeURIComponent('Refund Policy file uploaded.'));
+});
+
+router.post('/settings/refund-policy/file/delete', async (req, res) => {
+  const existing = await membershipHandbook.getRefundPolicyFile();
+  if (existing) {
+    await removeStoredDocument(existing);
+    await membershipHandbook.setRefundPolicyFile(null);
+  }
+  res.redirect(REFUND_BACK + '&notice=' + encodeURIComponent('Refund Policy file removed.'));
 });
 
 // A real request: "place at the bottom of the application for payment."

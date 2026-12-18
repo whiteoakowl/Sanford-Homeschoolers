@@ -670,7 +670,14 @@
             <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=handbook">
               <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
               <h3 class="team-info-title">Policy Handbook</h3>
-              <p class="hint">What families must scroll through and accept to register.</p>
+              <p class="hint">What families must read and accept to register.</p>
+            </a>
+          </div>
+          <div class="team-col">
+            <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=refund-policy">
+              <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
+              <h3 class="team-info-title">Refund Policy</h3>
+              <p class="hint">Type it or upload a file; families check a box to accept it when they register.</p>
             </a>
           </div>
           <div class="team-col">
@@ -845,6 +852,40 @@
             <div class="forum-editable" data-forum-editable contenteditable="true"><%- toEditableHtml(templates.denial.body) %></div>
             <input type="hidden" name="body" data-forum-body-input />
             <button type="submit" class="primary-btn">Save Denial Letter</button>
+          </form>
+        </div>
+      <% } else if (settingsTab === 'refund-policy') { %>
+        <%# A real request: "Add one for refund policy with checkbox and
+            link. Refund policy card under admin settings to upload a file
+            or type one with full editing settings." Once either is
+            posted, the public application asks families to check a box
+            agreeing to it, with a link to read it. %>
+        <div class="manage-section">
+          <h2>Refund Policy</h2>
+          <form method="POST" action="/main-admin/members/settings/refund-policy" class="stack-form" data-forum-editor>
+            <%- include('partials/forum-editor-toolbar') %>
+            <div class="forum-editable" data-forum-editable contenteditable="true"><%- refundPolicyHtml %></div>
+            <input type="hidden" name="refundPolicyHtml" data-forum-body-input />
+            <button type="submit" class="primary-btn">Save Refund Policy</button>
+          </form>
+        </div>
+        <div class="manage-section">
+          <h2>Refund Policy File <span class="hint">(optional PDF/Word)</span></h2>
+          <% if (refundPolicyFile) { %>
+            <p class="hint">
+              Currently posted: <a href="/membership-refund-policy-file" target="_blank"><%= refundPolicyFile.originalName %></a>
+            </p>
+            <form method="POST" action="/main-admin/members/settings/refund-policy/file/delete" class="inline-block-form" data-confirm="Remove the uploaded Refund Policy file? The typed refund policy above is unaffected.">
+              <button type="submit" class="roster-action-btn roster-action-btn-danger">Remove File</button>
+            </form>
+          <% } else { %>
+            <p class="hint">No file uploaded yet.</p>
+          <% } %>
+          <form method="POST" action="/main-admin/members/settings/refund-policy/file" enctype="multipart/form-data" class="stack-form stack-form-narrow">
+            <label>Upload <%= refundPolicyFile ? 'a Replacement' : 'a' %> File
+              <input type="file" name="file" accept=".pdf,.doc,.docx" required />
+            </label>
+            <button type="submit" class="primary-btn">Upload</button>
           </form>
         </div>
       <% } else { %>

@@ -186,6 +186,20 @@
         <a class="handbook-agree-link" href="<%= handbookHref %>" target="_blank">Read the Group Policy Handbook</a>
       </div>
 
+      <%# "Add one for refund policy with checkbox and link" - shown once
+          Members > Settings > Refund Policy has text or a file. %>
+      <% if (typeof hasRefundPolicy !== 'undefined' && hasRefundPolicy) { %>
+        <div class="form-section">
+          <h2>Refund Policy</h2>
+          <% const refundHref = (refundPolicyHtml && refundPolicyHtml.replace(/<[^>]*>|&nbsp;/g, '').trim()) || !refundPolicyFile ? '/membership-refund-policy' : '/membership-refund-policy-file'; %>
+          <label class="handbook-agree">
+            <input type="checkbox" name="refundPolicyRead" id="refund-policy-read-checkbox" value="1" required />
+            I have read and agree to the Sanford Homeschoolers Refund Policy.
+          </label>
+          <a class="handbook-agree-link" href="<%= refundHref %>" target="_blank">Read the Refund Policy</a>
+        </div>
+      <% } %>
+
       <%# A real request: "Next section. Privacy Policy with a check box,
           next row terms and conditions with checkbox." Each is its own
           required agreement, same as the Policy Handbook checkbox above -

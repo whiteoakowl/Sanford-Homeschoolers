@@ -197,6 +197,34 @@ router.get('/membership-policy-handbook', async (req, res) => {
   });
 });
 
+// The Refund Policy (Members > Settings > Refund Policy) - its own public
+// page and uploaded file, linked from the application's Refund Policy
+// checkbox.
+router.get('/membership-refund-policy', async (req, res) => {
+  res.render('portal-refund-policy', {
+    title: 'Refund Policy',
+    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
+    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
+  });
+});
+router.get('/membership-refund-policy-file', async (req, res) => {
+  const file = await membershipHandbook.getRefundPolicyFile();
+  if (!file) return res.status(404).send('Not found');
+  const client = createStorageClient();
+  if (client) {
+    try {
+      return await redirectToSignedUrl(res, client, HANDBOOK_FILE_BUCKET, file.key);
+    } catch {
+      return res.status(404).send('Not found');
+    }
+  }
+  const filePath = path.join(HANDBOOK_FILE_DIR, file.key);
+  if (!fs.existsSync(filePath)) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', file.mimeType || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename="${file.originalName.replace(/"/g, '')}"`);
+  res.send(fs.readFileSync(filePath));
+});
+
 // 10DLC compliance - a real Telnyx campaign review rejection: "no privacy
 // policy link was provided... /privacy and /privacy-policy return 404,
 // and no privacy verbiage exists on any reachable page of the portal."
@@ -242,6 +270,9 @@ router.get('/register', async (req, res) => {
     additionalParents: [],
     handbookHtml: await membershipHandbook.getHandbookHtml(),
     handbookFile: await membershipHandbook.getHandbookFile(),
+    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
+    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
+    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
     paymentInfo: await membershipHandbook.getPaymentInfo(),
     parentFields: await membershipFormFields.listFields('parent'),
     childFields: await membershipFormFields.listFields('child'),
@@ -258,6 +289,9 @@ async function renderRegisterError(res, error, formValues, children, additionalP
     additionalParents,
     handbookHtml: await membershipHandbook.getHandbookHtml(),
     handbookFile: await membershipHandbook.getHandbookFile(),
+    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
+    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
+    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
     paymentInfo: await membershipHandbook.getPaymentInfo(),
     parentFields: await membershipFormFields.listFields('parent'),
     childFields: await membershipFormFields.listFields('child'),
@@ -337,6 +371,11 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
   // since a disabled attribute is only ever a client-side nicety.
   if (req.body.handbookRead !== '1') {
     return renderRegisterError(res, 'Please check the box to confirm you have read and agree to the Group Policy Handbook before submitting.', formValues, childrenForRerender, adultsForRerender);
+  }
+  // "Add one for refund policy with checkbox and link" - required once a
+  // refund policy is posted.
+  if (req.body.refundPolicyRead !== '1' && (await membershipHandbook.hasRefundPolicy())) {
+    return renderRegisterError(res, 'Please check the box to confirm you have read and agree to the Refund Policy before submitting.', formValues, childrenForRerender, adultsForRerender);
   }
   // A real request: "Next section. Privacy Policy with a check box, next
   // row terms and conditions with checkbox" - two more required

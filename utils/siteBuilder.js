@@ -48,7 +48,7 @@ const RESERVED_SLUGS = new Set([
   'student', 'teacher', 'committees', 'documents', 'events', 'directory', 'classifieds', 'member-directory',
   'forums', 'forms', 'accounting', 'store', 'newsletter', 'notifications', 'photos', 'babysitters', 'nature-news',
   'publications', 'search', 'absence', 'name-tag', 'volunteers', 'volunteer-lists', 'signup-lists', 'setup',
-  'contact-admins', 'training', 'family-school', 'handbook-file', 'membership-policy-handbook', 'privacy-policy', 'terms-and-conditions',
+  'contact-admins', 'training', 'family-school', 'handbook-file', 'membership-policy-handbook', 'membership-refund-policy', 'membership-refund-policy-file', 'privacy-policy', 'terms-and-conditions',
   'uploads', 'api', 'sitemap.xml', 'robots.txt', 'manifest.json', 'sw.js', 'favicon.ico', 'preview',
   'reimbursement-form',
 ]);

@@ -91,4 +91,34 @@ async function setPaymentInfo(feeCents, instructions, categoryId, dueDays) {
   await setAppSetting(CATEGORY_ID_KEY, categoryId ? String(categoryId) : '');
 }
 
-module.exports = { DUE_DAYS_OPTIONS, getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };
+// A real request: "Add one for refund policy with checkbox and link.
+// Refund policy card under admin settings to upload a file or type one
+// with full editing settings." Same shape as the handbook above: typed
+// rich text, an optional uploaded file, or both.
+const REFUND_HTML_KEY = 'membership_refund_policy_html';
+const REFUND_FILE_KEY = 'membership_refund_policy_file';
+async function getRefundPolicyHtml() {
+  return (await appSetting(REFUND_HTML_KEY, '')) || '';
+}
+async function setRefundPolicyHtml(html) {
+  await setAppSetting(REFUND_HTML_KEY, html || '');
+}
+async function getRefundPolicyFile() {
+  const raw = await appSetting(REFUND_FILE_KEY, null);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+async function setRefundPolicyFile(file) {
+  await setAppSetting(REFUND_FILE_KEY, file ? JSON.stringify(file) : '');
+}
+// Whether the application asks for the refund policy at all - only once
+// there's something posted to read.
+async function hasRefundPolicy() {
+  return !!((await getRefundPolicyHtml()).replace(/<[^>]*>|&nbsp;/g, '').trim() || (await getRefundPolicyFile()));
+}
+
+module.exports = { DUE_DAYS_OPTIONS, getRefundPolicyHtml, setRefundPolicyHtml, getRefundPolicyFile, setRefundPolicyFile, hasRefundPolicy, getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };
