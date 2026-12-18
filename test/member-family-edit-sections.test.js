@@ -493,7 +493,7 @@ test('Edit Member: each parent has the text message permission checkbox, and it 
   await db.prepare('UPDATE members SET sms_consent = true WHERE id = ?').run(fam.otherParentId);
   const page = await request(app).get(`/main-admin/members/${fam.parentId}/edit`).set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /name="smsConsent" value="1"\s*\/>\s*Sanford Homeschoolers may send SMS text messages/);
+  assert.match(page.text, /name="smsConsent" value="1"\s*\/>\s*<span class="sms-consent-text">Sanford Homeschoolers may send SMS text messages/);
   assert.match(page.text, /name="additionalParents\[0\]\[smsConsent\]" value="1" checked/);
   assert.doesNotMatch(page.text, /name="children\[0\]\[smsConsent\]"/);
 
