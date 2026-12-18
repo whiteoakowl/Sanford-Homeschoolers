@@ -17,9 +17,7 @@
         <input type="hidden" name="recipientIds" value="<%= r.accountId %>" />
       <% }); %>
 
-      <label class="member-form-full">Reply-To (optional)
-        <input type="email" name="replyTo" placeholder="e.g. board@ourcoop.org" />
-      </label>
+      <%- include('partials/email-sender-fields') %>
       <%# A real request: "under reply to, there should be another title
           and text box that says send to so another email can be added to
           send the message to" - same Send To field Main Admin's own copy

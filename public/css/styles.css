@@ -6110,6 +6110,12 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    can see all of it at once." Same mobile-only compacting treatment as
    .registrations-table above. */
 .roster-scroll:has(.admins-table) { margin-top: 1rem; }
+/* Admins list: select column, header mail/text icons, per-row text icon. */
+.admins-table .admins-select-col { width: 1.75rem; text-align: center; }
+.admins-table th .admins-header-icon { width: 1.75rem; height: 1.75rem; min-width: 0; padding: 0; margin-left: 0.25rem; vertical-align: middle; }
+.admins-table .admins-phone { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.admins-table .admins-text-link { width: 1.6rem; height: 1.6rem; min-width: 0; padding: 0; }
+.admins-table .admins-email-link { word-break: break-all; }
 @media (max-width: 640px) {
   .admins-table { font-size: 0.78rem; }
   .admins-table th, .admins-table td { padding: 0.3rem 0.4rem; }
@@ -20169,3 +20175,7 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .coop-member-counts-card .mah-card-header h2 { margin: 0; }
 .coop-member-counts-card .mah-members { grid-template-columns: repeat(3, 1fr); }
 .coop-member-counts .mah-card { margin: 0; }
+
+/* Email/Text Admins screens: the To list. */
+.admins-recipient-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.admins-recipient-list li { overflow-wrap: anywhere; }

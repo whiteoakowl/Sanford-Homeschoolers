@@ -93,7 +93,8 @@ test('Admins page: Add/Edit Admin Position button, Print button, and the merged 
   // calling window.print() directly on the live, editable page.
   assert.match(page.text, /href="\/main-admin\/admins\/print" target="_blank" aria-label="Print"/);
   assert.doesNotMatch(page.text, /onclick="window\.print\(\)"/);
-  assert.match(page.text, /<th>Admin Position<\/th><th>Admin Name<\/th><th>Phone<\/th><th>Email<\/th>/);
+  // Later: a select-all column first, and mail/text icons in the Phone/Email headers.
+  assert.match(page.text, /<th>Admin Position<\/th>\s*<th>Admin Name<\/th>\s*<th>Phone <button[\s\S]*?<\/th>\s*<th>Email <button/);
   assert.doesNotMatch(page.text, /href="\/main-admin\/roles">Roles &amp; Permissions</, 'the standalone Roles & Permissions tab link should be gone from the Settings tab strip');
 });
 

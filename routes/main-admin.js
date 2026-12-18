@@ -406,6 +406,97 @@ router.get('/admins/download.pdf', requirePortalPermission('manage_users'), asyn
   res.send(pdf);
 });
 
+// Email/Text screens for the Admins list (a real request: "If you click
+// on an email address on the list it opens a screen to send an email and
+// select the from and reply to email address. If you click text icon it
+// goes to a text screen"). memberIds picks who it goes to - one admin from
+// a row's own link, the checked admins from the header icons, or every
+// admin when none were checked. Only members who hold an admin position
+// can be picked here.
+async function adminRecipients(query) {
+  const { rows } = await buildAdminRows();
+  const byId = new Map();
+  for (const row of rows) {
+    if (!row.member) continue;
+    const entry = byId.get(row.member.id) || { ...row.member, positions: [] };
+    entry.positions.push(row.position.title);
+    byId.set(row.member.id, entry);
+  }
+  const wanted = new Set([].concat(query.memberIds || []).map((v) => parseInt(v, 10)).filter(Boolean));
+  const all = [...byId.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  return wanted.size ? all.filter((m) => wanted.has(m.id)) : all;
+}
+
+function adminContactNotice(kind, tally) {
+  let msg = `${kind} sent to ${tally.sent} admin${tally.sent === 1 ? '' : 's'}.`;
+  if (tally.problems.length) msg += ` Not sent: ${tally.problems.join('; ')}.`;
+  return msg;
+}
+
+async function renderAdminEmail(req, res, recipients, error, form = {}) {
+  const emailSenders = require('../utils/emailSenders');
+  res.render('main-admin-admins-email', {
+    title: 'Email Admins',
+    recipients,
+    senderChoices: await emailSenders.senderChoices({ ownEmail: (req.portalAccount && req.portalAccount.email) || null }),
+    error,
+    form,
+  });
+}
+
+router.get('/admins/email', requirePortalPermission('manage_users'), async (req, res) => {
+  await renderAdminEmail(req, res, await adminRecipients(req.query), null);
+});
+
+router.post('/admins/email', requirePortalPermission('manage_users'), async (req, res) => {
+  const emailSenders = require('../utils/emailSenders');
+  const emailProvider = require('../utils/emailProvider');
+  const recipients = await adminRecipients(req.body);
+  const subject = String(req.body.subject || '').trim();
+  const message = String(req.body.message || '').trim();
+  if (!recipients.length || !subject || !message) {
+    return renderAdminEmail(req, res, recipients, 'Please add a subject and a message.', { subject, message });
+  }
+  const from = await emailSenders.pickedFrom(req.body.fromEmail);
+  const replyTo = emailSenders.pickedReplyTo(req.body);
+  const html = `<p>${escapeAdminHtml(message).replace(/\n/g, '<br>')}</p>`;
+  const tally = { sent: 0, problems: [] };
+  for (const m of recipients) {
+    const out = await emailProvider.send(m.email, subject, html, { from, replyTo });
+    if (out.status === 'sent') tally.sent += 1;
+    else tally.problems.push(`${m.name}: ${out.detail || out.status}`);
+  }
+  res.redirect('/main-admin/admins?notice=' + encodeURIComponent(adminContactNotice('Email', tally)));
+});
+
+router.get('/admins/text', requirePortalPermission('manage_users'), async (req, res) => {
+  const { MAX_SMS_LENGTH } = require('../utils/smsProvider');
+  res.render('main-admin-admins-text', { title: 'Text Admins', recipients: await adminRecipients(req.query), maxLength: MAX_SMS_LENGTH, error: null, form: {} });
+});
+
+router.post('/admins/text', requirePortalPermission('manage_users'), async (req, res) => {
+  const smsProvider = require('../utils/smsProvider');
+  const recipients = await adminRecipients(req.body);
+  const message = String(req.body.message || '').trim();
+  let error = null;
+  if (!message) error = 'Please write a message.';
+  else if (message.length > smsProvider.MAX_SMS_LENGTH) error = `A text can be at most ${smsProvider.MAX_SMS_LENGTH} characters.`;
+  if (error || !recipients.length) {
+    return res.render('main-admin-admins-text', { title: 'Text Admins', recipients, maxLength: smsProvider.MAX_SMS_LENGTH, error: error || 'No admins to text.', form: { message } });
+  }
+  const tally = { sent: 0, problems: [] };
+  for (const m of recipients) {
+    const out = await smsProvider.send(m.phone, message);
+    if (out.status === 'sent') tally.sent += 1;
+    else tally.problems.push(`${m.name}: ${out.detail || out.status}`);
+  }
+  res.redirect('/main-admin/admins?notice=' + encodeURIComponent(adminContactNotice('Text', tally)));
+});
+
+function escapeAdminHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // "Add/Edit Admin Position" button - one popup listing every existing
 // position with its own rename input + delete, plus a "new position"
 // field at the bottom, one Save for all of it - same shape Shop's own

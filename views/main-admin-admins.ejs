@@ -66,18 +66,45 @@
       <%# A real request: "shrink admin table on mobile so that all
           information still fits clean on one row but you can see all
           of it at once." %>
+      <form id="admins-contact-form" method="GET" action="/main-admin/admins/email" hidden></form>
       <div class="roster-scroll">
       <table class="roster-table condensed-table admins-table">
-        <thead><tr><th>Admin Position</th><th>Admin Name</th><th>Phone</th><th>Email</th><th></th></tr></thead>
+        <%# A real request: "Check box at the top of column and icon to email
+            all admins. Check box and icon at the top of icon row" - the
+            header checkbox selects every admin; the header mail/text icons
+            open the Email/Text screen for the checked admins (every admin
+            when none are checked). Clicking one admin's email or text icon
+            opens the same screen for just that admin. %>
+        <thead><tr>
+          <th class="admins-select-col no-print"><input type="checkbox" data-select-all-for="admins-contact-form" aria-label="Select all admins" title="Select all admins" /></th>
+          <th>Admin Position</th>
+          <th>Admin Name</th>
+          <th>Phone <button type="submit" form="admins-contact-form" formaction="/main-admin/admins/text" class="icon-btn admins-header-icon no-print" aria-label="Text checked admins (all when none checked)" title="Text checked admins (all when none checked)"><svg class="icon"><use href="#icon-message-square"/></svg></button></th>
+          <th>Email <button type="submit" form="admins-contact-form" formaction="/main-admin/admins/email" class="icon-btn admins-header-icon no-print" aria-label="Email checked admins (all when none checked)" title="Email checked admins (all when none checked)"><svg class="icon"><use href="#icon-mail"/></svg></button></th>
+          <th></th>
+        </tr></thead>
         <tbody>
           <% rows.forEach(function(row) { %>
             <tr>
+              <td class="admins-select-col no-print">
+                <% if (row.member) { %><input type="checkbox" name="memberIds" value="<%= row.member.id %>" form="admins-contact-form" aria-label="Select <%= row.member.name %>" /><% } %>
+              </td>
               <td>
                 <button type="button" class="member-name-link" onclick="document.getElementById('edit-position-dialog-<%= row.position.id %>').showModal()"><%= row.position.title %></button>
               </td>
               <td><%= row.member ? row.member.name : '—' %></td>
-              <td><%= (row.member && row.member.phone) || '—' %></td>
-              <td><%= (row.member && row.member.email) || '—' %></td>
+              <td>
+                <% if (row.member && row.member.phone) { %>
+                  <span class="admins-phone"><%= row.member.phone %>
+                    <a class="icon-btn admins-text-link no-print" href="/main-admin/admins/text?memberIds=<%= row.member.id %>" aria-label="Text <%= row.member.name %>" title="Text <%= row.member.name %>"><svg class="icon"><use href="#icon-message-square"/></svg></a>
+                  </span>
+                <% } else { %>—<% } %>
+              </td>
+              <td>
+                <% if (row.member && row.member.email) { %>
+                  <a class="admins-email-link" href="/main-admin/admins/email?memberIds=<%= row.member.id %>" title="Email <%= row.member.name %>"><%= row.member.email %></a>
+                <% } else { %>—<% } %>
+              </td>
               <td class="no-print">
                 <% if (row.member) { %>
                   <form method="POST" action="/main-admin/admins/positions/<%= row.position.id %>/members/<%= row.member.id %>/remove" data-confirm="Remove <%= row.member.name %> from <%= row.position.title %>?">
@@ -189,5 +216,6 @@
     <% }); %>
   </main>
   <script src="/js/admin-position-member.js" defer></script>
+  <script src="/js/archive-select-toggle.js"></script>
 </body>
 </html>

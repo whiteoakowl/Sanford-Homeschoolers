@@ -98,7 +98,7 @@ function smsText(typeKey, title, body, linkUrl) {
 // forceEmail: an email an admin wrote and sent on purpose (Communication >
 // Email, an "Email member a copy" box) - it goes by email even when the
 // type's auto-send or the member's own preference for it is off.
-async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUrl = null, replyTo = null, forceEmail = false } = {}) {
+async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUrl = null, replyTo = null, from = null, forceEmail = false } = {}) {
   const type = await getType(typeKey);
   if (!type) throw new Error(`Unknown notification type: ${typeKey}`);
 
@@ -113,7 +113,7 @@ async function notify(accountId, typeKey, { title, body, linkUrl = null, mediaUr
   if (skipped.email) {
     await recordDelivery(notificationId, 'email', { status: 'skipped', detail: skipped.email });
   } else if (forceEmail || (type.auto_send_email_enabled && (await accountPrefersChannel(accountId, typeKey, 'email')))) {
-    await recordDelivery(notificationId, 'email', await emailProvider.send(account?.email, title, body, { linkUrl: absoluteUrl(linkUrl), replyTo }));
+    await recordDelivery(notificationId, 'email', await emailProvider.send(account?.email, title, body, { linkUrl: absoluteUrl(linkUrl), replyTo, from }));
   } else {
     await recordDelivery(notificationId, 'email', {
       status: 'skipped',

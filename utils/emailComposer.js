@@ -158,7 +158,7 @@ async function resolveRecipients({ recipientIds, memberIds } = {}) {
 // Emails every recipient (always by email - see notify()'s forceEmail)
 // and the optional Send To address, and tallies what actually happened
 // so the admin is told about failures instead of a bare "Sent".
-async function deliverCampaign({ subject, bodyHtml, replyTo, sendTo, recipients }) {
+async function deliverCampaign({ subject, bodyHtml, replyTo, fromEmail, sendTo, recipients }) {
   const tally = { sent: 0, failed: 0, skipped: 0, problems: [] };
   const count = (result, who) => {
     const status = result && result.status;
@@ -169,12 +169,12 @@ async function deliverCampaign({ subject, bodyHtml, replyTo, sendTo, recipients 
     }
   };
   for (const accountId of recipients) {
-    const notificationId = await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml, replyTo: replyTo || null, forceEmail: true });
+    const notificationId = await notify(accountId, 'email_campaign', { title: subject, body: bodyHtml, replyTo: replyTo || null, from: fromEmail || null, forceEmail: true });
     const delivery = await db.prepare("SELECT status, detail FROM notification_deliveries WHERE notification_id = ? AND channel = 'email'").get(notificationId);
     const account = await db.prepare('SELECT email FROM member_accounts WHERE id = ?').get(accountId);
     count(delivery, (account && account.email) || `account ${accountId}`);
   }
-  if (sendTo) count(await emailProvider.send(sendTo, subject, bodyHtml, { replyTo: replyTo || null }), sendTo);
+  if (sendTo) count(await emailProvider.send(sendTo, subject, bodyHtml, { replyTo: replyTo || null, from: fromEmail || null }), sendTo);
   return tally;
 }
 
@@ -189,19 +189,19 @@ function summarizeDelivery(tally, recipientCount) {
   return msg;
 }
 
-async function createAndSend({ subject, bodyHtml, replyTo, sendTo, recipientAccountIds, sentByAccountId, sentByPortal }) {
+async function createAndSend({ subject, bodyHtml, replyTo, fromEmail, sendTo, recipientAccountIds, sentByAccountId, sentByPortal }) {
   const recipients = [...new Set(recipientAccountIds)];
-  const delivery = await deliverCampaign({ subject, bodyHtml, replyTo, sendTo, recipients });
+  const delivery = await deliverCampaign({ subject, bodyHtml, replyTo, fromEmail, sendTo, recipients });
   const info = await db
     .prepare(
-      `INSERT INTO email_campaigns (subject, body_html, reply_to, send_to, recipient_account_ids, recipient_count, status, sent_at, sent_by_portal, created_by_account_id)
-       VALUES (?, ?, ?, ?, ?, ?, 'sent', now_text(), ?, ?) RETURNING id`
+      `INSERT INTO email_campaigns (subject, body_html, reply_to, from_email, send_to, recipient_account_ids, recipient_count, status, sent_at, sent_by_portal, created_by_account_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'sent', now_text(), ?, ?) RETURNING id`
     )
-    .get(subject, bodyHtml, replyTo || null, sendTo || null, JSON.stringify(recipients), recipients.length, sentByPortal, sentByAccountId);
+    .get(subject, bodyHtml, replyTo || null, fromEmail || null, sendTo || null, JSON.stringify(recipients), recipients.length, sentByPortal, sentByAccountId);
   return { id: info.id, recipientCount: recipients.length, delivery };
 }
 
-async function createScheduled({ subject, bodyHtml, replyTo, sendTo, recipientAccountIds, scheduledAt, sentByAccountId, sentByPortal }) {
+async function createScheduled({ subject, bodyHtml, replyTo, fromEmail, sendTo, recipientAccountIds, scheduledAt, sentByAccountId, sentByPortal }) {
   const recipients = [...new Set(recipientAccountIds)];
   // scheduledAt arrives as a raw <input type="datetime-local">-shaped
   // value ("2026-10-28T14:30", no timezone) - converted to the same UTC
@@ -213,10 +213,10 @@ async function createScheduled({ subject, bodyHtml, replyTo, sendTo, recipientAc
   // to be stored and displayed as if it were already UTC).
   const info = await db
     .prepare(
-      `INSERT INTO email_campaigns (subject, body_html, reply_to, send_to, recipient_account_ids, recipient_count, status, scheduled_at, sent_by_portal, created_by_account_id)
-       VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?) RETURNING id`
+      `INSERT INTO email_campaigns (subject, body_html, reply_to, from_email, send_to, recipient_account_ids, recipient_count, status, scheduled_at, sent_by_portal, created_by_account_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?) RETURNING id`
     )
-    .get(subject, bodyHtml, replyTo || null, sendTo || null, JSON.stringify(recipients), recipients.length, easternInputToUtcText(scheduledAt), sentByPortal, sentByAccountId);
+    .get(subject, bodyHtml, replyTo || null, fromEmail || null, sendTo || null, JSON.stringify(recipients), recipients.length, easternInputToUtcText(scheduledAt), sentByPortal, sentByAccountId);
   return { id: info.id, recipientCount: recipients.length };
 }
 
@@ -231,7 +231,7 @@ async function sendScheduled(id) {
   if (!claimed) return null;
   const campaign = await db.prepare('SELECT * FROM email_campaigns WHERE id = ?').get(id);
   const recipients = JSON.parse(campaign.recipient_account_ids || '[]');
-  const delivery = await deliverCampaign({ subject: campaign.subject, bodyHtml: campaign.body_html, replyTo: campaign.reply_to, sendTo: campaign.send_to, recipients });
+  const delivery = await deliverCampaign({ subject: campaign.subject, bodyHtml: campaign.body_html, replyTo: campaign.reply_to, fromEmail: campaign.from_email, sendTo: campaign.send_to, recipients });
   return { ...campaign, delivery };
 }
 

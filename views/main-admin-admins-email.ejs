@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <%# Settings > Admins: emailing one admin (their email on the list) or
+      the checked/all admins (the header mail icon). routes/main-admin.js
+      POST /admins/email. %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p><a href="/main-admin/admins">&larr; Back to Admins</a></p>
+    <h1>Email Admins</h1>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (recipients.length === 0) { %>
+      <p class="hint">No admins to email.</p>
+    <% } else { %>
+      <form method="POST" action="/main-admin/admins/email" class="stack-form member-form-page-panel">
+        <div class="member-form-full">
+          <span class="checkbox-group-label">To</span>
+          <ul class="admins-recipient-list">
+            <% recipients.forEach(function(m) { %>
+              <li>
+                <input type="hidden" name="memberIds" value="<%= m.id %>" />
+                <strong><%= m.name %></strong> (<%= m.positions.join(', ') %>) -
+                <% if (m.email) { %><%= m.email %><% } else { %><span class="hint">no email on file</span><% } %>
+              </li>
+            <% }); %>
+          </ul>
+        </div>
+        <%- include('partials/email-sender-fields', { senderIdPrefix: 'admins-email' }) %>
+        <label class="member-form-full">Subject
+          <input type="text" name="subject" maxlength="200" required value="<%= form.subject || '' %>" />
+        </label>
+        <label class="member-form-full">Message
+          <textarea name="message" rows="8" required><%= form.message || '' %></textarea>
+        </label>
+        <div class="notes-dialog-actions member-form-full">
+          <a class="btn-secondary" href="/main-admin/admins">Cancel</a>
+          <button type="submit" class="primary-btn">Send Email</button>
+        </div>
+      </form>
+    <% } %>
+  </main>
+</body>
+</html>

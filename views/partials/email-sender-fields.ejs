@@ -1,0 +1,27 @@
+<%# From and Reply-To pickers for every admin email screen
+    (utils/emailSenders.js senderChoices()). %>
+<% var sc = typeof senderChoices !== 'undefined' && senderChoices ? senderChoices : { fromOptions: [], replyToOptions: [], defaultFrom: '', defaultReplyTo: '' }; %>
+<% var idp = typeof senderIdPrefix !== 'undefined' ? senderIdPrefix : 'email'; %>
+<label class="member-form-full">From
+  <select name="fromEmail" data-email-from>
+    <% if (sc.fromOptions.length === 0) { %>
+      <option value="">Site email (set up under Settings &gt; Email Setup)</option>
+    <% } %>
+    <% sc.fromOptions.forEach(function(o) { %>
+      <option value="<%= o.email %>"<%= o.email === sc.defaultFrom ? ' selected' : '' %>><%= o.label %> (<%= o.email %>)</option>
+    <% }); %>
+  </select>
+</label>
+<label class="member-form-full">Reply-To
+  <select name="replyTo" data-email-reply-to>
+    <option value=""<%= sc.defaultReplyTo ? '' : ' selected' %>>None (replies go to the From address)</option>
+    <% sc.replyToOptions.forEach(function(o) { %>
+      <option value="<%= o.email %>"<%= o.email === sc.defaultReplyTo ? ' selected' : '' %>><%= o.label %> (<%= o.email %>)</option>
+    <% }); %>
+    <option value="__other">Type another email...</option>
+  </select>
+</label>
+<label class="member-form-full" data-email-reply-to-other-row hidden>Other Reply-To Email
+  <input type="email" name="replyToOther" placeholder="e.g. board@ourcoop.org" data-email-reply-to-other />
+</label>
+<script src="/js/email-sender-fields.js" defer></script>

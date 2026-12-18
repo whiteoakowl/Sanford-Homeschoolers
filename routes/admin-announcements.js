@@ -23,6 +23,7 @@ const announcements = require('../utils/announcements');
 const { formatFriendlyTimestamp, easternInputToUtcText } = require('../utils/dates');
 const announcementPolls = require('../utils/announcementPolls');
 const emailComposer = require('../utils/emailComposer');
+const emailSenders = require('../utils/emailSenders');
 const textComposer = require('../utils/textComposer');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('../utils/pagination');
 const { imageFileFilter } = require('../utils/uploads');
@@ -157,6 +158,7 @@ router.post('/announcements/email/compose', requireAdmin, async (req, res) => {
   if (recipients.length === 0) return res.redirect('/admin/announcements/email?error=' + encodeURIComponent('Select at least one recipient.'));
   res.render('admin-email-compose', {
     title: 'Compose Email',
+    senderChoices: await emailSenders.senderChoices({ ownEmail: null }),
     recipients,
     error: null,
   });
@@ -166,7 +168,8 @@ router.post('/announcements/email/send', requireAdmin, async (req, res) => {
   const recipientIds = [].concat(req.body.recipientIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
   const subject = (req.body.subject || '').trim();
   const body = sanitizePostBody(req.body.body || '');
-  const replyTo = (req.body.replyTo || '').trim();
+  const replyTo = emailSenders.pickedReplyTo(req.body);
+  const fromEmail = await emailSenders.pickedFrom(req.body.fromEmail);
   const sendTo = (req.body.sendTo || '').trim();
   const sendOption = req.body.sendOption === 'schedule' ? 'schedule' : 'now';
   const scheduledAt = (req.body.scheduledAt || '').trim();
@@ -174,6 +177,7 @@ router.post('/announcements/email/send', requireAdmin, async (req, res) => {
   if (recipientIds.length === 0 || !subject || !body) {
     return res.render('admin-email-compose', {
       title: 'Compose Email',
+      senderChoices: await emailSenders.senderChoices({ ownEmail: null }),
       recipients: [],
       error: 'Recipients, a subject, and a message are all required. Go back and try again.',
     });
@@ -182,17 +186,18 @@ router.post('/announcements/email/send', requireAdmin, async (req, res) => {
     const candidates = await emailComposer.listRecipientCandidates();
     return res.render('admin-email-compose', {
       title: 'Compose Email',
+      senderChoices: await emailSenders.senderChoices({ ownEmail: null }),
       recipients: candidates.filter((c) => recipientIds.includes(c.accountId)),
       error: 'Choose a date/time to schedule this email for.',
     });
   }
 
   if (sendOption === 'schedule') {
-    await emailComposer.createScheduled({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, scheduledAt, sentByAccountId: null, sentByPortal: 'coop_admin' });
+    await emailComposer.createScheduled({ subject, bodyHtml: body, replyTo, fromEmail, sendTo, recipientAccountIds: recipientIds, scheduledAt, sentByAccountId: null, sentByPortal: 'coop_admin' });
     return res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(`Scheduled for ${formatFriendlyTimestamp(easternInputToUtcText(scheduledAt))}. It will send automatically then.`));
   }
 
-  const { recipientCount, delivery } = await emailComposer.createAndSend({ subject, bodyHtml: body, replyTo, sendTo, recipientAccountIds: recipientIds, sentByAccountId: null, sentByPortal: 'coop_admin' });
+  const { recipientCount, delivery } = await emailComposer.createAndSend({ subject, bodyHtml: body, replyTo, fromEmail, sendTo, recipientAccountIds: recipientIds, sentByAccountId: null, sentByPortal: 'coop_admin' });
   res.redirect('/admin/announcements/email?notice=' + encodeURIComponent(emailComposer.summarizeDelivery(delivery, recipientCount)));
 });
 

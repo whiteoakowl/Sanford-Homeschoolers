@@ -119,7 +119,17 @@ async function currentFooter() {
   }
 }
 
-async function send(emailAddress, subject, message, { linkUrl = null, replyTo = null, banner = true, fetchImpl = fetch } = {}) {
+// A chosen From address (the From picker on email screens) is only used
+// when it's on the verified sending domain - Telnyx refuses anything else -
+// so an off-domain choice quietly falls back to EMAIL_FROM.
+function senderAddress(from) {
+  const wanted = String(from || '').trim().toLowerCase();
+  const domain = fromDomain();
+  if (wanted && domain && /^[^@\s]+@[^@\s]+$/.test(wanted) && wanted.slice(wanted.lastIndexOf('@') + 1) === domain) return wanted;
+  return fromAddress();
+}
+
+async function send(emailAddress, subject, message, { linkUrl = null, replyTo = null, from = null, banner = true, fetchImpl = fetch } = {}) {
   if (!emailAddress) return { status: 'skipped', detail: 'No email address on file.' };
   if (!isConfigured()) return { status: 'skipped', detail: 'No email provider configured.' };
   const text = htmlToText(looksLikeHtml(message) ? message : escapeHtml(message || '')) + (linkUrl ? `\n\nOpen in the portal: ${linkUrl}` : '');
@@ -131,7 +141,7 @@ async function send(emailAddress, subject, message, { linkUrl = null, replyTo = 
       method: 'POST',
       fetchImpl,
       body: {
-        from: { email: fromAddress(), name: fromName() },
+        from: { email: senderAddress(from), name: fromName() },
         to: [emailAddress],
         subject: subject || '(no subject)',
         html_body: buildHtml(subject, message, { linkUrl, bannerUrl, footer }),
@@ -177,4 +187,4 @@ async function verifyDomain(domainId, { fetchImpl = fetch } = {}) {
   return out.error ? { error: out.error } : { domain: out.data };
 }
 
-module.exports = { isConfigured, fromAddress, fromName, fromDomain, send, htmlToText, buildHtml, looksLikeHtml, findDomain, addDomain, dnsRecords, verifyDomain };
+module.exports = { isConfigured, fromAddress, fromName, fromDomain, senderAddress, send, htmlToText, buildHtml, looksLikeHtml, findDomain, addDomain, dnsRecords, verifyDomain };
