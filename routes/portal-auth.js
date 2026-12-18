@@ -14,7 +14,7 @@ const { GRADE_OPTIONS } = require('../utils/membership');
 const { CLASS_DAY_LABELS_FULL } = require('../utils/classSchedule');
 const { memberScheduleTables } = require('../utils/schedule');
 const { sendMemberSchedules } = require('../utils/memberScheduleOutput');
-const { isValidISODate, formatDateLongNoWeekday } = require('../utils/dates');
+const { isValidISODate, formatDateLongNoWeekday, todayISO } = require('../utils/dates');
 const { portalStatusForMembers, sectionIdsForMembers } = require('../utils/portalPermissions');
 const membershipHandbook = require('../utils/membershipHandbook');
 const membershipFormFields = require('../utils/membershipFormFields');
@@ -22,6 +22,26 @@ const path = require('path');
 const fs = require('fs');
 const { createStorageClient, redirectToSignedUrl } = require('../utils/storage');
 const { uploadIntakePhotos, savePhotoFile, parseArrayField } = require('../utils/memberIntake');
+const membershipApplicationForm = require('../utils/membershipApplicationForm');
+const membershipPolicies = require('../utils/membershipPolicies');
+const { collectAnswers } = require('../utils/customFormAnswers');
+const multer = require('multer');
+const { imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
+
+// /register's own upload step: photos stay images-only, while a File
+// Upload question from Members > Membership Form (posted as field_<id>)
+// takes the same documents/images custom forms do.
+const registerUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => (/^field_\d+$/.test(file.fieldname) ? lessonAttachmentFileFilter : imageFileFilter)(req, file, cb),
+});
+function uploadRegistration(req, res, next) {
+  registerUpload.any()(req, res, (err) => {
+    if (err && err.code === 'LIMIT_FILE_SIZE') return res.redirect('/register?error=' + encodeURIComponent('That file is too large - uploads are limited to 5MB.'));
+    next(err);
+  });
+}
 const { familyEditSections, applyFamilyEditSubmission, saveOwnSmsConsent } = require('../utils/memberFamilyEdit');
 
 // Security audit: counted in the database (utils/persistentRateLimit.js)
@@ -260,6 +280,27 @@ function isAdminViewer(req) {
   return (req.portalRoles || []).some((r) => r.key === 'main_admin' || r.key === 'coop_admin');
 }
 
+// Everything /register shows besides the family's own typed values.
+async function registerPageData() {
+  const paymentInfo = await membershipHandbook.getPaymentInfo();
+  return {
+    handbookHtml: await membershipHandbook.getHandbookHtml(),
+    handbookFile: await membershipHandbook.getHandbookFile(),
+    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
+    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
+    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
+    paymentInfo,
+    paymentDueMessage: membershipHandbook.paymentDueMessage(paymentInfo.dueDays),
+    parentFields: await membershipFormFields.listFields('parent'),
+    childFields: await membershipFormFields.listFields('child'),
+    generalFields: await membershipFormFields.listFields('general'),
+    ...(await membershipApplicationForm.forRegisterPage()),
+    membershipPolicyList: await membershipPolicies.listPolicies(),
+    signatureStyles: membershipPolicies.SIGNATURE_STYLES,
+    todayIso: todayISO(),
+  };
+}
+
 router.get('/register', async (req, res) => {
   if (req.portalAccount && !isAdminViewer(req)) return res.redirect('/portal');
   res.render('portal-register', {
@@ -268,15 +309,7 @@ router.get('/register', async (req, res) => {
     formValues: {},
     children: [],
     additionalParents: [],
-    handbookHtml: await membershipHandbook.getHandbookHtml(),
-    handbookFile: await membershipHandbook.getHandbookFile(),
-    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
-    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
-    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
-    paymentInfo: await membershipHandbook.getPaymentInfo(),
-    parentFields: await membershipFormFields.listFields('parent'),
-    childFields: await membershipFormFields.listFields('child'),
-    generalFields: await membershipFormFields.listFields('general'),
+    ...(await registerPageData()),
   });
 });
 
@@ -287,15 +320,7 @@ async function renderRegisterError(res, error, formValues, children, additionalP
     formValues,
     children,
     additionalParents,
-    handbookHtml: await membershipHandbook.getHandbookHtml(),
-    handbookFile: await membershipHandbook.getHandbookFile(),
-    refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
-    refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
-    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
-    paymentInfo: await membershipHandbook.getPaymentInfo(),
-    parentFields: await membershipFormFields.listFields('parent'),
-    childFields: await membershipFormFields.listFields('child'),
-    generalFields: await membershipFormFields.listFields('general'),
+    ...(await registerPageData()),
   });
 }
 
@@ -315,7 +340,7 @@ async function renderRegisterError(res, error, formValues, children, additionalP
 // student-portal access shouldn't need a Main Admin to hand-create every
 // one of those accounts one at a time (though a Main Admin still can,
 // from Users > Create Account, for a member who didn't self-register).
-router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
+router.post('/register', uploadRegistration, async (req, res) => {
   const firstName = (req.body.firstName || '').trim();
   const lastName = (req.body.lastName || '').trim();
   const email = (req.body.email || '').trim();
@@ -329,7 +354,7 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
   const city = (req.body.city || '').trim();
   const state = (req.body.state || '').trim();
   const zip = (req.body.zip || '').trim();
-  const formValues = { firstName, lastName, email, phone, address, address2, city, state, zip, customFields: req.body.customFields };
+  const formValues = { firstName, lastName, email, phone, address, address2, city, state, zip, customFields: req.body.customFields, signatureName: req.body.signatureName, signatureStyle: req.body.signatureStyle, signedDate: req.body.signedDate, membershipPolicyIds: [].concat(req.body.membershipPolicyIds || []).map(String) };
 
   const rawChildren = parseArrayField(req.body, 'children').map((c, index) => ({ ...c, index }));
   // A blank block the visitor never filled in (or removed down to zero
@@ -448,6 +473,24 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
     }
   }
 
+  // Members > Membership Form's own questions (utils/
+  // membershipApplicationForm.js) - required ones checked like any
+  // custom form, saved below once the family exists.
+  // "Be able to add policies that are initiated to the membership form
+  // like the co-op enrollment fee form. Also add the signature" - every
+  // policy checked (initialed), then signed and dated.
+  const membershipPolicyList = await membershipPolicies.listPolicies();
+  const policyResult = membershipPolicies.checkSubmission(membershipPolicyList, req.body);
+  if (policyResult.error) {
+    return renderRegisterError(res, policyResult.error, formValues, childrenForRerender, adultsForRerender);
+  }
+
+  const applicationPages = await membershipApplicationForm.pages();
+  const applicationResult = await collectAnswers(applicationPages, req.body, req.files);
+  if (applicationResult.error) {
+    return renderRegisterError(res, applicationResult.error, formValues, childrenForRerender, adultsForRerender);
+  }
+
   const fullName = `${firstName} ${lastName}`;
   const parentRole = await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get();
   const studentRole = await db.prepare("SELECT id FROM roles WHERE key = 'student'").get();
@@ -477,6 +520,7 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
   // same connection is still open (see utils/members.js's own
   // generateMemberCode comment on this exact class of bug).
   let newParentMemberId = null;
+  let newParentAccountId = null;
   const newChildMemberIds = [];
   const newAdultMemberIds = [];
 
@@ -515,6 +559,7 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
     // loadPortalSession only ever loads an 'active' account, so holding
     // a role while still 'pending' grants nothing until a Main Admin
     // actually approves it.
+    newParentAccountId = parentAccountInfo.lastInsertRowid;
     if (parentRole) {
       await tx.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(parentAccountInfo.lastInsertRowid, parentRole.id);
     }
@@ -605,6 +650,8 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
     // since saveFieldValues only pulls the keys matching the target it
     // was called with (see utils/membershipFormFields.js's own comment).
     await membershipFormFields.saveFieldValues(newParentMemberId, 'general', req.body.customFields);
+    await membershipApplicationForm.saveAnswers(newParentMemberId, newParentAccountId, applicationResult.answers);
+    await membershipPolicies.saveAgreement(newParentMemberId, newParentAccountId, membershipPolicyList, policyResult.signature);
   }
   for (const child of newChildMemberIds) {
     await membershipFormFields.saveFieldValues(child.memberId, 'child', child.customFields);
@@ -614,7 +661,7 @@ router.post('/register', uploadIntakePhotos('/register'), async (req, res) => {
   await require('../utils/websiteSettings').emailAdmins(
     'account',
     `New membership request - ${firstName} ${lastName}`,
-    [`${firstName} ${lastName} (${email}) submitted a membership request.`, phone ? `Phone: ${phone}` : null, children.length ? `Children: ${children.length}` : null, '', 'Review it under Main Admin > Members > Approvals.'].filter((l) => l !== null).join('\n')
+    [`${firstName} ${lastName} (${email}) submitted a membership request.`, phone ? `Phone: ${phone}` : null, children.length ? `Children: ${children.length}` : null, '', 'Review it under Main Admin > Members > Membership Requests.'].filter((l) => l !== null).join('\n')
   );
   res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount: children.filter((c) => c.wantsLogin).length });
 });
@@ -694,8 +741,8 @@ router.get('/portal', async (req, res) => {
   // access to student portal." A parent with no Student login of their
   // own gets a Student Portal card that opens the student picker below.
   let homeRoutes = PORTAL_HOME_ROUTES;
-  if (res.locals.parentCanUseStudentPortal && !allRoles.some((r) => r.key === 'student')) {
-    const studentRole = await db.prepare("SELECT * FROM roles WHERE key = 'student'").get();
+  if (res.locals.parentCanUseStudentPortal) {
+    const studentRole = allRoles.some((r) => r.key === 'student') ? null : await db.prepare("SELECT * FROM roles WHERE key = 'student'").get();
     if (studentRole) allRoles.push(studentRole);
     homeRoutes = { ...PORTAL_HOME_ROUTES, student: '/portal/students' };
   }
@@ -708,7 +755,10 @@ router.get('/portal', async (req, res) => {
 // a list of that parent's students to choose from. They can then click
 // that student and the student portal will open to that student's
 // settings." middleware/portalAuth.js's applyActingStudent does the rest.
-async function familyStudentsForAccount(account) {
+async function familyStudentsForAccount(account, anyStudent) {
+  if (anyStudent) {
+    return db.prepare("SELECT id, name, grade_level FROM members WHERE member_type = 'student' AND active = 1 ORDER BY name").all();
+  }
   if (!account || !account.member_id) return [];
   return db
     .prepare(
@@ -722,14 +772,14 @@ router.get('/portal/students', async (req, res) => {
   if (!req.portalAccount) return res.redirect('/login?next=%2Fportal%2Fstudents');
   if (req.portalAccount.status === 'suspended') return res.redirect('/accounting?locked=1');
   if (!res.locals.parentCanUseStudentPortal) return res.redirect('/portal');
-  res.render('portal-student-picker', { title: 'Student Portal', students: await familyStudentsForAccount(req.portalAccount) });
+  res.render('portal-student-picker', { title: 'Student Portal', pickAny: !!res.locals.studentPortalPickAny, students: await familyStudentsForAccount(req.portalAccount, res.locals.studentPortalPickAny) });
 });
 
 router.post('/portal/students/:id', async (req, res) => {
   if (!req.portalAccount) return res.redirect('/login?next=%2Fportal%2Fstudents');
   if (!res.locals.parentCanUseStudentPortal) return res.redirect('/portal');
   const { actingStudentFor } = require('../middleware/portalAuth');
-  const student = await actingStudentFor(req.portalAccount, parseInt(req.params.id, 10));
+  const student = await actingStudentFor(req.portalAccount, parseInt(req.params.id, 10), res.locals.studentPortalPickAny);
   if (!student) return res.redirect('/portal/students');
   req.session.actingStudentId = student.id;
   req.session.sharedPortal = 'student';

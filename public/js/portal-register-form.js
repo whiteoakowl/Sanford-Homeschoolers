@@ -144,3 +144,47 @@
     });
   }
 })();
+
+// "Be able to add policies that are initiated to the membership form like
+// the co-op enrollment fee form. Also add the signature features" - a
+// checked policy shows the signer's initials (from the typed signature
+// name, else the parent's own name), and the signature preview follows
+// the chosen style. Same behavior as views/accounting-enrollment-policies.ejs.
+(function () {
+  var form = document.getElementById('portal-register-form');
+  if (!form) return;
+  var nameInput = form.querySelector('[name="signatureName"]');
+  var select = form.querySelector('.enrollment-signature-select');
+  var preview = form.querySelector('.enrollment-signature-preview');
+  function initialsOf(text) {
+    return (text || '').split(/[\s-]+/).filter(function (w) { return /[A-Za-z]/.test(w); })
+      .map(function (w) { return w.replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase(); }).join('').slice(0, 4);
+  }
+  function currentInitials() {
+    var typed = nameInput ? initialsOf(nameInput.value) : '';
+    if (typed) return typed;
+    var first = form.querySelector('[name="firstName"]');
+    var last = form.querySelector('[name="lastName"]');
+    return initialsOf(((first && first.value) || '') + ' ' + ((last && last.value) || ''));
+  }
+  function paintInitials() {
+    form.querySelectorAll('.enrollment-policy-check').forEach(function (label) {
+      var box = label.querySelector('input');
+      label.querySelector('.enrollment-policy-initials').textContent = box.checked ? currentInitials() : '';
+      label.classList.toggle('is-checked', box.checked);
+    });
+  }
+  function paintSignature() {
+    if (!preview || !select) return;
+    var opt = select.options[select.selectedIndex];
+    if (opt) preview.style.fontFamily = opt.getAttribute('data-font');
+    preview.textContent = nameInput ? nameInput.value : '';
+  }
+  form.addEventListener('change', paintInitials);
+  form.addEventListener('input', function (e) {
+    if (e.target && /^(signatureName|firstName|lastName)$/.test(e.target.name)) { paintInitials(); paintSignature(); }
+  });
+  if (select) select.addEventListener('change', paintSignature);
+  paintInitials();
+  paintSignature();
+})();

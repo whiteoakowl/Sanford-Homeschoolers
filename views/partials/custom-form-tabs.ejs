@@ -8,6 +8,9 @@ var cfTabs = [
   { key: 'settings', label: 'Settings', icon: 'gear', href: '/main-admin/forms/' + form.id + '/builder?tab=settings' },
   { key: 'submissions', label: 'Submissions', icon: 'clipboard-list', href: '/main-admin/forms/' + form.id + '/submissions' },
 ];
+// The membership application (Members > Membership Form) is always
+// published and never assigned, so it has no Settings tab.
+if (form.system_key === 'membership_application') cfTabs = cfTabs.filter(function(t) { return t.key !== 'settings'; });
 %>
 <nav class="view-tabs cfe-tabs no-print">
   <% cfTabs.forEach(function(t) { %>

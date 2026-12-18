@@ -26,7 +26,7 @@
   }
 
   function save(list) {
-    fetch('/admin/coop-accounting/enrollment-fees/policies/reorder', {
+    fetch(list.getAttribute('data-reorder-url') || '/admin/coop-accounting/enrollment-fees/policies/reorder', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.CSRF_TOKEN || '' },

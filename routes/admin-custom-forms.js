@@ -154,7 +154,11 @@ async function loadBuilder(req, res) {
     // its own notice/error query string - only loadBuilder's own
     // GET needs to read it).
     // Build (default) / Design / Settings; Submissions is its own page.
-    activeTab: form.system_key ? 'details' : ['design', 'settings'].includes(req.query.tab) ? req.query.tab : 'details',
+    activeTab: form.system_key === 'membership_application' ? (req.query.tab === 'design' ? 'design' : 'details') : form.system_key ? 'details' : ['design', 'settings'].includes(req.query.tab) ? req.query.tab : 'details',
+    // Main Admin > Members > Membership Form (utils/
+    // membershipApplicationForm.js): Build, Design and Submissions, but
+    // never published/assigned/deleted by hand.
+    isMembershipForm: form.system_key === 'membership_application',
     // A Main Admin > Support type's own backing form (custom_forms.
     // system_key) - the view swaps its back link to that Support page
     // and drops the Submissions/Settings tabs, since its answers land in

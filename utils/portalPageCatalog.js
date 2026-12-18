@@ -35,7 +35,7 @@
 // are new keys.
 const MAIN_ADMIN_PAGES = [
   { key: 'manage_members', label: 'Members', subpages: [
-    { key: 'view_members_approvals', label: 'Approvals' },
+    { key: 'view_members_approvals', label: 'Membership Requests' },
     { key: 'view_members_archive', label: 'Archive' },
     { key: 'view_members_locked', label: 'Locked' },
     { key: 'view_members_delete_requests', label: 'Member Delete Requests' },

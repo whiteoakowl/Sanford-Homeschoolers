@@ -64,7 +64,8 @@ test('Main Admin sidebar: each accordion group lists its real subpages', async (
   const membersGroup = /<details class="admin-nav-group">\s*<summary>[\s\S]*?Members[\s\S]*?<\/summary>\s*<div class="admin-nav-subpages">([\s\S]*?)<\/div>\s*<\/details>/.exec(res.text);
   assert.ok(membersGroup, 'Members group should be found');
   assert.match(membersGroup[1], /href="\/main-admin\/members">Members</);
-  assert.match(membersGroup[1], /href="\/main-admin\/members\?tab=approvals">Approvals</);
+  assert.match(membersGroup[1], /href="\/main-admin\/members\?tab=approvals">Membership Requests</);
+  assert.match(membersGroup[1], /href="\/main-admin\/members\/membership-form">Membership Form</);
   assert.match(membersGroup[1], /href="\/main-admin\/members\?tab=archive">Archive</);
   assert.match(membersGroup[1], /href="\/main-admin\/members\?tab=settings">Settings</);
   // A real request: "add a lock icon on each member. Add a subpage
@@ -129,7 +130,7 @@ test('Mobile orange bar: every subpages-bearing item gets its own popup trigger 
   const sections = [
     // Locked (a real request: "add a lock icon on each member. Add a
     // subpage called locked") added a 5th Members subpage.
-    { slug: 'members', tabCount: 7 }, // + Member Delete Requests, + Membership Renewal
+    { slug: 'members', tabCount: 8 }, // + Member Delete Requests, + Membership Renewal, + Membership Form
     // Reports/Transactions/Receipts (a real request: "accounting, add a
     // subpage called reports... add a subpage called transactions...
     // add a subpage called receipts") grew this from 7 to 10 subpages.

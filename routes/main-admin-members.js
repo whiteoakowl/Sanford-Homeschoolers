@@ -80,6 +80,7 @@ const {
 } = require('../utils/memberIntake');
 const membershipApprovals = require('../utils/membershipApprovals');
 const membershipHandbook = require('../utils/membershipHandbook');
+const membershipPolicies = require('../utils/membershipPolicies');
 const membershipFormFields = require('../utils/membershipFormFields');
 const gradeLevelSettings = require('../utils/gradeLevelSettings');
 const { listAccountingCategories } = require('../utils/events');
@@ -188,7 +189,7 @@ const MEMBERS_TABS = ['members', 'approvals', 'settings', 'archive', 'locked'];
 // these member settings are currently on one page. They should be moved
 // to their own tabs." - nested tabs under the Settings tab above, in the
 // order the request listed them.
-const SETTINGS_SUBTABS = ['grade-levels', 'fee-payment', 'form-fields', 'approval-denial', 'handbook', 'refund-policy'];
+const SETTINGS_SUBTABS = ['grade-levels', 'fee-payment', 'form-fields', 'approval-denial', 'handbook', 'refund-policy', 'policies'];
 
 // A real request: "permission to view each of these pages and
 // subpages... unchecking removes the permission and the page
@@ -241,6 +242,35 @@ router.post('/delete-requests/:id/dismiss', requirePortalPermission('view_member
 // renewal invoice, selection for do you want to lock all accounts until
 // membership renewal is paid with a check box for selection." Sending
 // invoices is an accounting action, so it also needs manage_finances.
+// A real request: "Main admin members. There should be a sub page called
+// membership form and you can edit all of the features with full custom
+// form features. Button for view membership form." (utils/
+// membershipApplicationForm.js)
+router.get('/membership-form', requirePortalPermission('view_members_settings'), async (req, res) => {
+  const membershipApplicationForm = require('../utils/membershipApplicationForm');
+  const form = await membershipApplicationForm.getForm();
+  const pages = form ? await membershipApplicationForm.pages() : [];
+  const submissionCount = form ? Number((await db.prepare('SELECT COUNT(*) AS n FROM custom_form_submissions WHERE form_id = ?').get(form.id)).n) : 0;
+  res.render('main-admin-membership-form', {
+    title: 'Membership Form',
+    form,
+    questionCount: pages.reduce((n, p) => n + p.fields.filter((f) => !require('../utils/customForms').DISPLAY_ONLY_TYPES.has(f.field_type)).length, 0),
+    submissionCount,
+    policyCount: (await membershipPolicies.listPolicies()).length,
+    hasRefundPolicy: await membershipHandbook.hasRefundPolicy(),
+    paymentInfo: await membershipHandbook.getPaymentInfo(),
+    notice: req.query.notice || null,
+    error: req.query.error || null,
+  });
+});
+
+// "Edit Form" / "Design" - makes the form on first click, then opens it in
+// the Custom Forms builder.
+router.post('/membership-form/edit', requirePortalPermission('view_members_settings'), async (req, res) => {
+  const formId = await require('../utils/membershipApplicationForm').ensureForm(req.portalAccount.id);
+  res.redirect(`/main-admin/forms/${formId}/builder${req.body.tab === 'design' ? '?tab=design' : ''}`);
+});
+
 router.get('/renewal', requirePortalPermission('view_members_renewal'), async (req, res) => {
   const membershipRenewal = require('../utils/membershipRenewal');
   const { formatDateShort } = require('../utils/dates');
@@ -289,6 +319,10 @@ router.get('/', async (req, res) => {
       title: 'Members',
       activeTab,
       pending: await membershipApprovals.listPendingRequests(),
+      // Each applicant's answers to Members > Membership Form's questions.
+      applicationForm: await require('../utils/membershipApplicationForm').getForm(),
+      applicationSubmissionIds: await require('../utils/membershipApplicationForm').submissionIdsByMember(),
+      membershipSignedIds: await membershipPolicies.signedMemberIds(),
       error: req.query.error || null,
       notice: req.query.notice || null,
     });
@@ -335,6 +369,7 @@ router.get('/', async (req, res) => {
       handbookFile: await membershipHandbook.getHandbookFile(),
       refundPolicyHtml: await membershipHandbook.getRefundPolicyHtml(),
       refundPolicyFile: await membershipHandbook.getRefundPolicyFile(),
+      membershipPolicyList: await membershipPolicies.listPolicies(),
       paymentInfo: await membershipHandbook.getPaymentInfo(),
       membershipFeeDueDayOptions: membershipHandbook.DUE_DAYS_OPTIONS,
       accountingCategories: await listAccountingCategories(),
@@ -864,6 +899,37 @@ router.post('/settings/handbook/file/delete', async (req, res) => {
 // with full editing settings." Same as the Policy Handbook routes above:
 // typed rich text, plus an optional uploaded file (replacing any earlier
 // one), shown on the application behind the Refund Policy checkbox.
+// A real request: "Be able to add policies that are initiated to the
+// membership form like the co-op enrollment fee form. Also add the
+// signature features like co-op enrollment form." Add, edit, delete and
+// drag to reorder - same as Co-op Enrollment Fee and Policies.
+const POLICIES_BACK = '/main-admin/members?tab=settings&settingsTab=policies';
+router.post('/settings/policies', async (req, res) => {
+  const id = await membershipPolicies.addPolicy(req.body);
+  res.redirect(POLICIES_BACK + (id ? '&notice=' + encodeURIComponent('Policy added.') : '&error=' + encodeURIComponent('Give the policy a title.')));
+});
+router.post('/settings/policies/reorder', async (req, res) => {
+  await membershipPolicies.reorderPolicies(req.body.ids);
+  res.json({ ok: true });
+});
+router.post('/settings/policies/:id', async (req, res) => {
+  const ok = await membershipPolicies.updatePolicy(parseInt(req.params.id, 10), req.body);
+  res.redirect(POLICIES_BACK + (ok ? '&notice=' + encodeURIComponent('Policy saved.') : '&error=' + encodeURIComponent('Give the policy a title.')));
+});
+router.post('/settings/policies/:id/delete', async (req, res) => {
+  await membershipPolicies.deletePolicy(parseInt(req.params.id, 10));
+  res.redirect(POLICIES_BACK + '&notice=' + encodeURIComponent('Policy deleted.'));
+});
+
+// What an applicant initialed and signed on the membership form.
+router.get('/:memberId/membership-signature', async (req, res) => {
+  const memberId = parseInt(req.params.memberId, 10) || 0;
+  const agreement = await membershipPolicies.getAgreement(memberId);
+  if (!agreement) return res.redirect('/main-admin/members?tab=approvals&error=' + encodeURIComponent('No signed membership form for this member.'));
+  const member = await db.prepare('SELECT id, name FROM members WHERE id = ?').get(memberId);
+  res.render('main-admin-membership-signature', { title: 'Signed Membership Form', member, agreement });
+});
+
 const REFUND_BACK = '/main-admin/members?tab=settings&settingsTab=refund-policy';
 router.post('/settings/refund-policy', async (req, res) => {
   await membershipHandbook.setRefundPolicyHtml(sanitizePostBody(req.body.refundPolicyHtml || ''));

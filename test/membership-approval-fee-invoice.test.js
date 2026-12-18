@@ -99,7 +99,7 @@ test('Membership Fee & Payment settings pick how many days after approval the in
   const cookie = login.headers['set-cookie'];
   let page = await request(app).get('/main-admin/members?tab=settings&settingsTab=fee-payment').set('Cookie', cookie);
   assert.match(page.text, /name="dueDays"/);
-  assert.match(page.text, /<option value="30" selected>30 days after approval/);
+  assert.match(page.text, /<option value="3" selected>3 days after approval/);
   const csrf = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
   await request(app).post('/main-admin/members/settings/payment').set('Cookie', cookie).type('form').send({ _csrf: csrf, feeDollars: '75', categoryId: '', instructions: '', dueDays: '7' });
   page = await request(app).get('/main-admin/members?tab=settings&settingsTab=fee-payment').set('Cookie', cookie);

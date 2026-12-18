@@ -124,10 +124,11 @@ const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin', icon: 'home', label: 'Home' },
   { href: '/main-admin/members', icon: 'users', label: 'Members', perm: 'manage_members', subpages: [
     { href: '/main-admin/members', label: 'Members' },
-    { href: '/main-admin/members?tab=approvals', label: 'Approvals', perm: 'view_members_approvals' },
+    { href: '/main-admin/members?tab=approvals', label: 'Membership Requests', perm: 'view_members_approvals' },
     { href: '/main-admin/members?tab=archive', label: 'Archive', perm: 'view_members_archive' },
     { href: '/main-admin/members?tab=locked', label: 'Locked', perm: 'view_members_locked' },
     { href: '/main-admin/members/delete-requests', label: 'Member Delete Requests', perm: 'view_members_delete_requests' },
+    { href: '/main-admin/members/membership-form', label: 'Membership Form', perm: 'view_members_settings' },
     { href: '/main-admin/members/renewal', label: 'Membership Renewal', perm: 'view_members_renewal' },
     { href: '/main-admin/members?tab=settings', label: 'Settings', perm: 'view_members_settings' },
   ] },
@@ -1033,7 +1034,7 @@ const communityLinksTitle = 'Community';
     A parent viewing a student's portal sees whose it is, with a way to
     switch (middleware/portalAuth.js's applyActingStudent). %>
 <% if (portalTitle === 'Student Portal' && typeof actingStudent !== 'undefined' && actingStudent) { %>
-<div class="acting-student-bar no-print">Viewing <%= actingStudent.name %>'s Student Portal <a href="/portal/students">Switch student</a> <a href="/parent">Back to Parent Portal</a></div>
+<div class="acting-student-bar no-print">Viewing <%= actingStudent.name %>'s Student Portal <a href="/portal/students">Switch student</a> <% if (typeof portalRoles !== 'undefined' && portalRoles.some(function (r) { return r.key === 'parent'; })) { %><a href="/parent">Back to Parent Portal</a><% } else { %><a href="/portal">Back to My Portals</a><% } %></div>
 <% } %>
 <%# Keeps push notifications on for a device where the member turned them
     on (a real report: push "had turned off" by itself). %>

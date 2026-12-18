@@ -18,7 +18,7 @@
         </div>
       </div>
       <% if (!students.length) { %>
-        <p class="hint portal-picker-empty">No students are linked to your family yet.</p>
+        <p class="hint portal-picker-empty"><%= pickAny ? 'There are no active students yet.' : 'No students are linked to your family yet.' %></p>
       <% } else { %>
         <div class="portal-picker-grid">
           <% students.forEach(function(s) { %>

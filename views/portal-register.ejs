@@ -2,18 +2,33 @@
 <html lang="en">
 <head>
   <%- include('partials/head', { title }) %>
+  <% var mf = typeof membershipForm !== 'undefined' && membershipForm ? membershipForm : null; %>
+  <% if (mf) { %><%- include('partials/custom-form-fonts') %><% } %>
+  <%- include('partials/enrollment-policy-fonts') %>
 </head>
 <body class="public-page">
   <%- include('partials/icon-sprite') %>
   <main id="main-content" tabindex="-1" class="form-wrap">
-    <div class="kiosk-header">
-      <img class="form-logo" src="/img/logo.png" alt="Sanford Homeschoolers" />
-      <h1>Request Membership</h1>
-    </div>
+    <%# Main Admin > Members > Membership Form (utils/
+        membershipApplicationForm.js): once that form exists, its theme
+        header picture, title, subtitle and description head the
+        application, drawn the same way as any custom form. %>
+    <% if (mf) { %>
+      <div class="register-form-header">
+        <%- include('partials/custom-form-stage-top', { form: mf, theme: membershipFormTheme }) %>
+          </div>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="kiosk-header">
+        <img class="form-logo" src="/img/logo.png" alt="Sanford Homeschoolers" />
+        <h1>Request Membership</h1>
+      </div>
+    <% } %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
-    <form method="POST" action="/register" id="portal-register-form" class="form-outer-panel" enctype="multipart/form-data">
+    <form method="POST" action="/register" id="portal-register-form" class="form-outer-panel" enctype="multipart/form-data" data-cf-form>
       <div class="form-section">
         <h2>Parent / Guardian</h2>
         <div class="member-form-grid">
@@ -118,6 +133,22 @@
         <button type="button" class="btn-secondary" id="add-child-btn">+ Add Child</button>
       </div>
 
+      <%# The questions built in Main Admin > Members > Membership Form -
+          one section per page of that form (its title and description
+          as the section heading), every custom form element type, with
+          its conditional "only show when" rules (custom-form-runtime.js). %>
+      <% (typeof membershipFormPages !== 'undefined' ? membershipFormPages : []).forEach(function(page, pageIndex) { %>
+        <div class="form-section register-form-page"<% if (page.conditionalLogicParsed) { %> data-cf-condition='<%- jsonScriptSafe(page.conditionalLogicParsed) %>'<% } %>>
+          <h2><%= page.title && !/^Page \d+$/.test(page.title) ? page.title : 'Additional Questions' %></h2>
+          <% if (page.description) { %><div class="hint rich-text"><%- richText(page.description) %></div><% } %>
+          <div class="member-form-grid cf-form">
+            <% page.fields.forEach(function(field) { %>
+              <%- include('partials/custom-form-field', { field: field, ratingMax: ratingMax, spinnerRange: spinnerRange, customFormImageUrl: customFormImageUrl }) %>
+            <% }); %>
+          </div>
+        </div>
+      <% }); %>
+
       <%# 10DLC compliance - a real Telnyx campaign review rejection asked
           for "a link/screenshot of the opt-in form... showing the phone
           number field and full SMS opt-in language," separate from (and
@@ -200,6 +231,33 @@
         </div>
       <% } %>
 
+      <%# A real request: "Be able to add policies that are initiated to
+          the membership form like the co-op enrollment fee form." Each
+          policy from Members > Settings > Membership Policies is checked
+          off, which shows the signer's initials beside it (same look as
+          Co-op Enrollment Fee and Policies). %>
+      <% var mPolicies = typeof membershipPolicyList !== 'undefined' ? membershipPolicyList : []; %>
+      <% var checkedPolicyIds = (formValues && formValues.membershipPolicyIds) || []; %>
+      <% if (mPolicies.length) { %>
+        <div class="form-section register-policies">
+          <h2>Membership Policies</h2>
+          <p class="hint">Check every policy. Your initials show beside each one you agree to.</p>
+          <ol class="enrollment-policy-list">
+            <% mPolicies.forEach(function(p) { %>
+              <li class="enrollment-policy-item">
+                <h3 class="enrollment-policy-title"><%= p.title %></h3>
+                <% if (p.description) { %><div class="enrollment-policy-desc rich-text"><%- richText(p.description) %></div><% } %>
+                <label class="enrollment-policy-check">
+                  <input type="checkbox" name="membershipPolicyIds" value="<%= p.id %>" required<%= checkedPolicyIds.indexOf(String(p.id)) !== -1 ? ' checked' : '' %> />
+                  <span>I have read and agree to this policy</span>
+                  <span class="enrollment-policy-initials" aria-live="polite"></span>
+                </label>
+              </li>
+            <% }); %>
+          </ol>
+        </div>
+      <% } %>
+
       <%# A real request: "Next section. Privacy Policy with a check box,
           next row terms and conditions with checkbox." Each is its own
           required agreement, same as the Policy Handbook checkbox above -
@@ -217,6 +275,30 @@
         </label>
       </div>
 
+      <%# "Also add the signature features like co-op enrollment form" -
+          typed name, a signature style, and the date. %>
+      <% var sigStyles = typeof signatureStyles !== 'undefined' ? signatureStyles : []; %>
+      <div class="form-section register-signature">
+        <h2>Signature</h2>
+        <fieldset class="enrollment-signature">
+          <legend class="sr-only">Signature</legend>
+          <label>Type your full name
+            <input type="text" name="signatureName" value="<%= (formValues && formValues.signatureName) || '' %>" maxlength="120" required autocomplete="name" />
+          </label>
+          <label>Signature style
+            <select name="signatureStyle" class="enrollment-signature-select">
+              <% sigStyles.forEach(function(st) { %>
+                <option value="<%= st.key %>" data-font="<%= st.font %>" style="font-family: <%= st.font %>"<%= formValues && formValues.signatureStyle === st.key ? ' selected' : '' %>><%= st.label %></option>
+              <% }); %>
+            </select>
+          </label>
+          <div class="enrollment-signature-preview" aria-label="Signature preview"><%= (formValues && formValues.signatureName) || '' %></div>
+          <label>Date
+            <input type="date" name="signedDate" value="<%= (formValues && formValues.signedDate) || (typeof todayIso !== 'undefined' ? todayIso : '') %>" required />
+          </label>
+        </fieldset>
+      </div>
+
       <%# A real request: "place at the bottom of the application for
           payment." Informational only - this app has no online "pay
           now" flow anywhere (see utils/membershipHandbook.js's own
@@ -226,6 +308,7 @@
           <h2>Payment</h2>
           <% if (paymentInfo.feeCents > 0) { %>
             <p>Membership Fee: <strong>$<%= (paymentInfo.feeCents / 100).toFixed(2) %></strong></p>
+            <p class="register-payment-due"><%= paymentDueMessage %></p>
           <% } %>
           <% if (paymentInfo.instructions) { %>
             <p class="hint"><%= paymentInfo.instructions %></p>
@@ -247,6 +330,10 @@
   </template>
 
   <script src="/js/portal-register-form.js"></script>
+  <% if (typeof membershipFormPages !== 'undefined' && membershipFormPages.length) { %>
+    <script src="/js/custom-form-runtime.js"></script>
+    <script src="/js/custom-form-signature-pad.js"></script>
+  <% } %>
 <%- include('partials/public-footer') %>
 </body>
 </html>

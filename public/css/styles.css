@@ -1759,6 +1759,14 @@ body.public-page .roster-empty {
 .handbook-agree { display: block; font-weight: 500; font-size: 0.95rem; cursor: pointer; }
 .handbook-agree input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: var(--brand); margin: 0 0.4rem 0 0; vertical-align: -0.15rem; }
 .handbook-agree-link { display: inline-block; margin-top: 0.45rem; font-weight: 600; }
+/* A real request (phone screenshots of Request Membership): "Check mark
+   questions and links on request membership form should be one column.
+   Check box sits next to first letter of first word." Every checkbox
+   label on the application flows as one paragraph - the box inline
+   before the first word, the text and its links wrapping under it -
+   instead of flex columns (box | words | link | period). */
+#portal-register-form .checkbox-option { display: block; }
+#portal-register-form .checkbox-option input[type="checkbox"] { display: inline-block; margin: 0 0.4rem 0 0; vertical-align: -0.15rem; }
 /* A real bug report (Main Admin > Communication > Compose Email): "radio
    buttons should be lined up on the left and the words should begin
    right next to the radio button." .checkbox-option's own flex row
@@ -20425,3 +20433,19 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   .notif-prefs-table th.notif-prefs-check, .notif-prefs-table td.notif-prefs-check { width: 2.6rem; font-size: 0.78rem; }
   .notif-prefs-table td.notif-prefs-type { font-size: 0.85rem; }
 }
+
+/* Main Admin > Members > Membership Form: its buttons in one wrapping row. */
+.membership-form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.75rem 0 0.5rem; }
+.membership-form-actions .primary-btn,
+.membership-form-actions .btn-secondary { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* The membership application's themed header (Members > Membership Form
+   > Design) sits above the application card. */
+.register-form-header { margin-bottom: 1rem; }
+
+/* Membership Policies on /register: checkbox beside its text, initials on
+   the right (the form's generic label rules stack them otherwise). */
+#portal-register-form .enrollment-policy-check { display: flex; flex-direction: row; align-items: flex-start; gap: 0.5rem; flex-wrap: nowrap; }
+#portal-register-form .enrollment-policy-check > span:not(.enrollment-policy-initials) { flex: 1 1 auto; }
+#portal-register-form .enrollment-policy-check input[type="checkbox"] { width: 1.2rem; height: 1.2rem; margin: 0.15rem 0 0; flex: none; }
+#portal-register-form .enrollment-policy-check .enrollment-policy-initials { align-self: flex-end; }
+#portal-register-form .register-payment-due { font-weight: 600; }

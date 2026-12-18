@@ -57,8 +57,11 @@ test('POST /main-admin/members/settings/handbook saves sanitized HTML shown on t
   assert.match(settingsPage.text, /Be kind\./);
   assert.doesNotMatch(settingsPage.text, /<script>alert/);
 
+  // The application links to the handbook's own page rather than showing it.
   const publicForm = await request(app).get('/register');
-  assert.match(publicForm.text, /Be kind\./);
+  assert.match(publicForm.text, /href="\/membership-policy-handbook"/);
+  const handbookPage = await request(app).get('/membership-policy-handbook');
+  assert.match(handbookPage.text, /Be kind\./);
 });
 
 test('POST /main-admin/members/settings/payment saves the fee and instructions, shown on the public application', async () => {

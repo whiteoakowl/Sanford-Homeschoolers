@@ -38,6 +38,8 @@ const registration = (overrides) => ({
   handbookRead: '1',
   privacyPolicyRead: '1',
   termsRead: '1',
+  signatureName: 'Test Signer',
+  signedDate: '2026-12-18',
   ...overrides,
 });
 

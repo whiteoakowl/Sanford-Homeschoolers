@@ -121,4 +121,28 @@ async function hasRefundPolicy() {
   return !!((await getRefundPolicyHtml()).replace(/<[^>]*>|&nbsp;/g, '').trim() || (await getRefundPolicyFile()));
 }
 
-module.exports = { DUE_DAYS_OPTIONS, getRefundPolicyHtml, setRefundPolicyHtml, getRefundPolicyFile, setRefundPolicyFile, hasRefundPolicy, getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };
+// A real request: "Please make your payment should say. Your paying will
+// be due 3 days after your membership is approved. Please visit your
+// account page after approval to view your group membership fee
+// invoice." Built from the Invoice Due setting so it always matches the
+// invoice approval actually creates.
+function paymentDueMessage(dueDays) {
+  const d = Number(dueDays) || 0;
+  const when = d === 0 ? 'Your payment will be due when your membership is approved.'
+    : `Your payment will be due ${d} day${d === 1 ? '' : 's'} after your membership is approved.`;
+  return `${when} Please visit your account page after approval to view your group membership fee invoice.`;
+}
+
+// One time: the request asked for 3 days, and the old typed "Please make
+// your payment..." instructions are replaced by the message above.
+async function applyPaymentDueWordingOnce() {
+  const FLAG = 'membership_payment_due_wording_v1';
+  if (await appSetting(FLAG, '')) return false;
+  await setAppSetting(DUE_DAYS_KEY, '3');
+  const instructions = (await appSetting(PAYMENT_INSTRUCTIONS_KEY, '')) || '';
+  if (/^\s*please make (your )?payment/i.test(instructions)) await setAppSetting(PAYMENT_INSTRUCTIONS_KEY, '');
+  await setAppSetting(FLAG, '1');
+  return true;
+}
+
+module.exports = { paymentDueMessage, applyPaymentDueWordingOnce, DUE_DAYS_OPTIONS, getRefundPolicyHtml, setRefundPolicyHtml, getRefundPolicyFile, setRefundPolicyFile, hasRefundPolicy, getHandbookHtml, setHandbookHtml, getHandbookFile, setHandbookFile, getPaymentInfo, setPaymentInfo };

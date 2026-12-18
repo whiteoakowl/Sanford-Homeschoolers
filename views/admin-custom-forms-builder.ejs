@@ -33,6 +33,7 @@ var paletteLabel = { long_text: 'Long Text', paragraph: 'Paragraph', single_choi
 var selectedField = selectedFieldId ? allFields.find(function(f) { return f.id === selectedFieldId; }) : null;
 var addToPageId = selectedField ? selectedField.page_id : (pages[0] && pages[0].id);
 var isSupportForm = typeof supportType !== 'undefined' && supportType;
+var membershipFormBuilder = typeof isMembershipForm !== 'undefined' && isMembershipForm;
 var statusLabel = form.status.charAt(0).toUpperCase() + form.status.slice(1);
 var returnTab = isDesignTab ? 'design' : isSettingsTab ? 'settings' : 'details';
 function conditionSummary(rule) {
@@ -52,6 +53,8 @@ function conditionSummary(rule) {
   <main id="main-content" tabindex="-1" class="admin-main cfe-main">
     <% if (isSupportForm) { %>
       <p class="cfe-back"><a href="<%= supportType.adminHref %>">&larr; Back to <%= supportType.label %></a></p>
+    <% } else if (membershipFormBuilder) { %>
+      <p class="cfe-back"><a href="/main-admin/members/membership-form">&larr; Back to Membership Form</a></p>
     <% } else { %>
       <p class="cfe-back"><a href="/main-admin/forms">&larr; All Forms</a></p>
     <% } %>
@@ -64,7 +67,11 @@ function conditionSummary(rule) {
         <span class="badge-pill badge-pill-<%= form.status === 'published' ? 'green' : form.status === 'closed' ? 'gray' : 'orange' %>"><%= statusLabel %></span>
         <% if (saved) { %><span class="cfe-saved" data-cfe-saved><svg class="icon"><use href="#icon-check-circle"/></svg> Saved just now</span><% } %>
       </div>
-      <% if (!isSupportForm) { %>
+      <% if (membershipFormBuilder) { %>
+        <div class="cfe-topbar-actions">
+          <a class="primary-btn cfe-top-btn" href="/register" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-monitor"/></svg> View Membership Form</a>
+        </div>
+      <% } else if (!isSupportForm) { %>
         <div class="cfe-topbar-actions">
           <a class="btn-secondary cfe-top-btn" href="/main-admin/forms/<%= form.id %>/preview" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-monitor"/></svg> Preview</a>
           <% if (form.status !== 'published') { %>
@@ -103,7 +110,10 @@ function conditionSummary(rule) {
       <% } %>
     </div>
 
-    <% if (isSupportForm) { %>
+    <% if (membershipFormBuilder) { %>
+      <%- include('partials/custom-form-tabs', { form: form, activeTab: activeTab }) %>
+      <p class="hint">This is the membership application (Request Membership). Its built-in parts - parent/guardian and login, additional adults, children, SMS, the Group Policy Handbook, Refund Policy, Privacy &amp; Terms and Payment - are always on it. Everything you add here is asked after Children, one section per page, and the Design tab sets its header picture, title and colors. Answers show under Submissions.</p>
+    <% } else if (isSupportForm) { %>
       <p class="hint">These fields are added to Parent Portal's Website Feedback and Support form whenever <strong><%= supportType.key === 'feedback' ? 'Feedback' : 'Support' %></strong> is selected, below its own Subject and Message. Answers show in the <%= supportType.label %> log.</p>
     <% } else { %>
       <%- include('partials/custom-form-tabs', { form: form, activeTab: activeTab }) %>

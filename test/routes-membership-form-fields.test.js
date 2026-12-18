@@ -148,6 +148,8 @@ test('a self-registered parent through /register saves a submitted custom field 
       handbookRead: '1',
       privacyPolicyRead: '1',
       termsRead: '1',
+      signatureName: 'Test Signer',
+      signedDate: '2026-12-18',
       [`customFields[f${id}]`]: 'Word of mouth',
     });
   assert.equal(res.status, 200);
@@ -238,6 +240,8 @@ test('a self-registered parent through /register saves a submitted General field
       handbookRead: '1',
       privacyPolicyRead: '1',
       termsRead: '1',
+      signatureName: 'Test Signer',
+      signedDate: '2026-12-18',
       [`customFields[f${referralField.id}]`]: 'Word of mouth',
     });
   assert.equal(res.status, 200);

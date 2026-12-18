@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/enrollment-policy-fonts') %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main enrollment-policy-page">
+    <p class="no-print"><a href="/main-admin/members?tab=approvals">&larr; Membership Requests</a></p>
+    <h1>Signed Membership Form</h1>
+    <p class="hint"><%= member ? member.name : '' %> &middot; signed <%= agreement.signedLabel %></p>
+    <% if (agreement.policies.length) { %>
+      <%- include('partials/enrollment-policy-signed', { agreement }) %>
+    <% } else { %>
+      <div class="enrollment-signature is-signed">
+        <div class="enrollment-signature-preview" style="font-family: <%= agreement.style.font %>"><%= agreement.signature_name %></div>
+        <p class="hint">Signed by <%= agreement.signature_name %> on <%= agreement.signedLabel %></p>
+      </div>
+    <% } %>
+    <p class="no-print"><button type="button" class="roster-action-btn" onclick="window.print()">Print</button></p>
+  </main>
+</body>
+</html>

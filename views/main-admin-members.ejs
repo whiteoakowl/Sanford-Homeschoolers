@@ -23,7 +23,7 @@
         </div>
       </div>
     <% } %>
-    <h1><%= activeTab === 'approvals' ? 'Approvals' : activeTab === 'archive' ? 'Archive' : activeTab === 'locked' ? 'Locked' : activeTab === 'settings' ? 'Settings' : 'Members' %></h1>
+    <h1><%= activeTab === 'approvals' ? 'Membership Requests' : activeTab === 'archive' ? 'Archive' : activeTab === 'locked' ? 'Locked' : activeTab === 'settings' ? 'Settings' : 'Members' %></h1>
     <%- include('partials/help/link', { slug: 'main-admin-members-list', label: 'Members help', base: '/admin-help' }) %>
 
     <%# A real request: "under members in main admin portal there should
@@ -566,6 +566,13 @@
                   <td><%= p.requestedAtLabel %></td>
                   <td class="actions-cell">
                     <div class="actions-btn-row">
+                      <% var answersId = typeof applicationSubmissionIds !== 'undefined' && applicationSubmissionIds ? applicationSubmissionIds[p.memberId] : null; %>
+                      <% if (answersId && applicationForm) { %>
+                        <a class="icon-btn" href="/main-admin/forms/<%= applicationForm.id %>/submissions/<%= answersId %>" aria-label="<%= p.primaryParentName %>'s membership form answers" title="Form answers"><svg class="icon"><use href="#icon-clipboard-list"/></svg></a>
+                      <% } %>
+                      <% if (typeof membershipSignedIds !== 'undefined' && membershipSignedIds && membershipSignedIds.has(p.memberId)) { %>
+                        <a class="icon-btn" href="/main-admin/members/<%= p.memberId %>/membership-signature" aria-label="<%= p.primaryParentName %>'s signed policies" title="Signed policies"><svg class="icon"><use href="#icon-edit"/></svg></a>
+                      <% } %>
                       <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/approve" class="inline-block-form">
                         <button type="submit" class="icon-btn" aria-label="Approve <%= p.primaryParentName %>" title="Approve"><svg class="icon"><use href="#icon-check"/></svg></button>
                       </form>
@@ -678,6 +685,13 @@
               <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
               <h3 class="team-info-title">Refund Policy</h3>
               <p class="hint">Type it or upload a file; families check a box to accept it when they register.</p>
+            </a>
+          </div>
+          <div class="team-col">
+            <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=policies">
+              <span class="team-info-icon"><svg class="icon"><use href="#icon-check"/></svg></span>
+              <h3 class="team-info-title">Membership Policies</h3>
+              <p class="hint">Policies families initial on the membership form, then sign and date.</p>
             </a>
           </div>
           <div class="team-col">
@@ -854,6 +868,48 @@
             <button type="submit" class="primary-btn">Save Denial Letter</button>
           </form>
         </div>
+      <% } else if (settingsTab === 'policies') { %>
+        <%# A real request: "Be able to add policies that are initiated to
+            the membership form like the co-op enrollment fee form. Also
+            add the signature features like co-op enrollment form." %>
+        <section class="manage-section enrollment-policies-admin" id="policies">
+          <h2>Membership Policies</h2>
+          <p class="hint">Families check off each policy on the membership form (their initials show beside it), then sign and date at the bottom. The signature is always asked for, even with no policies.</p>
+          <% if (membershipPolicyList.length === 0) { %>
+            <p class="roster-empty">No policies yet. Add the first one below.</p>
+          <% } else { %>
+            <ol class="enrollment-policy-admin-list" data-policy-list data-reorder-url="/main-admin/members/settings/policies/reorder">
+              <% membershipPolicyList.forEach(function(p) { %>
+                <li class="enrollment-policy-admin-item" data-policy-row="<%= p.id %>">
+                  <span class="policy-drag-handle" aria-label="Drag to reorder" title="Drag to reorder"><svg class="icon"><use href="#icon-menu"/></svg> Drag to move</span>
+                  <form method="POST" action="/main-admin/members/settings/policies/<%= p.id %>" class="stack-form">
+                    <label>Policy Title
+                      <input type="text" name="title" value="<%= p.title %>" maxlength="200" required />
+                    </label>
+                    <label>Description
+                      <textarea name="description" rows="3"><%= p.description %></textarea>
+                    </label>
+                    <div class="enrollment-fee-actions">
+                      <button type="submit" class="primary-btn">Save</button>
+                      <button type="submit" class="roster-action-btn roster-action-btn-danger" formaction="/main-admin/members/settings/policies/<%= p.id %>/delete" onclick="return confirm('Delete this policy?');">Delete</button>
+                    </div>
+                  </form>
+                </li>
+              <% }); %>
+            </ol>
+          <% } %>
+          <form method="POST" action="/main-admin/members/settings/policies" class="stack-form enrollment-policy-add">
+            <h3>Add a Policy</h3>
+            <label>Policy Title
+              <input type="text" name="title" maxlength="200" required />
+            </label>
+            <label>Description
+              <textarea name="description" rows="3"></textarea>
+            </label>
+            <div class="enrollment-fee-actions"><button type="submit" class="primary-btn">Add Policy</button></div>
+          </form>
+        </section>
+        <script src="/js/policy-reorder.js"></script>
       <% } else if (settingsTab === 'refund-policy') { %>
         <%# A real request: "Add one for refund policy with checkbox and
             link. Refund policy card under admin settings to upload a file

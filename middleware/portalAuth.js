@@ -149,9 +149,15 @@ async function loadPortalSession(req, res, next) {
 // the request carries the Student role and its permissions, so every
 // Student Portal page works for them as that student. Returns true when
 // it already answered the request (sent to the student picker).
-async function actingStudentFor(account, studentId) {
-  if (!account || !account.member_id || !studentId) return null;
+async function actingStudentFor(account, studentId, anyStudent) {
+  if (!account || !studentId) return null;
   const db = require('../db');
+  // A real request: "It also didn't ask me which student portal is
+  // wanted to see" - a Main Admin can open any student's portal.
+  if (anyStudent) {
+    return db.prepare("SELECT * FROM members WHERE id = ? AND member_type = 'student' AND active = 1").get(studentId);
+  }
+  if (!account.member_id) return null;
   return db
     .prepare(
       `SELECT s.* FROM members s JOIN members p ON p.id = ? AND p.family_id IS NOT NULL AND s.family_id = p.family_id
@@ -160,12 +166,31 @@ async function actingStudentFor(account, studentId) {
     .get(account.member_id, studentId);
 }
 
+// Whether this account picks a student to view the Student Portal as
+// (a parent, or a Main Admin) rather than being a student itself. An
+// adult who was also handed the Student role still picks - only an
+// account whose own member is a student opens its own portal.
+async function studentPortalPicker(req) {
+  const roles = req.portalRoles;
+  const isAdmin = !!req.isMasterAccount || roles.some((r) => r.key === 'main_admin');
+  if (!isAdmin && !roles.some((r) => r.key === 'parent')) return null;
+  if (roles.some((r) => r.key === 'student')) {
+    if (!req.portalAccount.member_id) return null;
+    const db = require('../db');
+    const own = await db.prepare('SELECT member_type FROM members WHERE id = ?').get(req.portalAccount.member_id);
+    if (!own || own.member_type === 'student') return null;
+  }
+  return { anyStudent: isAdmin };
+}
+
 async function applyActingStudent(req, res) {
   const roles = req.portalRoles;
-  if (roles.some((r) => r.key === 'student') || !roles.some((r) => r.key === 'parent')) return false;
+  const picker = await studentPortalPicker(req);
+  if (!picker) return false;
   res.locals.parentCanUseStudentPortal = true;
+  res.locals.studentPortalPickAny = picker.anyStudent;
   if (!/^\/student(\/|$)/.test(req.path)) return false;
-  const student = await actingStudentFor(req.portalAccount, req.session && req.session.actingStudentId);
+  const student = await actingStudentFor(req.portalAccount, req.session && req.session.actingStudentId, picker.anyStudent);
   if (!student) {
     if (req.session) req.session.actingStudentId = null;
     // Only a real page visit (a browser asking for HTML) goes to the
@@ -178,7 +203,7 @@ async function applyActingStudent(req, res) {
   }
   const db = require('../db');
   const studentRole = await db.prepare("SELECT * FROM roles WHERE key = 'student'").get();
-  if (studentRole) req.portalRoles = [...roles, studentRole];
+  if (studentRole && !roles.some((r) => r.key === 'student')) req.portalRoles = [...roles, studentRole];
   const studentPerms = await db
     .prepare("SELECT p.key FROM permissions p JOIN role_permissions rp ON rp.permission_id = p.id JOIN roles r ON r.id = rp.role_id WHERE r.key = 'student'")
     .all();

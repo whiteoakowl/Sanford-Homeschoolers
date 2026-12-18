@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Membership Form</h1>
+    <%# A real request: "Main admin members. There should be a sub page
+        called membership form and you can edit all of the features with
+        full custom form features. Button for view membership form."
+        (routes/main-admin-members.js, utils/membershipApplicationForm.js) %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <p class="hint">The application families fill out to request membership. Edit it in the full form builder: add any question or element, required or optional, with pages, conditional "only show when" rules, and a header picture, colors and fonts on the Design tab.</p>
+
+    <div class="membership-form-actions">
+      <a class="primary-btn" href="/register" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-monitor"/></svg> View Membership Form</a>
+      <form method="POST" action="/main-admin/members/membership-form/edit" class="inline-block-form">
+        <button type="submit" class="primary-btn"><svg class="icon"><use href="#icon-edit"/></svg> Edit Form</button>
+      </form>
+      <form method="POST" action="/main-admin/members/membership-form/edit" class="inline-block-form">
+        <input type="hidden" name="tab" value="design" />
+        <button type="submit" class="btn-secondary"><svg class="icon"><use href="#icon-palette"/></svg> Design</button>
+      </form>
+      <% if (form) { %>
+        <a class="btn-secondary" href="/main-admin/forms/<%= form.id %>/submissions"><svg class="icon"><use href="#icon-clipboard-list"/></svg> Submissions (<%= submissionCount %>)</a>
+      <% } %>
+    </div>
+    <p class="hint"><%= form ? (questionCount === 1 ? '1 question' : questionCount + ' questions') + ' added in the form builder.' : 'No questions added yet.' %></p>
+
+    <h2>Built-in parts of the form</h2>
+    <p class="hint">Always on the application, since they create the family, its members and logins. Their settings:</p>
+    <div class="team-card-grid settings-hub-card-grid">
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=form-fields">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-edit"/></svg></span>
+          <h3 class="team-info-title">Member Questions</h3>
+          <p class="hint">Extra questions asked for each parent and each child.</p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=handbook">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
+          <h3 class="team-info-title">Group Policy Handbook</h3>
+          <p class="hint">The handbook families check a box to accept.</p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=refund-policy">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-file-text"/></svg></span>
+          <h3 class="team-info-title">Refund Policy</h3>
+          <p class="hint"><%= hasRefundPolicy ? 'Shown with its own checkbox.' : 'Not posted yet - add it to show its checkbox.' %></p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=policies">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-check"/></svg></span>
+          <h3 class="team-info-title">Membership Policies &amp; Signature</h3>
+          <p class="hint"><%= policyCount === 1 ? '1 policy' : policyCount + ' policies' %> to initial, then the family signs and dates.</p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=fee-payment">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-coin"/></svg></span>
+          <h3 class="team-info-title">Membership Fee &amp; Payment</h3>
+          <p class="hint"><%= paymentInfo.feeCents ? 'Fee: $' + (paymentInfo.feeCents / 100).toFixed(2) + '.' : 'No fee set.' %> Invoiced when a request is approved.</p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=settings&settingsTab=approval-denial">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-mail"/></svg></span>
+          <h3 class="team-info-title">Approval/Denial Messages</h3>
+          <p class="hint">The letters sent when a request is approved or denied.</p>
+        </a>
+      </div>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/members?tab=approvals">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-users"/></svg></span>
+          <h3 class="team-info-title">Membership Requests</h3>
+          <p class="hint">Applications waiting to be approved.</p>
+        </a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
