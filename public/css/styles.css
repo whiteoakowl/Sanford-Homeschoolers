@@ -3826,6 +3826,17 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; backgr
    between them and whatever wrapped below. */
 .legend { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; margin-top: 0.75rem; margin-bottom: 0.75rem; font-size: 0.9rem; color: var(--muted); }
 .legend-item { display: flex; align-items: center; gap: 0.4rem; }
+/* A real request: "Present late and absent should all be on the same
+   row" (class Attendance tab on a phone) - the P/L/A key stays on one
+   row on narrow screens: tighter gaps, a smaller badge and label, and
+   no wrapping between the three keys. */
+.legend-item { white-space: nowrap; }
+@media (max-width: 640px) {
+  .legend { flex-wrap: nowrap; gap: 0.4rem 0.75rem; font-size: 0.8rem; }
+  .legend-item { gap: 0.3rem; flex-shrink: 0; }
+  .legend .cell-tag { min-width: 1.6rem; height: 1.4rem; padding: 0 0.4rem; font-size: 0.75rem; }
+  .legend > .volunteer-save-status { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 .roster-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 
