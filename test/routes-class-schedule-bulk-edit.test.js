@@ -172,3 +172,29 @@ test('bulk-editing the semester: a real id sets it, "No Semester" clears it, and
   assert.equal((await getClass(classA)).semester_id, null);
   assert.equal((await getClass(classB)).semester_id, semester.id, 'clearing class A must not affect class B');
 });
+
+// A real request: "Bulk edit classes add being able to choose if its a class or club".
+test('bulk edit sets Class or Club on every selected class; "Don\'t change" leaves it alone', async () => {
+  const admin = await loginAsAdmin();
+  const classA = await createClass({ day: 'monday', hourPosition: 1, className: 'Kind Bulk A' });
+  const classB = await createClass({ day: 'monday', hourPosition: 2, className: 'Kind Bulk B' });
+
+  const page = await request(app).get('/admin/schedule?tab=monday').set('Cookie', admin.cookie);
+  assert.match(page.text, /<select name="classKind">\s*<option value="">Don't change<\/option>\s*<option value="class">Class<\/option>\s*<option value="club">Club<\/option>/);
+
+  const send = (body) => request(app)
+    .post('/admin/class-schedule/monday/bulk-edit')
+    .set('Cookie', admin.cookie)
+    .type('form')
+    .send({ _csrf: admin.csrfToken, classIds: `${classA},${classB}`, ...body });
+
+  await send({ classKind: 'club' });
+  assert.equal((await getClass(classA)).class_kind, 'club');
+  assert.equal((await getClass(classB)).class_kind, 'club');
+
+  await send({ classKind: '', className: 'Kind Bulk Renamed' });
+  assert.equal((await getClass(classA)).class_kind, 'club', 'blank must not change the type');
+
+  await send({ classKind: 'class' });
+  assert.equal((await getClass(classB)).class_kind, 'class');
+});

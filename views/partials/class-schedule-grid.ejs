@@ -855,6 +855,14 @@ const gridReadOnly = typeof readOnly !== 'undefined' && readOnly;
         <% }); %>
       </select>
     </label>
+    <%# A real request: "Bulk edit classes add being able to choose if its a class or club". %>
+    <label>Type
+      <select name="classKind">
+        <option value="">Don't change</option>
+        <option value="class">Class</option>
+        <option value="club">Club</option>
+      </select>
+    </label>
     <label>Class Start Time
       <input type="time" name="startTime" />
     </label>

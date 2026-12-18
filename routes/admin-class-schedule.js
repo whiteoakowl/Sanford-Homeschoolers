@@ -1376,6 +1376,8 @@ router.post('/class-schedule/:day/bulk-edit', requireFullAdmin, async (req, res)
   if (req.body.closeClass === '1' && req.body.openClass !== '1') patch.registrationOpen = false;
   if (req.body.semesterId === 'none') patch.semesterId = null;
   else if (req.body.semesterId) patch.semesterId = parseInt(req.body.semesterId, 10);
+  // Class or Club ('' = don't change).
+  if (req.body.classKind === 'class' || req.body.classKind === 'club') patch.classKind = req.body.classKind;
   // Yes/No settings: '' = don't change.
   for (const key of ['allowParentCompleteLessons', 'allowParentChat', 'lockByGrade', 'lockByAge', 'allowTeacherEmail', 'allowTeacherText']) {
     if (req.body[key] === '1') patch[key] = true;
