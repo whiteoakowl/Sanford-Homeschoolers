@@ -826,10 +826,17 @@ router.post('/approvals/:accountId/delete', async (req, res) => {
 router.post('/settings/letters/:kind', async (req, res) => {
   const kind = req.params.kind;
   const subject = (req.body.subject || '').trim();
-  const body = sanitizePostBody(req.body.body || '');
   if (kind !== 'approval' && kind !== 'denial') return res.redirect('/main-admin/members?tab=settings&settingsTab=approval-denial');
+  let body = sanitizePostBody(req.body.body || '');
+  // The body arrives empty when the browser's formatting editor never
+  // filled the hidden field (see the view) - keep the saved letter
+  // rather than refusing the whole save, so a subject change still lands.
+  if (!body.replace(/<[^>]*>/g, '').trim()) {
+    const saved = (await membershipApprovals.getLetterTemplates())[kind];
+    body = saved && saved.body ? saved.body : '';
+  }
   if (!subject || !body) {
-    return res.redirect('/main-admin/members?tab=settings&settingsTab=approval-denial&error=' + encodeURIComponent('Subject and body are both required.'));
+    return res.redirect('/main-admin/members?tab=settings&settingsTab=approval-denial&error=' + encodeURIComponent('Please enter both a subject and the letter text.'));
   }
   await membershipApprovals.updateLetterTemplate(kind, subject, body);
   res.redirect('/main-admin/members?tab=settings&settingsTab=approval-denial&notice=' + encodeURIComponent(`${kind === 'approval' ? 'Approval' : 'Denial'} letter saved.`));

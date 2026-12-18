@@ -121,3 +121,32 @@ test('approving and denying a membership request each email the applicant', asyn
     emailProvider.isConfigured = realConfigured;
   }
 });
+
+// A real report: "Subject and body are both required is what it says
+// when I try to save membership approval and denial letters." The
+// letter's hidden body field is only filled by the browser's formatting
+// editor; when that never ran, the save posted an empty body and was
+// refused. The field now starts with the saved letter, and an empty
+// body keeps the saved letter instead of rejecting the save.
+test('saving a letter with an empty body keeps the saved letter text and still saves the subject', async () => {
+  const { cookie, csrfToken } = await loginAsMainAdmin();
+  await request(app)
+    .post('/main-admin/members/settings/letters/denial')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ subject: 'Sorry', body: '<p>We are full this semester.</p>', _csrf: csrfToken });
+
+  const res = await request(app)
+    .post('/main-admin/members/settings/letters/denial')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ subject: 'Update on your request', body: '', _csrf: csrfToken });
+  assert.equal(res.status, 302);
+  assert.match(res.headers.location, /notice=/);
+  const templates = await membershipApprovals.getLetterTemplates();
+  assert.equal(templates.denial.subject, 'Update on your request');
+  assert.match(templates.denial.body, /We are full this semester\./);
+
+  const page = await request(app).get('/main-admin/members?tab=settings&settingsTab=approval-denial').set('Cookie', cookie);
+  assert.match(page.text, /name="body" data-forum-body-input data-letter-body-input value="&lt;p&gt;We are full this semester\.&lt;\/p&gt;"/);
+});

@@ -852,7 +852,7 @@
             </label>
             <%- include('partials/forum-editor-toolbar') %>
             <div class="forum-editable" data-forum-editable contenteditable="true"><%- toEditableHtml(templates.approval.body) %></div>
-            <input type="hidden" name="body" data-forum-body-input />
+            <input type="hidden" name="body" data-forum-body-input data-letter-body-input value="<%= toEditableHtml(templates.approval.body) %>" />
             <button type="submit" class="primary-btn">Save Approval Letter</button>
           </form>
         </div>
@@ -864,7 +864,7 @@
             </label>
             <%- include('partials/forum-editor-toolbar') %>
             <div class="forum-editable" data-forum-editable contenteditable="true"><%- toEditableHtml(templates.denial.body) %></div>
-            <input type="hidden" name="body" data-forum-body-input />
+            <input type="hidden" name="body" data-forum-body-input data-letter-body-input value="<%= toEditableHtml(templates.denial.body) %>" />
             <button type="submit" class="primary-btn">Save Denial Letter</button>
           </form>
         </div>
@@ -1002,6 +1002,24 @@
   <% if (activeTab === 'settings') { %>
     <script src="/js/forum-editor.js"></script>
     <script src="/js/membership-field-type-toggle.js"></script>
+    <%# A real report: "Subject and body are both required is what it says
+        when I try to save membership approval and denial letters." The
+        letter's hidden body field is only filled by the formatting
+        editor - if that editor hasn't started (slow or blocked script),
+        the save posted an empty body. The field now starts with the
+        saved letter, and this copies whatever is typed in the box into
+        it on submit when the editor isn't running. %>
+    <script>
+      document.querySelectorAll('[data-letter-body-input]').forEach(function (input) {
+        var form = input.closest('form');
+        if (!form) return;
+        form.addEventListener('submit', function () {
+          if (form.dataset.forumEditorReady) return;
+          var box = form.querySelector('[data-forum-editable]');
+          if (box && box.innerHTML.trim()) input.value = box.innerHTML.trim();
+        });
+      });
+    </script>
   <% } %>
 </body>
 </html>
