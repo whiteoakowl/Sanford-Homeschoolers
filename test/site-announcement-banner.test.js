@@ -73,3 +73,13 @@ test('the public website shows "3 days free trial!" scrolling at the top, added 
   assert.equal(after.mode, 'scroll');
   assert.equal(await siteBuilder.addFreeTrialBannerOnce(), false);
 });
+
+test('in the site editor, clicking the announcement bar opens its settings', () => {
+  const fsx = require('fs');
+  const canvas = fsx.readFileSync(require('path').join(__dirname, '../public/js/site-editor/canvas.js'), 'utf8');
+  const panels = fsx.readFileSync(require('path').join(__dirname, '../public/js/site-editor/panels.js'), 'utf8');
+  assert.match(canvas, /wxe-chrome-ann[\s\S]{0,200}onclick: openBar/);
+  assert.match(canvas, /emit\('panel', \{ name: 'design', tab: 'header', focus: 'announcement' \}\)/);
+  assert.match(panels, /tagGroup\('announcement', group\(\s*'Announcement bar'/);
+  assert.match(panels, /data-wxe-group="\$\{panelOpts\.focus\}"/);
+});
