@@ -19,7 +19,8 @@ const { getListByDay, sectionsForList, membersForList, removeMemberFromSection, 
 const { byLastName } = require('./members');
 const { amountPaidForCharge, cancelCharge } = require('./payments');
 const { createStorageClient, publicUrl } = require('./storage');
-const { formatDateLabel, formatTime, formatClockTime } = require('./dates');
+const { formatDateLabel, formatTime, formatClockTime, formatTimeOfDay, formatDateMDY } = require('./dates');
+const { richText } = require('./richText');
 
 // A real request: "sql editor copy paste should be for event photo,
 // class photo and shop photo" - one shared helper so every portal's own
@@ -1368,14 +1369,38 @@ async function publicShowcaseClasses() {
   const results = [];
   for (const grid of grids) {
     const classes = await classesForDaySemester(grid.day_of_week, grid.semester_id);
+    // A later request: "Co-op class schedule view on public homepage should
+    // be schedule grid not a list. Non-members can click on the classes and
+    // read the dates, time, price, supply list and description." So each
+    // class carries those details, plus its period's label for the grid row.
+    const hours = await db
+      .prepare('SELECT position, label, start_time, end_time FROM class_schedule_hours WHERE day = ? AND coalesce(semester_id, -1) = coalesce(?, -1)')
+      .all(grid.day_of_week, grid.semester_id == null ? null : grid.semester_id);
+    const hourByPos = {};
+    for (const h of hours) hourByPos[h.position] = h;
     for (const cls of classes) {
+      const hour = hourByPos[cls.hour_position] || null;
+      const startTime = cls.start_time || (hour && hour.start_time) || null;
+      const endTime = cls.end_time || (hour && hour.end_time) || null;
+      const startDate = cls.start_date || grid.start_date || null;
+      const endDate = cls.end_date || grid.end_date || null;
       results.push({
         id: cls.id,
         className: cls.class_name,
         day: grid.day_of_week,
         dayLabel: CLASS_DAY_LABELS_FULL[grid.day_of_week],
-        startTime: cls.start_time,
-        endTime: cls.end_time,
+        startTime,
+        endTime,
+        timeText: startTime ? formatTimeOfDay(startTime) + (endTime ? ' - ' + formatTimeOfDay(endTime) : '') : null,
+        periodLabel: (hour && hour.label) || `Hour ${cls.hour_position || 1}`,
+        periodTime: hour && hour.start_time ? formatTimeOfDay(hour.start_time) + (hour.end_time ? ' - ' + formatTimeOfDay(hour.end_time) : '') : null,
+        startDateLabel: startDate ? formatDateMDY(startDate) : null,
+        endDateLabel: endDate ? formatDateMDY(endDate) : null,
+        priceLabel: cls.price_cents != null ? (Number(cls.price_cents) === 0 ? 'Free' : '$' + (Number(cls.price_cents) / 100).toFixed(2) + ' per student') : null,
+        gradeLabel: formatGradeRange(cls.age_group) || null,
+        room: cls.room || null,
+        supplyList: cls.supply_list || null,
+        descriptionHtml: richText(cls.description),
         color: cls.color,
         hourPosition: cls.hour_position,
       });

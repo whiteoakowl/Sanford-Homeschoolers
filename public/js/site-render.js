@@ -667,11 +667,52 @@
         return `<nav class="wx-nav burger-${burger}${align}" aria-label="${esc(p.label || 'Site menu')}"><button type="button" class="wx-burger" aria-expanded="false" aria-controls="${mid}"><span class="wx-burger-bars" aria-hidden="true"></span><span class="wx-sr">Menu</span></button><div id="${mid}" class="wx-menu-wrap">${list}</div></nav>`;
       }
       case 'classes': {
+        // A real request: "Co-op class schedule view on public homepage
+        // should be schedule grid not a list. Non-members can click on the
+        // classes and read the dates, time, price, supply list and
+        // description." One grid per day - a row per class period with that
+        // period's classes side by side - and each class opens a details
+        // popover (the browser's own popover, no script needed).
         const list = data.classes || [];
         if (!list.length) return placeholder(ctx, 'Classes showcase - no public classes yet (hidden on the live site)');
-        return `<div class="wx-widget"><ul class="wx-card-list">${list
-          .map((c) => `<li class="wx-card" style="border-left:4px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><span class="wx-card-kicker">${esc(c.dayLabel)}</span><h3>${esc(c.className)}</h3>${c.timeLabel ? `<p>${esc(c.timeLabel)}</p>` : ''}</li>`)
-          .join('')}</ul>${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
+        const days = [];
+        const byDay = {};
+        list.forEach((c) => {
+          if (!byDay[c.day]) { byDay[c.day] = { label: c.dayLabel, rows: {} }; days.push(c.day); }
+          const pos = c.hourPosition || 1;
+          const rows = byDay[c.day].rows;
+          if (!rows[pos]) rows[pos] = { label: c.periodLabel || `Hour ${pos}`, time: c.periodTime || '', classes: [] };
+          rows[pos].classes.push(c);
+        });
+        const uid = esc(el.id || 'classes');
+        const detail = (c) => {
+          const facts = [
+            ['Day', c.dayLabel],
+            ['Time', c.timeText],
+            // Non-breaking hyphens so a date never splits across lines.
+            ['Dates', c.startDateLabel ? (c.startDateLabel + (c.endDateLabel ? ' to ' + c.endDateLabel : '')).replace(/-/g, '\u2011') : null],
+            ['Price', c.priceLabel],
+            ['Grades/Ages', c.gradeLabel],
+          ].filter((f) => f[1]);
+          return `<div class="wx-class-pop" id="wxc-${uid}-${esc(c.id)}" popover>` +
+            `<div class="wx-class-pop-head" style="border-top:6px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><h3>${esc(c.className)}</h3>` +
+            `<button type="button" class="wx-class-pop-close" popovertarget="wxc-${uid}-${esc(c.id)}" popovertargetaction="hide" aria-label="Close">&times;</button></div>` +
+            `<dl class="wx-class-facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>` +
+            `<h4>Supply List</h4><p class="wx-class-supplies">${esc(c.supplyList || 'No supplies required.')}</p>` +
+            (c.descriptionHtml ? `<h4>Description</h4><div class="wx-rich">${c.descriptionHtml}</div>` : '') +
+            `</div>`;
+        };
+        const grids = days.map((d) => {
+          const rows = byDay[d].rows;
+          const body = Object.keys(rows).map(Number).sort((a, b) => a - b).map((pos) => {
+            const r = rows[pos];
+            return `<tr><th scope="row" class="wx-class-period"><span>${esc(r.label)}</span>${r.time ? `<small>${esc(r.time)}</small>` : ''}</th>` +
+              `<td><div class="wx-class-tiles">${r.classes.slice().sort((a, b) => String(a.className).localeCompare(String(b.className))).map((c) =>
+                `<button type="button" class="wx-class-tile" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left:5px solid ${cssColor(c.color) || 'var(--hp-primary)'}"><strong>${esc(c.className)}</strong>${c.timeText ? `<span>${esc(c.timeText)}</span>` : ''}</button>`).join('')}</div></td></tr>`;
+          }).join('');
+          return `<div class="wx-class-day"><h3 class="wx-class-day-title">${esc(byDay[d].label)}</h3><table class="wx-class-grid"><tbody>${body}</tbody></table></div>`;
+        }).join('');
+        return `<div class="wx-widget wx-classes">${grids}<p class="wx-class-hint">Tap a class to see its dates, time, price, supply list and description.</p>${list.map(detail).join('')}${p.showButton !== false ? '<a class="wx-btn" href="/register">Member Registration to Enroll</a>' : ''}</div>`;
       }
       case 'announcements': {
         const list = (data.announcements || []).slice(0, num(p.limit, 1, 10, 3));
