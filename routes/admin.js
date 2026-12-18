@@ -220,17 +220,31 @@ async function statsWithTrends(memberType, today, previousDate) {
 // counts (every active member of that type, whether or not they're on
 // either day's roster at all) - this is "how many show up Monday" vs
 // "how many show up Wednesday" specifically.
+// A real request: "Co-op admin portal member count on homepage should
+// only count members registration for the semester settings at default" -
+// only that day's roster for the current default semester (Settings >
+// Semesters); with none set, day rosters of any semester that isn't
+// archived. Parents include admin-type parents.
+async function daySemesterRosterSql() {
+  const semesterId = await getActiveKioskSemesterId();
+  return semesterId
+    ? { sql: 'r.semester_id = ?', args: [semesterId] }
+    : { sql: '(r.semester_id IS NULL OR r.semester_id NOT IN (SELECT id FROM semesters WHERE archived_at IS NOT NULL))', args: [] };
+}
+
 async function dayScheduleCount(memberType, day) {
-  return (
+  const types = memberType === 'parent' ? ['parent', 'admin'] : [memberType];
+  const sem = await daySemesterRosterSql();
+  return Number((
     await db
       .prepare(
         `SELECT COUNT(DISTINCT m.id) AS c FROM members m
          JOIN roster_members rm ON rm.member_id = m.id
          JOIN rosters r ON r.id = rm.roster_id
-         WHERE m.active = 1 AND m.member_type = ? AND r.category = 'Class Schedule' AND r.schedule_day = ?`
+         WHERE m.active = 1 AND m.member_type IN (${types.map(() => '?').join(', ')}) AND r.category = 'Class Schedule' AND r.schedule_day = ? AND ${sem.sql}`
       )
-      .get(memberType, day)
-  ).c;
+      .get(...types, day, ...sem.args)
+  ).c);
 }
 
 // How many distinct families have anyone (parent or student) on a given
@@ -240,16 +254,17 @@ async function dayScheduleCount(memberType, day) {
 // above), instead of the single flat family total the dashboard used to
 // show once, unscoped to either day.
 async function dayFamilyCount(day) {
-  return (
+  const sem = await daySemesterRosterSql();
+  return Number((
     await db
       .prepare(
         `SELECT COUNT(DISTINCT m.family_id) AS c FROM members m
          JOIN roster_members rm ON rm.member_id = m.id
          JOIN rosters r ON r.id = rm.roster_id
-         WHERE m.active = 1 AND m.family_id IS NOT NULL AND r.category = 'Class Schedule' AND r.schedule_day = ?`
+         WHERE m.active = 1 AND m.family_id IS NOT NULL AND r.category = 'Class Schedule' AND r.schedule_day = ? AND ${sem.sql}`
       )
-      .get(day)
-  ).c;
+      .get(day, ...sem.args)
+  ).c);
 }
 
 router.get('/', requireAdmin, async (req, res) => {
