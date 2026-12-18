@@ -326,3 +326,38 @@ test('Student accounts only see group forums and live chats locked to their own 
   assert.equal((await request(app).get(`/forums/${openBoard}?portal=student`).set('Cookie', cookie)).status, 403);
   assert.equal((await request(app).get(`/forums/${littles}?portal=student`).set('Cookie', cookie)).status, 403);
 });
+
+// A real request: "On live chat and chat group settings. Be able to check
+// box it for parents only. As always parents always includes admin
+// parents - admin title does not stop them anywhere from being a parent
+// or primary parent."
+test('Parents Only chats: every parent (admin parents included) sees them; students do not', async () => {
+  const forums = require('../utils/forums');
+  const room = await forums.createCategory({ name: 'Parents Lounge Live', scope: 'general', isChatRoom: true });
+  await forums.updateCategorySettings(room, { name: 'Parents Lounge Live', allowComments: true, parentsOnly: true });
+  const saved = await forums.getCategory(room);
+  assert.equal(!!saved.parents_only, true);
+
+  const parent = await createParentAccount();
+  assert.match((await request(app).get('/forums').set('Cookie', parent.cookie)).text, /Parents Lounge Live/);
+
+  // A parent who also holds an admin role is still a parent.
+  const adminParent = await createParentAccount();
+  const acct = await db.prepare('SELECT a.id FROM member_accounts a WHERE a.member_id = ?').get(adminParent.memberId);
+  const coopAdmin = await db.prepare("SELECT id FROM roles WHERE key = 'coop_admin'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(acct.id, coopAdmin.id);
+  assert.match((await request(app).get('/forums').set('Cookie', adminParent.cookie)).text, /Parents Lounge Live/);
+
+  // A student account doesn't see it, even with no grade lock at all.
+  familyCounter += 1;
+  const fam = (await db.prepare('INSERT INTO families (name) VALUES (?)').run(`Parents Only Family ${familyCounter}`)).lastInsertRowid;
+  const code = await generateMemberCode();
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, family_id, grade_level, active) VALUES ('PO Kid', ?, ?, 'student', ?, '7th', 1)").run(code, code, fam)).lastInsertRowid;
+  const email = `po-kid${familyCounter}@example.com`;
+  const kidAcct = (await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, ?, ?, 'active', now_text())").run(kid, email, hashPassword('testpassword123'))).lastInsertRowid;
+  const studentRole = await db.prepare("SELECT id FROM roles WHERE key = 'student'").get();
+  await db.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(kidAcct, studentRole.id);
+  const kidCookie = (await request(app).post('/login').type('form').send({ email, password: 'testpassword123' })).headers['set-cookie'];
+  assert.doesNotMatch((await request(app).get('/forums?portal=student').set('Cookie', kidCookie)).text, /Parents Lounge Live/);
+  assert.equal((await request(app).get(`/forums/${room}?portal=student`).set('Cookie', kidCookie)).status, 403);
+});

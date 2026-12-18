@@ -103,7 +103,7 @@ async function updateCategorySettings(id, data) {
     await tx
       .prepare(
         `UPDATE forum_categories SET name = ?, description = ?, allow_comments = ?, moderator_member_id = ?, is_secure = ?,
-         lock_by_grade = ?, grade_restriction = ?, lock_by_age = ?, age_restriction = ? WHERE id = ?`
+         lock_by_grade = ?, grade_restriction = ?, lock_by_age = ?, age_restriction = ?, parents_only = ? WHERE id = ?`
       )
       .run(
         data.name,
@@ -115,6 +115,7 @@ async function updateCategorySettings(id, data) {
         (data.gradeRestriction || []).join(','),
         data.lockByAge ? 1 : 0,
         (data.ageRestriction || []).join(','),
+        !!data.parentsOnly,
         id
       );
     await tx.prepare('DELETE FROM forum_category_sections WHERE category_id = ?').run(id);
@@ -227,6 +228,13 @@ async function canAccessCategory(category, family, accountRoleKeys) {
   // Parent/Student regardless of the portal-control list below, since
   // an age/grade restriction is only meaningful for an enrolled student
   // or their own parent.
+  // A real request: "On live chat and chat group settings. Be able to
+  // check box it for parents only. As always parents always includes
+  // admin parents - admin title does not stop them anywhere from being a
+  // parent or primary parent." Any account holding the Parent role
+  // (whatever admin roles it also holds) - never a student-only or
+  // teacher-only account. Its grade/age lock and Show On list don't apply.
+  if (category.parents_only && category.scope !== 'class') return roleKeys.includes('parent');
   const gradeOrAgeLocked = !!(category.lock_by_grade || category.lock_by_age);
   if (gradeOrAgeLocked && !roleKeys.some((k) => k === 'parent' || k === 'student')) return false;
   // A real request: "Student portals. They should not see any of the
@@ -279,7 +287,7 @@ function memberMeetsGradeOrAgeLock(category, m) {
 // students in those grades/ages can post (moderators always can - the
 // caller checks that). `self` is the signed-in account's own member row.
 function isReadOnlyForMember(category, self) {
-  if (!category || !(category.lock_by_grade || category.lock_by_age)) return false;
+  if (!category || category.parents_only || !(category.lock_by_grade || category.lock_by_age)) return false;
   return !(self && self.member_type === 'student' && memberMeetsGradeOrAgeLock(category, self));
 }
 
@@ -303,7 +311,7 @@ function groupCategoriesForChatPage(categories) {
 // Student portal but not the Parent portal (its "Show on" list), or one
 // locked by age/grade that doesn't list Parent - never a class chat.
 async function isStudentChat(category) {
-  if (!category || category.scope === 'class') return false;
+  if (!category || category.scope === 'class' || category.parents_only) return false;
   const roles = await categoryRoleKeys(category.id);
   if (roles.includes('parent')) return false;
   if (roles.includes('student')) return true;

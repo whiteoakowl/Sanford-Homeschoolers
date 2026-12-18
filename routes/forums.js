@@ -106,6 +106,8 @@ async function chatAccess(req, category, family) {
     return !privileged && forums.isReadOnlyForMember(category, self) ? 'view' : 'full';
   }
   if (studentChat && roles.includes('parent') && (await forums.parentCanViewStudentChat(category, family))) return 'view';
+  // A Parents Only chat stays open to the chat admins who run it.
+  if (category.parents_only && privileged) return 'full';
   return null;
 }
 

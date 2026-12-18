@@ -179,6 +179,7 @@ router.post('/:id/settings', async (req, res) => {
     gradeRestriction,
     lockByAge: req.body.lockByAge === 'on' || req.body.lockByAge === '1',
     ageRestriction,
+    parentsOnly: req.body.parentsOnly === 'on' || req.body.parentsOnly === '1',
   });
   await forums.setSubscribers(req.params.id, notifyMemberIds);
   // Moderation (utils/chatModeration.js): curse-word block, extra blocked
