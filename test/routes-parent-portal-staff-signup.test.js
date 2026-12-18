@@ -521,6 +521,8 @@ test('0 teacher and 0 assistant positions hides the Teacher/Assistant section; s
   let fragment = await request(app).get(`/parent/classes/${cls.id}/fragment?day=monday`).set('Cookie', parent.cookie);
   assert.equal(fragment.status, 200);
   assert.doesNotMatch(fragment.text, /Register as Teacher\/Assistant/);
+  // "it shouldn't show up in the description either" - no Assistants 0 / 0 line.
+  assert.doesNotMatch(fragment.text, /class-view-info-label">Assistants</);
   // The wrong-grade child is listed, marked Not Eligible.
   assert.match(fragment.text, /Staff Signup Child \d+<\/span><\/span><button type="button" class="parent-class-not-eligible-btn parent-class-child-trailing" disabled>Not Eligible</);
 

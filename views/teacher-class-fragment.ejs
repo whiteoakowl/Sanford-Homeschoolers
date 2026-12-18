@@ -74,7 +74,7 @@
         <svg class="icon"><use href="#icon-map-pin"/></svg>
         <div>
           <span class="class-view-info-label">Location</span>
-          <strong class="class-view-info-value">Room <%= cls.room %></strong>
+          <strong class="class-view-info-value"><%= /^room\b/i.test(String(cls.room).trim()) ? cls.room : 'Room ' + cls.room %></strong>
         </div>
       </div>
       <div class="class-view-info-divider"></div>

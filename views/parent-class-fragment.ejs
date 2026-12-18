@@ -116,7 +116,7 @@
         <svg class="icon"><use href="#icon-map-pin"/></svg>
         <div>
           <span class="class-view-info-label">Location</span>
-          <strong class="class-view-info-value">Room <%= cls.room %></strong>
+          <strong class="class-view-info-value"><%= /^room\b/i.test(String(cls.room).trim()) ? cls.room : 'Room ' + cls.room %></strong>
         </div>
       </div>
     <% } %>
@@ -135,6 +135,11 @@
         <strong class="class-view-info-value"><%= enrolledCount %><% if (cls.capacity != null) { %> / <%= cls.capacity %><% } %> signed up</strong>
       </div>
     </div>
+    <%# A real request: "If the class/club is marked has 0 for teachers and
+        assistants it shouldn't show up in the description either" - no
+        Assistants line when the class has 0 assistant positions (and
+        nobody is signed up as one). %>
+    <% if (!(cls.assistant_slots != null && Number(cls.assistant_slots) === 0 && !assistantCount)) { %>
     <div class="class-view-info-divider"></div>
     <div class="class-view-info-item">
       <svg class="icon"><use href="#icon-user"/></svg>
@@ -143,6 +148,7 @@
         <strong class="class-view-info-value"><%= assistantCount %><% if (cls.assistant_slots != null) { %> / <%= cls.assistant_slots %><% } %> signed up</strong>
       </div>
     </div>
+    <% } %>
     <% if (waitlistCount > 0) { %>
       <div class="class-view-info-divider"></div>
       <div class="class-view-info-item">

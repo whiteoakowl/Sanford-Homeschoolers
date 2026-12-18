@@ -37,7 +37,7 @@
             <span class="class-roster-row-meta">
               <% if (c.gradeLabel) { %><span><%= c.gradeLabel %></span><% } %>
               <span><%= c.timeLabel %></span>
-              <% if (c.room) { %><span>Room <%= c.room %></span><% } %>
+              <% if (c.room) { %><span><%= /^room\b/i.test(String(c.room).trim()) ? c.room : 'Room ' + c.room %></span><% } %>
               <span>Teacher: <%= c.teacherNames.length ? c.teacherNames.join(', ') : '—' %></span>
               <% if (c.assistantNames.length > 0) { %><span>Assistant: <%= c.assistantNames.join(', ') %></span><% } %>
             </span>
