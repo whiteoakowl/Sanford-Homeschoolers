@@ -20192,3 +20192,11 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .member-filter-field select { width: 100%; }
 .member-filter-fields .member-filter-label { font-weight: 600; font-size: 1rem; color: inherit; margin: 0; }
 .member-filter-fields .radio-group { margin: 0; }
+
+/* Text-message permission under each parent (views/partials/sms-consent-checkbox.ejs):
+   the wording wraps as one block beside the checkbox, links on their own line below. */
+.sms-consent-field { display: grid; gap: 0.5rem; }
+.sms-consent-option { display: flex; align-items: flex-start; gap: 0.6rem; }
+.sms-consent-option input[type="checkbox"] { flex: 0 0 auto; margin-top: 0.2rem; }
+.sms-consent-text { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; line-height: 1.4; }
+.sms-consent-links { margin: 0; padding-left: 1.85rem; font-size: 0.85rem; }
