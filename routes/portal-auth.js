@@ -185,6 +185,18 @@ router.get('/handbook-file', async (req, res) => {
   res.send(buffer);
 });
 
+// A real request: "Membership form will not have a box view of the
+// membership policy. Just the link with check box next to it." The
+// handbook text (Members > Settings > Policy Handbook) on its own public
+// page, opened from that link on /register.
+router.get('/membership-policy-handbook', async (req, res) => {
+  res.render('portal-policy-handbook', {
+    title: 'Policy Handbook',
+    handbookHtml: await membershipHandbook.getHandbookHtml(),
+    handbookFile: await membershipHandbook.getHandbookFile(),
+  });
+});
+
 // 10DLC compliance - a real Telnyx campaign review rejection: "no privacy
 // policy link was provided... /privacy and /privacy-policy return 404,
 // and no privacy verbiage exists on any reachable page of the portal."

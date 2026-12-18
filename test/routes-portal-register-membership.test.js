@@ -54,13 +54,21 @@ function baseRegistration(overrides) {
   };
 }
 
-test('GET /register renders the admin-set Policy Handbook and payment info', async () => {
+// A later request: "Membership form will not have a box view of the
+// membership policy. Just the link with check box next to it."
+test('GET /register links the admin-set Policy Handbook (no box view) and shows payment info', async () => {
   await membershipHandbook.setHandbookHtml('<p>Read this whole handbook.</p>');
   await membershipHandbook.setPaymentInfo(15000, 'Pay by check once approved.');
 
   const res = await request(app).get('/register');
   assert.equal(res.status, 200);
-  assert.match(res.text, /Read this whole handbook/);
+  assert.doesNotMatch(res.text, /Read this whole handbook/);
+  assert.doesNotMatch(res.text, /handbook-scroll-box/);
+  assert.match(res.text, /<input type="checkbox" name="handbookRead" id="handbook-read-checkbox" value="1" required \/>/);
+  assert.match(res.text, /href="\/membership-policy-handbook"/);
+  const page = await request(app).get('/membership-policy-handbook');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Read this whole handbook/);
   assert.match(res.text, /150\.00/);
   assert.match(res.text, /Pay by check once approved/);
 });
