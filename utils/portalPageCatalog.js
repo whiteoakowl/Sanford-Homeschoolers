@@ -127,6 +127,7 @@ const MAIN_ADMIN_PAGES = [
   { key: 'manage_support', label: 'Support', subpages: [
     { key: 'view_support_requests', label: 'Support Requests' },
     { key: 'view_support_contact_messages', label: 'Contact Messages' },
+    { key: 'view_support_family_help', label: 'Family Help Requests' },
   ] },
   // Had no permission key at all before this pass (routes/main-admin-
   // family-school.js only ever checked requirePortal('main_admin')) -

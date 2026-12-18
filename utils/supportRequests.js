@@ -14,6 +14,11 @@ const REQUEST_TYPES = [
   // The public website's contact form (routes/contact.js) - no backing
   // custom form; name/email/phone are kept on the row itself.
   { key: 'contact', label: 'Contact Messages', systemKey: 'support_contact', formTitle: 'Contact Form', adminHref: '/main-admin/support/contact', noForm: true },
+  // A real request: "Add a family help request form, admins have it
+  // under the support tab. Link is on parent portal dashboard on the
+  // forms card." Its own page (/parent/support/family-help), not an
+  // option in the Feedback/Support dropdown (ownPage).
+  { key: 'family_help', label: 'Family Help Requests', systemKey: 'support_family_help', formTitle: 'Family Help Request Form', adminHref: '/main-admin/support/family-help', parentHref: '/parent/support/family-help', ownPage: true },
 ];
 
 function typeByKey(key) {

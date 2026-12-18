@@ -24,7 +24,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 *
 // Rendered directly (not a redirect) on a validation error too, so a
 // parent's typed message is never lost to a round trip.
 function memberTypes() {
-  return supportRequests.REQUEST_TYPES.filter((t) => !t.noForm);
+  return supportRequests.REQUEST_TYPES.filter((t) => !t.noForm && !t.ownPage);
 }
 
 async function renderForm(res, { typeKey, subject, message, error }) {
@@ -78,6 +78,54 @@ router.post('/', upload.any(), async (req, res) => {
     extraAnswers: supportRequests.snapshotAnswers(pages, result.answers),
   });
   res.redirect('/parent?notice=' + encodeURIComponent(`Thanks! Your ${type.key === 'feedback' ? 'feedback' : 'support request'} was sent.`));
+});
+
+// A real request: "Add a family help request form... Link is on parent
+// portal dashboard on the forms card... Should include all custom form
+// features on the site." Subject + Message always, plus every field the
+// admins add in the Custom Forms builder (Main Admin > Support > Family
+// Help Requests > Edit Form).
+const FAMILY_HELP = 'family_help';
+
+async function renderFamilyHelp(res, { subject, message, error }) {
+  const pages = await supportRequests.extraPagesForType(FAMILY_HELP);
+  const form = await supportRequests.formForType(FAMILY_HELP);
+  res.status(error ? 400 : 200).render('parent-family-help', {
+    title: 'Family Help Request',
+    fields: pages.flatMap((p) => p.fields),
+    formDescription: form && form.description ? form.description : null,
+    subject: subject || '',
+    message: message || '',
+    ratingMax: customForms.RATING_MAX,
+    spinnerRange: customForms.SPINNER_RANGE,
+    customFormImageUrl: customForms.customFormImageUrl,
+    error: error || null,
+  });
+}
+
+router.get('/family-help', async (req, res) => {
+  await renderFamilyHelp(res, {});
+});
+
+router.post('/family-help', upload.any(), async (req, res) => {
+  const subject = (req.body.subject || '').trim();
+  const message = (req.body.message || '').trim();
+  const back = (error) => renderFamilyHelp(res, { subject, message, error });
+  if (!subject) return back('Subject is required.');
+  if (!message) return back('Please tell us how we can help.');
+  const pages = await supportRequests.extraPagesForType(FAMILY_HELP);
+  const result = await collectAnswers(pages, req.body, req.files);
+  if (result.error) return back(result.error);
+  const member = await memberForAccount(req.portalAccount.id);
+  await supportRequests.createRequest({
+    typeKey: FAMILY_HELP,
+    subject,
+    message,
+    memberId: member ? member.id : null,
+    accountId: req.portalAccount.id,
+    extraAnswers: supportRequests.snapshotAnswers(pages, result.answers),
+  });
+  res.redirect('/parent?notice=' + encodeURIComponent('Thanks! Your family help request was sent.'));
 });
 
 module.exports = router;

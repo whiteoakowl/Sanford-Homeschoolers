@@ -20,6 +20,11 @@
     </div>
     <% if (type.key === 'contact') { %>
     <p class="hint">Messages sent from the Contact form on the public website. The Subject column shows what the message is about.</p>
+    <% } else if (type.key === 'family_help') { %>
+    <p class="hint">
+      Requests sent from Parent Portal's Family Help Request form (the link on the parent dashboard's Forms card).
+      The form always asks for a Subject and "How can we help?"<% if (extraFieldCount) { %>, plus <%= extraFieldCount %> extra field<%= extraFieldCount === 1 ? '' : 's' %> you've added<% } %>. Use <strong><%= form ? 'Edit Form' : '+ Create Form' %></strong> to add any Custom Form field.
+    </p>
     <% } else { %>
     <p class="hint">
       Entries sent from Parent Portal's Website Feedback and Support form with <strong><%= type.key === 'feedback' ? 'Feedback' : 'Support' %></strong> selected.

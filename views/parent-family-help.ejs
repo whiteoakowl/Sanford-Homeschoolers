@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Parent Portal' }) %>
+
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Family Help Request</h1>
+    <p><a href="/parent">&larr; Back to Parent Portal</a></p>
+    <p class="hint"><%= formDescription || 'Let the co-op admins know how they can help your family.' %></p>
+
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <div class="manage-section">
+      <%# A real request: "Should include all custom form features on the
+          site" - the fields below the Subject/Message come from Main Admin >
+          Support > Family Help Requests > Edit Form (the Custom Forms
+          builder), rendered by the same partial and runtime every Custom
+          Form uses (conditional logic, file uploads, signatures, etc.). %>
+      <form method="POST" action="/parent/support/family-help" enctype="multipart/form-data" class="member-form-grid cf-form" data-cf-form>
+        <label class="member-form-full"><span>Subject <span class="cf-required-star">*</span></span>
+          <input type="text" name="subject" required maxlength="200" value="<%= subject %>" />
+        </label>
+        <label class="member-form-full"><span>How can we help? <span class="cf-required-star">*</span></span>
+          <textarea name="message" rows="6" required><%= message %></textarea>
+        </label>
+
+        <% fields.forEach(function(field) { %>
+          <%- include('partials/custom-form-field', { field: field, ratingMax: ratingMax, spinnerRange: spinnerRange, customFormImageUrl: customFormImageUrl }) %>
+        <% }); %>
+
+        <div class="member-form-full support-form-actions">
+          <button type="submit" class="primary-btn">Submit</button>
+          <a class="btn-secondary" href="/parent">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="/js/custom-form-runtime.js"></script>
+  <script src="/js/custom-form-signature-pad.js"></script>
+</body>
+</html>

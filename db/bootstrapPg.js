@@ -372,6 +372,7 @@ const PORTAL_PERMISSIONS = [
   { key: 'view_accounting_refunds', label: 'Manage Accounting: Pending Refunds', description: 'Manage the Accounting page’s Pending Refunds subpage.', portal: 'main_admin', splitFrom: 'view_accounting_adjustments' },
   { key: 'view_admin_yearbook', label: 'Manage Photos: Yearbook', description: 'Manage the Photos page’s Yearbook tab.', portal: 'main_admin', splitFrom: 'manage_publications' },
   { key: 'view_support_contact_messages', label: 'Manage Support: Contact Messages', description: 'Manage the Support page’s Contact Messages log.', portal: 'main_admin', splitFrom: 'view_support_requests' },
+  { key: 'view_support_family_help', label: 'Manage Support: Family Help Requests', description: 'Manage the Support page’s Family Help Requests log.', portal: 'main_admin', splitFrom: 'view_support_requests' },
   { key: 'view_family_school_certificates_main_admin', label: 'Manage Family School Management: Rewards Certificates', description: 'Manage the Family School Management page’s Rewards Certificates subpage.', portal: 'main_admin', splitFrom: 'view_family_school_diplomas_main_admin' },
   { key: 'manage_pricing', label: 'Manage Pricing', description: 'Manage the Pricing settings.', portal: 'main_admin', splitFrom: 'manage_website' },
   { key: 'manage_notification_settings', label: 'Manage Text/Email Notifications', description: 'Manage which notifications send automatically and their default messages.', portal: 'main_admin', splitFrom: 'manage_communications' },

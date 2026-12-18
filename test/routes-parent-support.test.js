@@ -38,13 +38,6 @@ async function loginAsMainAdmin() {
   return { cookie, csrfToken };
 }
 
-async function loginAsAdmin() {
-  const loginRes = await request(app).post('/login').type('form').send({ email: process.env.MAIN_ADMIN_EMAIL || 'mainadmin@coop.local', password: process.env.MAIN_ADMIN_PASSWORD || 'changeme123' });
-  const cookie = loginRes.headers['set-cookie'];
-  const page = await request(app).get('/admin/announcements').set('Cookie', cookie);
-  const csrfToken = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
-  return { cookie, csrfToken };
-}
 
 
 let counter = 0;
@@ -92,4 +85,61 @@ test('a support request still sends, and the contact-message type cannot be sent
     .field('message', 'x');
   assert.equal(contact.status, 400);
   assert.equal(await db.prepare("SELECT * FROM support_requests WHERE subject = 'Sneaky'").get(), undefined);
+});
+
+// A real request: "Add a family help request form, admins have it under
+// the support tab. Link is on parent portal dashboard on the forms card,
+// it will look like the website feedback and support button and sit just
+// above that button. On admin side there will be a button to edit the
+// form. Should include all custom form features on the site."
+test('Family Help Request: dashboard link above Feedback, custom fields, admin log and Edit Form', async () => {
+  const parent = await parentAccount();
+  const home = await request(app).get('/parent').set('Cookie', parent.cookie);
+  const helpAt = home.text.indexOf('href="/parent/support/family-help"');
+  const feedbackAt = home.text.indexOf('href="/parent/support"');
+  assert.ok(helpAt > 0 && helpAt < feedbackAt, 'family help link sits just above the feedback button');
+  assert.match(home.text, /class="parent-home-cta parent-home-cta-outline-blue" href="\/parent\/support\/family-help"/);
+
+  // Not an option on the Feedback/Support form.
+  const supportPage = await request(app).get('/parent/support').set('Cookie', parent.cookie);
+  assert.doesNotMatch(supportPage.text, /value="family_help"/);
+
+  // Admin creates the form and adds a custom field.
+  const admin = await loginAsMainAdmin();
+  const log = await request(app).get('/main-admin/support/family-help').set('Cookie', admin.cookie);
+  assert.equal(log.status, 200);
+  assert.match(log.text, /\+ Create Form/);
+  const created = await request(app).post('/main-admin/support/family_help/form').type('form').set('Cookie', admin.cookie).send({ _csrf: admin.csrfToken });
+  assert.equal(created.status, 302);
+  const formId = Number(/\/main-admin\/forms\/(\d+)\/builder/.exec(created.headers.location)[1]);
+  const customForms = require('../utils/customForms');
+  const fieldId = await customForms.addField(formId, { fieldType: 'short_text', label: 'Best time to call', isRequired: true });
+  const again = await request(app).get('/main-admin/support/family-help').set('Cookie', admin.cookie);
+  assert.match(again.text, /Edit Form/);
+
+  const page = await request(app).get('/parent/support/family-help').set('Cookie', parent.cookie);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Best time to call/);
+
+  const missing = await request(app)
+    .post(`/parent/support/family-help?_csrf=${encodeURIComponent(parent.csrfToken)}`)
+    .set('Cookie', parent.cookie)
+    .field('subject', 'Meals')
+    .field('message', 'New baby, could use meals.');
+  assert.equal(missing.status, 400);
+
+  const ok = await request(app)
+    .post(`/parent/support/family-help?_csrf=${encodeURIComponent(parent.csrfToken)}`)
+    .set('Cookie', parent.cookie)
+    .field('subject', 'Meals')
+    .field('message', 'New baby, could use meals.')
+    .field(`field_${fieldId}`, 'Evenings');
+  assert.equal(ok.status, 302);
+  const saved = await db.prepare("SELECT * FROM support_requests WHERE subject = 'Meals'").get();
+  assert.equal(saved.request_type, 'family_help');
+  assert.match(saved.extra_answers_json, /Evenings/);
+
+  const logged = await request(app).get('/main-admin/support/family-help').set('Cookie', admin.cookie);
+  assert.match(logged.text, /New baby, could use meals\./);
+  assert.match(logged.text, /Evenings/);
 });
