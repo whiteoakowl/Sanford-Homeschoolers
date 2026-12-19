@@ -151,6 +151,28 @@ function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+// A real request: "system should not allow each individual member to
+// signup for more than one class in a time column." The class (if any)
+// this member already has in the same hour column - same day, same
+// semester (or a class not tied to one) - as a student (enrolled or on
+// the wait list) or as a teacher/assistant. Admins adding someone by hand
+// are not checked.
+async function classInSameTimeColumn(memberId, cls) {
+  return db
+    .prepare(
+      `SELECT c.id, c.class_name FROM classes c
+       WHERE c.id <> ? AND c.day = ? AND c.hour_position = ? AND c.archived_at IS NULL
+         AND (c.semester_id IS NULL OR ?::integer IS NULL OR c.semester_id = ?)
+         AND (
+           EXISTS (SELECT 1 FROM class_enrollments ce WHERE ce.class_id = c.id AND ce.student_id = ?)
+           OR EXISTS (SELECT 1 FROM class_registrations cr WHERE cr.class_id = c.id AND cr.student_id = ? AND cr.status = 'waitlisted')
+           OR EXISTS (SELECT 1 FROM class_staff cs WHERE cs.class_id = c.id AND cs.member_id = ?)
+         )
+       LIMIT 1`
+    )
+    .get(cls.id, cls.day, cls.hour_position, cls.semester_id ?? null, cls.semester_id ?? null, memberId, memberId, memberId);
+}
+
 async function joinClassAsStaff({ classId, member, accountId, portalRoles, role }) {
   if (!member) return { ok: false, error: 'No profile found for your account.' };
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
@@ -173,6 +195,8 @@ async function joinClassAsStaff({ classId, member, accountId, portalRoles, role 
   }
   const already = await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, member.id);
   if (already) return { ok: false, error: 'You are already staffed on that class.' };
+  const clash = await classInSameTimeColumn(member.id, cls);
+  if (clash) return { ok: false, error: `You're already signed up for "${clash.class_name}" at that time. Members can sign up for one class per time slot.` };
   const staffLimit = await staffSignupLimit(member.id, role, cls);
   if (staffLimit.reached) {
     return { ok: false, error: `Members can sign up for ${plural(staffLimit.limit, role === 'assistant' ? 'class assistant position' : 'teaching position')} per semester. Ask an admin if you'd like to take on more.` };
@@ -276,6 +300,8 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
   if (alreadyWaitlisted) return { ok: false, error: 'Already on the waitlist for that class.' };
 
   const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
+  const clash = await classInSameTimeColumn(studentId, cls);
+  if (clash) return { ok: false, error: `${student ? student.name : 'This student'} is already signed up for "${clash.class_name}" at that time. Members can sign up for one class per time slot.` };
   const clubLimit = await clubSignupLimit(studentId, cls, settings);
   if (clubLimit.reached) {
     return { ok: false, error: `${student.name} is already signed up for ${plural(clubLimit.limit, 'club')}, the most allowed per semester. Ask an admin if you'd like to add more.` };
@@ -891,7 +917,8 @@ function combineClassLogRows(rows) {
       if (r.status === 'cancelled' && r.cancelledOnLabel) combined.events.push({ at: r.cancelledAt || r.createdAt, label: 'Withdrew', onLabel: r.cancelledOnLabel, atLabel: r.cancelledAtLabel, withdrew: true });
     }
   }
-  for (const c of out) c.events.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  // Same-second entries: a withdrawal always comes after the sign-up.
+  for (const c of out) c.events.sort((a, b) => String(a.at).localeCompare(String(b.at)) || Number(a.withdrew) - Number(b.withdrew));
   return out;
 }
 
@@ -924,6 +951,7 @@ module.exports = {
   staffRegistrationLogCounts,
   groupClassRegistrationLogByFamily,
   combineClassLogRows,
+  classInSameTimeColumn,
   registerForClass,
   unregisterFromClass,
   adminRemoveStudentFromClass,
