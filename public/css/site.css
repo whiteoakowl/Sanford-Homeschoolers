@@ -1230,3 +1230,23 @@
 .wx-class-pop h4 { margin-top: 0.9rem; margin-bottom: 0.3rem; font-size: 1rem; }
 .wx-class-supplies { white-space: pre-wrap; margin-top: 0; }
 .wx-class-pop > .wx-class-member-note { margin-top: 1rem; margin-bottom: 1.1rem; }
+
+/* A real request: "Public homepages. Shrink the class schedule view for
+   mobile to fit in the screen like it does on portals" - the same phone
+   look as the portals' phone .class-schedule-room-grid (styles.css): no
+   minimum width, so every hour column fits on the screen, with the room
+   name turned sideways in a slim column (site.css's one phone breakpoint
+   is 767px). Titles and lines wrap only between whole words
+   (shrink-title-to-fit.js shrinks them as far as the longest word needs). */
+@media (max-width: 767px) {
+  .wx-cg-scroll { overflow-x: visible; }
+  .wx-class-grid { min-width: 0; }
+  .wx-class-grid th, .wx-class-grid td { padding: 0.12rem 0.08rem; }
+  .wx-class-grid thead th { font-size: 0.6rem; overflow-wrap: normal; }
+  .wx-class-grid .wx-cg-room { width: 24px; padding: 0.15rem 0.05rem; font-size: 0.6rem; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow-wrap: normal; text-align: center; vertical-align: middle; }
+  .wx-class-card { padding: 0.18rem 0.16rem; border-left-width: 2px; border-radius: 6px; margin-bottom: 0.25rem; }
+  .wx-cc-title { font-size: 0.62rem; line-height: 1.15; overflow: hidden; overflow-wrap: normal; }
+  .wx-cc-line { margin-top: 0.1rem; font-size: 0.56rem; line-height: 1.2; overflow: hidden; overflow-wrap: normal; }
+  /* The sign-in note stays in each class's details popup. */
+  .wx-class-card .wx-class-member-note { display: none; }
+}
