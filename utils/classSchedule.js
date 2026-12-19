@@ -1383,9 +1383,26 @@ async function publicSeatCounts(cls) {
     capacity,
     spotsLeft,
     waitlistCount: waitlisted,
-    spotsLabel: capacity == null ? 'Open' : spotsLeft === 0 ? `Full (${capacity} spots)` : `${spotsLeft} of ${capacity} open`,
+    spotsLabel: capacity == null ? 'Unlimited spots' : spotsLeft === 0 ? `Full (${capacity} spots)` : `${spotsLeft} of ${capacity} open`,
     waitlistLabel: waitlisted ? `${waitlisted} waiting` : 'None',
   };
+}
+
+// A real bug report: the public class schedule showed "null - null" for
+// class times saved as "9:00 AM" (formatTimeOfDay only reads "09:00").
+// Either form becomes "9:00am"; anything unreadable shows nothing.
+function publicTimeLabel(value) {
+  if (!value) return '';
+  const text = String(value).trim();
+  const ampm = /^(\d{1,2}):(\d{2})\s*([ap])\.?m\.?$/i.exec(text);
+  if (ampm) return `${Number(ampm[1])}:${ampm[2]}${ampm[3].toLowerCase()}m`;
+  return formatTimeOfDay(text) || '';
+}
+
+function publicRangeLabel(start, end) {
+  const a = publicTimeLabel(start);
+  const b = publicTimeLabel(end);
+  return a && b ? `${a} - ${b}` : a || null;
 }
 
 async function publicShowcaseClasses() {
@@ -1417,9 +1434,9 @@ async function publicShowcaseClasses() {
         dayLabel: CLASS_DAY_LABELS_FULL[grid.day_of_week],
         startTime,
         endTime,
-        timeText: startTime ? formatTimeOfDay(startTime) + (endTime ? ' - ' + formatTimeOfDay(endTime) : '') : null,
+        timeText: publicRangeLabel(startTime, endTime),
         periodLabel: (hour && hour.label) || `Hour ${cls.hour_position || 1}`,
-        periodTime: hour && hour.start_time ? formatTimeOfDay(hour.start_time) + (hour.end_time ? ' - ' + formatTimeOfDay(hour.end_time) : '') : null,
+        periodTime: hour ? publicRangeLabel(hour.start_time, hour.end_time) : null,
         startDateLabel: startDate ? formatDateMDY(startDate) : null,
         endDateLabel: endDate ? formatDateMDY(endDate) : null,
         priceLabel: cls.price_cents != null ? (Number(cls.price_cents) === 0 ? 'Free' : '$' + (Number(cls.price_cents) / 100).toFixed(2) + ' per student') : null,

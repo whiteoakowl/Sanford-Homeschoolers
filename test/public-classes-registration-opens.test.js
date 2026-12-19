@@ -55,3 +55,16 @@ test('the public footer shows the Facebook symbol on Facebook blue', () => {
   assert.match(css, /\.pf-social a\.pf-social-facebook \{ background: #1877f2; \}/);
   assert.doesNotMatch(css.slice(css.indexOf('.pf-card {'), css.indexOf('}', css.indexOf('.pf-card {'))), /border-radius/, 'the footer is a full-width band, not a card');
 });
+
+test('public class times saved as "9:00 AM" read "9:00am", and a class with no limit says Unlimited spots', async () => {
+  const sem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Spring 2028') RETURNING id").get()).id;
+  await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id, visible_to_public) VALUES ('Spring Wednesday', 'wednesday', ?, 1)").run(sem);
+  await db.prepare("INSERT INTO classes (day, hour_position, class_name, semester_id, start_time, end_time) VALUES ('wednesday', 1, 'Book Club', ?, '9:00 AM', '11:00 AM')").run(sem);
+  const list = await require('../utils/classSchedule').publicShowcaseClasses();
+  const club = list.find((c) => c.className === 'Book Club');
+  assert.equal(club.timeText, '9:00am - 11:00am');
+  assert.equal(club.spotsLabel, 'Unlimited spots');
+  const html = SiteRender.renderInner({ id: 'c2', type: 'classes', props: {} }, { data: { classes: [club] }, editor: false });
+  assert.doesNotMatch(html, /null/);
+  assert.match(html, /<p class="wx-cc-line wx-class-seats is-open">Unlimited spots<\/p>/);
+});

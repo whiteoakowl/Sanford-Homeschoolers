@@ -710,7 +710,9 @@
         const MEMBER_NOTE = 'To register for this class you must be signed in as a member.';
         // Spots left (and the wait list once full) on each card.
         const seatLine = (c) => {
-          if (c.spotsLeft == null) return c.waitlistCount ? `<p class="wx-cc-line wx-class-seats">${esc(c.waitlistCount)} on wait list</p>` : '';
+          // A real request: a class with no student limit "should say
+          // unlimited spots".
+          if (c.spotsLeft == null) return `<p class="wx-cc-line wx-class-seats is-open">Unlimited spots</p>`;
           if (c.spotsLeft > 0) return `<p class="wx-cc-line wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</p>`;
           return `<p class="wx-cc-line wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</p>`;
         };
