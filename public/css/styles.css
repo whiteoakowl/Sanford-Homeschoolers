@@ -17464,6 +17464,11 @@ dialog form:has(.permission-section) > h3,
 .crl-date { text-align: center; white-space: nowrap; }
 /* One row per member per class: its registration and withdrawal dates
    listed together (utils/classRegistration.js combineClassLogRows). */
+/* Member schedules: every class and position in one time-ordered table,
+   each teaching/assisting/floater row tagged with its role. */
+.member-schedule-role { display: inline-block; margin: 0.15rem 0 0.1rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--brand-soft); color: var(--brand-dark); }
+.member-schedule-role-assistant { background: var(--purple-soft); color: var(--purple-dark); }
+.member-schedule-role-floater { background: #fff3d6; color: #8a5a00; }
 .crl-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .crl-event-label { font-weight: 700; }
 .crl-events li.is-withdrew .crl-event-label { color: var(--danger, #b42318); }

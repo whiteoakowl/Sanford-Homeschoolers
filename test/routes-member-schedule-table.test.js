@@ -327,7 +327,10 @@ test('My Profile > Schedules: shared table + Export/PDF/Print scoped to the memb
   assert.match(anon.headers.location, /^\/login/);
 });
 
-test('a parent\'s Floater Assignments hour shows under its own "Floater" group', async () => {
+// Later: "Member schedules, should be one fluid schedule in order
+// according to time. Teaching assistant and floater positions should all
+// be on one card" - the floater hour is a row in the one schedule, tagged.
+test('a parent\'s Floater Assignments hour is a Floater row in their one schedule', async () => {
   const { getListByDay, sectionsForList, addMemberToSection } = require('../utils/volunteers');
   const { memberScheduleTables } = require('../utils/schedule');
   const floaterId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Floater Fiona', 'floater-fiona', 'parent', 1)").run()).lastInsertRowid;
@@ -336,12 +339,12 @@ test('a parent\'s Floater Assignments hour shows under its own "Floater" group',
   await addMemberToSection(list.id, floaterId, sections.find((s) => s.position === 3).id);
 
   const [table] = await memberScheduleTables([{ id: floaterId, name: 'Floater Fiona' }]);
-  const floater = table.groups.find((g) => g.key === 'floater');
-  assert.ok(floater, 'expected a Floater group');
-  assert.equal(floater.label, 'Floater');
-  assert.equal(floater.entries.length, 1);
-  assert.equal(floater.entries[0].title, 'Floater');
-  assert.equal(floater.entries[0].dayShort, 'Mon');
+  assert.equal(table.groups.length, 1);
+  const floater = table.groups[0].entries.filter((e) => e.kind === 'floater');
+  assert.equal(floater.length, 1);
+  assert.equal(floater[0].title, 'Floater');
+  assert.equal(floater[0].roleLabel, 'Floater');
+  assert.equal(floater[0].dayShort, 'Mon');
 });
 
 // A real request: "Class information should be next to class title and
@@ -364,4 +367,19 @@ test('Member Schedules: a day title above each day\'s classes, in week order', a
   assert.ok(section.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
   assert.match(css, /\.member-schedule-table tr \{ display: grid; grid-template-columns:/, 'on phones the room/instructor sits beside the class');
+});
+
+test('teaching, assisting and floater rows share one schedule table in time order', async () => {
+  const { memberScheduleTables } = require('../utils/schedule');
+  const tables = memberScheduleTables;
+  const adult = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Mixed Martha', 'mixed-martha', 'parent', 1) RETURNING id").get()).id;
+  const late = await createClass({ day: 'monday', hourPosition: 2, className: 'Mixed Late Class', room: 'Room 2' });
+  const early = await createClass({ day: 'monday', hourPosition: 1, className: 'Mixed Early Class', room: 'Room 1' });
+  await db.prepare("UPDATE classes SET start_time = '13:00', end_time = '14:00' WHERE id = ?").run(late);
+  await db.prepare("UPDATE classes SET start_time = '09:00', end_time = '10:00' WHERE id = ?").run(early);
+  await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher'), (?, ?, 'assistant')").run(late, adult, early, adult);
+  const [table] = await tables([{ id: adult, name: 'Mixed Martha' }]);
+  assert.equal(table.groups.length, 1);
+  assert.equal(table.groups[0].label, 'Schedule');
+  assert.deepEqual(table.groups[0].entries.map((e) => [e.title, e.roleLabel]), [['Mixed Early Class', 'Assisting'], ['Mixed Late Class', 'Teaching']]);
 });
