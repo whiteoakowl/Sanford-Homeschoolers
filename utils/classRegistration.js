@@ -759,6 +759,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
         date: stamp.date,
         registeredOnLabel: stamp.dateLabel,
         registeredAtLabel: stamp.timeLabel,
+        cancelledAt: r.cancelledAt,
         cancelledOnLabel: r.cancelledAt ? easternStamp(r.cancelledAt).dateLabel : '',
         cancelledAtLabel: r.cancelledAt ? easternStamp(r.cancelledAt).timeLabel : '',
         // Every sign-up from the (Eastern) day this member first signed up.
@@ -866,6 +867,34 @@ function groupClassRegistrationLogByFamily(rows) {
   return Array.from(families.values()).map((f) => ({ ...f, hasNew: f.rows.some((r) => r.isNew), memberCount: new Set(f.rows.map((r) => r.studentId)).size }));
 }
 
+// A real request: "Class registration logs, for students and teachers.
+// If there are two entries for a class, registered and withdraw they
+// should be on the same row." One row per member per class (and role,
+// for staff): the newest entry's status, with every registration and
+// withdrawal listed oldest first in its date cell (row.events). rows
+// arrive newest first and keep that order.
+function combineClassLogRows(rows) {
+  const byKey = new Map();
+  const out = [];
+  for (const r of rows) {
+    const key = `${r.studentId}:${r.classId}:${r.role || ''}`;
+    let combined = byKey.get(key);
+    if (!combined) {
+      combined = { ...r, events: [] };
+      byKey.set(key, combined);
+      out.push(combined);
+    }
+    if (r.action) {
+      combined.events.push({ at: r.createdAt, label: r.action === 'withdrew' ? 'Withdrew' : 'Signed up', onLabel: r.registeredOnLabel, atLabel: r.registeredAtLabel, withdrew: r.action === 'withdrew' });
+    } else {
+      combined.events.push({ at: r.createdAt, label: 'Registered', onLabel: r.registeredOnLabel, atLabel: r.registeredAtLabel, withdrew: false });
+      if (r.status === 'cancelled' && r.cancelledOnLabel) combined.events.push({ at: r.cancelledAt || r.createdAt, label: 'Withdrew', onLabel: r.cancelledOnLabel, atLabel: r.cancelledAtLabel, withdrew: true });
+    }
+  }
+  for (const c of out) c.events.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  return out;
+}
+
 function classRegistrationLogCounts(rows) {
   return {
     total: rows.length,
@@ -894,6 +923,7 @@ module.exports = {
   staffRegistrationLogRows,
   staffRegistrationLogCounts,
   groupClassRegistrationLogByFamily,
+  combineClassLogRows,
   registerForClass,
   unregisterFromClass,
   adminRemoveStudentFromClass,

@@ -92,7 +92,7 @@
                     </span>
                     <% if (r.sourceLabel) { %><span class="crl-source"><%= r.sourceLabel %></span><% } %>
                   </td>
-                  <td data-label="Date" class="crl-date crl-date-staff"><%= r.registeredOnLabel %> <span class="crl-time"><%= r.registeredAtLabel %></span></td>
+                  <td data-label="Date" class="crl-date crl-date-staff"><% if (r.events && r.events.length > 1) { %><ul class="crl-events"><% r.events.forEach(function(e) { %><li class="<%= e.withdrew ? 'is-withdrew' : '' %>"><span class="crl-event-label"><%= e.label %></span> <%= e.onLabel %> <span class="crl-time"><%= e.atLabel %></span></li><% }); %></ul><% } else { %><%= r.registeredOnLabel %> <span class="crl-time"><%= r.registeredAtLabel %></span><% } %></td>
                 </tr>
               <% }); %>
             </tbody>

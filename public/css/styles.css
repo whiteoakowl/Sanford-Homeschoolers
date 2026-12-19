@@ -17462,6 +17462,12 @@ dialog form:has(.permission-section) > h3,
   .crl-stats-top .crl-stat { min-width: 11.5rem; }
 }
 .crl-date { text-align: center; white-space: nowrap; }
+/* One row per member per class: its registration and withdrawal dates
+   listed together (utils/classRegistration.js combineClassLogRows). */
+.crl-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.crl-event-label { font-weight: 700; }
+.crl-events li.is-withdrew .crl-event-label { color: var(--danger, #b42318); }
+.crl-table tbody td.crl-date .crl-events .crl-time { display: inline; }
 .crl-actions-col { text-align: center; width: 1%; white-space: nowrap; }
 .crl-table thead th.crl-actions-col { text-align: left; }
 .crl-actions-col form { display: inline; margin: 0; }

@@ -115,7 +115,7 @@
                       <%= r.statusLabel %>
                     </span>
                   </td>
-                  <td data-label="Registered On" class="crl-date"><%= r.registeredOnLabel %> <span class="crl-time"><%= r.registeredAtLabel %></span></td>
+                  <td data-label="Registered On" class="crl-date"><% if (r.events && r.events.length > 1) { %><ul class="crl-events"><% r.events.forEach(function(e) { %><li class="<%= e.withdrew ? 'is-withdrew' : '' %>"><span class="crl-event-label"><%= e.label %></span> <%= e.onLabel %> <span class="crl-time"><%= e.atLabel %></span></li><% }); %></ul><% } else { %><%= r.registeredOnLabel %> <span class="crl-time"><%= r.registeredAtLabel %></span><% } %></td>
                   <% if (canCancel) { %>
                     <td class="crl-actions-col">
                       <% if (r.status !== 'cancelled') { %>
