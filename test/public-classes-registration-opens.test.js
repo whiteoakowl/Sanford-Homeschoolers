@@ -46,3 +46,12 @@ test('each public class card and popup says when student registration opens', ()
   const card2 = html.slice(html.indexOf('popovertarget="wxc-c1-2"'), html.indexOf('</button>', html.indexOf('popovertarget="wxc-c1-2"')));
   assert.doesNotMatch(card2, /Student registration opens/);
 });
+
+test('the public footer shows the Facebook symbol on Facebook blue', () => {
+  const html = SiteRender.renderFooter({ site: { orgName: 'Co-op' }, footer: { facebook: 'https://facebook.com/coop', instagram: 'https://instagram.com/coop' } }, { year: 2027 });
+  assert.match(html, /<a class="pf-social-facebook" href="https:\/\/facebook\.com\/coop"[^>]*aria-label="Facebook"><svg viewBox="0 0 24 24"[^>]*><path fill="#fff"/);
+  assert.match(html, /<a class="pf-social-instagram"/);
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/public-footer.css'), 'utf8');
+  assert.match(css, /\.pf-social a\.pf-social-facebook \{ background: #1877f2; \}/);
+  assert.doesNotMatch(css.slice(css.indexOf('.pf-card {'), css.indexOf('}', css.indexOf('.pf-card {'))), /border-radius/, 'the footer is a full-width band, not a card');
+});

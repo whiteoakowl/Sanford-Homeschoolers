@@ -913,6 +913,7 @@
   // Follow Us). Also rendered by utils/siteAppPages.js publicFooterHtml
   // for the app's other public pages. Styles: public/css/public-footer.css.
   const FOOTER_SOCIALS = ['facebook', 'instagram', 'youtube'];
+  const FACEBOOK_SYMBOL = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#fff" stroke="none" d="M13.6 22v-8.6h2.9l.45-3.4H13.6V7.85c0-.98.28-1.65 1.68-1.65H17V3.16A23 23 0 0 0 14.5 3c-2.5 0-4.2 1.52-4.2 4.32V10H7.5v3.4h2.8V22h3.3z"/></svg>';
   // Anything the footer fields leave blank falls back to the first
   // Social links / Map element on the site's pages.
   function findSiteElement(doc, type) {
@@ -973,7 +974,11 @@
     const socialLinks = (socialEl && socialEl.props && socialEl.props.links) || [];
     const socials = FOOTER_SOCIALS.map((n) => {
       const url = safeUrl(f[n] || '') || safeUrl((socialLinks.find((l) => l.network === n) || {}).url || '');
-      return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(SOCIAL_LABEL[n])}">${iconSvg(n)}</a></li>` : '';
+      // A real request: "Facebook icon and footer is a black circle. It
+      // should be the Facebook symbol." Facebook gets its own solid white
+      // "f" on Facebook blue; the others keep their outline icons.
+      const icon = n === 'facebook' ? FACEBOOK_SYMBOL : iconSvg(n);
+      return url ? `<li><a class="pf-social-${n}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(SOCIAL_LABEL[n])}">${icon}</a></li>` : '';
     }).join('');
 
     const cols = [
