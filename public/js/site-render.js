@@ -714,6 +714,10 @@
           if (c.spotsLeft > 0) return `<p class="wx-cc-line wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</p>`;
           return `<p class="wx-cc-line wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</p>`;
         };
+        // "Student registration opens 1-5-2027" - the first student date
+        // in the Registration Schedule (utils/registrationWindows.js).
+        // Non-breaking hyphens keep the date on one line.
+        const regOpensNote = (c) => (c.studentRegistrationOpensLabel ? ` Student registration opens ${esc(String(c.studentRegistrationOpensLabel).replace(/-/g, '\u2011'))}.` : '');
         const color = (c) => cssColor(c.color) || '#e3a77a';
         const card = (c) =>
           `<button type="button" class="wx-class-card" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left-color:${color(c)};background:color-mix(in srgb, ${color(c)} 42%, white)">` +
@@ -721,7 +725,7 @@
           (c.gradeLabel ? `<p class="wx-cc-line">${esc(c.gradeLabel)}</p>` : '') +
           (c.timeText ? `<p class="wx-cc-line">${esc(c.timeText)}</p>` : '') +
           seatLine(c) +
-          `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
+          `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}${regOpensNote(c)}</p>` +
           `</button>`;
         const detail = (c) => {
           const facts = [
@@ -741,7 +745,7 @@
             `<dl class="wx-class-facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>` +
             `<h4>Supply List</h4><p class="wx-class-supplies">${esc(c.supplyList || 'No supplies required.')}</p>` +
             (c.descriptionHtml ? `<h4>Description</h4><div class="wx-rich">${c.descriptionHtml}</div>` : '') +
-            `<p class="wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
+            `<p class="wx-class-member-note">${esc(MEMBER_NOTE)}${regOpensNote(c)}</p>` +
             `</div>`;
         };
         const shown = [];

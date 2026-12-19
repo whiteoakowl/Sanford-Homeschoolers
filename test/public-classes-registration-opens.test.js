@@ -1,0 +1,48 @@
+// A real request: "The message on each public class that says you must
+// sign in to register for this class. Add student registration opens x x
+// use the first date in the registration schedule for students."
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const testDbPath = path.join(os.tmpdir(), `public-reg-opens-test-db-${process.pid}.db`);
+process.env.DB_PATH = testDbPath;
+process.env.UPLOADS_DIR = path.join(os.tmpdir(), `public-reg-opens-test-uploads-${process.pid}`);
+process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
+
+const app = require('../server');
+const db = require('../db');
+const SiteRender = require('../public/js/site-render');
+const registrationWindows = require('../utils/registrationWindows');
+
+test.before(() => app.ready);
+test.after(() => fs.rmSync(testDbPath, { force: true }));
+
+test('the first student window in the Registration Schedule is the date shown', async () => {
+  const sem = (await db.prepare("INSERT INTO semesters (title) VALUES ('Fall 2027') RETURNING id").get()).id;
+  const grid = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Fall Monday', 'monday', ?) RETURNING id").get(sem)).id;
+  const otherGrid = (await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Fall Tuesday', 'tuesday', ?) RETURNING id").get(sem)).id;
+  assert.equal(await registrationWindows.firstStudentRegistrationOpens(grid), null);
+  // Earlier, but only for teacher signups - not students.
+  await registrationWindows.createWindow({ label: 'Teachers', opensAt: '2027-06-01T09:00', actionTypes: ['parent_teacher'] });
+  // Earlier, but only for another grid.
+  await registrationWindows.createWindow({ label: 'Tuesday', opensAt: '2027-06-15T09:00', classScheduleIds: [otherGrid], actionTypes: ['parent_register_student'] });
+  await registrationWindows.createWindow({ label: 'Students later', opensAt: '2027-08-01T09:00', actionTypes: ['student_register_self'] });
+  await registrationWindows.createWindow({ label: 'Families', opensAt: '2027-07-10T09:00', classScheduleIds: [grid], actionTypes: ['parent_register_student'] });
+  assert.match(String(await registrationWindows.firstStudentRegistrationOpens(grid)), /^2027-07-10/);
+  assert.match(String(await registrationWindows.firstStudentRegistrationOpens(otherGrid)), /^2027-06-15/);
+});
+
+test('each public class card and popup says when student registration opens', () => {
+  const classes = [{ id: 1, className: 'Art', day: 'monday', dayLabel: 'Monday', hourPosition: 1, studentRegistrationOpensLabel: '7-10-2027' }, { id: 2, className: 'Choir', day: 'monday', dayLabel: 'Monday', hourPosition: 2 }];
+  const classGrids = [{ day: 'monday', title: 'Monday', hours: [{ position: 1, label: 'Hour 1' }, { position: 2, label: 'Hour 2' }], rows: [{ room: 'Room 5', cells: [{ span: 1, classIds: [1] }, { span: 1, classIds: [2] }] }] }];
+  const html = SiteRender.renderInner({ id: 'c1', type: 'classes', props: {} }, { data: { classes, classGrids }, editor: false });
+  const card = html.slice(html.indexOf('popovertarget="wxc-c1-1"'), html.indexOf('</button>', html.indexOf('popovertarget="wxc-c1-1"')));
+  assert.match(card, /must be signed in as a member\. Student registration opens 7\u201110\u20112027\.<\/p>/);
+  const pop = html.slice(html.indexOf('id="wxc-c1-1" popover'));
+  assert.match(pop, /Student registration opens 7\u201110\u20112027\./);
+  const card2 = html.slice(html.indexOf('popovertarget="wxc-c1-2"'), html.indexOf('</button>', html.indexOf('popovertarget="wxc-c1-2"')));
+  assert.doesNotMatch(card2, /Student registration opens/);
+});

@@ -1402,6 +1402,8 @@ async function publicShowcaseClasses() {
       .all(grid.day_of_week, grid.semester_id == null ? null : grid.semester_id);
     const hourByPos = {};
     for (const h of hours) hourByPos[h.position] = h;
+    const regOpens = await require('./registrationWindows').firstStudentRegistrationOpens(grid.id);
+    const studentRegistrationOpensLabel = regOpens ? formatDateMDY(String(regOpens).slice(0, 10)) : null;
     for (const cls of classes) {
       const hour = hourByPos[cls.hour_position] || null;
       const startTime = cls.start_time || (hour && hour.start_time) || null;
@@ -1430,6 +1432,7 @@ async function publicShowcaseClasses() {
         ...(await publicSeatCounts(cls)),
         color: cls.color,
         hourPosition: cls.hour_position,
+        studentRegistrationOpensLabel,
       });
     }
   }
