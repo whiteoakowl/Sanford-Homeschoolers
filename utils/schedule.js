@@ -55,9 +55,9 @@ async function getMemberSchedule(memberId) {
 // routes/admin-schedule.js's own print-cards route was already fixed for
 // (see its own comment), just never applied to cardPairs.js. Returns
 // { [memberId]: { [day]: fourRows } }.
-async function schedulesForMembers(memberIds) {
+async function schedulesForMembers(memberIds, opts = {}) {
   const activeDays = await listActiveClassDays();
-  const rowsByDay = await Promise.all(activeDays.map((d) => liveMemberScheduleRowsForDay(d)));
+  const rowsByDay = await Promise.all(activeDays.map((d) => liveMemberScheduleRowsForDay(d, opts.semesterId)));
   const result = {};
   for (const memberId of memberIds) {
     const schedule = {};

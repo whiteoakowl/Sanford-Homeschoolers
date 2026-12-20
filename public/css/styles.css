@@ -20550,3 +20550,40 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   .event-sheet .cf-hero.has-banner .cf-title,
   .admin-main .event-sheet .cf-hero.has-banner h1.cf-title { padding-top: 1.7rem !important; padding-bottom: 0.3rem !important; }
 }
+
+/* Member schedules as designed Schedule Cards (views/partials/member-
+   schedule-cards.ejs) - a real request: "Member schedules should look like
+   the schedule card on the back of name tags." Side by side, wrapping;
+   public/js/schedule-card-fit.js scales a card down on a narrow phone. */
+.member-schedule-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.msc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.msc-card-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.msc-fit {
+  max-width: 100%;
+  overflow: hidden;
+}
+.msc-fit-inner { transform-origin: top left; }
+.msc-fit-inner .badge-canvas { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18); }
+.schedule-semester-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.schedule-semester-pick select { width: auto; min-width: 0; max-width: 100%; }

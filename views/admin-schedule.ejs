@@ -250,6 +250,8 @@
           if (typeFilter) filterLabelParts.push(typeLabel + 's');
           if (selectedFamily) filterLabelParts.push(selectedFamily.name + ' Family');
           if (selectedMemberName) filterLabelParts.push(selectedMemberName);
+          var selectedSemester = (semesters || []).find(function (x) { return x.id === selectedSemesterId; });
+          if (explicitSemester && selectedSemester) filterLabelParts.push(selectedSemester.title);
         %>
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -288,6 +290,17 @@
               // scheduleList already supports filters.familyId (the Print
               // route has used it for a while), this just exposes it here.
             %>
+            <%# A real request: "Add filter by semester to the filter
+                buttons." Each Schedule Card shows this semester's classes
+                (the current default semester until another is picked). %>
+            <div class="category-filter">
+              <label for="schedule-semester-filter-select">Semester</label>
+              <select id="schedule-semester-filter-select" name="semesterId">
+                <% (semesters || []).forEach(function(sm) { %>
+                  <option value="<%= sm.id %>" <%= selectedSemesterId === sm.id ? 'selected' : '' %>><%= sm.title %></option>
+                <% }); %>
+              </select>
+            </div>
             <div class="category-filter">
               <label for="schedule-family-filter-select">Family Name</label>
               <select id="schedule-family-filter-select" name="familyId">
@@ -360,7 +373,7 @@
                   </span>
                 </summary>
                 <div class="ms-family-body member-schedule-list">
-                  <%- include('partials/member-schedule-table', { tables: f.tables, classHref: function (id) { return '/admin/class-schedule/classes/' + id + '/manage'; }, memberHref: function (m) { return '/admin/schedule/member/' + m.id + '/manage'; } }) %>
+                  <%- include('partials/member-schedule-cards', { cards: f.cards, cardWidth: cardWidth, cardHeight: cardHeight, memberHref: function (m) { return '/admin/schedule/member/' + m.id + '/manage'; } }) %>
                 </div>
               </details>
             <% }); %>
@@ -378,6 +391,7 @@
     </div>
   </main>
   <script src="/js/badge-autofit.js"></script>
+  <script src="/js/schedule-card-fit.js"></script>
   <script src="/js/schedule.js"></script>
   <script src="/js/forum-editor.js"></script>
   <script src="/js/archive-select-toggle.js"></script>

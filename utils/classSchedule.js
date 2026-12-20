@@ -1510,8 +1510,11 @@ async function listActiveClassDays() {
 // in the kiosk's own semester (Settings > Kiosk) count; with no kiosk
 // semester picked yet, grids in any semester that isn't archived (plus
 // grids with no semester).
-async function listKioskClassDays() {
-  const semesterId = await getActiveKioskSemesterId();
+// semesterOverride (optional): a specific semester's days instead of the
+// kiosk's current default semester - the member schedule cards' own
+// semester filter (utils/memberScheduleCards.js).
+async function listKioskClassDays(semesterOverride) {
+  const semesterId = semesterOverride !== undefined ? semesterOverride : await getActiveKioskSemesterId();
   const rows = semesterId
     ? await db.prepare('SELECT DISTINCT day_of_week FROM class_schedules WHERE semester_id = ?').all(semesterId)
     : await db
@@ -3129,15 +3132,19 @@ async function timeRangeForClass(cls) {
 // one. Returns { [memberId]: { [hourPosition]: row } } - a raw
 // hourPosition-keyed map, not yet the fixed 4-row array
 // getMemberSchedule's own shape needs.
-async function liveMemberScheduleRowsForDay(day) {
+//
+// semesterOverride (optional): a real request - "Add filter by semester"
+// on the member schedule cards. Builds the rows for that semester instead
+// of the kiosk's current default one.
+async function liveMemberScheduleRowsForDay(day, semesterOverride) {
   // A real request: the current default semester "means name tags will
   // only show schedules for that semester." With one set, only its
   // classes (and any not tied to a semester yet) make up a schedule.
-  const current = await getActiveKioskSemesterId();
+  const current = semesterOverride !== undefined ? semesterOverride : await getActiveKioskSemesterId();
   const classes = current
     ? await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND (c.semester_id = ? OR c.semester_id IS NULL) AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day, current)
     : await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
-  const hours = await hoursForDay(day);
+  const hours = semesterOverride !== undefined ? await hoursForDay(day, semesterOverride) : await hoursForDay(day);
   const hourByPosition = {};
   hours.forEach((h) => { hourByPosition[h.position] = h; });
   const rowsByMember = {};
@@ -3177,7 +3184,7 @@ async function liveMemberScheduleRowsForDay(day) {
     }
   }
 
-  const list = await getListByDay(day);
+  const list = semesterOverride !== undefined ? await getListByDay(day, semesterOverride) : await getListByDay(day);
   if (list) {
     // A floater hour isn't tied to any one specific class (see
     // hourOnlyRange's own comment) - only the hour's OWN saved start/end

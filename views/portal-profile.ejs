@@ -71,12 +71,41 @@
         pdfHref: '/portal/profile/schedules/download.pdf',
         printHref: '/portal/profile/schedules/print',
       }) %>
-      <% if (!schedule.some(function(t) { return t.entryCount > 0; })) { %>
+      <%# A later real request: "Member schedules should look like the
+          schedule card on the back of name tags ... Add filter by semester
+          to the filter buttons." One designed Schedule Card per family
+          member, for the semester picked in the Filter popup. %>
+      <% var pickedSemester = scheduleSemesters.find(function (x) { return x.id === scheduleSemesterId; }); %>
+      <% if (scheduleSemesters.length) { %>
+        <div class="roster-toolbar no-print">
+          <button type="button" class="roster-action-btn" onclick="document.getElementById('profile-schedule-filter-dialog').showModal()">
+            <svg class="icon"><use href="#icon-filter"/></svg>
+            Filter<% if (pickedSemester) { %>: <%= pickedSemester.title %><% } %>
+          </button>
+        </div>
+        <dialog id="profile-schedule-filter-dialog" class="member-picker-dialog">
+          <form method="GET" action="/portal/profile">
+            <h3>Filter Schedules</h3>
+            <input type="hidden" name="tab" value="schedules" />
+            <div class="category-filter">
+              <label for="profile-schedule-semester-select">Semester</label>
+              <select id="profile-schedule-semester-select" name="semesterId">
+                <% scheduleSemesters.forEach(function (sm) { %>
+                  <option value="<%= sm.id %>" <%= scheduleSemesterId === sm.id ? 'selected' : '' %>><%= sm.title %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="notes-dialog-actions">
+              <button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+              <button type="submit" class="primary-btn">Apply Filter</button>
+            </div>
+          </form>
+        </dialog>
+      <% } %>
+      <% if (!scheduleCards.length) { %>
         <p class="hint">No class schedule on file yet.</p>
       <% } else { %>
-        <div class="member-schedule-compact">
-          <%- include('partials/member-schedule-table', { tables: schedule }) %>
-        </div>
+        <%- include('partials/member-schedule-cards', { cards: scheduleCards, cardWidth: cardWidth, cardHeight: cardHeight }) %>
       <% } %>
       </div>
     <% } else { %>
@@ -129,5 +158,9 @@
       <% } %>
     <% } %>
   </main>
+  <% if (activeTab === 'schedules') { %>
+    <script src="/js/badge-autofit.js"></script>
+    <script src="/js/schedule-card-fit.js"></script>
+  <% } %>
 </body>
 </html>

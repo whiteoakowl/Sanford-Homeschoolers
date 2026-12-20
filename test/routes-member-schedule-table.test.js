@@ -126,7 +126,25 @@ async function seedFamily() {
   await addStaff(wedClassId, parentId, 'teacher');
   await setEnrollment(peClassId, [studentId]);
   await setEnrollment(wedClassId, [studentId]);
-  return { n, familyId, parentId, studentId, teacherId, peClassId, wedClassId };
+  return { n, familyId, parentId, studentId, teacherId, peClassId, wedClassId, semesterId: semester.id };
+}
+
+// A later real request: "Member schedules should look like the schedule
+// card on the back of name tags. On parent portal, profile, schedule tab,
+// co-op admin portal member schedules." The student's designed Schedule
+// Card, Monday's panel before Wednesday's.
+function assertStudentCard(html, f) {
+  assert.match(html, /class="member-schedule-cards"/);
+  const start = html.indexOf(`data-member-id="${f.studentId}"`);
+  assert.ok(start > -1, "the student's own card");
+  const card = html.slice(start, html.indexOf('class="msc-card"', start + 1) > -1 ? html.indexOf('class="msc-card"', start + 1) : undefined);
+  assert.match(card, /class="badge-canvas"/);
+  const pe = card.indexOf(`PE &amp; Health ${f.n}`);
+  const art = card.indexOf(`Art Studio ${f.n}`);
+  assert.ok(pe > -1 && art > -1 && pe < art, 'Monday class, then Wednesday class');
+  assert.match(card, />10:00 AM</);
+  assert.match(card, />Room 3</);
+  assert.doesNotMatch(html, /class="member-schedule-table"/, 'the table is replaced by the card');
 }
 
 async function loginAsParent(parentId, n) {
@@ -227,7 +245,13 @@ test('Co-op Admin > Schedules > Member Schedules: shared table per member, and E
 
   const page = await request(app).get(`/admin/schedule?tab=members&familyId=${f.familyId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assertStudentTable(page.text, f);
+  // "Add filter by semester to the filter buttons."
+  assert.match(page.text, /<select id="schedule-semester-filter-select" name="semesterId">/);
+  const bySemester = await request(app).get(`/admin/schedule?tab=members&familyId=${f.familyId}&semesterId=${f.semesterId}`).set('Cookie', cookie);
+  assert.equal(bySemester.status, 200);
+  assertStudentCard(bySemester.text, f);
+  assert.match(bySemester.text, new RegExp(`<option value="${f.semesterId}" selected>Fall 2026 #${f.n}</option>`));
+  assert.match(bySemester.text, new RegExp(`Filter: [^<]*Fall 2026 #${f.n}`));
   assert.doesNotMatch(page.text, /schedule-card-grid/, 'the designed Schedule Card grid is replaced by the table');
   // Export / PDF / Print side by side (next to Import), same order.
   assert.match(
@@ -287,9 +311,12 @@ test('My Profile > Schedules: shared table + Export/PDF/Print scoped to the memb
   const other = await seedFamily();
   const cookie = await loginAsParent(f.parentId, f.n);
 
-  const page = await request(app).get('/portal/profile?tab=schedules').set('Cookie', cookie);
+  const page = await request(app).get(`/portal/profile?tab=schedules&semesterId=${f.semesterId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assertStudentTable(page.text, f);
+  assertStudentCard(page.text, f);
+  assert.match(page.text, /<select id="profile-schedule-semester-select" name="semesterId">/);
+  assert.match(page.text, new RegExp(`<option value="${f.semesterId}" selected>Fall 2026 #${f.n}</option>`));
+  assert.doesNotMatch(page.text, new RegExp(`data-member-id="${other.studentId}"`), "another family's card never shows");
   assertActionRow(page.text, OWN, '');
   assert.doesNotMatch(page.text, /href="\/admin\/class-schedule/, 'no admin-only class links on a member\'s own profile');
 
@@ -350,7 +377,7 @@ test('a parent\'s Floater Assignments hour is a Floater row in their one schedul
 // A real request: "Class information should be next to class title and
 // time, especially on mobile. Outside of the class cards their should be
 // distinct day titles seperating the schedules by day."
-test('Member Schedules: a day title above each day\'s classes, in week order', async () => {
+test('Member Schedules: each member\'s Schedule Card shows Monday\'s panel before Wednesday\'s', async () => {
   const cookie = await loginAsAdmin();
   const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Day Title Kid', 'DTK-1', 'student', 1) RETURNING id").get()).id;
   const wed = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Day Title Wed Class', room: 'Room 9' });
@@ -359,14 +386,13 @@ test('Member Schedules: a day title above each day\'s classes, in week order', a
   await setEnrollment(mon, [kid]);
   const res = await request(app).get(`/admin/schedule?tab=members&memberId=${kid}`).set('Cookie', cookie);
   assert.equal(res.status, 200);
-  const section = res.text.slice(res.text.indexOf('>Day Title Kid<'));
-  const monTitle = section.indexOf('</svg> Monday</p>');
-  const wedTitle = section.indexOf('</svg> Wednesday</p>');
-  assert.ok(monTitle > 0 && wedTitle > monTitle, 'Monday title, then Wednesday title');
-  assert.ok(section.indexOf('Day Title Mon Class') > monTitle && section.indexOf('Day Title Mon Class') < wedTitle, "Monday's class sits under Monday");
-  assert.ok(section.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
-  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
-  assert.match(css, /\.member-schedule-table tr \{ display: grid; grid-template-columns:/, 'on phones the room/instructor sits beside the class');
+  const card = res.text.slice(res.text.indexOf(`data-member-id="${kid}"`));
+  const monTitle = card.search(/>Monday<\/span>/);
+  const wedTitle = card.search(/>Wednesday<\/span>/);
+  assert.ok(monTitle > 0 && wedTitle > monTitle, 'Monday panel, then Wednesday panel');
+  assert.ok(card.indexOf('Day Title Mon Class') > monTitle && card.indexOf('Day Title Mon Class') < wedTitle, "Monday's class sits under Monday");
+  assert.ok(card.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
+  assert.match(res.text, /<script src="\/js\/schedule-card-fit\.js"><\/script>/, 'cards shrink to fit a phone');
 });
 
 test('teaching, assisting and floater rows share one schedule table in time order', async () => {

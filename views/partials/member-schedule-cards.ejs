@@ -1,0 +1,24 @@
+<%#
+  A real request: "Member schedules should look like the schedule card on
+  the back of name tags." One designed Schedule Card per member (utils/
+  memberScheduleCards.js), the same card the name tag duplex print puts on
+  the back. public/js/schedule-card-fit.js shows each card a little
+  larger on a wide screen (easier to read) and shrinks it on a phone.
+
+  locals: cards ([{ member, html, bgCss }]), cardWidth, cardHeight,
+          memberHref (optional function(member) -> link or null)
+%>
+<div class="member-schedule-cards">
+  <% cards.forEach(function (c) { var href = (typeof memberHref === 'function') ? memberHref(c.member) : null; %>
+    <div class="msc-card" data-member-id="<%= c.member.id %>">
+      <%# The default card design has no name on it, so whose card it is
+          sits just above it. %>
+      <% if (href) { %><a class="msc-card-name" href="<%= href %>"><%= c.member.name %></a><% } else { %><span class="msc-card-name"><%= c.member.name %></span><% } %>
+      <div class="msc-fit" style="width:<%= Math.round(cardWidth * 1.25) %>px;">
+        <div class="msc-fit-inner" style="width:<%= cardWidth %>px; height:<%= cardHeight %>px;">
+          <%- include('name-tag-badge', { html: c.html, bgCss: c.bgCss, badgeWidth: cardWidth, badgeHeight: cardHeight }) %>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+</div>

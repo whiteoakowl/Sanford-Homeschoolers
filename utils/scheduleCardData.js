@@ -7,6 +7,7 @@ const { DEFAULT_LAYOUT } = require('./scheduleCardBadge');
 const { getMemberSchedule } = require('./schedule');
 const { familyOf, byLastName } = require('./members');
 const { listKioskClassDays } = require('./classSchedule');
+const { CLASS_DAY_ORDER } = require('./classDays');
 
 // A real request: "Show me an example if there is only one day that
 // semester. Not two." The card's day panels follow the class days of the
@@ -19,8 +20,17 @@ const { listKioskClassDays } = require('./classSchedule');
 // the member schedule cards for name tags only shows one day, not two."
 // Only the semester days the member actually has a class on are shown
 // (a member with no classes at all still gets every day's panel).
+//
+// A later real request put these cards on the member schedule pages too:
+// a class on a day the semester's grid doesn't list still gets its day's
+// panel, so a member's class is never silently missing from their card.
+function hasClass(byDay, d) {
+  return (byDay[d] || []).some((r) => r && String(r.class_name || '').trim());
+}
 function memberDays(days, byDay) {
-  const mine = days.filter((d) => (byDay[d] || []).some((r) => r && String(r.class_name || '').trim()));
+  const extra = Object.keys(byDay).filter((d) => d in CLASS_DAY_ORDER && !days.includes(d) && hasClass(byDay, d));
+  const all = days.concat(extra).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
+  const mine = all.filter((d) => hasClass(byDay, d));
   return mine.length ? mine : days;
 }
 
@@ -145,9 +155,9 @@ async function scheduleCardDataForMember(member, precomputedSchedule) {
 // themselves (scheduleByMember, keyed by member id, from utils/
 // schedule.js's schedulesForMembers/scheduleList). Returns
 // { [memberId]: <same shape scheduleCardDataForMember returns> }.
-async function scheduleCardDataForMembers(members, scheduleByMember) {
+async function scheduleCardDataForMembers(members, scheduleByMember, opts = {}) {
   const primaryParentByMember = await primaryParentsFor(members);
-  const days = await listKioskClassDays();
+  const days = await listKioskClassDays(opts.semesterId);
   const result = {};
   for (const member of members) {
     const schedule = scheduleByMember[member.id] || {};

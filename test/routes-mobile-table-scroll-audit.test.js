@@ -99,7 +99,9 @@ test('Portal Profile (Schedules/Event Sign-ups tabs) tables are wrapped in .rost
 
   const schedulesPage = await request(app).get('/portal/profile?tab=schedules').set('Cookie', cookie);
   assert.equal(schedulesPage.status, 200);
-  assert.match(schedulesPage.text, /<p class="hint">No class schedule on file yet\.<\/p>|<div class="roster-scroll">\s*<table class="roster-table">/);
+  // Schedules are designed Schedule Cards now (no table), each scaled to
+  // fit a phone by public/js/schedule-card-fit.js.
+  assert.match(schedulesPage.text, /<p class="hint">No class schedule on file yet\.<\/p>|<div class="member-schedule-cards">/);
 
   const signupsPage = await request(app).get('/portal/profile?tab=signups').set('Cookie', cookie);
   assert.equal(signupsPage.status, 200);

@@ -45,7 +45,7 @@ test('Member Schedules lists families by primary parent, each a dropdown of the 
 });
 
 // A real request: "Member schedules, class should be separated by semester."
-test('a member\'s classes are separated by semester, each with its own title above its days', async () => {
+test('a member\'s Schedule Card shows only the semester picked in the Filter', async () => {
   const { createClass, setEnrollment } = require('../utils/classSchedule');
   const login = await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
   const cookie = login.headers['set-cookie'];
@@ -57,10 +57,17 @@ test('a member\'s classes are separated by semester, each with its own title abo
   const b = await createClass({ day: 'monday', hourPosition: 2, className: 'Spring Robotics', room: 'R2', semesterId: spring });
   await setEnrollment(a, [kid]);
   await setEnrollment(b, [kid]);
-  const res = await request(app).get(`/admin/schedule?tab=members&familyId=${fam}`).set('Cookie', cookie);
-  const section = /<h[23] class="member-schedule-name">(?:<a [^>]*>)?Sem Kid[\s\S]*?<\/section>/.exec(res.text)[0];
-  const fallAt = section.indexOf('Fall 2026</p>');
-  const springAt = section.indexOf('Spring 2027</p>');
-  assert.ok(fallAt > -1 && springAt > -1, 'a title per semester');
-  assert.ok(fallAt < section.indexOf('Fall Art') && section.indexOf('Fall Art') < springAt && springAt < section.indexOf('Spring Robotics'), 'each class under its own semester');
+  // A later real request: "Add filter by semester to the filter buttons."
+  // Each member's Schedule Card shows only the picked semester's classes.
+  const card = async (semesterId) => {
+    const res = await request(app).get(`/admin/schedule?tab=members&familyId=${fam}&semesterId=${semesterId}`).set('Cookie', cookie);
+    assert.equal(res.status, 200);
+    return res.text.slice(res.text.indexOf(`data-member-id="${kid}"`));
+  };
+  const fallCard = await card(fall);
+  assert.match(fallCard, /Fall Art/);
+  assert.doesNotMatch(fallCard, /Spring Robotics/);
+  const springCard = await card(spring);
+  assert.match(springCard, /Spring Robotics/);
+  assert.doesNotMatch(springCard, /Fall Art/);
 });

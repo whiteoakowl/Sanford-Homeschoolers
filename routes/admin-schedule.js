@@ -11,6 +11,7 @@ const { isValidISODate, easternInputToUtcText, utcTextToEasternInput, formatTime
 const { listWindows, createWindow, updateWindow, deleteWindow, cloneRegistrationWindowsFromMostRecentSemester } = require('../utils/registrationWindows');
 const { sendCsv, toCsvRow, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { schedulesForMembers, scheduleMembers, memberScheduleTables } = require('../utils/schedule');
+const { memberScheduleCards, resolveScheduleSemester, CARD_WIDTH: SCHEDULE_CARD_WIDTH, CARD_HEIGHT: SCHEDULE_CARD_HEIGHT } = require('../utils/memberScheduleCards');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
 const { byLastName, allFamilies } = require('../utils/members');
 const { allClassRegistrationActions, buildClassRegistrationLogExportCsvLines, classRegistrationLogRows } = require('../utils/classRegistration');
@@ -405,17 +406,28 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const totalPages = Math.max(1, Math.ceil(familyGroups.length / PAGE_SIZE));
   const pageGroups = familyGroups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pageTables = await memberScheduleTables(pageGroups.flatMap((g) => g.members));
-  const tableByMemberId = new Map(pageTables.map((t) => [t.member.id, t]));
-  const familySchedules = pageGroups.map((g) => ({ ...g, tables: g.members.map((m) => tableByMemberId.get(m.id)).filter(Boolean) }));
+  // A later real request: "Member schedules should look like the
+  // schedule card on the back of name tags ... Add filter by semester to
+  // the filter buttons." Each member is their designed Schedule Card
+  // again (utils/memberScheduleCards.js), for the Filter popup's chosen
+  // semester (the current default semester until one is picked).
+  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const pageCards = await memberScheduleCards(pageGroups.flatMap((g) => g.members), { semesterId });
+  const cardByMemberId = new Map(pageCards.map((c) => [c.member.id, c]));
+  const familySchedules = pageGroups.map((g) => ({ ...g, cards: g.members.map((m) => cardByMemberId.get(m.id)).filter(Boolean) }));
 
   res.render('admin-schedule', {
     title: 'Schedules',
     tab,
     topTab: tab,
     typeFilter,
-    tables: pageTables,
+    tables: pageCards,
     familySchedules,
+    semesters,
+    selectedSemesterId: semesterId,
+    explicitSemester: semesters.some((x) => String(x.id) === String(req.query.semesterId)),
+    cardWidth: SCHEDULE_CARD_WIDTH,
+    cardHeight: SCHEDULE_CARD_HEIGHT,
     openAllFamilies: familySchedules.length === 1,
     totalCount: familyGroups.length,
     page,
