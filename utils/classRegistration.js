@@ -157,6 +157,10 @@ function plural(n, word) {
 // semester (or a class not tied to one) - as a student (enrolled or on
 // the wait list) or as a teacher/assistant. Admins adding someone by hand
 // are not checked.
+// A real request: "it will give them a pop up warning. You cannot
+// register for this class because you are already signed up for a class
+// this hour."
+const TIME_CONFLICT_MESSAGE = 'You cannot register for this class because you are already signed up for a class this hour.';
 async function classInSameTimeColumn(memberId, cls) {
   return db
     .prepare(
@@ -196,7 +200,7 @@ async function joinClassAsStaff({ classId, member, accountId, portalRoles, role 
   const already = await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, member.id);
   if (already) return { ok: false, error: 'You are already staffed on that class.' };
   const clash = await classInSameTimeColumn(member.id, cls);
-  if (clash) return { ok: false, error: `You're already signed up for "${clash.class_name}" at that time. Members can sign up for one class per time slot.` };
+  if (clash) return { ok: false, code: 'time_conflict', error: TIME_CONFLICT_MESSAGE };
   const staffLimit = await staffSignupLimit(member.id, role, cls);
   if (staffLimit.reached) {
     return { ok: false, error: `Members can sign up for ${plural(staffLimit.limit, role === 'assistant' ? 'class assistant position' : 'teaching position')} per semester. Ask an admin if you'd like to take on more.` };
@@ -301,7 +305,7 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
 
   const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
   const clash = await classInSameTimeColumn(studentId, cls);
-  if (clash) return { ok: false, error: `${student ? student.name : 'This student'} is already signed up for "${clash.class_name}" at that time. Members can sign up for one class per time slot.` };
+  if (clash) return { ok: false, code: 'time_conflict', error: student ? `${TIME_CONFLICT_MESSAGE.replace('you are', `${student.name} is`)}` : TIME_CONFLICT_MESSAGE };
   const clubLimit = await clubSignupLimit(studentId, cls, settings);
   if (clubLimit.reached) {
     return { ok: false, error: `${student.name} is already signed up for ${plural(clubLimit.limit, 'club')}, the most allowed per semester. Ask an admin if you'd like to add more.` };

@@ -70,6 +70,13 @@
 // Register form stays in the row, hidden, so Withdraw above can bring
 // it back.
 (function () {
+  // A real request: trying a 2nd class in an hour already taken "will
+  // give them a pop up warning" - the site's own popup (confirm-dialog.js,
+  // OK only), falling back to a plain alert where it isn't on the page.
+  function showWarning(message) {
+    if (window.confirmAction) window.confirmAction({ message, icon: 'icon-info-circle', safe: true, yesLabel: 'OK', infoOnly: true });
+    else window.alert(message);
+  }
   document.addEventListener('submit', (e) => {
     const form = e.target.closest('[data-register-form]');
     if (!form) return;
@@ -120,7 +127,7 @@
       })
       .catch((err) => {
         if (btn) btn.disabled = false;
-        window.alert(err.message || 'Could not register for this class.');
+        showWarning(err.message || 'Could not register for this class.');
       });
   });
 })();

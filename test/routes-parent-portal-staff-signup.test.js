@@ -669,7 +669,10 @@ test('a member cannot sign up for two classes in the same time column', async ()
   const parent = await createParentWithChild();
   const join = (cls, role) => request(app).post(`/parent/classes/${cls.id}/join`).set('Cookie', parent.cookie).type('form').send({ role, memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken });
   assert.match(decodeURIComponent((await join(a, 'teacher')).headers.location), /Signed up as teacher/);
-  assert.match(decodeURIComponent((await join(b, 'assistant')).headers.location), /already signed up for "Same Hour A" at that time/);
+  // "it will give them a pop up warning. You cannot register for this
+  // class because you are already signed up for a class this hour."
+  const blocked = decodeURIComponent((await join(b, 'assistant')).headers.location);
+  assert.match(blocked, /popup=1&error=You cannot register for this class because you are already signed up for a class this hour\./);
   assert.equal(await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(b.id, parent.memberId), undefined);
   assert.match(decodeURIComponent((await join(c, 'assistant')).headers.location), /Signed up as assistant/);
   // After withdrawing, the time slot is free again.
@@ -683,5 +686,12 @@ test('a member cannot sign up for two classes in the same time column', async ()
   assert.equal(first.ok, true, first.error);
   const second = await registerForClass({ classId: b.id, studentId: parent.childId, accountId: (await db.prepare('SELECT MIN(id) AS id FROM member_accounts').get()).id, portalRoles: roles, registrantType: 'parent' });
   assert.equal(second.ok, false);
-  assert.match(second.error, /already signed up for "Same Hour A" at that time/);
+  assert.equal(second.code, 'time_conflict');
+  assert.match(second.error, /^You cannot register for this class because .+ is already signed up for a class this hour\.$/);
+  // The parent page's own fetch() gets the message for its popup.
+  const viaFetch = await request(app).post(`/parent/classes/${b.id}/register`).set('Cookie', parent.cookie).set('X-Requested-With', 'fetch').type('form').send({ studentId: parent.childId, day: 'monday', _csrf: parent.csrfToken });
+  assert.equal(viaFetch.status, 400);
+  assert.match(viaFetch.body.error, /already signed up for a class this hour/);
+  const page = await request(app).get('/parent/classes?day=monday&popup=1&error=x').set('Cookie', parent.cookie);
+  assert.match(page.text, /<script src="\/js\/popup-error\.js"><\/script>/);
 });
