@@ -24,6 +24,8 @@ test('the public Classes widget draws the portal-style Room x Hour grid per day 
   // should say, to register for this class you must be signed in as a member".
   const card1 = html.slice(html.indexOf('popovertarget="wxc-c1-1"'), html.indexOf('</button>', html.indexOf('popovertarget="wxc-c1-1"')));
   assert.match(card1, /<p class="wx-cc-line wx-class-member-note">To register for this class you must be signed in as a member\.<\/p>$/);
+  // "Class card on the schedule grid shouldn't show the class time" - only the popup does.
+  assert.doesNotMatch(card1, /9:30am/);
   const pop = html.slice(html.indexOf('id="wxc-c1-1" popover'));
   assert.match(pop, /9:30am - 10:30am/);
   assert.match(pop, /1\u201111\u20112027 to 4\u201126\u20112027/);

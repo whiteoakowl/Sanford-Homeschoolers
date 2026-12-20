@@ -725,7 +725,8 @@
           `<button type="button" class="wx-class-card" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left-color:${color(c)};background:color-mix(in srgb, ${color(c)} 42%, white)">` +
           `<span class="wx-cc-title">${esc(c.className)}</span>` +
           (c.gradeLabel ? `<p class="wx-cc-line">${esc(c.gradeLabel)}</p>` : '') +
-          (c.timeText ? `<p class="wx-cc-line">${esc(c.timeText)}</p>` : '') +
+          // A real request: "Class card on the schedule grid shouldn't show
+          // the class time. That will be shown once you click on the class."
           seatLine(c) +
           `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}${regOpensNote(c)}</p>` +
           `</button>`;
