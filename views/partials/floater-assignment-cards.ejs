@@ -60,7 +60,7 @@ var isKiosk = typeof kiosk !== 'undefined' && kiosk;
           <tbody>
             <% hour.jobs.forEach(function(job) { %>
               <tr>
-                <td class="floater-card-position"><%= job.title %><% if (job.absentRole === 'teacher' || job.absentRole === 'assistant') { %> <span class="member-schedule-role floater-absent-tag"><%= job.absentRole === 'teacher' ? 'Teacher' : 'Assistant' %> absent</span><% } %></td>
+                <td class="floater-card-position"><%= job.title %><% if (job.absentRole === 'teacher' || job.absentRole === 'assistant') { %> <span class="member-schedule-role member-schedule-role-<%= job.absentRole %> floater-role-tag"><%= job.absentRole === 'teacher' ? 'Teacher' : 'Assistant' %></span><% } %></td>
                 <td><%= job.room || '—' %></td>
                 <td>
                   <% if (job.assigned && isKiosk) { %>
