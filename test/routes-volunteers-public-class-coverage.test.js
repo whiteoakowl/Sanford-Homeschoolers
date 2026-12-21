@@ -68,6 +68,8 @@ test('an approved floater covering a class\'s missing teacher shows up on the pu
   const res = await request(app).get('/volunteers/monday');
   assert.equal(res.status, 200);
   assert.match(res.text, /Needs A Sub Class/, 'the class itself should appear as a position on the chart');
+  // A real request: the row says whose absence it is, next to the class name.
+  assert.match(res.text, /Needs A Sub Class <span class="member-schedule-role floater-absent-tag">Teacher absent<\/span>/);
   const rowMatch = res.text.match(/Needs A Sub Class[\s\S]*?<\/tr>/);
   assert.ok(rowMatch, 'expected a table row for the class');
   assert.match(rowMatch[0], /Class Coverage Floater/, 'the approved floater\'s name should show, same as an approved permanent job would');

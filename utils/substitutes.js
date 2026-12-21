@@ -886,7 +886,11 @@ async function publicFloaterCardsForDate(day, date) {
       if (!missingById.has(person.id)) continue;
       const existing = await assignmentFor(date, 'class', classStaffSlotId(cls.id, person.id));
       if (!existing || existing.status !== 'approved') continue;
-      positions.push({ title: cls.class_name, room: cls.room || '', assigned: await assignedInfo(existing) });
+      // A real request: "When a teacher or assistant is absent. On the
+      // floater assignment view for members it will say that a teacher or
+      // assistant is absent on their assignment row next to the class
+      // name like member schedules."
+      positions.push({ title: cls.class_name, room: cls.room || '', assigned: await assignedInfo(existing), absentRole: person.role });
     }
 
     for (const vacancy of classVacancySlotsByHourPosition[hourGroup.position] || []) {
