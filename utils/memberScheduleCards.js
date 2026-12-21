@@ -11,6 +11,7 @@ const { listSemesters, listKioskClassDays } = require('./classSchedule');
 const { getActiveKioskSemesterId } = require('./kioskSettings');
 const { CARD_WIDTH, CARD_HEIGHT } = require('./scheduleCardBadge');
 const NameTagRenderCore = require('../public/js/name-tag-render-core');
+const db = require('../db');
 
 // The semester a page's ?semesterId= picks: a real, unarchived semester's
 // id, else the current default semester, else the newest semester (so one
@@ -105,4 +106,30 @@ async function memberScheduleCards(members, { semesterId } = {}) {
   });
 }
 
-module.exports = { memberScheduleCards, resolveScheduleSemester, stackedLayout, CARD_WIDTH, CARD_HEIGHT };
+// A real request: "The member registration list should only show members
+// whose family is signed up to teach, assist or their student is signed
+// up for a class." The members to list for a semester: everyone in a
+// family where someone teaches, assists or is enrolled in one of its
+// classes (or a class not tied to a semester), plus anyone with no family
+// who does so themselves. Archived classes and semesters don't count.
+async function participatingMembers(members, semesterId) {
+  const classFilter = semesterId != null ? '(c.semester_id = ? OR c.semester_id IS NULL)' : 'TRUE';
+  const args = semesterId != null ? [semesterId] : [];
+  const rows = await db
+    .prepare(
+      `SELECT m.id, m.family_id FROM members m
+       JOIN (
+         SELECT ce.student_id AS member_id, ce.class_id FROM class_enrollments ce
+         UNION SELECT cs.member_id, cs.class_id FROM class_staff cs
+       ) x ON x.member_id = m.id
+       JOIN classes c ON c.id = x.class_id
+       LEFT JOIN semesters s ON s.id = c.semester_id
+       WHERE c.archived_at IS NULL AND s.archived_at IS NULL AND ${classFilter}`
+    )
+    .all(...args);
+  const familyIds = new Set(rows.map((r) => r.family_id).filter((id) => id != null));
+  const memberIds = new Set(rows.map((r) => r.id));
+  return members.filter((m) => memberIds.has(m.id) || (m.family_id != null && familyIds.has(m.family_id)));
+}
+
+module.exports = { memberScheduleCards, resolveScheduleSemester, participatingMembers, stackedLayout, CARD_WIDTH, CARD_HEIGHT };

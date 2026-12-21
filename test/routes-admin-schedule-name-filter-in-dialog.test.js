@@ -23,6 +23,7 @@ process.env.ADMIN_PASSWORD = 'testpassword123';
 const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
+const { signUpForClass } = require('./fixtures/classSignup');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -50,6 +51,7 @@ test('the Member Schedules toolbar no longer has its own standalone name dropdow
 test('the name select now lives inside the Filter dialog, alongside Type and Family', async () => {
   const cookie = await loginAsAdmin();
   const member = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Dialog Filter Member', 'dialog-filter-member-1', 'parent', 1)").run()).lastInsertRowid;
+  await signUpForClass(db, member);
 
   const res = await request(app).get('/admin/schedule?tab=members').set('Cookie', cookie);
   assert.equal(res.status, 200);
@@ -65,6 +67,8 @@ test('picking a member from the dialog and applying the filter still narrows the
   const cookie = await loginAsAdmin();
   const kept = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Kept Schedule Member', 'kept-schedule-member-1', 'parent', 1)").run()).lastInsertRowid;
   await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Excluded Schedule Member', 'excluded-schedule-member-1', 'parent', 1)").run();
+  await signUpForClass(db, kept);
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Excluded Schedule Member'").get()).id);
 
   const res = await request(app).get(`/admin/schedule?tab=members&type=parent&memberId=${kept}`).set('Cookie', cookie);
   assert.equal(res.status, 200);

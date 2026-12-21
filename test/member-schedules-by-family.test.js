@@ -15,6 +15,8 @@ process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
 const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
+const { signUpForClass } = require('./fixtures/classSignup');
+const { createSemester } = require('../utils/classSchedule');
 
 test.before(() => app.ready);
 test.after(() => fs.rmSync(testDbPath, { force: true }));
@@ -28,6 +30,9 @@ test('Member Schedules lists families by primary parent, each a dropdown of the 
   await db.prepare("INSERT INTO members (name, barcode, member_type, active, family_id) VALUES ('Kid Zeller', 'z3', 'student', 1, ?)").run(fam);
   const fam2 = (await db.prepare("INSERT INTO families (name) VALUES ('Abbott') RETURNING id").get()).id;
   await db.prepare("INSERT INTO members (name, barcode, member_type, active, family_id, is_primary_parent) VALUES ('Beth Abbott', 'a1', 'parent', 1, ?, 1)").run(fam2);
+  // Only families signed up for a class are listed.
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Kid Zeller'").get()).id);
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Beth Abbott'").get()).id);
 
   const res = await request(app).get('/admin/schedule?tab=members').set('Cookie', cookie);
   assert.equal(res.status, 200);
@@ -71,4 +76,38 @@ test('a member\'s Schedule Card shows only the semester picked in the Filter', a
   const springCard = await card(spring);
   assert.match(springCard, /Spring Robotics/);
   assert.doesNotMatch(springCard, /Fall Art/);
+});
+
+// A real request: "The member registration list should only show members
+// whose family is signed up to teach, assist or their student is signed
+// up for a class."
+test('Member Schedules lists only families teaching, assisting or with a student in a class that semester', async () => {
+  const login = await request(app).post('/login').type('form').send({ email: 'mainadmin@coop.local', password: 'changeme123' });
+  const cookie = login.headers['set-cookie'];
+  const sem = await createSemester('Signup Rule Semester');
+  const other = await createSemester('Signup Rule Other');
+  await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Monday', 'monday', ?)").run(sem.id);
+  const addFamily = async (name) => {
+    const famId = (await db.prepare('INSERT INTO families (name) VALUES (?) RETURNING id').get(name)).id;
+    const parent = (await db.prepare("INSERT INTO members (name, barcode, member_type, active, family_id, is_primary_parent) VALUES (?, ?, 'parent', 1, ?, 1) RETURNING id").get(`${name} Parent`, `${name}-p`, famId)).id;
+    const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, active, family_id) VALUES (?, ?, 'student', 1, ?) RETURNING id").get(`${name} Kid`, `${name}-k`, famId)).id;
+    return { parent, kid };
+  };
+  const teaching = await addFamily('Teachfam');
+  const enrolled = await addFamily('Enrollfam');
+  await addFamily('Idlefam');
+  const elsewhere = await addFamily('Otherfam');
+  const cls = (await db.prepare("INSERT INTO classes (day, hour_position, class_name, semester_id) VALUES ('monday', 1, 'Rule Class', ?) RETURNING id").get(sem.id)).id;
+  const otherCls = (await db.prepare("INSERT INTO classes (day, hour_position, class_name, semester_id) VALUES ('monday', 1, 'Other Class', ?) RETURNING id").get(other.id)).id;
+  await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher')").run(cls, teaching.parent);
+  await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(cls, enrolled.kid);
+  await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(otherCls, elsewhere.kid);
+
+  const res = await request(app).get(`/admin/schedule?tab=members&semesterId=${sem.id}`).set('Cookie', cookie);
+  const list = /<div class="ms-families">[\s\S]*<\/details>\s*<\/div>/.exec(res.text)[0];
+  assert.match(list, /Teachfam Parent/, 'a family teaching a class');
+  assert.match(list, /Teachfam Kid/, 'the whole family is listed');
+  assert.match(list, /Enrollfam Parent/, 'a family whose student is in a class');
+  assert.doesNotMatch(list, /Idlefam/, 'a family signed up for nothing is left out');
+  assert.doesNotMatch(list, /Otherfam/, 'a class in another semester does not count');
 });

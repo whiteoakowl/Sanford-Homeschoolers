@@ -11,7 +11,7 @@ const { isValidISODate, easternInputToUtcText, utcTextToEasternInput, formatTime
 const { listWindows, createWindow, updateWindow, deleteWindow, cloneRegistrationWindowsFromMostRecentSemester } = require('../utils/registrationWindows');
 const { sendCsv, toCsvRow, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { schedulesForMembers, scheduleMembers, memberScheduleTables } = require('../utils/schedule');
-const { memberScheduleCards, resolveScheduleSemester, CARD_WIDTH: SCHEDULE_CARD_WIDTH, CARD_HEIGHT: SCHEDULE_CARD_HEIGHT } = require('../utils/memberScheduleCards');
+const { memberScheduleCards, resolveScheduleSemester, participatingMembers, CARD_WIDTH: SCHEDULE_CARD_WIDTH, CARD_HEIGHT: SCHEDULE_CARD_HEIGHT } = require('../utils/memberScheduleCards');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
 const { byLastName, allFamilies } = require('../utils/members');
 const { allClassRegistrationActions, buildClassRegistrationLogExportCsvLines, classRegistrationLogRows } = require('../utils/classRegistration');
@@ -111,7 +111,8 @@ function memberScheduleFilters(req) {
 // parents first, then students oldest first (see sortFamilyForPrint).
 async function memberScheduleOutputMembers(req) {
   const { filters, selectedFamilyId } = memberScheduleFilters(req);
-  const members = await scheduleMembers(filters);
+  const { semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const members = await participatingMembers(await scheduleMembers(filters), semesterId);
   return selectedFamilyId ? sortFamilyForPrint(members) : members;
 }
 
@@ -386,13 +387,19 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   // / Price table (partials/member-schedule-table.ejs) instead of their
   // designed Schedule Card (that card still lives on Design > Print).
   // Only the current page's members get their table computed.
-  const members = await scheduleMembers(filters);
+  // Only families teaching, assisting or with a student in a class this
+  // semester (see participatingMembers).
+  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const members = await participatingMembers(await scheduleMembers(filters), semesterId);
 
   const memberTypes = Array.isArray(memberType) ? memberType : [memberType];
   const allNames = (
-    await db
-      .prepare(`SELECT id, name FROM members WHERE active = 1 AND member_type IN (${memberTypes.map(() => '?').join(', ')})`)
-      .all(...memberTypes)
+    await participatingMembers(
+      await db
+        .prepare(`SELECT id, name, family_id FROM members WHERE active = 1 AND member_type IN (${memberTypes.map(() => '?').join(', ')})`)
+        .all(...memberTypes),
+      semesterId
+    )
   ).sort(byLastName);
 
   // A real request: "When you click on member schedules it should show a
@@ -411,7 +418,6 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   // the filter buttons." Each member is their designed Schedule Card
   // again (utils/memberScheduleCards.js), for the Filter popup's chosen
   // semester (the current default semester until one is picked).
-  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
   const pageCards = await memberScheduleCards(pageGroups.flatMap((g) => g.members), { semesterId });
   const cardByMemberId = new Map(pageCards.map((c) => [c.member.id, c]));
   const familySchedules = pageGroups.map((g) => ({ ...g, cards: g.members.map((m) => cardByMemberId.get(m.id)).filter(Boolean) }));
