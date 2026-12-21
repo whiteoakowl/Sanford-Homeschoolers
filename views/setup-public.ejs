@@ -92,9 +92,21 @@
                   highlight only lives on the Assignments page's own
                   roster (views/partials/setup-assignment-cards.ejs). %>
               <% t.members.forEach(function(m) { %>
-                <div class="team-member-row">
+                <div class="team-member-row setup-public-member-row">
                   <span class="team-member-avatar"><%= m.name.charAt(0).toUpperCase() %></span>
-                  <span class="team-member-name"><%= m.name %></span>
+                  <span class="setup-public-member-col">
+                    <span class="team-member-name"><%= m.name %></span>
+                    <%# A real request: "include the task they are assigned
+                        to. If they are not assigned to a task it should say
+                        please see your team leader." %>
+                    <% if (m.tasks.length) { %>
+                      <% m.tasks.forEach(function(task) { %>
+                        <span class="setup-public-task"><% if (task.number != null) { %><strong>Task <%= task.number %></strong><% if (task.description) { %> &middot; <% } %><% } %><%= task.description %></span>
+                      <% }); %>
+                    <% } else { %>
+                      <span class="setup-public-task setup-public-task-none">Please see your team leader</span>
+                    <% } %>
+                  </span>
                 </div>
               <% }); %>
             </div>

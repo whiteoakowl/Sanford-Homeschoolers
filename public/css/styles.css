@@ -8350,6 +8350,14 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .team-card-members { display: flex; flex-direction: column; }
 .team-member-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
 .team-member-row:first-child { border-top: none; }
+/* Setup/Cleanup quick link: each member's task(s) for the upcoming date,
+   or "Please see your team leader" when they have none. Wraps between
+   words so a long task never runs off the card. */
+.setup-public-member-row { align-items: flex-start; }
+.setup-public-member-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.setup-public-member-col .team-member-name { white-space: normal; }
+.setup-public-task { font-size: 0.78rem; line-height: 1.3; color: var(--text); overflow-wrap: normal; word-break: normal; }
+.setup-public-task-none { color: var(--muted-dark); font-style: italic; }
 
 /* Whole-line red highlight for a Setup/Cleanup team member marked absent
    today (routes/admin-setup.js and routes/setup.js's absentIds, same
