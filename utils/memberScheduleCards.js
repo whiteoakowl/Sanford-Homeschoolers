@@ -32,7 +32,23 @@ async function resolveScheduleSemester(raw) {
 // down to match. Returns { layout, height }, or null when the design
 // doesn't have two side-by-side day panels to stack.
 const STACK_GAP = 6;
-const STACK_GROW = 1.35;
+const STACK_GROW = 1.6;
+// A real request: "Member schedules. You can make the font size larger if
+// there is space. It just needs to fit clean in the space." The on-screen
+// cards start each day panel's print this much larger than the printed
+// card; the panel renderer (name-tag-render-core.js's fitCellText) still
+// shrinks any time, class or location that wouldn't fit its cell.
+const SCREEN_FONT_GROW = 1.3;
+const STACK_FONT_GROW = 1.75;
+function isDayPanel(el) {
+  return el && el.type === 'table' && el.tableStyle === 'cards' && !el.hidden;
+}
+function grownFont(el, grow) {
+  return Math.round((Number(el.fontSize) || 7) * grow * 10) / 10;
+}
+function screenLayout(template) {
+  return { ...template, elements: (template.elements || []).map((el) => (isDayPanel(el) ? { ...el, fontSize: grownFont(el, SCREEN_FONT_GROW) } : el)) };
+}
 function stackedLayout(template) {
   const elements = template.elements || [];
   const panels = elements
@@ -54,7 +70,7 @@ function stackedLayout(template) {
     if (!el) return el;
     // Every panel shares the same x/width, so followScheduleDays still
     // reads them in order (x, then y): first day on top.
-    if (panelIds.has(el.id)) return { ...el, x: left, width: right - left, y: top + order.get(el.id) * (panelH + STACK_GAP), height: panelH, fontSize: Math.round((Number(el.fontSize) || 7) * STACK_GROW * 10) / 10 };
+    if (panelIds.has(el.id)) return { ...el, x: left, width: right - left, y: top + order.get(el.id) * (panelH + STACK_GAP), height: panelH, fontSize: grownFont(el, STACK_FONT_GROW) };
     return el.y >= bottom - 1 ? { ...el, y: el.y + extra } : el;
   });
   return { layout: { ...template, elements: stacked }, height: CARD_HEIGHT + extra };
@@ -77,9 +93,10 @@ async function memberScheduleCards(members, { semesterId } = {}) {
   const scheduleByMember = await schedulesForMembers(members.map((m) => m.id), opts);
   const dataByMember = await scheduleCardDataForMembers(members, scheduleByMember, { ...opts, showRoles: true });
   const stacked = stackedLayout(template);
+  const onScreen = screenLayout(template);
   return members.map((m) => {
     const data = dataByMember[m.id];
-    const card = { member: m, html: NameTagRenderCore.renderBadgeLayout(template, data), bgCss };
+    const card = { member: m, html: NameTagRenderCore.renderBadgeLayout(onScreen, data), bgCss };
     if (stacked && (data.scheduleDays || []).length >= 2) {
       card.stackedHtml = NameTagRenderCore.renderBadgeLayout(stacked.layout, data);
       card.stackedHeight = stacked.height;

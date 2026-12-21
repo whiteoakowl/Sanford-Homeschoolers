@@ -587,8 +587,13 @@
         ' padding:0 ' + cellPad + 'px;' + (i > 0 ? ' border-left:1px solid ' + line + ';' : '') + (extra || '');
     }
     var titleStyle = 'font-size:' + (fs * 0.85) + 'px; font-weight:800; letter-spacing:0.03em; color:' + accent + '; white-space:nowrap;';
+    // A column title shrinks if a larger panel print would otherwise run
+    // it past its column (bold capitals with letter spacing run about a
+    // quarter wider than CHAR_W's average).
     function title(i, text) {
-      return '<span style="width:' + cols[i] + '; box-sizing:border-box; padding:0 ' + cellPad + 'px; text-align:' + (i === 2 ? 'center' : 'left') + '; ' + titleStyle + '">' + text + '</span>';
+      var room = innerW * COLS[i] - 2 * cellPad;
+      var size = Math.max(3, Math.round(Math.min(fs * 0.85, room / (text.length * CHAR_W * 1.3)) * 10) / 10);
+      return '<span style="width:' + cols[i] + '; box-sizing:border-box; padding:0 ' + cellPad + 'px; text-align:' + (i === 2 ? 'center' : 'left') + '; ' + titleStyle + ' font-size:' + size + 'px;">' + text + '</span>';
     }
     var titles =
       '<div style="flex:0 0 auto; display:flex; align-items:center; padding:0 ' + rowPad + 'px;">' +
@@ -627,9 +632,14 @@
       var classHtml;
       if (tag) {
         var tagSize = Math.max(3, Math.round(Math.min(fs * 0.75, rowH * 0.32) * 10) / 10);
-        var nameSize = fitCellText(cls, colW[1], 1, fs, rowH - tagSize * 1.6);
+        // The name wraps onto two lines (above the tag) rather than
+        // shrinking a long class name down to one tiny line.
+        var nameRoom = rowH - tagSize * 1.6;
+        var nameOne = fitCellText(cls, colW[1], 1, fs, nameRoom);
+        var nameWrap = nameOne < fs * 0.8;
+        var nameSize = nameWrap ? fitCellText(cls, colW[1], 2, fs, nameRoom) : nameOne;
         classHtml = '<span style="display:flex; flex-direction:column; align-items:flex-start; gap:' + (fs * 0.12) + 'px; min-width:0;">' +
-          '<span style="font-size:' + nameSize + 'px;' + oneLine + '">' + esc(cls) + '</span>' +
+          '<span style="font-size:' + nameSize + 'px;' + (nameWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span>' +
           '<span class="badge-role-tag" style="font-size:' + tagSize + 'px; font-weight:800; line-height:1.15; letter-spacing:0.03em; text-transform:uppercase; color:#ffffff; background:' + accent + '; border-radius:' + tagSize + 'px; padding:0 ' + (tagSize * 0.45) + 'px; white-space:nowrap;">' + esc(tag) + '</span></span>';
       } else {
         classHtml = '<span style="font-size:' + classSize + 'px;' + (classWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span>';
