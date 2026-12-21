@@ -20346,8 +20346,8 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.75rem;
-    row-gap: 0.25rem;
-    padding: 0.75rem;
+    row-gap: 0.5rem;
+    padding: 1rem 0.75rem;
     border-top: 1px solid rgba(28, 37, 48, 0.12);
   }
   .semester-list-table tbody tr:first-child { border-top: 0; }
@@ -20366,15 +20366,19 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
   }
   .semester-list-table .semester-actions-col form,
   .semester-list-table .semester-actions-col .btn-secondary { margin-left: 0; }
-  .semester-list-table .semester-edit-row > td { padding: 0.75rem; }
-  .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .semester-list-table .semester-edit-row > td { padding: 0.75rem 0.75rem 1.25rem; }
+  /* A real request: "Make sure there is adequate spacing between rows." */
+  .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; row-gap: 1.25rem; }
+  .semester-edit-row .member-form-grid label { display: flex; flex-direction: column; gap: 0.4rem; }
+  .semester-edit-row .member-form-grid label.checkbox-option { flex-direction: row; }
+  .semester-edit-row .semester-visibility { gap: 1.1rem; }
   .semester-edit-row .member-form-grid > * { min-width: 0; }
   .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
   .semester-edit-row .checkbox-option,
   .semester-edit-row .hint,
   .semester-edit-row .class-settings-lock-text,
   .semester-edit-row .class-settings-lock-desc { white-space: normal; overflow-wrap: break-word; min-width: 0; }
-  .semester-edit-row .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+  .semester-edit-row .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-top: 0.4rem; }
   .semester-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .semester-edit-actions > * { flex: 1 1 8rem; }
 }
