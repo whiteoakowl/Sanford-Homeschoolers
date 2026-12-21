@@ -20,6 +20,8 @@
     if (window.runBadgeAutoFit) window.runBadgeAutoFit(root);
     fit(root);
   }
+  // Cards swapped in later (Member Schedules' name grid) fit themselves too.
+  window.refitScheduleCards = refit;
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.tagName === 'DETAILS' && e.target.open) refit(e.target);
   }, true);

@@ -436,6 +436,17 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   const pageCards = await memberScheduleCards(openGroups.flatMap((g) => g.members), { semesterId });
   const cardByMemberId = new Map(pageCards.map((c) => [c.member.id, c]));
   const familySchedules = openGroups.map((g) => ({ ...g, cards: g.members.map((m) => cardByMemberId.get(m.id)).filter(Boolean) }));
+  // A real request: "When you click on a name the page should not refresh
+  // the schedule should simply appear." public/js/member-schedules-grid.js
+  // asks for just the opened family (?fragment=1) and swaps it in.
+  if (req.query.fragment === '1') {
+    return res.render('partials/member-schedule-families', {
+      familySchedules,
+      cardWidth: SCHEDULE_CARD_WIDTH,
+      cardHeight: SCHEDULE_CARD_HEIGHT,
+      printSemesterId: semesterId,
+    });
+  }
 
   res.render('admin-schedule', {
     title: 'Schedules',
@@ -1227,6 +1238,30 @@ router.get('/schedule/classregistrationlog/download.pdf', requireAdmin, async (r
 // filter the on-screen list uses (memberScheduleFilters), same shared
 // table (utils/memberScheduleOutput.js) - a real request: "the download
 // should be a pdf of exactly how it would also look when printing."
+// A real request: "the print and pdf button at the top of the page shows
+// the list of members, not their schedules." The Member Schedules name
+// list - every family's primary parent, A-Z by last name, in 3 columns -
+// for the same Filter and semester as the page (all pages, not just the
+// one on screen).
+async function scheduleNameListLocals(req) {
+  const { filters } = memberScheduleFilters(req);
+  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const groups = await groupMembersByPrimaryParent(await participatingMembers(await scheduleMembers(filters), semesterId));
+  const semester = semesters.find((x) => x.id === semesterId);
+  return { title: 'Member Schedules - Name List', names: groups.map((g) => g.primaryName), semesterTitle: semester ? semester.title : null };
+}
+
+router.get('/schedule/names/print', requireFullAdmin, async (req, res) => {
+  res.render('admin-schedule-names-print', await scheduleNameListLocals(req));
+});
+
+router.get('/schedule/names/download.pdf', requireFullAdmin, async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'admin-schedule-names-print', { ...(await scheduleNameListLocals(req)), isFullAdmin: res.locals.isFullAdmin });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', 'attachment; filename="member-schedules-name-list.pdf"');
+  res.send(pdf);
+});
+
 router.get('/schedule/export.csv', requireFullAdmin, async (req, res) => {
   await sendMemberSchedules(req, res, 'csv', { members: await memberScheduleOutputMembers(req), filenameBase: 'member-schedules' });
 });

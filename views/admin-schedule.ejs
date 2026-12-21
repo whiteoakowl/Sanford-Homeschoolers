@@ -271,8 +271,12 @@
                 schedule surface (partials/member-schedule-actions.ejs),
                 covering exactly this filtered list. %>
             <a class="icon-btn" href="/admin/schedule/export.csv<%= buildQuery({}) %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
-            <a class="icon-btn" href="/admin/schedule/download.pdf<%= buildQuery({}) %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-            <a class="icon-btn" href="/admin/schedule/print<%= buildQuery({}) %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <%# A real request: "the print and pdf button at the top of the
+                page shows the list of members, not their schedules" - the
+                name list (every page of it); each family's and member's own
+                Print/PDF prints schedules. %>
+            <a class="icon-btn" href="/admin/schedule/names/download.pdf<%= buildQuery({}) %>" aria-label="Download PDF of the name list" title="Download PDF of the name list"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+            <a class="icon-btn" href="/admin/schedule/names/print<%= buildQuery({}) %>" target="_blank" aria-label="Print the name list" title="Print the name list"><svg class="icon"><use href="#icon-printer"/></svg></a>
           </div>
         </div>
 
@@ -375,22 +379,8 @@
               <% }); }); %>
             </nav>
           <% } %>
-          <div class="ms-families" id="ms-open">
-            <% familySchedules.forEach(function(f) { %>
-              <details class="ms-family" open>
-                <summary>
-                  <span class="ms-family-name"><svg class="icon"><use href="#icon-user"/></svg> <%= f.primaryName %></span>
-                  <span class="ms-family-meta">
-                    <% if (f.familyName && f.primaryName !== f.familyName + ' Family') { %><span class="ms-family-label"><%= f.familyName %> Family</span><% } %>
-                    <span class="ms-family-count"><%= f.members.length %> member<%= f.members.length === 1 ? '' : 's' %></span>
-                    <svg class="icon ms-family-chevron"><use href="#icon-chevron-down"/></svg>
-                  </span>
-                </summary>
-                <div class="ms-family-body member-schedule-list">
-                  <%- include('partials/member-schedule-cards', { cards: f.cards, cardWidth: cardWidth, cardHeight: cardHeight, memberHref: function (m) { return '/admin/schedule/member/' + m.id + '/manage'; } }) %>
-                </div>
-              </details>
-            <% }); %>
+          <div class="ms-families" id="ms-open" aria-live="polite">
+            <%- include('partials/member-schedule-families', { familySchedules, cardWidth, cardHeight, printSemesterId: selectedSemesterId }) %>
           </div>
         <% } %>
 
@@ -406,6 +396,7 @@
   </main>
   <script src="/js/badge-autofit.js"></script>
   <script src="/js/schedule-card-fit.js"></script>
+  <script src="/js/member-schedules-grid.js"></script>
   <script src="/js/schedule.js"></script>
   <script src="/js/forum-editor.js"></script>
   <script src="/js/archive-select-toggle.js"></script>

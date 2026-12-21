@@ -267,13 +267,15 @@ test('Co-op Admin > Schedules > Member Schedules: shared table per member, and E
   assert.match(bySemester.text, new RegExp(`<option value="${f.semesterId}" selected>Fall 2026 #${f.n}</option>`));
   assert.match(bySemester.text, new RegExp(`Filter: [^<]*Fall 2026 #${f.n}`));
   assert.doesNotMatch(page.text, /schedule-card-grid/, 'the designed Schedule Card grid is replaced by the table');
-  // Export / PDF / Print side by side (next to Import), same order.
+  // Export / PDF / Print side by side (next to Import), same order. A
+  // later request: the top PDF/Print print the name list; each family's
+  // and member's own Print/PDF prints schedules.
   assert.match(
     page.text,
     new RegExp(
-      `href="/admin/schedule/export\\.csv\\?tab=members&amp;familyId=${f.familyId}" aria-label="Export CSV"[^>]*>.*?</a>\\s*` +
-        `<a class="icon-btn" href="/admin/schedule/download\\.pdf\\?tab=members&amp;familyId=${f.familyId}" aria-label="Download PDF"[^>]*>.*?</a>\\s*` +
-        `<a class="icon-btn" href="/admin/schedule/print\\?tab=members&amp;familyId=${f.familyId}" target="_blank" aria-label="Print"`
+      `href="/admin/schedule/export\\.csv\\?tab=members&amp;familyId=${f.familyId}" aria-label="Export CSV"[^>]*>.*?</a>[\\s\\S]*?` +
+        `<a class="icon-btn" href="/admin/schedule/names/download\\.pdf\\?tab=members&amp;familyId=${f.familyId}" aria-label="Download PDF of the name list"[^>]*>.*?</a>\\s*` +
+        `<a class="icon-btn" href="/admin/schedule/names/print\\?tab=members&amp;familyId=${f.familyId}" target="_blank" aria-label="Print the name list"`
     )
   );
 

@@ -6,14 +6,21 @@
   larger on a wide screen (easier to read) and shrinks it on a phone.
 
   locals: cards ([{ member, html, bgCss }]), cardWidth, cardHeight,
-          memberHref (optional function(member) -> link or null)
+          memberHref (optional function(member) -> link or null),
+          printSemesterId (optional - when given, each name gets its own
+          Print/PDF icons for that semester's card)
 %>
 <div class="member-schedule-cards">
   <% cards.forEach(function (c) { var href = (typeof memberHref === 'function') ? memberHref(c.member) : null; %>
     <div class="msc-card" data-member-id="<%= c.member.id %>">
       <%# The default card design has no name on it, so whose card it is
           sits just above it. %>
+      <% if (typeof printSemesterId !== 'undefined') { %><div class="msc-card-head"><% } %>
       <% if (href) { %><a class="msc-card-name" href="<%= href %>"><%= c.member.name %></a><% } else { %><span class="msc-card-name"><%= c.member.name %></span><% } %>
+      <% if (typeof printSemesterId !== 'undefined') { %>
+        <%- include('schedule-card-print-actions', { memberIds: [c.member.id], semesterId: printSemesterId, label: c.member.name + '\'s schedule' }) %>
+        </div>
+      <% } %>
       <div class="msc-fit<%= c.stackedHtml ? ' msc-wide' : '' %>" style="width:<%= Math.round(cardWidth * 1.25) %>px;">
         <div class="msc-fit-inner" style="width:<%= cardWidth %>px; height:<%= cardHeight %>px;">
           <%- include('name-tag-badge', { html: c.html, bgCss: c.bgCss, badgeWidth: cardWidth, badgeHeight: cardHeight }) %>

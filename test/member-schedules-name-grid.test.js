@@ -57,4 +57,27 @@ test('Member Schedules opens on a 3-column name grid of up to 90 primary parents
   const openSection = open.text.slice(open.text.indexOf('id="ms-open"'));
   assert.match(openSection, /Kid Grid004/);
   assert.doesNotMatch(openSection, /Kid Grid005/);
+
+  // A later request: clicking a name swaps the family in without a page
+  // reload - the page asks for just that family (?fragment=1).
+  const frag = await request(app).get(`/admin/schedule?tab=members&open=f${famIds[4]}&fragment=1`).set('Cookie', cookie);
+  assert.equal(frag.status, 200);
+  assert.doesNotMatch(frag.text, /<html|ms-name-grid/, 'only the family, not the whole page');
+  assert.match(frag.text, /Kid Grid004/);
+  // Print/PDF in the family's blue bar (both members) and beside each name (one member).
+  const forms = [...frag.text.matchAll(/<form method="POST" action="\/admin\/schedule\/print-cards"[\s\S]*?<\/form>/g)].map((m) => m[0]);
+  assert.equal(forms.length, 3, 'one for the family, one per member');
+  assert.equal([...forms[0].matchAll(/name="memberIds"/g)].length, 2);
+  assert.match(forms[0], /download\.pdf/);
+  assert.equal([...forms[1].matchAll(/name="memberIds"/g)].length, 1);
+
+  // The top Print/PDF print the name list, not schedules.
+  assert.match(res.text, /href="\/admin\/schedule\/names\/print\?/);
+  assert.match(res.text, /href="\/admin\/schedule\/names\/download\.pdf\?/);
+  const nameList = await request(app).get('/admin/schedule/names/print?tab=members').set('Cookie', cookie);
+  assert.equal(nameList.status, 200);
+  const printed = [...nameList.text.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+  assert.equal(printed.length, 95, 'every family, not just the page on screen');
+  assert.equal(printed[0], 'Pat Grid000');
+  assert.doesNotMatch(nameList.text, /Kid Grid000/);
 });

@@ -17714,6 +17714,16 @@ dialog form:has(.permission-section) > h3,
 .ms-name-link:hover, .ms-name-link:focus-visible { background: var(--brand-soft); }
 .ms-name-link.is-open { background: var(--brand-dark); color: var(--surface); }
 #ms-open { scroll-margin-top: 1rem; }
+#ms-open[aria-busy="true"] { opacity: 0.6; }
+/* Print/PDF icons beside each member's name and in the family's blue bar. */
+.msc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.msc-card-head .msc-card-name { min-width: 0; }
+.schedule-card-print-actions { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; flex-shrink: 0; }
+.schedule-card-print-actions .icon-btn { width: 2.1rem; height: 2.1rem; }
+.ms-family > summary .schedule-card-print-actions .icon-btn { background: var(--surface); color: var(--brand-dark); }
+/* Member Schedules' top Print/PDF: the name list in 3 columns. */
+.ms-names-print { columns: 3; column-gap: 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 11pt; }
+.ms-names-print li { padding: 0.2rem 0; break-inside: avoid; border-bottom: 1px solid #e5e7eb; }
 @media (max-width: 640px) {
   .ms-name-grid { column-gap: 0.3rem; padding: 0.6rem 0.4rem; }
   .ms-name-link { padding: 0.25rem 0.25rem; font-size: clamp(0.62rem, 2.75vw, 0.85rem); letter-spacing: -0.01em; }

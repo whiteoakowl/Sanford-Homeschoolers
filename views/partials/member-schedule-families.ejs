@@ -1,0 +1,25 @@
+<%#
+  The opened family on Member Schedules (views/admin-schedule.ejs) - also
+  rendered on its own (?fragment=1) so clicking a name in the name grid
+  swaps it in without reloading the page (public/js/member-schedules-
+  grid.js). The blue bar carries Print/PDF for the whole family; each
+  member's name carries Print/PDF for just them.
+
+  locals: familySchedules, cardWidth, cardHeight, printSemesterId
+%>
+<% familySchedules.forEach(function(f) { %>
+  <details class="ms-family" open>
+    <summary>
+      <span class="ms-family-name"><svg class="icon"><use href="#icon-user"/></svg> <%= f.primaryName %></span>
+      <%- include('schedule-card-print-actions', { memberIds: f.members.map(function (m) { return m.id; }), semesterId: printSemesterId, label: 'the ' + (f.familyName || f.primaryName) + ' family schedules' }) %>
+      <span class="ms-family-meta">
+        <% if (f.familyName && f.primaryName !== f.familyName + ' Family') { %><span class="ms-family-label"><%= f.familyName %> Family</span><% } %>
+        <span class="ms-family-count"><%= f.members.length %> member<%= f.members.length === 1 ? '' : 's' %></span>
+        <svg class="icon ms-family-chevron"><use href="#icon-chevron-down"/></svg>
+      </span>
+    </summary>
+    <div class="ms-family-body member-schedule-list">
+      <%- include('member-schedule-cards', { cards: f.cards, cardWidth: cardWidth, cardHeight: cardHeight, printSemesterId: printSemesterId, memberHref: function (m) { return '/admin/schedule/member/' + m.id + '/manage'; } }) %>
+    </div>
+  </details>
+<% }); %>

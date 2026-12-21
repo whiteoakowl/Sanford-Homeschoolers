@@ -1,0 +1,17 @@
+<%#
+  Print + PDF icons for one member's (or one family's) designed Schedule
+  Card(s) - a real request: "Add a pdf and print icon next to each
+  members name and it will print that singular members schedule" and,
+  in the family's blue bar, "print the whole families schedules." Posts
+  to the same Schedule Card print routes Design > Print uses (routes/
+  admin-schedule.js's /schedule/print-cards), for the semester being
+  viewed. public/js/csrf.js adds the token on submit.
+
+  locals: memberIds (array), semesterId (or null), label (who it prints)
+%>
+<form method="POST" action="/admin/schedule/print-cards" target="_blank" class="schedule-card-print-actions">
+  <% memberIds.forEach(function (id) { %><input type="hidden" name="memberIds" value="<%= id %>" /><% }); %>
+  <% if (semesterId) { %><input type="hidden" name="semesterId" value="<%= semesterId %>" /><% } %>
+  <button type="submit" class="icon-btn" aria-label="Print <%= label %>" title="Print <%= label %>"><svg class="icon"><use href="#icon-printer"/></svg></button>
+  <button type="submit" formaction="/admin/schedule/print-cards/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF of <%= label %>" title="Download PDF of <%= label %>"><svg class="icon"><use href="#icon-pdf"/></svg></button>
+</form>
