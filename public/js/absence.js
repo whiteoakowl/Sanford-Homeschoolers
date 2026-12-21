@@ -50,6 +50,42 @@
     });
   }
 
+  // More than one Class Date: each added row is another sessionDate
+  // input; the first row stays and can't be removed.
+  const datesBox = document.getElementById('absence-dates');
+  const addDateBtn = document.getElementById('absence-add-date');
+  const MAX_DATES = 10;
+  function dateRows() {
+    return datesBox ? Array.from(datesBox.querySelectorAll('.absence-date-row')) : [];
+  }
+  function syncDateRows() {
+    const rows = dateRows();
+    rows.forEach((row, i) => {
+      row.querySelector('input').setAttribute('aria-label', 'Class date ' + (i + 1));
+    });
+    if (addDateBtn) addDateBtn.hidden = rows.length >= MAX_DATES;
+  }
+  if (datesBox && addDateBtn) {
+    addDateBtn.addEventListener('click', () => {
+      const rows = dateRows();
+      const row = rows[rows.length - 1].cloneNode(true);
+      const input = row.querySelector('input');
+      input.removeAttribute('id');
+      input.removeAttribute('required');
+      input.value = '';
+      datesBox.insertBefore(row, addDateBtn);
+      syncDateRows();
+      input.focus();
+    });
+    datesBox.addEventListener('click', (e) => {
+      const btn = e.target.closest('.absence-date-remove');
+      if (!btn) return;
+      btn.closest('.absence-date-row').remove();
+      syncDateRows();
+    });
+    syncDateRows();
+  }
+
   form.addEventListener('submit', (e) => {
     const visibleGroup = document.querySelector('.absence-children-group:not([hidden])');
     const checked = visibleGroup ? visibleGroup.querySelectorAll('input[type="checkbox"]:checked') : [];

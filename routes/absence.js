@@ -11,6 +11,9 @@ const { unassignMemberTasksForDate } = require('../utils/setup');
 // Generous cap for real use (a parent reporting for several kids, or
 // retrying after a typo) that still stops a script from hammering this
 // public, no-login endpoint with repeated attendance-record writes.
+// Most dates one Absence/Late form can cover at once.
+const MAX_DATES = 10;
+
 const submitLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 10 });
 
 // A real request: "Quicklinks have been created for member to quickly
@@ -33,7 +36,7 @@ router.get('/absence', async (req, res) => {
     parents: await activeParentAndAdminOptions(),
     childrenByParent: await familyGroupsByMember(),
     result: null,
-    formValues: { type: 'absence', parentId: '', studentIds: [], sessionDate: '', reasonCategory: '', reason: '' },
+    formValues: { type: 'absence', parentId: '', studentIds: [], sessionDates: [''], reasonCategory: '', reason: '' },
     fromKiosk: isFromKiosk(req),
   });
 });
@@ -45,7 +48,7 @@ router.post('/absence/submit', async (req, res) => {
       title: 'Absence/Late Form',
       parents: await activeParentAndAdminOptions(),
       childrenByParent: await familyGroupsByMember(),
-      formValues: { type: 'absence', parentId: '', studentIds: [], sessionDate: '', reasonCategory: '', reason: '' },
+      formValues: { type: 'absence', parentId: '', studentIds: [], sessionDates: [''], reasonCategory: '', reason: '' },
       result: { ok: false, message: 'Too many submissions from this device. Please wait a few minutes and try again.' },
       fromKiosk,
     });
@@ -55,7 +58,11 @@ router.post('/absence/submit', async (req, res) => {
   const type = req.body.type === 'late' ? 'late' : 'absence';
   const parentId = parseInt(req.body.parentId, 10);
   const studentIds = [].concat(req.body.studentIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
-  const sessionDate = (req.body.sessionDate || '').trim();
+  // A real request: "Be able to select more than one date on the absence
+  // form. It will appear on the absence log as seperate entries." Every
+  // chosen date (duplicates dropped, up to MAX_DATES) is recorded on its
+  // own, exactly as if the form had been sent once per date.
+  const sessionDates = [...new Set([].concat(req.body.sessionDate || []).map((d) => String(d).trim()).filter(Boolean))].slice(0, MAX_DATES);
   const reasonCategory = ['personal', 'medical'].includes(req.body.reasonCategory) ? req.body.reasonCategory : null;
   const reason = (req.body.reason || '').trim() || null;
 
@@ -65,7 +72,7 @@ router.post('/absence/submit', async (req, res) => {
     type,
     parentId: req.body.parentId || '',
     studentIds,
-    sessionDate,
+    sessionDates: sessionDates.length ? sessionDates : [''],
     reasonCategory: req.body.reasonCategory || '',
     reason: req.body.reason || '',
   };
@@ -84,91 +91,99 @@ router.post('/absence/submit', async (req, res) => {
   }
   if (students.length === 0) return fail('Please select at least one name.');
 
-  if (!isValidISODate(sessionDate)) return fail('Please choose a class date.');
+  if (sessionDates.length === 0 || !sessionDates.every(isValidISODate)) return fail('Please choose a class date.');
+  sessionDates.sort();
   if (!reasonCategory) return fail('Please select Personal or Medical.');
 
-  const namesRecorded = [];
+  // { date, names } for each date at least one student was recorded on.
+  const recorded = [];
 
-  for (const student of students) {
-    const rosters = await getMemberRostersForDate(student.id, sessionDate);
-    if (rosters.length === 0) continue;
+  for (const sessionDate of sessionDates) {
+    const namesForDate = [];
+    for (const student of students) {
+      const rosters = await getMemberRostersForDate(student.id, sessionDate);
+      if (rosters.length === 0) continue;
 
-    const status = type === 'late' ? 'late' : 'absent';
-    for (const roster of rosters) {
-      // A real request: "if someone is manually marked absent after
-      // checking in it should mark them absent everywhere." This used
-      // to skip a roster entirely once its attendance row already read
-      // 'present' - meant to protect a real same-day check-in from
-      // being "yanked" by a stale/mistaken form, but it also silently
-      // dropped the submission outright: no attendance row ever
-      // actually flipped to absent/late, so it never showed up as
-      // absent anywhere that reads live attendance (Setup/Cleanup's
-      // absentMemberIdsForDate, the Floater board), and - since the
-      // absence_submissions insert below sat on the same, now-skipped
-      // code path - it never even reached the Attendance page's own
-      // Alerts box or the Home dashboard's Alert Log (utils/alerts.js's
-      // absenceFormAlertsForDay/absenceFormSubmissionsForRoster, both
-      // read a live attendance row with source = 'absence_form'). A
-      // manually-submitted absence/late now always overrides whatever
-      // the live attendance row currently says, present or not.
-      const existing = await db
-        .prepare('SELECT * FROM attendance WHERE member_id = ? AND roster_id = ? AND session_date = ?')
-        .get(student.id, roster.id, sessionDate);
+      const status = type === 'late' ? 'late' : 'absent';
+      for (const roster of rosters) {
+        // A real request: "if someone is manually marked absent after
+        // checking in it should mark them absent everywhere." This used
+        // to skip a roster entirely once its attendance row already read
+        // 'present' - meant to protect a real same-day check-in from
+        // being "yanked" by a stale/mistaken form, but it also silently
+        // dropped the submission outright: no attendance row ever
+        // actually flipped to absent/late, so it never showed up as
+        // absent anywhere that reads live attendance (Setup/Cleanup's
+        // absentMemberIdsForDate, the Floater board), and - since the
+        // absence_submissions insert below sat on the same, now-skipped
+        // code path - it never even reached the Attendance page's own
+        // Alerts box or the Home dashboard's Alert Log (utils/alerts.js's
+        // absenceFormAlertsForDay/absenceFormSubmissionsForRoster, both
+        // read a live attendance row with source = 'absence_form'). A
+        // manually-submitted absence/late now always overrides whatever
+        // the live attendance row currently says, present or not.
+        const existing = await db
+          .prepare('SELECT * FROM attendance WHERE member_id = ? AND roster_id = ? AND session_date = ?')
+          .get(student.id, roster.id, sessionDate);
 
-      if (existing) {
-        await db
-          .prepare(`UPDATE attendance SET status = ?, source = 'absence_form', reason_category = ?, reason_text = ?, recorded_at = now_text() WHERE id = ?`)
-          .run(status, reasonCategory, reason, existing.id);
-      } else {
+        if (existing) {
+          await db
+            .prepare(`UPDATE attendance SET status = ?, source = 'absence_form', reason_category = ?, reason_text = ?, recorded_at = now_text() WHERE id = ?`)
+            .run(status, reasonCategory, reason, existing.id);
+        } else {
+          await db
+            .prepare(
+              `INSERT INTO attendance (member_id, roster_id, session_date, status, source, reason_category, reason_text)
+               VALUES (?, ?, ?, ?, 'absence_form', ?, ?)`
+            )
+            .run(student.id, roster.id, sessionDate, status, reasonCategory, reason);
+        }
+
+        // A separate, append-only record of this submission - see the
+        // absence_submissions migration's own comment. Unlike the
+        // attendance row just written above, this one is never touched
+        // again (in particular, never overwritten if the member later
+        // checks in for real), so admin-logs.js's Absence/Late tab can
+        // still show it happened even after that.
         await db
           .prepare(
-            `INSERT INTO attendance (member_id, roster_id, session_date, status, source, reason_category, reason_text)
-             VALUES (?, ?, ?, ?, 'absence_form', ?, ?)`
+            `INSERT INTO absence_submissions (member_id, roster_id, session_date, status, reason_category, reason_text)
+             VALUES (?, ?, ?, ?, ?, ?)`
           )
           .run(student.id, roster.id, sessionDate, status, reasonCategory, reason);
       }
 
-      // A separate, append-only record of this submission - see the
-      // absence_submissions migration's own comment. Unlike the
-      // attendance row just written above, this one is never touched
-      // again (in particular, never overwritten if the member later
-      // checks in for real), so admin-logs.js's Absence/Late tab can
-      // still show it happened even after that.
-      await db
-        .prepare(
-          `INSERT INTO absence_submissions (member_id, roster_id, session_date, status, reason_category, reason_text)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        )
-        .run(student.id, roster.id, sessionDate, status, reasonCategory, reason);
+      // A real request: "if someone submits an absence form and they are
+      // currently assigned as a floater, it should automatically unassign
+      // them... [and] unassign them to their floater positions" even
+      // after already checking in, "including setup/cleanup."
+      await unassignMemberForDate(sessionDate, student.id);
+      await unassignMemberTasksForDate(sessionDate, student.id);
+
+      namesForDate.push(student.name);
     }
-
-    // A real request: "if someone submits an absence form and they are
-    // currently assigned as a floater, it should automatically unassign
-    // them... [and] unassign them to their floater positions" even
-    // after already checking in, "including setup/cleanup."
-    await unassignMemberForDate(sessionDate, student.id);
-    await unassignMemberTasksForDate(sessionDate, student.id);
-
-    namesRecorded.push(student.name);
+    if (namesForDate.length) recorded.push({ date: sessionDate, names: namesForDate });
   }
 
-  if (namesRecorded.length === 0) {
-    return fail(`None of the selected students are on a roster meeting on ${formatDateLabel(sessionDate)}.`);
+  if (recorded.length === 0) {
+    return fail(`None of the selected students are on a roster meeting on ${sessionDates.map(formatDateLabel).join(', ')}.`);
   }
 
   const label = type === 'late' ? 'Late notice' : 'Absence';
-  const message = `${label} recorded for ${namesRecorded.join(', ')} on ${formatDateLabel(sessionDate)}.`;
+  const message = recorded.map((r) => `${label} recorded for ${r.names.join(', ')} on ${formatDateLabel(r.date)}.`).join(' ');
+  const skipped = sessionDates.filter((d) => !recorded.some((r) => r.date === d));
+  const skippedNote = skipped.length ? ` No class meets on ${skipped.map(formatDateLabel).join(', ')} for the selected students.` : '';
 
   res.render('absence', {
     title: 'Absence/Late Form',
     parents,
     childrenByParent,
-    formValues: { type: 'absence', parentId: '', studentIds: [], sessionDate: '', reasonCategory: '', reason: '' },
+    formValues: { type: 'absence', parentId: '', studentIds: [], sessionDates: [''], reasonCategory: '', reason: '' },
     // redirectHome only actually fires the auto-navigate-to-/kiosk
     // behavior when fromKiosk is also true (views/absence.ejs's own
     // data-redirect-home) - a standalone Quick Link submission just
     // leaves the success message showing instead.
-    result: { ok: true, message, redirectHome: true },
+    result: { ok: true, message: message + skippedNote, redirectHome: true },
     fromKiosk,
   });
 });

@@ -20687,3 +20687,14 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   .approvals-table .roster-name-col { max-width: none; }
   .approvals-table .actions-cell { padding-top: 0.5rem; }
 }
+
+/* Absence/Late Form: one row per Class Date, with a remove button on
+   every row after the first and an Add Another Date button below. */
+.absence-dates { display: flex; flex-direction: column; gap: 0.5rem; }
+.absence-date-row { display: flex; align-items: center; gap: 0.5rem; }
+.absence-date-row input[type="date"] { flex: 1; min-width: 0; }
+/* The first date can't be removed; its button keeps its space so every
+   date box lines up. */
+.absence-date-row:first-child .absence-date-remove { visibility: hidden; }
+.absence-add-date { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.absence-add-date .icon { width: 1rem; height: 1rem; }
