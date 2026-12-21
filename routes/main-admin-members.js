@@ -408,7 +408,7 @@ router.get('/', async (req, res) => {
   // Type, grade, age, family, member and semester (utils/memberFilters.js).
   const memberFilters = memberFiltersLib.parseMemberFilters(req.query);
   let withRosters = (await membersWithDetails())
-    .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
+    .filter((m) => (showArchived ? Number(m.active) === 0 && !m.pending_approval : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
   withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFilters);
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
@@ -453,7 +453,7 @@ router.get('/', async (req, res) => {
   // this same tab (active/archived), not just withRosters/the current
   // page, so picking a name the current filter already excludes is still
   // possible (same reasoning the Family dropdown above already follows).
-  const allMemberNames = await db.prepare('SELECT id, name FROM members WHERE active = ? ORDER BY LOWER(name)').all(showArchived ? 0 : 1);
+  const allMemberNames = await db.prepare('SELECT id, name FROM members WHERE active = ? AND NOT pending_approval ORDER BY LOWER(name)').all(showArchived ? 0 : 1);
 
   // A real request: "Member count should be on member page as well" -
   // the same counts card the Homepage shows (utils/memberCounts.js), on
@@ -518,7 +518,7 @@ router.get('/print', async (req, res) => {
   const showArchived = req.query.archived === '1';
 
   let withRosters = (await membersWithDetails())
-    .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
+    .filter((m) => (showArchived ? Number(m.active) === 0 && !m.pending_approval : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
   withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFiltersLib.parseMemberFilters(req.query));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
@@ -553,7 +553,7 @@ router.get('/download.pdf', async (req, res) => {
   const showArchived = req.query.archived === '1';
 
   let withRosters = (await membersWithDetails())
-    .filter((m) => (showArchived ? Number(m.active) === 0 : Number(m.active) === 1))
+    .filter((m) => (showArchived ? Number(m.active) === 0 && !m.pending_approval : Number(m.active) === 1))
     .map((m) => ({ ...m, age: ageFromBirthday(m.birthday), birthdayLabel: m.birthday ? formatDateNumeric(m.birthday) : null }));
   withRosters = await memberFiltersLib.applyMemberFilters(withRosters, memberFiltersLib.parseMemberFilters(req.query));
   if (q) withRosters = withRosters.filter((m) => m.name.toLowerCase().includes(q));
@@ -590,7 +590,7 @@ router.get('/export.csv', async (req, res) => {
   const showArchived = req.query.archived === '1';
   let members = (await membersWithDetails()).map((m) => ({ ...m, age: ageFromBirthday(m.birthday) }));
   members = await memberFiltersLib.applyMemberFilters(members, memberFiltersLib.parseMemberFilters(req.query));
-  if (showArchived) members = members.filter((m) => Number(m.active) === 0);
+  if (showArchived) members = members.filter((m) => Number(m.active) === 0 && !m.pending_approval);
   const lines = memberImport.buildMembersExportCsvLines(members);
   sendCsv(res, `${showArchived ? 'archive' : 'members'}${typeFilter ? '-' + typeFilter : ''}.csv`, lines);
 });

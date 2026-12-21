@@ -555,15 +555,18 @@
         <p class="roster-empty">No membership requests awaiting approval.</p>
       <% } else { %>
         <div class="roster-scroll">
-          <table class="roster-table condensed-table">
+          <%# A real report: a spam request's name was one long unbroken
+              string, which pushed Approve/Deny/Delete off the screen. Long
+              text wraps, and on a phone each request is its own block. %>
+          <table class="roster-table condensed-table approvals-table">
             <thead><tr><th>Primary Parent</th><th>Email</th><th>Family</th><th>Requested</th><th></th></tr></thead>
             <tbody>
               <% pending.forEach(function(p) { %>
                 <tr>
-                  <td class="roster-name-col"><a href="/main-admin/members/<%= p.memberId %>/edit"><%= p.primaryParentName %></a></td>
-                  <td><%= p.email %></td>
-                  <td><%= p.familyName || '—' %></td>
-                  <td><%= p.requestedAtLabel %></td>
+                  <td class="roster-name-col" data-label="Primary Parent"><a href="/main-admin/members/<%= p.memberId %>/edit"><%= p.primaryParentName %></a></td>
+                  <td data-label="Email"><%= p.email %></td>
+                  <td data-label="Family"><%= p.familyName || '—' %></td>
+                  <td data-label="Requested"><%= p.requestedAtLabel %></td>
                   <td class="actions-cell">
                     <div class="actions-btn-row">
                       <% var answersId = typeof applicationSubmissionIds !== 'undefined' && applicationSubmissionIds ? applicationSubmissionIds[p.memberId] : null; %>

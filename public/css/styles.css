@@ -20650,3 +20650,19 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   margin-bottom: 1rem;
 }
 .schedule-semester-pick select { width: auto; min-width: 0; max-width: 100%; }
+
+/* Main Admin > Members > Membership Requests. Long names, emails and
+   family names wrap instead of pushing Approve/Deny/Delete off screen;
+   on a phone each request is a stacked block. */
+.approvals-table td { overflow-wrap: anywhere; word-break: break-word; }
+.approvals-table .roster-name-col { max-width: 18rem; }
+.approvals-table .roster-name-col, .approvals-table .roster-name-col a { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .approvals-table, .approvals-table tbody, .approvals-table tr, .approvals-table td { display: block; width: 100%; }
+  .approvals-table thead { display: none; }
+  .approvals-table tr { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .approvals-table td { border: 0; padding: 0.2rem 0; max-width: none; }
+  .approvals-table td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted, #5b6472); }
+  .approvals-table .roster-name-col { max-width: none; }
+  .approvals-table .actions-cell { padding-top: 0.5rem; }
+}

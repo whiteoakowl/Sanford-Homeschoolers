@@ -538,8 +538,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const code = await generateMemberCode(tx);
       const info = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, email, phone, family_id, is_primary_parent, address, address2, city, state, zip, photo_path, sms_consent, sms_consent_at)
-           VALUES (?, ?, ?, 'parent', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, email, phone, family_id, is_primary_parent, address, address2, city, state, zip, photo_path, sms_consent, sms_consent_at, active, pending_approval)
+           VALUES (?, ?, ?, 'parent', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 0, true)`
         )
         .run(fullName, code, code, email, phone || null, familyId, address || null, address2 || null, city || null, state || null, zip || null, primaryPhotoPath, smsOptIn, smsOptIn ? new Date().toISOString() : null);
       member = await tx.prepare('SELECT * FROM members WHERE id = ?').get(info.lastInsertRowid);
@@ -578,8 +578,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const aZip = sameAddress ? zip : (a.zip || '').trim();
       const aInfo = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, family_id, email, phone, is_primary_parent, address, address2, city, state, zip, photo_path)
-           VALUES (?, ?, ?, 'parent', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, family_id, email, phone, is_primary_parent, address, address2, city, state, zip, photo_path, active, pending_approval)
+           VALUES (?, ?, ?, 'parent', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 0, true)`
         )
         .run(
           `${a.firstName.trim()} ${a.lastName.trim()}`,
@@ -616,8 +616,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const childCode = await generateMemberCode(tx);
       const childInfo = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, family_id, birthday, medical_notes, photo_path)
-           VALUES (?, ?, ?, 'student', ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, family_id, birthday, medical_notes, photo_path, active, pending_approval)
+           VALUES (?, ?, ?, 'student', ?, ?, ?, ?, 0, true)`
         )
         .run(
           `${c.firstName.trim()} ${c.lastName.trim()}`,
