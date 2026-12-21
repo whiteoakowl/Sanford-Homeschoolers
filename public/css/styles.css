@@ -20330,16 +20330,51 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .ph-banner-home .ph-title.portal-hello { margin: 0; text-align: center; }
 
 /* Semester list + edit form fit a phone screen with no sideways scroll
-   (a real request: "Semester editing should all fit in mobile view"). */
-@media (max-width: 700px) {
-  .semester-list-table { width: 100%; table-layout: auto; }
-  .semester-list-table th, .semester-list-table td { white-space: normal; overflow-wrap: break-word; }
-  .semester-list-table tbody tr:not(.semester-edit-row) > td:nth-child(3) { white-space: nowrap; }
-  .semester-list-table .semester-actions-col { white-space: nowrap; width: 1%; }
-  .semester-list-table .semester-edit-row > td { padding-left: 0.5rem; padding-right: 0.5rem; }
+   (a real request: "Semester editing should all fit in mobile view", and
+   again: "Semester settings should all fit on mobile screen" - a phone
+   with larger system text still pushed the table columns past the edge).
+   On a phone each semester is its own stacked block instead of a table
+   row: title with the archive/delete buttons beside it, then Days and
+   Fees Due on their own labeled lines, then the edit form full width. */
+@media (max-width: 640px) {
+  .semester-list-table,
+  .semester-list-table tbody,
+  .semester-list-table tr,
+  .semester-list-table td { display: block; width: auto; }
+  .semester-list-table thead { display: none; }
+  .semester-list-table tbody tr:not(.semester-edit-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    padding: 0.75rem;
+    border-top: 1px solid rgba(28, 37, 48, 0.12);
+  }
+  .semester-list-table tbody tr:first-child { border-top: 0; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .semester-list-table .semester-edit-row > td { border: 0; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td:first-child { grid-column: 1; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td[data-label] { grid-column: 1; }
+  .semester-list-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--ink); }
+  .semester-list-table .semester-actions-col {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    display: flex;
+    gap: 0.3rem;
+    width: auto;
+  }
+  .semester-list-table .semester-actions-col form,
+  .semester-list-table .semester-actions-col .btn-secondary { margin-left: 0; }
+  .semester-list-table .semester-edit-row > td { padding: 0.75rem; }
   .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
-  .semester-edit-row .checkbox-option, .semester-edit-row .hint { white-space: normal; }
+  .semester-edit-row .member-form-grid > * { min-width: 0; }
+  .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .semester-edit-row .checkbox-option,
+  .semester-edit-row .hint,
+  .semester-edit-row .class-settings-lock-text,
+  .semester-edit-row .class-settings-lock-desc { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+  .semester-edit-row .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
   .semester-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .semester-edit-actions > * { flex: 1 1 8rem; }
 }
