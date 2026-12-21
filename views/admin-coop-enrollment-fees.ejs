@@ -118,6 +118,21 @@
             <div class="enrollment-fee-actions"><button type="submit" class="primary-btn">Add Policy</button></div>
           </form>
         </section>
+
+        <section class="manage-section enrollment-setup-admin no-print" id="setup-options">
+          <h2>Setup/Cleanup - <%= semesterLabel %></h2>
+          <p class="hint">Shown at the bottom of the form, above the signature. Families check all that apply; it's optional. Their picks show on their signed form.</p>
+          <form method="POST" action="/admin/coop-accounting/enrollment-fees/setup-options" class="stack-form">
+            <input type="hidden" name="semesterId" value="<%= selectedSemesterId %>" />
+            <label>Question
+              <input type="text" name="question" value="<%= setupSection.question %>" maxlength="300" />
+            </label>
+            <label>Options (one per line; leave empty to hide this section)
+              <textarea name="options" rows="6"><%= setupSection.options.join('\n') %></textarea>
+            </label>
+            <div class="enrollment-fee-actions"><button type="submit" class="primary-btn">Save</button></div>
+          </form>
+        </section>
       <% } else { %>
         <p class="hint no-print">Choose a semester to set up its enrollment fee.</p>
       <% } %>

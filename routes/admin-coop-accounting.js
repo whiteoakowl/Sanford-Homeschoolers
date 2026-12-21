@@ -60,6 +60,7 @@ async function pageLocals(req) {
   return {
     title: 'Co-op Enrollment Fee and Policies',
     policies: await fees.listPolicies(semesterId),
+    setupSection: await fees.getSetupSection(semesterId),
     semesters,
     selectedSemesterId: semesterId,
     semesterLabel: semester ? semester.title : 'All Semesters',
@@ -155,6 +156,15 @@ router.post('/coop-accounting/enrollment-fees/policies/:id/delete', requireAdmin
   if (!policy) return res.redirect(back('', 'error', 'That policy was not found.'));
   await fees.deletePolicy(policy.id);
   res.redirect(back(policy.semester_id, 'notice', 'Policy deleted.') + '#policies');
+});
+
+// The form's Setup/Cleanup section: its question and options (one per
+// line) for this semester.
+router.post('/coop-accounting/enrollment-fees/setup-options', requireAdmin, async (req, res) => {
+  const semesterId = parseInt(req.body.semesterId, 10);
+  if (!semesterId || !(await db.prepare('SELECT 1 FROM semesters WHERE id = ?').get(semesterId))) return res.redirect(back('', 'error', 'Choose a semester first.'));
+  await fees.saveSetupSection(semesterId, { question: req.body.question, optionsText: req.body.options });
+  res.redirect(back(semesterId, 'notice', 'Setup/Cleanup options saved.') + '#setup-options');
 });
 
 // A family's signed policy form, read-only.

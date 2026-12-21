@@ -19309,6 +19309,11 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .enrollment-policy-initials { margin-left: auto; min-width: 3.5rem; padding: 0 0.4rem; border-bottom: 1.5px solid #333; text-align: center; font-family: 'Pinyon Script', cursive; font-size: 1.4rem; line-height: 1.3; color: #1a3a6b; }
 .enrollment-policy-check:not(.is-checked) .enrollment-policy-initials { color: transparent; }
 .enrollment-signature { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.75rem; }
+/* Co-op Enrollment Fee form: the Setup/Cleanup preferences (check all that apply). */
+.enrollment-setup-choices { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.6rem; }
+.enrollment-setup-question { margin: 0; font-weight: 600; }
+.enrollment-setup-choices.is-signed h3 { margin: 0; font-size: 1rem; }
+.enrollment-setup-choices.is-signed ul { margin: 0; padding-left: 1.25rem; }
 .enrollment-signature legend { font-weight: 700; padding: 0 0.3rem; }
 .enrollment-signature label { display: grid; gap: 0.25rem; }
 .enrollment-signature-select option { font-size: 1.2rem; }

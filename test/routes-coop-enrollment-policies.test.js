@@ -234,3 +234,56 @@ test('paid by hand before signing: the family is still asked to sign, and signin
     .send({ _csrf: extractCsrf(form.text), policyIds: [p1], signatureName: 'Pat Doe', signatureStyle: 'print', signedDate: '2026-12-14' });
   assert.equal(res.headers.location, '/accounting?policies=submitted');
 });
+
+// A real request: "Co-op enrollment fee form. At the bottom of the form add
+// setup/cleanup section. Ask which setup/position would you prefer? Check
+// all that apply. Be able to customize the options in the editor."
+test('the form ends with a Setup/Cleanup check-all-that-apply section the editor customizes; picks show on the signed form', async () => {
+  const semesterId = (await db.prepare('INSERT INTO semesters (title) VALUES (?) RETURNING id').get('Setup Pref Fall')).id;
+  await fees.addPolicy(semesterId, { title: 'Attendance', description: '' });
+  const fam = await familyWithLogin(semesterId);
+  await fees.saveSettings(semesterId, { enabled: true, description: 'Fee', amountCents: 4000, dueDate: '2099-01-01', lockUnpaid: false });
+  await fees.runForSemester(semesterId);
+  const charge = await db.prepare("SELECT id FROM payment_charges WHERE source_type = 'coop_enrollment_fee' AND member_id = ?").get(fam.parentId);
+
+  // The standard options until the editor changes them.
+  const form = await request(app).get(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie);
+  assert.match(form.text, /Which setup\/cleanup position would you prefer\? Check all that apply\./);
+  for (const opt of fees.DEFAULT_SETUP_OPTIONS) assert.ok(form.text.includes(`value="${opt}"`), opt);
+  assert.ok(form.text.indexOf('name="setupChoices"') < form.text.indexOf('<legend>Signature</legend>'), 'just above the signature');
+
+  // The editor's own options.
+  const cookie = await loginAsAdmin();
+  const page = await request(app).get(`/admin/coop-accounting/enrollment-fees?semesterId=${semesterId}`).set('Cookie', cookie);
+  assert.match(page.text, /id="setup-options"/);
+  assert.match(page.text, /8:30am Setup\n1pm Cleanup/);
+  const save = await request(app)
+    .post('/admin/coop-accounting/enrollment-fees/setup-options')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ _csrf: extractCsrf(page.text), semesterId, question: 'Pick your jobs', options: '8:30am Setup\r\n\r\nLunch Helper\r\n' });
+  assert.equal(save.status, 302);
+  assert.deepEqual((await fees.getSetupSection(semesterId)).options, ['8:30am Setup', 'Lunch Helper']);
+
+  const form2 = await request(app).get(`/accounting/enrollment-policies/${charge.id}`).set('Cookie', fam.cookie);
+  assert.match(form2.text, /Pick your jobs/);
+  assert.ok(form2.text.includes('value="Lunch Helper"'));
+  assert.ok(!form2.text.includes('value="2pm Cleanup"'));
+
+  const policies = await fees.listPolicies(semesterId);
+  await request(app)
+    .post(`/accounting/enrollment-policies/${charge.id}`)
+    .set('Cookie', fam.cookie)
+    .type('form')
+    .send({ _csrf: extractCsrf(form2.text), policyIds: policies.map((p) => p.id), setupChoices: ['Lunch Helper', 'Not An Option'], signatureName: 'Jane Policy', signatureStyle: 'print', signedDate: '2026-12-21' });
+  const agreement = await fees.getAgreement(semesterId, fam.parentId);
+  assert.deepEqual(agreement.setupChoices, ['Lunch Helper'], 'only offered options are saved');
+  const signed = await request(app).get(`/admin/coop-accounting/enrollment-fees/signed/${semesterId}/${fam.parentId}`).set('Cookie', cookie);
+  assert.match(signed.text, /Setup\/Cleanup Preferences/);
+  assert.match(signed.text, /<li>Lunch Helper<\/li>/);
+
+  // An empty list (the form then hides the section) stays empty, not the
+  // standard options again.
+  await fees.saveSetupSection(semesterId, { question: '', optionsText: '' });
+  assert.deepEqual((await fees.getSetupSection(semesterId)).options, []);
+});

@@ -7,6 +7,14 @@
     </li>
   <% }); %>
 </ol>
+<% if (agreement.setupChoices && agreement.setupChoices.length) { %>
+  <div class="enrollment-setup-choices is-signed">
+    <h3>Setup/Cleanup Preferences</h3>
+    <ul>
+      <% agreement.setupChoices.forEach(function(c) { %><li><%= c %></li><% }); %>
+    </ul>
+  </div>
+<% } %>
 <div class="enrollment-signature is-signed">
   <div class="enrollment-signature-preview" style="font-family: <%= agreement.style.font %>"><%= agreement.signature_name %></div>
   <p class="hint">Signed by <%= agreement.signature_name %> on <%= agreement.signedLabel %></p>

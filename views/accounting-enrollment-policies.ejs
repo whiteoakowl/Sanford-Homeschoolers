@@ -77,6 +77,21 @@
           <% }); %>
         </ol>
 
+        <%# A real request: "At the bottom of the form add setup/cleanup
+            section ... Check all that apply." Optional; the options are
+            the editor's (Co-op Enrollment Fee and Policies page). %>
+        <% if (setupSection.options.length) { %>
+          <fieldset class="enrollment-setup-choices">
+            <legend>Setup/Cleanup</legend>
+            <p class="enrollment-setup-question"><%= setupSection.question %></p>
+            <div class="checkbox-group">
+              <% setupSection.options.forEach(function(opt) { %>
+                <label class="checkbox-row"><input type="checkbox" name="setupChoices" value="<%= opt %>" /> <span><%= opt %></span></label>
+              <% }); %>
+            </div>
+          </fieldset>
+        <% } %>
+
         <fieldset class="enrollment-signature">
           <legend>Signature</legend>
           <label>Type your full name

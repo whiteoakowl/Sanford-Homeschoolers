@@ -205,6 +205,50 @@ function initialsFor(name) {
     .slice(0, 4);
 }
 
+// The form's Setup/Cleanup section (a real request): the question and the
+// options families check, editable per semester on the editor page.
+const DEFAULT_SETUP_QUESTION = 'Which setup/cleanup position would you prefer? Check all that apply.';
+const DEFAULT_SETUP_OPTIONS = [
+  '8:30am Setup',
+  '1pm Cleanup',
+  '2pm Cleanup',
+  'Take trash to dump 2:30pm (Dump pass provided)',
+  'Supervise Playground while parents cleanup 2-2:30pm',
+];
+
+async function getSetupSection(semesterId) {
+  const row = semesterId ? await db.prepare('SELECT setup_question, setup_options_json FROM coop_enrollment_fee_settings WHERE semester_id = ?').get(semesterId) : null;
+  let options = null;
+  if (row && row.setup_options_json != null) {
+    try {
+      options = JSON.parse(row.setup_options_json);
+    } catch (_) {
+      options = null;
+    }
+  }
+  return {
+    question: (row && row.setup_question) || DEFAULT_SETUP_QUESTION,
+    options: Array.isArray(options) ? options.map(String) : DEFAULT_SETUP_OPTIONS.slice(),
+  };
+}
+
+// optionsText: one option per line. An empty list hides the section.
+async function saveSetupSection(semesterId, { question, optionsText }) {
+  const options = String(optionsText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim().slice(0, 200))
+    .filter(Boolean)
+    .slice(0, 30);
+  const q = String(question || '').trim().slice(0, 300) || DEFAULT_SETUP_QUESTION;
+  await db
+    .prepare(
+      `INSERT INTO coop_enrollment_fee_settings (semester_id, setup_question, setup_options_json) VALUES (?, ?, ?)
+       ON CONFLICT (semester_id) DO UPDATE SET setup_question = excluded.setup_question, setup_options_json = excluded.setup_options_json, updated_at = now_text()`
+    )
+    .run(semesterId, q, JSON.stringify(options));
+  return options;
+}
+
 async function listPolicies(semesterId) {
   if (!semesterId) return [];
   return db.prepare('SELECT * FROM coop_enrollment_policies WHERE semester_id = ? ORDER BY position, id').all(semesterId);
@@ -251,7 +295,13 @@ function parseAgreement(row) {
   } catch (_) {
     policies = [];
   }
-  return { ...row, policies, signedLabel: mdy(row.signed_date), style: signatureStyle(row.signature_style) };
+  let setupChoices;
+  try {
+    setupChoices = JSON.parse(row.setup_choices_json || '[]');
+  } catch (_) {
+    setupChoices = [];
+  }
+  return { ...row, policies, setupChoices: Array.isArray(setupChoices) ? setupChoices : [], signedLabel: mdy(row.signed_date), style: signatureStyle(row.signature_style) };
 }
 
 async function getAgreement(semesterId, memberId) {
@@ -289,6 +339,7 @@ async function formForCharge(chargeId, memberId) {
     charge,
     semester,
     policies: await listPolicies(charge.source_id),
+    setupSection: await getSetupSection(charge.source_id),
     agreement: await getAgreement(charge.source_id, memberId),
   };
 }
@@ -312,7 +363,7 @@ async function chargesNeedingSignature(memberId) {
 
 // Saves the signed form. Every policy must be checked; returns { error }
 // or { ok: true }.
-async function signAgreement({ chargeId, memberId, accountId, signerName, checkedPolicyIds, signatureName, signatureStyleKey, signedDate }) {
+async function signAgreement({ chargeId, memberId, accountId, signerName, checkedPolicyIds, signatureName, signatureStyleKey, signedDate, setupChoices }) {
   const form = await formForCharge(chargeId, memberId);
   if (!form) return { error: 'That invoice was not found.' };
   if (form.agreement) return { ok: true, already: true };
@@ -323,17 +374,24 @@ async function signAgreement({ chargeId, memberId, accountId, signerName, checke
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(signedDate || ''))) return { error: 'Please enter the date.' };
   const initials = initialsFor(name) || initialsFor(signerName);
   const snapshot = form.policies.map((p) => ({ id: p.id, title: p.title, description: p.description, initials }));
+  // Only options this semester's form actually offers (by their text, so
+  // later edits never change what was picked).
+  const picked = new Set([].concat(setupChoices || []).map(String));
+  const choices = form.setupSection.options.filter((o) => picked.has(o));
   await db
     .prepare(
-      `INSERT INTO coop_enrollment_policy_agreements (semester_id, member_id, charge_id, account_id, policies_json, initials, signature_name, signature_style, signed_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (semester_id, member_id) DO NOTHING`
+      `INSERT INTO coop_enrollment_policy_agreements (semester_id, member_id, charge_id, account_id, policies_json, initials, signature_name, signature_style, signed_date, setup_choices_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (semester_id, member_id) DO NOTHING`
     )
-    .run(form.charge.source_id, memberId, chargeId, accountId || null, JSON.stringify(snapshot), initials, name, signatureStyle(signatureStyleKey).key, signedDate);
+    .run(form.charge.source_id, memberId, chargeId, accountId || null, JSON.stringify(snapshot), initials, name, signatureStyle(signatureStyleKey).key, signedDate, JSON.stringify(choices));
   return { ok: true };
 }
 
 module.exports = {
   getSettings,
+  getSetupSection,
+  saveSetupSection,
+  DEFAULT_SETUP_OPTIONS,
   saveSettings,
   membersToBill,
   runForSemester,
