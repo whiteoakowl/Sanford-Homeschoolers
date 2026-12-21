@@ -3037,7 +3037,12 @@ async function semestersForDayRosters(day) {
   return [...ids].filter((id) => id == null || !archived.has(id));
 }
 
-async function syncDayMemberRostersForSemester(day, semesterId) {
+// Who belongs on a day's rosters for one semester, straight from that
+// semester's classes (plus classes with no semester) and its Floater
+// list: { studentIds, parentIds } (Sets). Shared by the roster sync below
+// and the Co-op Admin homepage's member counts, which count from these
+// signups directly so a cancelled registration never lingers there.
+async function dayParticipantIds(day, semesterId) {
   const classIds = (
     await db
       .prepare('SELECT id FROM classes WHERE day = ? AND archived_at IS NULL AND (semester_id IS NOT DISTINCT FROM ? OR semester_id IS NULL)')
@@ -3071,9 +3076,10 @@ async function syncDayMemberRostersForSemester(day, semesterId) {
   // Only the family's designated primary parent represents them here
   // though - a family with 2 active parents shouldn't put both of them
   // on the roster just because one kid is enrolled in a class.
+  let familyIds = new Set();
   if (studentIds.size > 0) {
     const studentPlaceholders = Array.from(studentIds).map(() => '?').join(',');
-    const familyIds = new Set(
+    familyIds = new Set(
       (
         await db
           .prepare(`SELECT DISTINCT family_id FROM members WHERE id IN (${studentPlaceholders}) AND family_id IS NOT NULL`)
@@ -3086,7 +3092,20 @@ async function syncDayMemberRostersForSemester(day, semesterId) {
   }
   // That semester's own Floater list only (never created here).
   const floaterList = await db.prepare('SELECT id FROM volunteer_lists WHERE day = ? AND semester_id IS NOT DISTINCT FROM ?').get(day, semesterId);
-  if (floaterList) (await membersForList(floaterList.id)).forEach((m) => parentIds.add(m.id));
+  // A floater only belongs here while their own family has a student in
+  // class that day (the floater rule - see floaterEligibilityForDay), so a
+  // stale floater row left after every registration was cancelled never
+  // keeps a parent on the roster or the homepage counts.
+  if (floaterList) {
+    (await membersForList(floaterList.id)).forEach((m) => {
+      if (m.family_id != null && familyIds.has(m.family_id)) parentIds.add(m.id);
+    });
+  }
+  return { studentIds, parentIds };
+}
+
+async function syncDayMemberRostersForSemester(day, semesterId) {
+  const { studentIds, parentIds } = await dayParticipantIds(day, semesterId);
   await setRosterMembership(await ensureDayRoster(day, 'student', semesterId), studentIds);
   await setRosterMembership(await ensureDayRoster(day, 'parent', semesterId), parentIds);
 }
@@ -3378,6 +3397,8 @@ async function membersForSectionRaw(listId, sectionId) {
 }
 
 module.exports = {
+  dayParticipantIds,
+  semestersForDayRosters,
   timeRangeForClass,
   setSemesterFeesDueDate,
   getColumnOrder,

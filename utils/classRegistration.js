@@ -488,6 +488,10 @@ async function unregisterFromClass({ classId, studentId, accountId }) {
       .prepare('INSERT INTO name_tag_requests (member_id, request_type, day, description) VALUES (?, ?, ?, ?)')
       .run(studentId, 'schedule_change', cls.day, `Cancelled registration for "${cls.class_name}" - schedule may need to be reprinted.`);
   }
+  // The day's Parent/Student rosters (attendance, kiosk, counts) are
+  // rebuilt from class signups - a member cancelling here used to leave
+  // the student on them until something else changed that day.
+  if (cls) await require('./classSchedule').syncDayMemberRosters(cls.day);
   if (promoted) {
     const rendered = await renderTemplate('class_waitlist_promoted', { className: cls.class_name, studentName: promoted.studentName });
     await notifications.notify(promoted.accountId, 'class_waitlist_promoted', {

@@ -79,4 +79,17 @@ test('Co-op Admin homepage member counts only count members registered in the de
   assert.deepEqual(await counts(), { families: 2, parents: 2, students: 2 }, 'Fall only, with the admin-type parent counted');
   await setActiveKioskSemesterId(winterId);
   assert.deepEqual(await counts(), { families: 1, parents: 1, students: 1 }, 'Winter only');
+
+  // A real bug report: "I deleted the student registrations for Spring
+  // semester and its still showing 2 registered students on the member
+  // count." Cancelled registrations (a member cancelling from their
+  // portal, or an admin removing a row straight from the database) no
+  // longer count.
+  const { unregisterFromClass } = require('../utils/classRegistration');
+  await setActiveKioskSemesterId(fallId);
+  const unreg = await unregisterFromClass({ classId: fallClass, studentId: fallKid1, accountId: null });
+  assert.equal(unreg.ok, true);
+  assert.deepEqual(await counts(), { families: 1, parents: 1, students: 1 }, 'a member cancelling drops them from the counts');
+  await db.prepare('DELETE FROM class_enrollments WHERE class_id = ?').run(fallClass);
+  assert.deepEqual(await counts(), { families: 0, parents: 0, students: 0 }, 'deleted signups never linger on the counts');
 });
