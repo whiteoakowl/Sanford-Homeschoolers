@@ -115,3 +115,9 @@ test('Quick Links are only the public pages - no log in, events, hidden, members
   const typed = R.footerQuickLinks(doc, { links: [{ label: 'Training', url: '/login' }, { label: 'Events', url: '/events' }, { label: 'Pricing', url: '/pricing' }] });
   assert.deepEqual(typed, [{ label: 'Pricing', url: '/pricing' }]);
 });
+
+// A real request: "Kiosk pages do not need the footer at all."
+test('kiosk pages (body.kiosk) hide the public footer', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'css', 'public-footer.css'), 'utf8');
+  assert.match(css, /body\.kiosk > \.pf-footer \{ display: none; \}/);
+});

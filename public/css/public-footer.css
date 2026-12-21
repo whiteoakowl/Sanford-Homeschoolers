@@ -69,3 +69,7 @@ body:has(.admin-sidebar) .pf-footer { display: none; }
 /* App public pages (body.public-page, padded 1.5rem at the sides and
    2.5rem below - styles.css) still run the footer edge to edge. */
 body.public-page > .pf-footer { margin-left: -1.5rem; margin-right: -1.5rem; margin-bottom: -2.5rem; }
+/* Kiosk pages (body.kiosk - the kiosk screens and the member Quick Link
+   pages that share their layout, e.g. Floater Assignments and Setup/
+   Cleanup) - a real request: "Kiosk pages do not need the footer at all". */
+body.kiosk > .pf-footer { display: none; }
