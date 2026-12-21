@@ -20578,6 +20578,14 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   overflow: hidden;
 }
 .msc-fit-inner { transform-origin: top left; }
+/* On a phone a two-day card swaps to its stacked version (Monday above
+   Wednesday) - a real request: "On mobile, Monday and Wednesday should be
+   on separate rows to give more space." */
+.msc-stacked { display: none; }
+@media (max-width: 640px) {
+  .msc-fit.msc-wide { display: none; }
+  .msc-stacked { display: block; }
+}
 .msc-fit-inner .badge-canvas { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18); }
 .schedule-semester-pick {
   display: flex;

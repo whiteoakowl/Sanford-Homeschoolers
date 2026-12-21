@@ -122,8 +122,18 @@ test('editing contact info through the Edit Profile form saves correctly', async
   assert.equal(member.medical_notes, 'No allergies');
 });
 
+// A day panel only shows when there's a schedule grid for that day
+// (a real request: "if there isn't a Monday schedule, that grid won't show").
+async function ensureDayGrids() {
+  for (const day of ['monday', 'wednesday']) {
+    const has = await db.prepare('SELECT 1 FROM class_schedules WHERE day_of_week = ? AND semester_id IS NULL').get(day);
+    if (!has) await db.prepare('INSERT INTO class_schedules (title, day_of_week) VALUES (?, ?)').run(`Profile ${day}`, day);
+  }
+}
+
 test('Schedules tab lists the family\'s class enrollments', async () => {
   const parent = await createParentAccount();
+  await ensureDayGrids();
   const classInfo = await db
     .prepare("INSERT INTO classes (day, hour_position, class_name, room, start_time, end_time) VALUES ('monday', 1, 'Art Class', 'Room 5', '9:00 AM', '10:00 AM')")
     .run();
@@ -153,6 +163,7 @@ test('Event Signups tab lists the family\'s event registrations', async () => {
 // member and then by day under each family member."
 test('Schedules tab is grouped by family member, each member\'s classes sorted by day', async () => {
   const parent = await createParentAccount();
+  await ensureDayGrids();
   const mondayClass = await db
     .prepare("INSERT INTO classes (day, hour_position, class_name, room, start_time, end_time) VALUES ('monday', 1, 'Monday Art', 'Room 5', '9:00 AM', '10:00 AM')")
     .run();

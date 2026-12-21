@@ -3176,7 +3176,10 @@ async function liveMemberScheduleRowsForDay(day, semesterOverride) {
     const people = [...(await studentsForClass(cls.id)), ...staff];
     for (const person of people) {
       if (!rowsByMember[person.id]) rowsByMember[person.id] = {};
-      rowsByMember[person.id][cls.hour_position] = row;
+      // A staff member's own row also carries their role (teacher /
+      // assistant), for the Teaching/Assisting tag on the on-screen
+      // member Schedule Cards (utils/memberScheduleCards.js).
+      rowsByMember[person.id][cls.hour_position] = person.role ? { ...row, role: person.role } : row;
       if (range) {
         if (!rangesByMember[person.id]) rangesByMember[person.id] = [];
         rangesByMember[person.id].push(range);

@@ -51,6 +51,7 @@ test('a member\'s Schedule Card shows only the semester picked in the Filter', a
   const cookie = login.headers['set-cookie'];
   const fall = (await db.prepare("INSERT INTO semesters (title) VALUES ('Fall 2026') RETURNING id").get()).id;
   const spring = (await db.prepare("INSERT INTO semesters (title) VALUES ('Spring 2027') RETURNING id").get()).id;
+  for (const sem of [fall, spring]) await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Monday', 'monday', ?)").run(sem);
   const fam = (await db.prepare("INSERT INTO families (name) VALUES ('Semesterson') RETURNING id").get()).id;
   const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, active, family_id) VALUES ('Sem Kid', 'semk', 'student', 1, ?) RETURNING id").get(fam)).id;
   const a = await createClass({ day: 'monday', hourPosition: 1, className: 'Fall Art', room: 'R1', semesterId: fall });

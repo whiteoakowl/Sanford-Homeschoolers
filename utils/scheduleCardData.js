@@ -7,7 +7,6 @@ const { DEFAULT_LAYOUT } = require('./scheduleCardBadge');
 const { getMemberSchedule } = require('./schedule');
 const { familyOf, byLastName } = require('./members');
 const { listKioskClassDays } = require('./classSchedule');
-const { CLASS_DAY_ORDER } = require('./classDays');
 
 // A real request: "Show me an example if there is only one day that
 // semester. Not two." The card's day panels follow the class days of the
@@ -21,31 +20,36 @@ const { CLASS_DAY_ORDER } = require('./classDays');
 // Only the semester days the member actually has a class on are shown
 // (a member with no classes at all still gets every day's panel).
 //
-// A later real request put these cards on the member schedule pages too:
-// a class on a day the semester's grid doesn't list still gets its day's
-// panel, so a member's class is never silently missing from their card.
-function hasClass(byDay, d) {
-  return (byDay[d] || []).some((r) => r && String(r.class_name || '').trim());
-}
+// A later real request: "Day schedule grids will only show up on member
+// schedule pages if it exists in the semester settings. So if there isn't
+// a Monday schedule, that grid won't show" - only the semester's own
+// grid days are ever offered here.
 function memberDays(days, byDay) {
-  const extra = Object.keys(byDay).filter((d) => d in CLASS_DAY_ORDER && !days.includes(d) && hasClass(byDay, d));
-  const all = days.concat(extra).sort((a, b) => CLASS_DAY_ORDER[a] - CLASS_DAY_ORDER[b]);
-  const mine = all.filter((d) => hasClass(byDay, d));
+  const mine = days.filter((d) => (byDay[d] || []).some((r) => r && String(r.class_name || '').trim()));
   return mine.length ? mine : days;
 }
 
-function dayScheduleData(semesterDays, byDay) {
+function dayScheduleData(semesterDays, byDay, showRoles) {
   const days = memberDays(semesterDays, byDay);
   const daySchedules = {};
-  for (const d of days) daySchedules[d] = toTableRows(byDay[d] || []);
+  for (const d of days) daySchedules[d] = toTableRows(byDay[d] || [], showRoles);
   return { scheduleDays: days, daySchedules };
 }
+
+// A later real request: "Keep the teacher or assistant tags" on the
+// member schedule cards - the on-screen cards (showRoles) tag a staffed
+// class Teaching/Assisting; the printed name tag backs don't.
+const ROLE_TAGS = { teacher: 'Teaching', assistant: 'Assisting' };
 
 // Converts a day's 4 { class_number, time, class_name, room, teacher }
 // rows (the schedule module's shape) into the { time, className, room }
 // shape the table element renderer expects.
-function toTableRows(dayRows) {
-  return dayRows.map((r) => ({ time: r.time, className: r.class_name, room: r.room }));
+function toTableRows(dayRows, showRoles) {
+  return dayRows.map((r) => {
+    const row = { time: r.time, className: r.class_name, room: r.room };
+    if (showRoles && ROLE_TAGS[r.role]) row.roleTag = ROLE_TAGS[r.role];
+    return row;
+  });
 }
 
 // The family's designated primary parent (see is_primary_parent on
@@ -163,7 +167,7 @@ async function scheduleCardDataForMembers(members, scheduleByMember, opts = {}) 
     const schedule = scheduleByMember[member.id] || {};
     const primaryParent = primaryParentByMember[member.id] || null;
     result[member.id] = {
-      ...dayScheduleData(days, schedule),
+      ...dayScheduleData(days, schedule, opts.showRoles),
       name: member.name,
       allergy: allergyLabel(member.medical_notes),
       primaryParentPhone: primaryParent ? `Parent Phone: ${primaryParent.phone || 'Not on file'}` : '',
