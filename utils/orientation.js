@@ -56,7 +56,7 @@ const LINKABLE_FIELDS = [
 // ?semesterId is given, so the page always opens on a concrete semester
 // once any exist rather than the old global/unscoped view.
 async function defaultSemesterId() {
-  const row = await db.prepare('SELECT id FROM semesters ORDER BY id DESC LIMIT 1').get();
+  const row = await db.prepare('SELECT id FROM semesters WHERE archived_at IS NULL ORDER BY id DESC LIMIT 1').get();
   return row ? row.id : null;
 }
 

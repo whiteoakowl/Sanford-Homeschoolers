@@ -617,9 +617,17 @@ router.post('/schedule/semesters/:id/archive', requireFullAdmin, async (req, res
   const semester = (await listSemesters({ includeArchived: true })).find((s) => s.id === semesterId);
   if (!semester) return res.redirect(back + sep + 'error=' + encodeURIComponent('That semester no longer exists.'));
   await setSemesterArchived(semesterId, true);
-  const activeKiosk = await getActiveKioskSemesterId();
-  const kioskNote = activeKiosk === semesterId ? ' It was the Kiosk\'s active semester - choose another under Settings > Kiosk.' : '';
-  res.redirect(back + sep + 'notice=' + encodeURIComponent(`Archived "${semester.title}". Its classes, rosters, class chats and registrations are hidden from every portal.${kioskNote}`));
+  // A real request: archiving a semester archives "everything about that
+  // semester". If it was the current default semester, every page (and
+  // the kiosk) moves on to the newest semester still active, so nothing
+  // keeps opening on the archived one.
+  let kioskNote = '';
+  if ((await getActiveKioskSemesterId()) === semesterId) {
+    const next = (await listSemesters())[0] || null;
+    await setActiveKioskSemesterId(next ? next.id : null);
+    kioskNote = next ? ` "${next.title}" is now the current default semester.` : ' There is no other active semester to make the current default.';
+  }
+  res.redirect(back + sep + 'notice=' + encodeURIComponent(`Archived "${semester.title}". Its classes, teacher views, schedule grids, floater assignments, setup/cleanup, attendance and registrations are hidden from every portal.${kioskNote}`));
 });
 
 router.post('/schedule/semesters/:id/unarchive', requireFullAdmin, async (req, res) => {
@@ -645,7 +653,7 @@ router.get('/schedule/semesters/:id/archive', requireFullAdmin, async (req, res)
     .prepare("SELECT id, name, schedule_day FROM rosters WHERE semester_id = ? AND category = 'Class Schedule' ORDER BY schedule_day, name")
     .all(semesterId);
   rosters.forEach((r) => {
-    r.href = `/admin/rosters?tab=${r.schedule_day}-${/Parent/.test(r.name) ? 'parent' : 'student'}&semesterId=${semesterId}`;
+    r.href = `/admin/rosters?tab=${r.schedule_day}-${/Parent/.test(r.name) ? 'parent' : 'student'}&semesterId=${semesterId}&archived=1`;
   });
   // Each class's own Chat tab (class_chat_messages) that has messages.
   const chats = await db

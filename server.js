@@ -494,6 +494,7 @@ app.use(
 // "Log In" or "My Portals") without every route computing it itself.
 // Completely independent of the single shared Admin session below.
 app.use(loadPortalSession);
+app.use(require('./middleware/archivedSemesterRedirect'));
 
 // Opportunistic dispatch for "Schedule Later" texts, emails and
 // announcements (see

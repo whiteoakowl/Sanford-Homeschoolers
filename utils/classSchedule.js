@@ -915,7 +915,7 @@ async function currentDefaultSemesterId() {
   // newest semester when none has been chosen yet.
   const current = await getActiveKioskSemesterId();
   if (current) return current;
-  const row = await db.prepare('SELECT id FROM semesters ORDER BY id DESC LIMIT 1').get();
+  const row = await db.prepare('SELECT id FROM semesters WHERE archived_at IS NULL ORDER BY id DESC LIMIT 1').get();
   return row ? row.id : null;
 }
 

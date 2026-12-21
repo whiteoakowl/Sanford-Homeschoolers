@@ -16,7 +16,7 @@ async function getActiveKioskSemesterId() {
 }
 
 async function setActiveKioskSemesterId(semesterId) {
-  await setAppSetting(KIOSK_SEMESTER_KEY, String(semesterId));
+  await setAppSetting(KIOSK_SEMESTER_KEY, semesterId == null ? '' : String(semesterId));
 }
 
 module.exports = { getActiveKioskSemesterId, setActiveKioskSemesterId };
