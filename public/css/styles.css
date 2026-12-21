@@ -19312,6 +19312,10 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 /* Co-op Enrollment Fee form: the Setup/Cleanup preferences (check all that apply). */
 .enrollment-setup-choices { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.6rem; }
 .enrollment-setup-question { margin: 0; font-weight: 600; }
+.enrollment-setup-choices .checkbox-group { display: grid; gap: 0.6rem; }
+.enrollment-setup-choices .checkbox-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0.6rem; margin: 0; }
+.enrollment-setup-choices .checkbox-row input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0.15rem 0 0; }
+.enrollment-setup-choices .checkbox-row span { flex: 1 1 auto; min-width: 0; }
 .enrollment-setup-choices.is-signed h3 { margin: 0; font-size: 1rem; }
 .enrollment-setup-choices.is-signed ul { margin: 0; padding-left: 1.25rem; }
 .enrollment-signature legend { font-weight: 700; padding: 0 0.3rem; }
