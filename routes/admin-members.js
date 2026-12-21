@@ -5,6 +5,7 @@ const memberFiltersLib = require('../utils/memberFilters');
 const router = express.Router();
 const multer = require('../utils/stagedMulter');
 const db = require('../db');
+const { participatingMembers } = require('../utils/memberScheduleCards');
 const { loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
 const { sendCsv, toCsvRow } = require('../utils/spreadsheet');
@@ -182,31 +183,14 @@ async function filteredMembersForPrint(req) {
   // the different semesters of members." ?semesterId= picks one (defaults
   // to the current default semester); 'all' shows every semester.
   const semesterFilter = await memberSemesterFilter(req);
-  // Classes not tied to a semester yet count too (same as schedules).
-  const semesterJoin = semesterFilter ? 'JOIN classes c ON c.id = ce.class_id AND (c.semester_id = ? OR c.semester_id IS NULL)' : '';
-  const semesterArgs = semesterFilter ? [semesterFilter] : [];
-  const enrolledStudentIds = new Set(
-    (
-      await db
-        .prepare(`SELECT DISTINCT m.id AS "id" FROM members m JOIN class_enrollments ce ON ce.student_id = m.id ${semesterJoin} WHERE m.member_type = 'student'`)
-        .all(...semesterArgs)
-    ).map((r) => r.id)
-  );
-  const qualifyingFamilyIds = new Set(
-    (
-      await db
-        .prepare(
-          `SELECT DISTINCT m.family_id AS "familyId" FROM members m
-           JOIN class_enrollments ce ON ce.student_id = m.id
-           ${semesterJoin}
-           WHERE m.member_type = 'student' AND m.family_id IS NOT NULL`
-        )
-        .all(...semesterArgs)
-    ).map((r) => r.familyId)
-  );
-  const filteredMembers = (await membersWithDetails())
-    .filter((m) => Number(m.active) === 1)
-    .filter((m) => enrolledStudentIds.has(m.id) || (m.family_id != null && qualifyingFamilyIds.has(m.family_id)));
+  // A real request: "This page will only show members that are registered
+  // as a teacher, assistant, or their student is registered for classes.
+  // According to the primary semester that is set in settings." Families
+  // where someone teaches, assists or has a student in that semester's
+  // classes (utils/memberScheduleCards.js's participatingMembers - the same
+  // rule as Member Schedules). Archived classes/semesters don't count.
+  const activeMembers = (await membersWithDetails()).filter((m) => Number(m.active) === 1);
+  const filteredMembers = await participatingMembers(activeMembers, semesterFilter);
   // A real request: "this will then add their admin title label next to
   // their name... on member lists." Batched (not per-row) for the same
   // N+1 reason as nameTagData.js's own bulk-print title lookup.
@@ -236,9 +220,7 @@ async function filteredMembersForPrint(req) {
   withRosters.forEach((m) => { m.familySections = sectionsByMember[m.id] || []; });
   // Everyone registered that semester (ignores the other filters), for
   // the 3-column quick view - alphabetical by last name.
-  const semesterRoster = (await membersWithDetails())
-    .filter((m) => Number(m.active) === 1)
-    .filter((m) => enrolledStudentIds.has(m.id) || (m.family_id != null && qualifyingFamilyIds.has(m.family_id)))
+  const semesterRoster = [...filteredMembers]
     .sort(byLastName)
     .map((m) => ({ id: m.id, name: m.name, member_type: m.member_type }));
   return { typeFilter, familyFilter, dayFilter, roleFilter, q, withRosters, semesterFilter, semesterRoster, memberFilters };
@@ -404,8 +386,12 @@ router.get('/members/:id/schedule-fragment', async (req, res) => {
 // subset shown in the on-screen table.
 router.get('/members/export.csv', async (req, res) => {
   const typeFilter = MEMBER_TYPES.includes(req.query.type) ? req.query.type : '';
-  let members = (await membersWithDetails()).map((m) => ({ ...m, age: ageFromBirthday(m.birthday) }));
-  members = await memberFiltersLib.applyMemberFilters(members, memberFiltersLib.parseMemberFilters(req.query));
+  // Same semester rule as the Members page itself (the chosen or current
+  // semester's teachers, assistants and enrolled families).
+  const semesterFilter = await memberSemesterFilter(req);
+  const activeMembers = (await membersWithDetails()).filter((m) => Number(m.active) === 1);
+  let members = (await participatingMembers(activeMembers, semesterFilter)).map((m) => ({ ...m, age: ageFromBirthday(m.birthday) }));
+  members = await memberFiltersLib.applyMemberFilters(members, memberFiltersLib.parseMemberFilters(req.query), { staffSemesterId: semesterFilter });
   const lines = memberImport.buildMembersExportCsvLines(members);
   sendCsv(res, `members${typeFilter ? '-' + typeFilter : ''}.csv`, lines);
 });

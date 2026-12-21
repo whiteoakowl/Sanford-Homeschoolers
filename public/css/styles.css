@@ -17424,6 +17424,7 @@ dialog form:has(.permission-section) > h3,
 .crl-search-btn { position: absolute; left: 0.55rem; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent; color: #2b2140; cursor: pointer; }
 .crl-search-btn .icon { width: 1.2rem; height: 1.2rem; }
 .crl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.crl-semester select { min-height: 2.4rem; max-width: 100%; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
 .crl-clear { color: #4b2f7f; font-weight: 600; text-decoration: none; padding: 0 0.4rem; }
 .crl-clear:hover { text-decoration: underline; }
 .crl-table-wrap { border: 1px solid #d9d1ee; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(75, 47, 127, 0.08); }
@@ -17697,6 +17698,18 @@ dialog form:has(.permission-section) > h3,
 .ms-family-count { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--surface); color: var(--brand-dark); font-weight: 700; font-size: 0.82rem; }
 .ms-family-chevron { width: 1.1rem; height: 1.1rem; transition: transform 0.15s; }
 .ms-family[open] .ms-family-chevron { transform: rotate(180deg); }
+/* Member Schedules name grid: 3 balanced columns of primary parent names,
+   filled down column 1 first (grid-auto-flow: column). Shrinks to fit a
+   phone instead of wrapping words mid-name. */
+.ms-name-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--ms-rows, 1), auto); grid-auto-flow: column; column-gap: 1rem; row-gap: 0.15rem; margin-bottom: 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.ms-name-link { display: block; padding: 0.3rem 0.5rem; border-radius: 8px; color: var(--brand-dark); font-weight: 600; font-size: 1rem; line-height: 1.25; text-decoration: none; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.ms-name-link:hover, .ms-name-link:focus-visible { background: var(--brand-soft); }
+.ms-name-link.is-open { background: var(--brand-dark); color: var(--surface); }
+#ms-open { scroll-margin-top: 1rem; }
+@media (max-width: 640px) {
+  .ms-name-grid { column-gap: 0.3rem; padding: 0.6rem 0.4rem; }
+  .ms-name-link { padding: 0.25rem 0.25rem; font-size: clamp(0.62rem, 2.75vw, 0.85rem); letter-spacing: -0.01em; }
+}
 .ms-family-body { padding: 1rem; }
 
 /* Orientation Kiosk (views/kiosk-orientation.ejs): Home and Done links

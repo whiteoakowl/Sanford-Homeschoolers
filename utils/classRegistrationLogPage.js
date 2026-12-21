@@ -6,18 +6,34 @@
 const { classRegistrationLogRows, classRegistrationLogCounts, groupClassRegistrationLogByFamily, combineClassLogRows } = require('./classRegistration');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE } = require('./pagination');
 const { formatDateLabel } = require('./dates');
+const { getActiveKioskSemesterId } = require('./kioskSettings');
+
+// ?semesterId= picks the semester shown (a real request: "Make sure all
+// co-op admin portal Filter buttons include a semester choice"); with
+// none, the current semester from Semester Settings.
+async function logSemester(req) {
+  const { listSemesters } = require('./classSchedule');
+  const semesters = await listSemesters();
+  const asked = parseInt(req.query.semesterId, 10);
+  const semesterId = semesters.some((s) => s.id === asked) ? asked : (await getActiveKioskSemesterId()) || null;
+  return { semesters, semesterId };
+}
 
 async function classRegistrationLogLocals(req, { formAction, tabParam, exportBase, isFullAdmin }) {
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
   const search = String(req.query.q || '').trim().slice(0, 100);
-  const rows = await classRegistrationLogRows({ dateFilter, search });
+  const { semesters, semesterId } = await logSemester(req);
+  const rows = await classRegistrationLogRows({ dateFilter, search }, semesterId ? { semesterId } : {});
   const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
   // Paginated by family, so a family's registrations never split across pages.
   const pagination = paginate(groupClassRegistrationLogByFamily(combineClassLogRows(rows)), parsePage(req.query.page), pageSize);
   const params = new URLSearchParams({ tab: tabParam });
   if (dateFilter) params.set('date', dateFilter);
   if (search) params.set('q', search);
+  if (semesterId) params.set('semesterId', String(semesterId));
   return {
+    semesters,
+    semesterId,
     families: pagination.items,
     counts: classRegistrationLogCounts(rows),
     search,
@@ -43,13 +59,17 @@ async function staffRegistrationLogLocals(req, { formAction, tabParam, exportBas
   const { staffRegistrationLogRows, staffRegistrationLogCounts } = require('./classRegistration');
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
   const search = String(req.query.q || '').trim().slice(0, 100);
-  const rows = await staffRegistrationLogRows({ dateFilter, search });
+  const { semesters, semesterId } = await logSemester(req);
+  const rows = await staffRegistrationLogRows({ dateFilter, search }, semesterId ? { semesterId } : {});
   const pageSize = parsePageSize(req.query.pageSize, DEFAULT_PAGE_SIZE);
   const pagination = paginate(groupClassRegistrationLogByFamily(combineClassLogRows(rows)), parsePage(req.query.page), pageSize);
   const params = new URLSearchParams({ tab: tabParam });
   if (dateFilter) params.set('date', dateFilter);
   if (search) params.set('q', search);
+  if (semesterId) params.set('semesterId', String(semesterId));
   return {
+    semesters,
+    semesterId,
     families: pagination.items,
     counts: staffRegistrationLogCounts(rows),
     search,

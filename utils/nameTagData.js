@@ -4,6 +4,17 @@
 const db = require('../db');
 const { DEFAULT_LAYOUTS } = require('./nameTagBadge');
 const { adminPositionTitlesForMember, adminPositionTitlesForMembers } = require('./adminPositions');
+const { getActiveKioskSemesterId } = require('./kioskSettings');
+
+// Setup/Cleanup teams belong to one semester (setup_teams.semester_id), so
+// a name tag only lists the teams of the semester being printed - the
+// chosen semester, or the current default one - never a past or future
+// semester's teams. A team with no semester (older data) still shows.
+async function semesterClause(semesterId) {
+  const id = semesterId != null && semesterId !== '' ? Number(semesterId) : await getActiveKioskSemesterId();
+  if (!id) return { sql: '', params: [] };
+  return { sql: ' AND (st.semester_id = ? OR st.semester_id IS NULL)', params: [id] };
+}
 
 // Fields every member tag offers: the name on one line, the school year
 // ("2026 – 2027") and the member's photo (for image elements bound to
@@ -23,34 +34,36 @@ function commonBadgeFields(member) {
 // setupCleanupJobLabels' per-day labels (below) are derived from, so
 // there's only ever one query to keep in sync with setup_teams' own
 // schema.
-async function cleanupTeamRowsForParent(memberId) {
+async function cleanupTeamRowsForParent(memberId, semesterId) {
+  const sem = await semesterClause(semesterId);
   return db
     .prepare(
       `SELECT st.day, st.title FROM setup_teams st
        JOIN setup_team_members stm ON stm.team_id = st.id
-       WHERE stm.member_id = ? ORDER BY st.day, st.title`
+       WHERE stm.member_id = ?${sem.sql} ORDER BY st.day, st.title`
     )
-    .all(memberId);
+    .all(memberId, ...sem.params);
 }
 
-async function cleanupTeamsForParent(memberId) {
-  return (await cleanupTeamRowsForParent(memberId)).map((r) => r.title);
+async function cleanupTeamsForParent(memberId, semesterId) {
+  return (await cleanupTeamRowsForParent(memberId, semesterId)).map((r) => r.title);
 }
 
 // Batch version of cleanupTeamRowsForParent for an arbitrary list of
 // parent ids - one query for the whole list instead of one per parent,
 // the same N+1 shape a real ~800-member bulk name tag print timed out on
 // (see badgeDataForMembers below). Returns { [memberId]: [{day, title}, ...] }.
-async function cleanupTeamRowsForParents(memberIds) {
+async function cleanupTeamRowsForParents(memberIds, semesterId) {
   if (memberIds.length === 0) return {};
   const placeholders = memberIds.map(() => '?').join(',');
+  const sem = await semesterClause(semesterId);
   const rows = await db
     .prepare(
       `SELECT stm.member_id AS "memberId", st.day, st.title FROM setup_teams st
        JOIN setup_team_members stm ON stm.team_id = st.id
-       WHERE stm.member_id IN (${placeholders}) ORDER BY st.day, st.title`
+       WHERE stm.member_id IN (${placeholders})${sem.sql} ORDER BY st.day, st.title`
     )
-    .all(...memberIds);
+    .all(...memberIds, ...sem.params);
   const byMember = {};
   for (const row of rows) {
     if (!byMember[row.memberId]) byMember[row.memberId] = [];
@@ -59,8 +72,8 @@ async function cleanupTeamRowsForParents(memberIds) {
   return byMember;
 }
 
-async function cleanupTeamsForParents(memberIds) {
-  const rowsByMember = await cleanupTeamRowsForParents(memberIds);
+async function cleanupTeamsForParents(memberIds, semesterId) {
+  const rowsByMember = await cleanupTeamRowsForParents(memberIds, semesterId);
   const byMember = {};
   for (const memberId of Object.keys(rowsByMember)) byMember[memberId] = rowsByMember[memberId].map((r) => r.title);
   return byMember;
@@ -73,17 +86,18 @@ async function cleanupTeamsForParents(memberIds) {
 // portal's own name-tag print flows already go through badgeDataForMember(s)
 // too, so this covers them the same way). DISTINCT because two family
 // members sharing the same team would otherwise list that team twice.
-async function cleanupTeamRowsForFamilies(familyIds) {
+async function cleanupTeamRowsForFamilies(familyIds, semesterId) {
   if (familyIds.length === 0) return {};
   const placeholders = familyIds.map(() => '?').join(',');
+  const sem = await semesterClause(semesterId);
   const rows = await db
     .prepare(
       `SELECT DISTINCT m.family_id AS "familyId", st.day, st.title FROM setup_teams st
        JOIN setup_team_members stm ON stm.team_id = st.id
        JOIN members m ON m.id = stm.member_id
-       WHERE m.family_id IN (${placeholders}) ORDER BY st.day, st.title`
+       WHERE m.family_id IN (${placeholders})${sem.sql} ORDER BY st.day, st.title`
     )
-    .all(...familyIds);
+    .all(...familyIds, ...sem.params);
   const byFamily = {};
   for (const row of rows) {
     if (!byFamily[row.familyId]) byFamily[row.familyId] = [];
@@ -92,9 +106,9 @@ async function cleanupTeamRowsForFamilies(familyIds) {
   return byFamily;
 }
 
-async function cleanupTeamRowsForFamily(familyId) {
+async function cleanupTeamRowsForFamily(familyId, semesterId) {
   if (familyId == null) return [];
-  return (await cleanupTeamRowsForFamilies([familyId]))[familyId] || [];
+  return (await cleanupTeamRowsForFamilies([familyId], semesterId))[familyId] || [];
 }
 
 // A real request: a parent's own Monday/Wednesday setup/cleanup job needs
@@ -190,13 +204,13 @@ function memberCodeLabel(member) {
 // here already uses).
 
 // The field values a badge template can place on a member's tag.
-async function badgeDataForMember(member) {
+async function badgeDataForMember(member, opts = {}) {
   const memberCode = memberCodeLabel(member);
   if (member.member_type === 'parent') {
     // Family-wide, not just this one parent - see cleanupTeamRowsForFamilies'
     // own comment. A family-less parent (family_id null) falls back to
     // just their own assignment, the same as before this change.
-    const teamRows = member.family_id != null ? await cleanupTeamRowsForFamily(member.family_id) : await cleanupTeamRowsForParent(member.id);
+    const teamRows = member.family_id != null ? await cleanupTeamRowsForFamily(member.family_id, opts.semesterId) : await cleanupTeamRowsForParent(member.id, opts.semesterId);
     return {
       name: splitNameLines(member.name),
       cleanupTeam: teamRows.map((r) => r.title).join(', '),
@@ -213,7 +227,7 @@ async function badgeDataForMember(member) {
     const adminPosition = await adminPositionTitlesForMember(member.id);
     // A parent who is an admin is still a parent (a real request) - their
     // family's Setup/Cleanup team rides along too.
-    const teamRows = member.family_id != null ? await cleanupTeamRowsForFamily(member.family_id) : await cleanupTeamRowsForParent(member.id);
+    const teamRows = member.family_id != null ? await cleanupTeamRowsForFamily(member.family_id, opts.semesterId) : await cleanupTeamRowsForParent(member.id, opts.semesterId);
     return {
       name: splitNameLines(member.name),
       cleanupTeam: teamRows.map((r) => r.title).join(', '),
@@ -242,16 +256,16 @@ async function badgeDataForMember(member) {
 // instead of one per member, the same N+1 shape that made a real
 // ~800-member bulk print time out. Returns
 // { [memberId]: <same shape badgeDataForMember returns> }.
-async function badgeDataForMembers(members) {
+async function badgeDataForMembers(members, opts = {}) {
   const parents = members.filter((m) => m.member_type === 'parent' || m.member_type === 'admin');
   // Family-wide (see cleanupTeamRowsForFamilies' own comment) for parents
   // with a family, one batched query for every distinct family instead of
   // one per parent; family-less parents (family_id null) fall back to
   // their own assignment via the plain per-parent lookup, same as before.
   const familyIds = [...new Set(parents.filter((m) => m.family_id != null).map((m) => m.family_id))];
-  const teamRowsByFamily = await cleanupTeamRowsForFamilies(familyIds);
+  const teamRowsByFamily = await cleanupTeamRowsForFamilies(familyIds, opts.semesterId);
   const familylessParentIds = parents.filter((m) => m.family_id == null).map((m) => m.id);
-  const teamRowsByParent = await cleanupTeamRowsForParents(familylessParentIds);
+  const teamRowsByParent = await cleanupTeamRowsForParents(familylessParentIds, opts.semesterId);
   const adminIds = members.filter((m) => m.member_type === 'admin').map((m) => m.id);
   const positionTitlesByMember = await adminPositionTitlesForMembers(adminIds);
   const result = {};

@@ -662,7 +662,10 @@ async function withClassTimes(rows) {
 // day the action happened," silently missing the cancel date itself) -
 // left as-is rather than changed here, since nothing about it was asked
 // for and it's a separate, already-shipped feature.
-async function allClassRegistrationActions() {
+// semesterId (optional): only that semester's classes; with none, the
+// current default semester (Semester Settings), else every unarchived one.
+async function allClassRegistrationActions(semesterId) {
+  const sem = semesterId || (await require('./kioskSettings').getActiveKioskSemesterId()) || null;
   const rows = await db
     .prepare(
       `SELECT c.id AS "classId", c.class_name AS "className", c.day AS "classDay",
@@ -673,7 +676,7 @@ async function allClassRegistrationActions() {
        JOIN classes c ON c.id = cr.class_id
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
-       WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`
+       WHERE ${sem ? 'c.semester_id = ' + Number(sem) : '(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))'}`
     )
     .all();
 

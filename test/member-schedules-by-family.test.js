@@ -36,11 +36,14 @@ test('Member Schedules lists families by primary parent, each a dropdown of the 
 
   const res = await request(app).get('/admin/schedule?tab=members').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  const summaries = [...res.text.matchAll(/<details class="ms-family">\s*<summary>\s*<span class="ms-family-name">[\s\S]*?<\/svg> ([^<]+)<\/span>/g)].map((m) => m[1].trim());
+  // The first page is the name grid: one link per family, its primary parent.
+  const summaries = [...res.text.matchAll(/class="ms-name-link[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1].trim());
   assert.ok(summaries.includes('Amy Zeller'), 'the primary parent names the family');
-  assert.ok(!summaries.includes('Dan Zeller') && !summaries.includes('Kid Zeller'), 'other members are inside the dropdown, not separate entries');
+  assert.ok(!summaries.includes('Dan Zeller') && !summaries.includes('Kid Zeller'), 'other members are inside the family, not separate entries');
   assert.ok(summaries.indexOf('Beth Abbott') < summaries.indexOf('Amy Zeller'), 'sorted by last name');
-  const zeller = /<details class="ms-family">\s*<summary>\s*<span class="ms-family-name">[\s\S]*?Amy Zeller[\s\S]*?<\/details>/.exec(res.text)[0];
+  // Clicking the name opens that family's schedules.
+  const opened = await request(app).get(`/admin/schedule?tab=members&open=f${fam}`).set('Cookie', cookie);
+  const zeller = /<details class="ms-family" open>\s*<summary>\s*<span class="ms-family-name">[\s\S]*?Amy Zeller[\s\S]*?<\/details>/.exec(opened.text)[0];
   assert.match(zeller, /3 members/);
   const order = ['Amy Zeller', 'Dan Zeller', 'Kid Zeller'].map((n) => zeller.indexOf(`>${n}<`));
   assert.ok(order.every((i) => i > -1) && order[0] < order[1] && order[1] < order[2], 'primary parent first, then parents, then students');
@@ -104,9 +107,10 @@ test('Member Schedules lists only families teaching, assisting or with a student
   await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(otherCls, elsewhere.kid);
 
   const res = await request(app).get(`/admin/schedule?tab=members&semesterId=${sem.id}`).set('Cookie', cookie);
-  const list = /<div class="ms-families">[\s\S]*<\/details>\s*<\/div>/.exec(res.text)[0];
+  const list = /<nav class="ms-name-grid"[\s\S]*?<\/nav>/.exec(res.text)[0];
   assert.match(list, /Teachfam Parent/, 'a family teaching a class');
-  assert.match(list, /Teachfam Kid/, 'the whole family is listed');
+  const teachFamily = await request(app).get(`/admin/schedule?tab=members&semesterId=${sem.id}&open=f${(await db.prepare('SELECT family_id FROM members WHERE id = ?').get(teaching.parent)).family_id}`).set('Cookie', cookie);
+  assert.match(teachFamily.text.slice(teachFamily.text.indexOf('id="ms-open"')), /Teachfam Kid/, 'the whole family is listed');
   assert.match(list, /Enrollfam Parent/, 'a family whose student is in a class');
   assert.doesNotMatch(list, /Idlefam/, 'a family signed up for nothing is left out');
   assert.doesNotMatch(list, /Otherfam/, 'a class in another semester does not count');

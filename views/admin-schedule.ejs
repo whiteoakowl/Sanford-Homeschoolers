@@ -236,6 +236,7 @@
             if (typeFilter) params.set('type', typeFilter);
             if (selectedMemberId) params.set('memberId', selectedMemberId);
             if (selectedFamilyId) params.set('familyId', selectedFamilyId);
+            if (explicitSemester) params.set('semesterId', selectedSemesterId);
             Object.keys(overrides || {}).forEach(function (k) {
               if (overrides[k] === null || overrides[k] === undefined) params.delete(k);
               else params.set(k, overrides[k]);
@@ -347,7 +348,7 @@
           </form>
         </dialog>
 
-        <% if (tables.length === 0) { %>
+        <% if (totalCount === 0) { %>
           <div class="roster-empty-state">
             <svg class="icon roster-empty-icon"><use href="#icon-clock"/></svg>
             <p class="roster-empty-title">No schedules found</p>
@@ -361,9 +362,22 @@
               show a list of primary parent name and a dropdown to show the
               families schedules." One dropdown per family, titled by its
               primary parent; open it for every member's schedule table. %>
-          <div class="ms-families">
+          <%# A real request: "the first page should be this. Three columns
+              of names side by side. ABC order by last name ... When you
+              click on the name (which should be primary parent) it will
+              expand and show the schedules for everyone in that family."
+              Filled down column 1, then 2, then 3 (grid-auto-flow:
+              column), rows shared so the columns line up. %>
+          <% if (!openAllFamilies) { %>
+            <nav class="ms-name-grid" aria-label="Families" style="--ms-rows: <%= nameRows %>">
+              <% nameColumns.forEach(function(col) { col.forEach(function(g) { var isOpen = g.key === openKey; %>
+                <a class="ms-name-link<%= isOpen ? ' is-open' : '' %>" href="<%= buildQuery({ page: page > 1 ? page : null, open: isOpen ? null : g.key }) %><%= isOpen ? '' : '#ms-open' %>"<%= isOpen ? ' aria-current="true"' : '' %>><%= g.primaryName %></a>
+              <% }); }); %>
+            </nav>
+          <% } %>
+          <div class="ms-families" id="ms-open">
             <% familySchedules.forEach(function(f) { %>
-              <details class="ms-family"<%= openAllFamilies ? ' open' : '' %>>
+              <details class="ms-family" open>
                 <summary>
                   <span class="ms-family-name"><svg class="icon"><use href="#icon-user"/></svg> <%= f.primaryName %></span>
                   <span class="ms-family-meta">

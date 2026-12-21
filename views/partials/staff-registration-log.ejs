@@ -37,13 +37,25 @@
     <form method="GET" action="<%= formAction %>" class="crl-search" role="search">
       <input type="hidden" name="tab" value="<%= tabParam %>" />
       <% if (dateFilter) { %><input type="hidden" name="date" value="<%= dateFilter %>" /><% } %>
+      <% if (typeof semesterId !== 'undefined' && semesterId) { %><input type="hidden" name="semesterId" value="<%= semesterId %>" /><% } %>
       <button type="submit" class="crl-search-btn" aria-label="Search"><svg class="icon"><use href="#icon-search"/></svg></button>
       <input type="search" name="q" value="<%= search %>" placeholder="Search by name or class..." aria-label="Search by name or class" />
     </form>
     <div class="crl-tools">
+      <% if (typeof semesters !== 'undefined' && semesters.length) { %>
+        <form method="GET" action="<%= formAction %>" class="crl-semester">
+          <input type="hidden" name="tab" value="<%= tabParam %>" />
+          <% if (search) { %><input type="hidden" name="q" value="<%= search %>" /><% } %>
+          <% if (dateFilter) { %><input type="hidden" name="date" value="<%= dateFilter %>" /><% } %>
+          <select name="semesterId" aria-label="Semester" onchange="this.form.requestSubmit()">
+            <% semesters.forEach(function(s) { %><option value="<%= s.id %>"<%= s.id === semesterId ? ' selected' : '' %>><%= s.title %></option><% }) %>
+          </select>
+        </form>
+      <% } %>
       <form method="GET" action="<%= formAction %>" class="dashboard-date-picker">
         <input type="hidden" name="tab" value="<%= tabParam %>" />
         <% if (search) { %><input type="hidden" name="q" value="<%= search %>" /><% } %>
+        <% if (typeof semesterId !== 'undefined' && semesterId) { %><input type="hidden" name="semesterId" value="<%= semesterId %>" /><% } %>
         <svg class="icon"><use href="#icon-calendar-check"/></svg>
         <span class="dashboard-date-picker-label"><%= dateFilterLabel %></span>
         <svg class="icon"><use href="#icon-chevron-down"/></svg>
@@ -51,7 +63,7 @@
       </form>
       <% if (dateFilter || search) { %><a class="crl-clear" href="<%= formAction %>?tab=<%= tabParam %>">Clear</a><% } %>
       <div class="roster-btn-row">
-        <a class="icon-btn" href="<%= exportBase %>/export.csv<%= dateFilter ? '?date=' + encodeURIComponent(dateFilter) : '' %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
+        <a class="icon-btn" href="<%= exportBase %>/export.csv<%= (function(){ var p = []; if (dateFilter) p.push('date=' + encodeURIComponent(dateFilter)); if (typeof semesterId !== 'undefined' && semesterId) p.push('semesterId=' + semesterId); return p.length ? '?' + p.join('&') : ''; })() %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
       </div>
     </div>
   </div>
