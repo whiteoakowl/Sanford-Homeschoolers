@@ -33,6 +33,7 @@ process.env.ADMIN_PASSWORD = 'testpassword123';
 
 const request = require('supertest');
 const app = require('../server');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 const db = require('../db');
 const { syncDayMemberRosters } = require('../utils/classSchedule');
 const { getListByDay, sectionsForList } = require('../utils/volunteers');
@@ -60,6 +61,7 @@ test('Floater Teams card markup: the trash icon is a plain button wired to a hid
     .run();
   const list = await getListByDay('monday');
   const section = (await sectionsForList(list.id))[0];
+  await makeFloaterEligible(db, { parentId: memberId, day: 'monday', positions: [section.position] });
   await db.prepare("INSERT INTO volunteer_members (volunteer_list_id, section_id, member_id, rank) VALUES (?, ?, ?, 'sometimes')").run(list.id, section.id, memberId);
 
   const res = await request(app).get('/admin/volunteers/monday/teams').set('Cookie', cookie);
@@ -79,6 +81,7 @@ test('Floater Teams: removing 2 of 3 members in one Save request removes exactly
       .prepare('INSERT INTO members (name, barcode, member_type) VALUES (?, ?, ?)')
       .run(`Wed ${name}`, `Wed ${name}`, 'parent');
     ids.push(lastInsertRowid);
+    await makeFloaterEligible(db, { parentId: lastInsertRowid, day: 'wednesday', positions: [section.position] });
     await db.prepare("INSERT INTO volunteer_members (volunteer_list_id, section_id, member_id, rank) VALUES (?, ?, ?, 'sometimes')").run(list.id, section.id, lastInsertRowid);
   }
   const [keepId, removeId1, removeId2] = ids;

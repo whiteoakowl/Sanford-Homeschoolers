@@ -33,6 +33,7 @@ process.env.ADMIN_USERNAME = 'testadmin';
 process.env.ADMIN_PASSWORD = 'testpassword123';
 
 const app = require('../server');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 const db = require('../db');
 const { createClass, setEnrollment } = require('../utils/classSchedule');
 const { getListByDay, sectionsForList, addMemberToSection, removeMemberFromSection } = require('../utils/volunteers');
@@ -69,6 +70,7 @@ test('adding/removing a parent from a Floater Assignments hour updates their Sch
   const list = await getListByDay('wednesday');
   const hour2 = (await sectionsForList(list.id)).find((s) => s.position === 2);
 
+  await makeFloaterEligible(db, { parentId, day: 'wednesday', positions: [2] });
   await addMemberToSection(list.id, parentId, hour2.id);
   const { syncDayMemberRosters } = require('../utils/classSchedule');
   await syncDayMemberRosters('wednesday');

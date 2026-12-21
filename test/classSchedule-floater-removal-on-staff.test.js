@@ -28,6 +28,7 @@ const db = require('../db');
 const { createClass, addStaff, createSemester } = require('../utils/classSchedule');
 const { getListByDay, sectionsForList, addMemberToSection, membersForSection } = require('../utils/volunteers');
 const { setActiveKioskSemesterId } = require('../utils/kioskSettings');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -49,6 +50,8 @@ test('addStaff removes the new teacher/assistant from that SAME hour\'s floater 
   const hour1 = sections.find((s) => s.position === 1);
   const hour2 = sections.find((s) => s.position === 2);
 
+  // Their student is in class both hours, so they may float both.
+  await makeFloaterEligible(db, { parentId, day: 'monday', positions: [1, 2] });
   await addMemberToSection(list.id, parentId, hour1.id);
   await addMemberToSection(list.id, parentId, hour2.id);
 
@@ -108,6 +111,9 @@ test('addStaff only touches the floater list for the CLASS\'s own semester, neve
   // The same parent floats Monday hour 1 on BOTH semesters' own lists -
   // a real admin duplicating a day's classes across semesters would have
   // duplicated its floater list membership right along with it.
+  const { studentId } = await makeFloaterEligible(db, { parentId, day: 'monday', positions: [1], semesterId: springSemester.id });
+  const fallStudentClass = (await db.prepare("INSERT INTO classes (day, hour_position, class_name, semester_id) VALUES ('monday', 1, 'Fall Student Class', ?)").run(fallSemester.id)).lastInsertRowid;
+  await db.prepare('INSERT INTO class_enrollments (class_id, student_id) VALUES (?, ?)').run(fallStudentClass, studentId);
   await addMemberToSection(springList.id, parentId, springHour1.id);
   await addMemberToSection(fallList.id, parentId, fallHour1.id);
 

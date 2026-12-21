@@ -2727,6 +2727,65 @@ function extendWindow(w, range) {
 // that function's own comment) - that "am I at the co-op at all today"
 // question is a genuinely different one than "what time do I personally
 // arrive/depart," which is what this function answers.
+// A real request: "Parent Floater schedules should only be assigned if
+// their student is assigned for a class that hour ... They are only added
+// to floater list if they aren't teaching or assisting that hour AND their
+// student is signed up for a class that hour." For one day (and semester,
+// when given - plus any class not tied to a semester, the same set a
+// member's schedule shows), the hours each family has a student in class
+// and the hours each member is teaching/assisting. A class covers its own
+// hour and any other hour its real time overlaps (a double period).
+// { studentHoursByFamily: {familyId: Set}, staffHoursByMember: {memberId: Set} }
+async function floaterEligibilityForDay(day, semesterId) {
+  const classes = semesterId != null
+    ? await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND (c.semester_id = ? OR c.semester_id IS NULL) AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day, semesterId)
+    : await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
+  const studentHoursByFamily = {};
+  const staffHoursByMember = {};
+  if (!classes.length) return { studentHoursByFamily, staffHoursByMember };
+  const hours = await hoursForDay(day, semesterId === undefined ? undefined : semesterId);
+  const hourByPosition = {};
+  hours.forEach((h) => { hourByPosition[h.position] = h; });
+  const hoursOfClass = await hourMapsForClasses(day, classes);
+  const positionsOf = {};
+  for (const cls of classes) {
+    const set = new Set([cls.hour_position]);
+    const range = effectiveClassRange(cls, hoursOfClass(cls));
+    if (range) {
+      hours.forEach((h) => {
+        const r = hourOnlyRange(h.position, hourByPosition);
+        if (r && rangesOverlap(r, range)) set.add(h.position);
+      });
+    }
+    positionsOf[cls.id] = set;
+  }
+  const placeholders = classes.map(() => '?').join(',');
+  const ids = classes.map((c) => c.id);
+  const enrolled = await db
+    .prepare(`SELECT ce.class_id, m.family_id FROM class_enrollments ce JOIN members m ON m.id = ce.student_id WHERE ce.class_id IN (${placeholders}) AND m.active = 1 AND m.family_id IS NOT NULL`)
+    .all(...ids);
+  enrolled.forEach((r) => {
+    if (!studentHoursByFamily[r.family_id]) studentHoursByFamily[r.family_id] = new Set();
+    positionsOf[r.class_id].forEach((p) => studentHoursByFamily[r.family_id].add(p));
+  });
+  const staff = await db.prepare(`SELECT class_id, member_id FROM class_staff WHERE class_id IN (${placeholders})`).all(...ids);
+  staff.forEach((r) => {
+    if (!staffHoursByMember[r.member_id]) staffHoursByMember[r.member_id] = new Set();
+    positionsOf[r.class_id].forEach((p) => staffHoursByMember[r.member_id].add(p));
+  });
+  return { studentHoursByFamily, staffHoursByMember };
+}
+
+// May this member float this hour? Their family has a student in class
+// then, and they aren't teaching or assisting then themselves.
+function mayFloat(eligibility, memberId, familyId, position) {
+  if (familyId == null) return false;
+  const studentHours = eligibility.studentHoursByFamily[familyId];
+  if (!studentHours || !studentHours.has(position)) return false;
+  const staffHours = eligibility.staffHoursByMember[memberId];
+  return !(staffHours && staffHours.has(position));
+}
+
 async function familyAttendanceWindowsForDay(day) {
   const { ownPositionsByMember, ownRangesByMember, hourByPosition } = await ownPositionsAndFamilyWindowsForDay(day);
   // Snapshot each member's REAL (class/staffing) ranges before the floater
@@ -2782,15 +2841,20 @@ async function familyAttendanceWindowsForDay(day) {
 }
 
 async function autoAssignFloatersForDay(day) {
+  // Every floater hour of this day's lists (each unarchived semester's)
+  // first drops anyone who may no longer float it - see mayFloat. Not an
+  // admin "remove" (no exclusion row), so they come back on their own
+  // once their student is signed up for that hour again.
+  const lists = await db
+    .prepare('SELECT vl.* FROM volunteer_lists vl LEFT JOIN semesters s ON s.id = vl.semester_id WHERE vl.day = ? AND s.archived_at IS NULL')
+    .all(day);
+  for (const other of lists) await pruneIneligibleFloaters(day, other);
+
   const list = await getListByDay(day);
   if (!list) return;
   const sections = await sectionsForList(list.id);
   if (!sections.length) return;
-  const sectionByPosition = {};
-  sections.forEach((s) => { sectionByPosition[s.position] = s; });
-
-  const { positionRanges, ownPositionsByMember, windowByFamily } = await ownPositionsAndFamilyWindowsForDay(day);
-  if (!Object.keys(ownPositionsByMember).length) return;
+  const eligibility = await floaterEligibilityForDay(day, list.semester_id);
 
   // A real bug report: an admin removing someone from a floater hour
   // (routes/admin-volunteers.js's own remove route) wasn't sticking - the
@@ -2802,22 +2866,33 @@ async function autoAssignFloatersForDay(day) {
 
   // Only the family's designated primary parent gets auto-floated - a
   // family with 2 parents shouldn't end up with both of them
-  // individually placed on every blank hour.
-  const primaryParentIdByFamily = await primaryParentIdsByFamily(Object.keys(windowByFamily).map(Number));
-  for (const [familyId, parentId] of Object.entries(primaryParentIdByFamily)) {
-    const window = windowByFamily[familyId];
-    if (!window || window.start == null || window.end == null) continue;
-    const ownPositions = ownPositionsByMember[parentId] || new Set();
-    for (const [positionStr, range] of Object.entries(positionRanges)) {
-      const position = Number(positionStr);
-      if (ownPositions.has(position)) continue;
-      const section = sectionByPosition[position];
-      if (!section) continue;
+  // individually placed on every hour.
+  const familyIds = Object.keys(eligibility.studentHoursByFamily).map(Number);
+  const primaryParentIdByFamily = await primaryParentIdsByFamily(familyIds);
+  for (const [familyIdStr, parentId] of Object.entries(primaryParentIdByFamily)) {
+    const familyId = Number(familyIdStr);
+    for (const section of sections) {
+      if (!mayFloat(eligibility, parentId, familyId, section.position)) continue;
       if (excludedPairs.has(`${parentId}-${section.id}`)) continue;
-      const overlapsWindow = range.startMin < window.end && range.endMin > window.start;
-      if (!overlapsWindow) continue;
       await addMemberToSection(list.id, parentId, section.id);
     }
+  }
+}
+
+async function pruneIneligibleFloaters(day, list) {
+  const sections = await sectionsForList(list.id);
+  if (!sections.length) return;
+  const rows = await db
+    .prepare('SELECT vm.member_id, vm.section_id, m.family_id FROM volunteer_members vm JOIN members m ON m.id = vm.member_id WHERE vm.volunteer_list_id = ?')
+    .all(list.id);
+  if (!rows.length) return;
+  const eligibility = await floaterEligibilityForDay(day, list.semester_id);
+  const positionBySection = {};
+  sections.forEach((s) => { positionBySection[s.id] = s.position; });
+  for (const r of rows) {
+    const position = positionBySection[r.section_id];
+    if (position == null || mayFloat(eligibility, r.member_id, r.family_id, position)) continue;
+    await db.prepare('DELETE FROM volunteer_members WHERE volunteer_list_id = ? AND member_id = ? AND section_id = ?').run(list.id, r.member_id, r.section_id);
   }
 }
 
@@ -3195,9 +3270,16 @@ async function liveMemberScheduleRowsForDay(day, semesterOverride) {
     // happens to share the position.
     const hourLabels = {};
     hours.forEach((h) => { hourLabels[h.position] = rangeToLabel(hourOnlyRange(h.position, hourByPosition)) || h.label; });
+    // Only an hour this member may float shows (their student is in class
+    // then and they aren't teaching/assisting) - see mayFloat.
+    const eligibility = await floaterEligibilityForDay(day, list.semester_id);
+    const familyOf = {};
+    (await db.prepare('SELECT vm.member_id, m.family_id FROM volunteer_members vm JOIN members m ON m.id = vm.member_id WHERE vm.volunteer_list_id = ?').all(list.id))
+      .forEach((r) => { familyOf[r.member_id] = r.family_id; });
     for (const section of await sectionsForList(list.id)) {
       const sectionRange = hourOnlyRange(section.position, hourByPosition);
       for (const memberId of await membersForSectionRaw(list.id, section.id)) {
+        if (!mayFloat(eligibility, memberId, familyOf[memberId], section.position)) continue;
         if (!rowsByMember[memberId]) rowsByMember[memberId] = {};
         if (rowsByMember[memberId][section.position]) continue; // a real class slot at this exact position always wins
         // A live bug report: a member whose own class genuinely runs

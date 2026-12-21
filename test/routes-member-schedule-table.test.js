@@ -21,6 +21,7 @@ process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
 
 const request = require('supertest');
 const app = require('../server');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 const db = require('../db');
 const { createClass, setEnrollment, addStaff, createSemester } = require('../utils/classSchedule');
 const { generateMemberCode } = require('../utils/members');
@@ -376,6 +377,7 @@ test('a parent\'s Floater Assignments hour is a Floater row in their one schedul
   const floaterId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Floater Fiona', 'floater-fiona', 'parent', 1)").run()).lastInsertRowid;
   const list = await getListByDay('monday');
   const sections = await sectionsForList(list.id);
+  await makeFloaterEligible(db, { parentId: floaterId, day: 'monday', positions: [3] });
   await addMemberToSection(list.id, floaterId, sections.find((s) => s.position === 3).id);
 
   const [table] = await memberScheduleTables([{ id: floaterId, name: 'Floater Fiona' }]);

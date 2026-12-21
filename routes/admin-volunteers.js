@@ -746,13 +746,19 @@ router.post('/volunteers/:day/teams/add-member', requireAdmin, requireClassDay, 
   if (!list) return res.redirect(appendSemester(`/admin/volunteers/${day}/teams?error=` + encodeURIComponent('Floater list not found.'), semesterId));
   const memberId = parseInt(req.body.memberId, 10);
   const sectionIds = [...new Set([].concat(req.body.sectionIds || []).map((id) => parseInt(id, 10)).filter(Boolean))];
+  let kept = 0;
   if (memberId && sectionIds.length > 0) {
     for (const sectionId of sectionIds) await addMemberToSection(list.id, memberId, sectionId);
     // A floater's own schedule/roster picks this hour up too - see
     // syncDayMemberRosters/syncMemberSchedulesForDay in utils/classSchedule.
+    // That same sync drops any hour this member may not float (their
+    // student isn't in class then, or they're teaching/assisting then).
     await syncDayMemberRosters(day);
+    kept = await floaterHourCount(list.id, memberId, sectionIds);
   }
-  res.redirect(appendSemester(`/admin/volunteers/${day}/teams?notice=` + encodeURIComponent(`Member added to ${sectionIds.length} hour(s).`), semesterId));
+  const skipped = sectionIds.length - kept;
+  const notice = `Member added to ${kept} hour(s).` + (skipped ? ` ${skipped} hour(s) skipped: a parent floats only an hour their student is in a class and they aren't teaching or assisting.` : '');
+  res.redirect(appendSemester(`/admin/volunteers/${day}/teams?notice=` + encodeURIComponent(notice), semesterId));
 });
 
 // Renames the shared hour label a floater team's card displays (the same
@@ -868,20 +874,39 @@ router.post('/volunteers/:day/import', requireAdmin, requireClassDay, upload.sin
   }
   let added = 0;
   let notFound = 0;
+  const importedIds = [];
   for (const name of names) {
     const member = await findMemberByName(name, ['parent', 'admin']);
     if (!member) { notFound++; continue; }
     await addMemberToSection(list.id, member.id, firstSection.id);
+    importedIds.push(member.id);
     added++;
   }
   if (added) await syncDayMemberRosters(day);
+  let kept = 0;
+  for (const id of new Set(importedIds)) kept += await floaterHourCount(list.id, id, [firstSection.id]);
+  const skipped = new Set(importedIds).size - kept;
   res.redirect(
     appendSemester(
       `/admin/volunteers/${day}/teams?notice=` +
-        encodeURIComponent(`Imported ${added} member(s) added to ${firstSection.label}` + (notFound ? `, ${notFound} name(s) not found in Members.` : '.')),
+        encodeURIComponent(
+          `Imported ${kept} member(s) added to ${firstSection.label}` +
+            (notFound ? `, ${notFound} name(s) not found in Members.` : '.') +
+            (skipped > 0 ? ` ${skipped} skipped: a parent floats only an hour their student is in a class and they aren't teaching or assisting.` : '')
+        ),
       semesterId
     )
   );
 });
+
+// How many of these hours this member is on (after a sync may have
+// dropped the ones they may not float).
+async function floaterHourCount(listId, memberId, sectionIds) {
+  if (!sectionIds.length) return 0;
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM volunteer_members WHERE volunteer_list_id = ? AND member_id = ? AND section_id IN (${sectionIds.map(() => '?').join(',')})`)
+    .get(listId, memberId, ...sectionIds);
+  return Number(row.n) || 0;
+}
 
 module.exports = router;

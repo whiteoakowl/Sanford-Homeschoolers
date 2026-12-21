@@ -24,6 +24,7 @@ const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
 const XLSX = require('xlsx');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -75,6 +76,10 @@ test('GET /admin/import-template/names.xlsx has separate First/Last Name columns
 test('POST /admin/volunteers/monday/import matches an active parent by joining First/Last Name columns', async (t) => {
   const { cookie, csrfToken } = await loginAsAdmin();
   await addSingleMember(cookie, csrfToken, 'Robin Floater', 'parent');
+  // The import puts everyone on the first hour - Robin's student is in a
+  // class then on both days, so Robin may float it.
+  const robin = await db.prepare("SELECT id FROM members WHERE name = 'Robin Floater'").get();
+  for (const day of ['monday', 'wednesday']) await makeFloaterEligible(db, { parentId: robin.id, day, positions: [1] });
 
   await t.test('an .xlsx file with First/Last Name columns', async () => {
     const ws = XLSX.utils.aoa_to_sheet([['First Name', 'Last Name'], ['Robin', 'Floater']]);
