@@ -136,7 +136,7 @@ async function accountRows(q) {
     (await db.prepare('SELECT member_id, email FROM member_accounts').all()).map((r) => [r.member_id, r.email])
   );
   const rows = [];
-  for (const m of members) rows.push({ ...m, email: emailByMember.get(m.id) || null, balanceCents: await payments.balanceForMember(m.id) });
+  for (const m of members) rows.push({ ...m, email: emailByMember.get(m.id) || null, balanceCents: await payments.balanceForMember(m.id), pastDueCents: await payments.pastDueForMember(m.id) });
   return rows;
 }
 
