@@ -17723,7 +17723,7 @@ dialog form:has(.permission-section) > h3,
 .ms-family > summary .schedule-card-print-actions .icon-btn { background: var(--surface); color: var(--brand-dark); }
 /* Member Schedules' top Print/PDF: the name list in 3 columns. */
 .ms-names-print { columns: 3; column-gap: 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 11pt; }
-.ms-names-print li { padding: 0.2rem 0; break-inside: avoid; border-bottom: 1px solid #e5e7eb; }
+.ms-names-print li { padding: 0.2rem 0; page-break-inside: avoid; break-inside: avoid; border-bottom: 1px solid #e5e7eb; }
 @media (max-width: 640px) {
   .ms-name-grid { column-gap: 0.3rem; padding: 0.6rem 0.4rem; }
   .ms-name-link { padding: 0.25rem 0.25rem; font-size: clamp(0.62rem, 2.75vw, 0.85rem); letter-spacing: -0.01em; }
