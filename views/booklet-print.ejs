@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%# Print preview and Download PDF for one booklet (routes/booklets.js).
+      Each page is drawn by name-tag-render-core.js, the same code the
+      designer draws with. imposed: a half page booklet two pages per
+      landscape letter sheet, in fold order. %>
+  <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/badge-fonts') %>
+  <% var sheetW = imposed ? 11 : size.widthIn; var sheetH = imposed ? 8.5 : size.heightIn; %>
+  <style>
+    @page { size: <%= sheetW %>in <%= sheetH %>in; margin: 0; }
+    .booklet-sheet { width: <%= sheetW %>in; height: <%= sheetH %>in; }
+    .booklet-sheet-page { width: <%= size.width %>px; height: <%= size.height %>px; }
+  </style>
+</head>
+<body class="booklet-print-body<%= (typeof forPdf !== 'undefined' && forPdf) ? ' booklet-print-pdf' : '' %>">
+  <% if (!(typeof forPdf !== 'undefined' && forPdf)) { %>
+    <div class="print-preview-header booklet-print-header no-print">
+      <h1><%= booklet.title %><% if (imposed) { %> · Folded Booklet<% } %></h1>
+      <div class="booklet-print-actions">
+        <a class="roster-action-btn" href="<%= base %>/<%= booklet.id %>">&larr; Back</a>
+        <a class="roster-action-btn" href="<%= pdfHref %>"><svg class="icon"><use href="#icon-download"/></svg> Download PDF</a>
+        <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()"><svg class="icon"><use href="#icon-printer"/></svg> Print</button>
+      </div>
+      <% if (imposed) { %><p class="hint">Print on both sides of letter paper, landscape, flipping on the short edge. Stack the sheets in order and fold in half.</p><% } else { %><p class="hint">Choose "Actual size" (100%) in the print dialog. Paper: <%= size.widthIn %> × <%= size.heightIn %> in.</p><% } %>
+    </div>
+  <% } %>
+  <div class="booklet-sheets" data-shrink-sheets>
+    <% function drawPage(p) { %>
+      <div class="booklet-sheet-page badge-canvas" style="background:<%= p.bgCss %>;"><%- p.html %></div>
+    <% } %>
+    <% if (imposed) { %>
+      <% spreads.forEach(function (side) { %>
+        <div class="booklet-sheet booklet-sheet-spread">
+          <% [side.left, side.right].forEach(function (i) { %>
+            <% if (i === null) { %><div class="booklet-sheet-page booklet-sheet-blank"></div><% } else { drawPage(pages[i]); } %>
+          <% }); %>
+        </div>
+      <% }); %>
+    <% } else { %>
+      <% pages.forEach(function (p) { %>
+        <div class="booklet-sheet"><% drawPage(p); %></div>
+      <% }); %>
+    <% } %>
+  </div>
+  <%- include('partials/icon-sprite') %>
+</body>
+</html>

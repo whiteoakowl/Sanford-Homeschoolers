@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/badge-fonts') %>
+  <link rel="stylesheet" href="/css/design-studio.css" />
+</head>
+<body<%- portalKind === 'coop_admin' ? ' class="admin-page"' : '' %>>
+  <%- include('partials/booklet-shell') %>
+  <main id="main-content" tabindex="-1" class="admin-main booklets-main">
+    <p class="no-print"><a href="<%= base %>">&larr; Flyers/Booklets</a></p>
+    <h1><%= booklet.title %></h1>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <div class="booklet-toolbar">
+      <a class="roster-action-btn" href="<%= base %>/<%= booklet.id %>/print" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-printer"/></svg> Print</a>
+      <a class="roster-action-btn" href="<%= base %>/<%= booklet.id %>/pdf"><svg class="icon"><use href="#icon-download"/></svg> Download PDF</a>
+      <% if (size.key === 'half') { %>
+        <a class="roster-action-btn" href="<%= base %>/<%= booklet.id %>/print?layout=booklet" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-book"/></svg> Print as Folded Booklet</a>
+        <a class="roster-action-btn" href="<%= base %>/<%= booklet.id %>/pdf?layout=booklet"><svg class="icon"><use href="#icon-download"/></svg> Folded Booklet PDF</a>
+      <% } %>
+    </div>
+    <% if (size.key === 'half') { %>
+      <p class="hint">Folded booklet: two pages on each letter sheet in the right order. Print on both sides, flip on the short edge, then fold in half.</p>
+    <% } %>
+
+    <h2>Pages</h2>
+    <p class="hint">Click a page to design it. Use the arrows to change the order.</p>
+    <ol class="booklet-pages">
+      <% pages.forEach(function (p, i) { %>
+        <li class="booklet-page<%= p.id === currentPageId ? ' is-current' : '' %>">
+          <a href="<%= base %>/<%= booklet.id %>?page=<%= p.id %>&open=1" class="booklet-page-link" aria-label="Design page <%= p.number %>">
+            <%- include('partials/booklet-page-thumb', { page: p.preview, size, thumbWidth: 120 }) %>
+          </a>
+          <span class="booklet-page-num">Page <%= p.number %></span>
+          <div class="booklet-page-actions">
+            <% [['earlier', 'arrow-up', 'Move earlier', i === 0], ['later', 'arrow-down', 'Move later', i === pages.length - 1], ['duplicate', 'copy', 'Duplicate', false], ['delete', 'trash', 'Delete', pages.length === 1]].forEach(function (a) { %>
+              <form method="POST" action="<%= base %>/<%= booklet.id %>/pages/<%= p.id %>/action" class="inline-block-form"<%- a[0] === 'delete' ? ' data-confirm="Delete page ' + p.number + '? This cannot be undone."' : '' %>>
+                <input type="hidden" name="action" value="<%= a[0] %>" />
+                <button type="submit" class="icon-btn<%= a[0] === 'delete' ? ' icon-btn-danger' : '' %>" title="<%= a[2] %>" aria-label="<%= a[2] %>: page <%= p.number %>"<%= a[3] ? ' disabled' : '' %>><svg class="icon"><use href="#icon-<%= a[1] %>"/></svg></button>
+              </form>
+            <% }); %>
+          </div>
+        </li>
+      <% }); %>
+      <li class="booklet-page booklet-page-add">
+        <form method="POST" action="<%= base %>/<%= booklet.id %>/pages/<%= pages[pages.length - 1].id %>/action">
+          <input type="hidden" name="action" value="add" />
+          <button type="submit" class="booklet-add-btn" style="width:120px; height:<%= Math.round(size.height * 120 / size.width) %>px;"><svg class="icon"><use href="#icon-plus"/></svg><span>Add page</span></button>
+        </form>
+      </li>
+    </ol>
+
+    <h2>Designer</h2>
+    <%- include('partials/design-studio', {
+      booklet: true,
+      initialType: 'page-' + currentPageId,
+      explicitType: true,
+      openOnLoad: openDesigner,
+      docOptions: pages.map(function (p) { return { value: 'page-' + p.id, label: 'Page ' + p.number }; }),
+    }) %>
+
+    <section class="manage-section booklet-import">
+      <h2>Fill From a Word Document or PDF</h2>
+      <%# "Be able to upload pdf or word doc pages to fill in the information
+          for booklets as well." Word files are read on the server; PDFs
+          are read right here in the browser (public/js/booklet-import.js). %>
+      <p class="hint">Headings, paragraphs and lists become designed pages you can edit. A PDF can also be added as exact page pictures.</p>
+      <form method="POST" action="<%= base %>/<%= booklet.id %>/import" enctype="multipart/form-data" class="stack-form booklet-import-form" id="booklet-import-form" data-blocks-url="<%= base %>/<%= booklet.id %>/import-blocks" data-image-url="<%= base %>/<%= booklet.id %>/image" data-width="<%= size.width %>" data-height="<%= size.height %>">
+        <label>Word (.docx) or PDF file
+          <input type="file" name="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+        </label>
+        <fieldset class="booklet-import-options">
+          <legend>Pages</legend>
+          <label class="checkbox-option"><input type="radio" name="mode" value="append" checked /> Add after the current pages</label>
+          <label class="checkbox-option"><input type="radio" name="mode" value="replace" /> Replace all pages</label>
+        </fieldset>
+        <fieldset class="booklet-import-options" data-pdf-only hidden>
+          <legend>PDF pages</legend>
+          <label class="checkbox-option"><input type="radio" name="pdfAs" value="text" checked /> Editable text on designed pages</label>
+          <label class="checkbox-option"><input type="radio" name="pdfAs" value="pictures" /> Exact page pictures</label>
+        </fieldset>
+        <button type="submit" class="primary-btn"><svg class="icon"><use href="#icon-upload"/></svg> Import</button>
+        <p class="hint" data-import-status role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="manage-section booklet-settings">
+      <h2>Booklet Settings</h2>
+      <form method="POST" action="<%= base %>/<%= booklet.id %>/settings" class="stack-form stack-form-narrow">
+        <label>Title
+          <input type="text" name="title" value="<%= booklet.title %>" maxlength="150" required />
+        </label>
+        <label>Size
+          <select name="size">
+            <% sizes.forEach(function (s) { %><option value="<%= s.key %>"<%= s.key === size.key ? ' selected' : '' %>><%= s.label %></option><% }); %>
+          </select>
+        </label>
+        <p class="hint">Changing the size scales every page to fit.</p>
+        <button type="submit" class="primary-btn">Save</button>
+      </form>
+    </section>
+
+    <script id="booklet-data" type="application/json"><%- bookletDataJson %></script>
+    <script src="/js/vendor/jsbarcode.min.js"></script>
+    <script src="/js/name-tag-render-core.js"></script>
+    <script src="/js/name-tag-render.js"></script>
+    <script src="/js/badge-autofit.js"></script>
+    <script src="/js/design-studio.js"></script>
+    <script src="/js/booklet-import.js"></script>
+  </main>
+</body>
+</html>

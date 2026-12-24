@@ -153,6 +153,7 @@ const MAIN_ADMIN_PAGES = [
     { key: 'view_setup_check', label: 'Setup Check' },
   ] },
   { key: 'manage_documents', label: 'Documents' },
+  { key: 'manage_booklets', label: 'Flyers/Booklets' },
   { key: 'manage_sections', label: 'Sections' },
   { key: 'view_audit_log', label: 'Audit Log' },
   { key: 'manage_users', label: 'Admins & Users' },
@@ -247,6 +248,7 @@ const COOP_ADMIN_PAGES = [
     { key: 'manage_coop_design_print', label: 'Print', match: [{ path: '/admin/design', tab: 'print' }] },
     { key: 'manage_coop_design_requests', label: 'Requests', match: [{ path: '/admin/design', tab: 'requests' }] },
   ] },
+  { key: 'manage_coop_booklets', label: 'Flyers/Booklets', match: [{ path: '/admin/booklets' }] },
   { key: 'manage_coop_communication', label: 'Communication', match: [{ path: '/admin/announcements' }], subpages: [
     { key: 'manage_coop_communication_text', label: 'Text', match: [{ path: '/admin/announcements/text' }] },
     { key: 'manage_coop_communication_email', label: 'Email', match: [{ path: '/admin/announcements/email' }] },

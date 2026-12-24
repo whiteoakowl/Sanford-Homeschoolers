@@ -211,6 +211,9 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/store?tab=settings', label: 'Settings', perm: 'view_store_settings' },
   ] },
   { href: '/main-admin/forms', icon: 'clipboard-list', label: 'Custom Forms', mobileLabel: 'Custom<br>Forms', perm: 'manage_forms' },
+  // "Be able to create and download half page or full page booklets...
+  // a flyer/booklet tab on main admin portal" (routes/booklets.js).
+  { href: '/main-admin/booklets', icon: 'book', label: 'Flyers/Booklets', mobileLabel: 'Flyers/<br>Booklets', perm: 'manage_booklets' },
   { href: '/main-admin/babysitters', icon: 'user', label: 'Babysitters', perm: 'manage_babysitters', subpages: [
     { href: '/main-admin/babysitters', label: 'Babysitter' },
     { href: '/main-admin/babysitters?tab=approvals', label: 'Approvals', perm: 'view_babysitters_approvals' },
@@ -259,6 +262,7 @@ const MAIN_ADMIN_NAV_LINKS = [
     { href: '/main-admin/family-school', label: 'Transcripts' },
     { href: '/main-admin/family-school/diplomas', label: 'Diplomas', perm: 'view_family_school_diplomas_main_admin' },
     { href: '/main-admin/family-school/awards', label: 'Rewards Certificates', perm: 'view_family_school_certificates_main_admin' },
+    { href: '/main-admin/family-school/usage', label: 'Usage Analytics' },
   ] },
   // Same Training & Learning module as Co-op Admin's own Training tab
   // (routes/main-admin-training.js, shared utils/training.js data) - a

@@ -97,6 +97,36 @@
       primaryField: 'name',
     };
   }
+  // Flyers/Booklets (routes/booklets.js): each page of the booklet is its
+  // own design, picked from the same menu; pages are added, copied, moved
+  // and deleted from the More menu.
+  const bookletSeed = readJson('booklet-data');
+  if (bookletSeed) {
+    (bookletSeed.pages || []).forEach((p) => {
+      const key = 'page-' + p.id;
+      docs[key] = {
+        key,
+        label: 'Page ' + p.number,
+        pageId: p.id,
+        booklet: true,
+        width: bookletSeed.width,
+        height: bookletSeed.height,
+        layout: clone(p.layout),
+        defaultLayout: { elements: [] },
+        fields: [],
+        tableFields: [],
+        placeholder: {},
+        fontFamilies: bookletSeed.fontFamilies || [],
+        shapeTypes: bookletSeed.shapeTypes || [],
+        barcode: false,
+        save: (layout) => postJson(bookletSeed.basePath + '/pages/' + p.id, { layout }),
+        uploadUrl: bookletSeed.basePath + '/image',
+        primaryField: 'custom',
+        sizeLabel: bookletSeed.sizeLabel,
+        pageTemplates: bookletSeed.pageTemplates || [],
+      };
+    });
+  }
   Object.values(docs).forEach((d) => {
     d.layout.elements = Array.isArray(d.layout.elements) ? d.layout.elements : [];
     // A portrait layout (layout.orientation === 'portrait') is designed
@@ -1235,6 +1265,15 @@
   }
 
   function panelTemplates(body) {
+    if (doc.booklet) {
+      body.appendChild(h('p', { class: 'ds-hint', text: 'Start this page from a design, then make it yours. Your other pages stay as they are.' }));
+      const pageGrid = h('div', { class: 'ds-template-grid ds-template-grid-pages' });
+      doc.pageTemplates.forEach((t) => {
+        pageGrid.appendChild(h('button', { type: 'button', class: 'ds-template ds-template-portrait', 'aria-label': t.name + ' page design', onclick: () => applyLayout(t.layout) }, [thumb(t.layout, 104), h('span', { text: t.name })]));
+      });
+      body.appendChild(pageGrid);
+      return;
+    }
     body.appendChild(h('p', { class: 'ds-hint', text: 'Start from a design, then make it yours. Member info fills in for each person when you print.' }));
     body.appendChild(h('p', { class: 'ds-mini-label', text: 'Colors' }));
     body.appendChild(h('div', { class: 'ds-theme-row' }, THEMES.map((t, i) => h('button', {
@@ -1448,14 +1487,14 @@
   }
 
   function inspectPage(body) {
-    section(body, 'page', doc.key === 'scheduleCard' ? 'Card' : 'Badge', [
-      h('p', { class: 'ds-hint', text: doc.label + ' · prints at 3.5 × 2.25 in' }),
+    section(body, 'page', doc.booklet ? 'Page' : doc.key === 'scheduleCard' ? 'Card' : 'Badge', [
+      h('p', { class: 'ds-hint', text: doc.label + ' · prints at ' + (doc.sizeLabel || '3.5 × 2.25 in') }),
       h('p', { class: 'ds-mini-label', text: 'Background' }),
       colorControl(doc.layout.backgroundGradient ? null : doc.layout.background, (c, live) => setBackground((l) => { l.background = c; l.backgroundGradient = null; if (l.backgroundOpacity === 0) l.backgroundOpacity = 1; }, live)),
       btn('More background options', () => setPanel('background'), { cls: 'ds-btn-wide', icon: 'palette' }),
       checkbox('Show grid', showGrid, (v) => { showGrid = v; els.grid.hidden = !v; renderMenuState(); }),
       checkbox('Snap to grid', snapToGrid, (v) => { snapToGrid = v; renderMenuState(); }),
-      h('p', { class: 'ds-hint', text: 'Tip: click anything on the badge to edit it. Shift-click or drag a box to select several.' }),
+      h('p', { class: 'ds-hint', text: 'Tip: click anything on the ' + (doc.booklet ? 'page' : 'badge') + ' to edit it. Shift-click or drag a box to select several.' }),
     ]);
   }
 
@@ -1862,7 +1901,21 @@
       commit();
     }
     if (a === 'copy-all') copyToAllNameTags();
+    if (a.indexOf('page-') === 0) bookletPageAction(a.slice(5));
   });
+
+  // Add, copy, move or delete a booklet page, then reopen on the result.
+  async function bookletPageAction(action) {
+    if (!doc.booklet || !bookletSeed) return;
+    if (action === 'delete' && !confirm('Delete ' + doc.label + '? This cannot be undone.')) return;
+    for (const d of Object.values(docs)) {
+      if (d.dirty && !(await saveDoc(d))) return;
+    }
+    setStatus('Updating pages…', 'pending');
+    const data = await postJson(bookletSeed.basePath + '/pages/' + doc.pageId + '/action', { action });
+    if (!data.ok) { setStatus("Couldn't change the pages - try again", 'error'); return; }
+    window.location.href = bookletSeed.basePath + '?page=' + data.pageId + '&open=1';
+  }
 
   async function copyToAllNameTags() {
     const others = MEMBER_TAGS.filter((k) => k !== doc.key && docs[k]);
@@ -1897,6 +1950,7 @@
     refresh();
     renderPanel();
     renderLaunchPreview();
+    if (doc.sizeLabel) els.sizeLabel.textContent = doc.sizeLabel;
     try { sessionStorage.setItem('designStudioDoc', key); } catch (err) { /* ignore */ }
   }
   els.docSelect.addEventListener('change', () => switchDoc(els.docSelect.value));
@@ -2020,7 +2074,9 @@
   refreshHistory();
   renderMenuState();
   layoutForScreen();
+  if (doc.sizeLabel) els.sizeLabel.textContent = doc.sizeLabel;
   requestAnimationFrame(() => { fitZoom(); refresh(); });
+  if (root.dataset.open === '1') enterStudio();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderCanvas());
   window.DesignStudio = { docs: () => docs, current: () => doc, select, switchDoc, save: () => saveDoc(doc) };
 })();

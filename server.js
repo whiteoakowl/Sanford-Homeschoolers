@@ -73,6 +73,7 @@ async function bootRosters() {
   // One time only: "3 days free trial!" scrolling across the top of the
   // public website (Site Design > Header > Announcement bar).
   if (await require('./utils/membershipHandbook').applyPaymentDueWordingOnce()) console.log('Membership payment now due 3 days after approval.');
+  { const n = await require('./utils/booklets').addStarterBookletsOnce(); if (n) console.log(`Added ${n} starter booklets to Flyers/Booklets.`); }
   if (await require('./utils/siteBuilder').addFreeTrialBannerOnce()) console.log('Added the "3 days free trial!" banner to the public website.');
   for (const day of await listActiveClassDays()) {
     for (const role of ['parent', 'student']) await ensureDayRoster(day, role);
@@ -373,6 +374,8 @@ app.use(express.urlencoded({ extended: true, parameterLimit: 20000 }));
 // route keeps the small default; the global parser below then skips an
 // already-parsed body.
 app.use('/main-admin/website/api', express.json({ limit: '4mb' }));
+// Booklet pages and imported PDF text can pass 100kb too.
+app.use(['/main-admin/booklets', '/admin/booklets'], express.json({ limit: '4mb' }));
 app.use(express.json());
 app.use(require('./utils/largeResponse').largeResponseRedirect());
 
@@ -492,6 +495,8 @@ app.use(
 // "Log In" or "My Portals") without every route computing it itself.
 // Completely independent of the single shared Admin session below.
 app.use(loadPortalSession);
+// Family School Management usage analytics: counts page visits only.
+app.use(['/parent', '/student'], require('./utils/featureUsage').trackUsage);
 
 // Opportunistic dispatch for "Schedule Later" texts, emails and
 // announcements (see
@@ -654,6 +659,12 @@ app.use('/', signupVolunteerListsRouter);
 app.use('/documents', documentsRouter);
 app.use('/main-admin/sections', mainAdminSectionsRouter);
 app.use('/main-admin/name-tags', mainAdminNameTagsRouter);
+{
+  // Flyers/Booklets (routes/booklets.js) - same pages on both admin portals.
+  const { makeBookletRouter } = require('./routes/booklets');
+  const { requirePortalAuth, requirePortal, requirePortalPermission } = require('./middleware/portalAuth');
+  app.use('/main-admin/booklets', makeBookletRouter({ portal: 'main_admin', base: '/main-admin/booklets', guard: [requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_booklets')] }));
+}
 app.use('/main-admin', mainAdminTrainingRouter);
 // Sections the admin added above/below an app page's live content in the
 // site editor (a real request - utils/siteAppPages.js).
@@ -762,6 +773,8 @@ app.use('/admin', adminOrientationRouter);
 app.use('/admin', adminDocumentsRouter);
 app.use('/admin', adminLibraryRouter);
 app.use('/admin', adminDesignRouter);
+// Flyers/Booklets on Co-op Admin (after the Co-op Admin permission check).
+app.use('/admin/booklets', require('./routes/booklets').makeBookletRouter({ portal: 'coop_admin', base: '/admin/booklets', guard: require('./middleware/requireFullAdmin') }));
 app.use('/admin', adminMiscBadgesRouter);
 app.use('/admin', adminMembersRouter);
 app.use('/admin', adminSearchRouter);

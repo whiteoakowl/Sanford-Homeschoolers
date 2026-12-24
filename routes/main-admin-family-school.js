@@ -288,6 +288,15 @@ router.get('/family-school/diplomas/:studentId/download.pdf', requirePortalPermi
 
 // --- Grade Level Awards (same builder as Family School Management) ---
 
+// Usage Analytics - "how many people are using the different features,
+// full analytics with counts and charts... Simply tracking usage."
+// Counts only (utils/featureUsage.js); no member content is shown.
+router.get('/family-school/usage', requirePortalPermission('view_family_school_main_admin'), async (req, res) => {
+  const { usageReport, RANGES } = require('../utils/featureUsage');
+  const report = await usageReport(Number(req.query.days) || 30);
+  res.render('main-admin-family-school-usage', { title: 'Usage Analytics', portalTitle: 'Main Admin', report, ranges: RANGES });
+});
+
 router.get('/family-school/awards', requirePortalPermission('view_family_school_certificates_main_admin'), async (req, res) => {
   res.render('grade-awards', {
     title: 'Rewards Certificates',

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+  <%- include('partials/badge-fonts') %>
+</head>
+<body<%- portalKind === 'coop_admin' ? ' class="admin-page"' : '' %>>
+  <%- include('partials/booklet-shell') %>
+  <main id="main-content" tabindex="-1" class="admin-main booklets-main">
+    <h1>Flyers/Booklets</h1>
+    <%# A real request: "Be able to create and download half page or full
+        page booklets. Full design features should be created to add
+        information to the booklet." (routes/booklets.js) %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <p class="hint">Design flyers and booklets with the full designer, then print them or download a PDF. A half page booklet can also be printed two pages per sheet, ready to fold.</p>
+
+    <section class="manage-section booklet-new">
+      <h2>Create</h2>
+      <form method="POST" action="<%= base %>/new" class="booklet-new-form">
+        <label>Title
+          <input type="text" name="title" maxlength="150" placeholder="Leave blank to use the starting design's name" />
+        </label>
+        <label>Size
+          <select name="size">
+            <% sizes.forEach(function (s) { %><option value="<%= s.key %>"><%= s.label %></option><% }); %>
+          </select>
+        </label>
+        <label>Start from
+          <select name="starter">
+            <option value="">Blank page</option>
+            <option value="flyer">Flyer (one page)</option>
+            <% starters.forEach(function (s) { %><option value="<%= s.key %>"><%= s.title %></option><% }); %>
+          </select>
+        </label>
+        <button type="submit" class="primary-btn"><svg class="icon"><use href="#icon-plus"/></svg> Create</button>
+      </form>
+      <p class="hint">After creating, you can also fill a booklet from a Word document or PDF.</p>
+    </section>
+
+    <% if (!booklets.length) { %>
+      <p class="roster-empty">No flyers or booklets yet.</p>
+    <% } else { %>
+      <div class="booklet-grid">
+        <% booklets.forEach(function (b) { %>
+          <article class="booklet-card">
+            <a class="booklet-card-cover" href="<%= base %>/<%= b.id %>" aria-label="Edit <%= b.title %>">
+              <%- include('partials/booklet-page-thumb', { page: b.cover, size: b.size, thumbWidth: 150 }) %>
+            </a>
+            <div class="booklet-card-body">
+              <h2 class="booklet-card-title"><a href="<%= base %>/<%= b.id %>"><%= b.title %></a></h2>
+              <p class="hint"><%= b.size.short %> · <%= b.pageCount %> page<%= Number(b.pageCount) === 1 ? '' : 's' %></p>
+              <div class="booklet-card-actions">
+                <a class="roster-action-btn" href="<%= base %>/<%= b.id %>"><svg class="icon"><use href="#icon-edit"/></svg> Edit</a>
+                <a class="roster-action-btn" href="<%= base %>/<%= b.id %>/print" target="_blank" rel="noopener"><svg class="icon"><use href="#icon-printer"/></svg> Print</a>
+                <a class="roster-action-btn" href="<%= base %>/<%= b.id %>/pdf"><svg class="icon"><use href="#icon-download"/></svg> PDF</a>
+                <form method="POST" action="<%= base %>/<%= b.id %>/duplicate" class="inline-block-form">
+                  <button type="submit" class="icon-btn" title="Make a copy" aria-label="Make a copy of <%= b.title %>"><svg class="icon"><use href="#icon-copy"/></svg></button>
+                </form>
+                <form method="POST" action="<%= base %>/<%= b.id %>/delete" class="inline-block-form" data-confirm="Delete <%= b.title %>? This cannot be undone.">
+                  <button type="submit" class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete <%= b.title %>"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                </form>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>
