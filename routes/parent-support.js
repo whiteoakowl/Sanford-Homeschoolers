@@ -125,6 +125,14 @@ router.post('/family-help', upload.any(), async (req, res) => {
     accountId: req.portalAccount.id,
     extraAnswers: supportRequests.snapshotAnswers(pages, result.answers),
   });
+  // Emails the Family help requests address(es) set under Main Admin >
+  // Settings > Text/Email Notifications (nothing is sent when none is set).
+  const from = member ? member.name : 'A family';
+  await require('../utils/websiteSettings').emailAdmins(
+    'familyHelp',
+    `Family help request: ${subject}`,
+    `${from} sent a family help request.\n\nSubject: ${subject}\n\n${message}\n\nSee it in the Main Admin portal under Support > Family Help Requests.`
+  );
   res.redirect('/parent?notice=' + encodeURIComponent('Thanks! Your family help request was sent.'));
 });
 

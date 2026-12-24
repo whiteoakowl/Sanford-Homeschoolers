@@ -25,6 +25,7 @@ process.env.ADMIN_PASSWORD = 'testpassword123';
 const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
+const { signUpForClass } = require('./fixtures/classSignup');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -61,6 +62,9 @@ test('Parent Schedules tab lists admin/leader members alongside parents, both in
   await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Coleader Adminson', 'admin-sched-1', 'admin', 1)").run();
   await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Parentworth Regular', 'admin-sched-2', 'parent', 1)").run();
   await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Studently Young', 'admin-sched-3', 'student', 1)").run();
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Coleader Adminson'").get()).id);
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Parentworth Regular'").get()).id);
+  await signUpForClass(db, (await db.prepare("SELECT id FROM members WHERE name = 'Studently Young'").get()).id);
 
   const res = await request(app).get('/admin/schedule?tab=members&type=parent').set('Cookie', cookie);
   assert.equal(res.status, 200);

@@ -152,12 +152,12 @@
                 pdf download button. Fit to text side by side." Search and
                 Select All sit on the row below. %>
             <div class="print-action-row">
-              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: memberFilterOptions, parts: ['button'] }) %>
               <button type="submit" class="primary-btn">Print</button>
               <button type="submit" formaction="/admin/schedule/print-cards/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="print-options-row">
-              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'schedule-print', families: families, qrFilterOptions: memberFilterOptions, parts: ['summary', 'dialog'] }) %>
               <div class="category-filter schedule-search">
                 <label for="schedule-print-search-input" class="sr-only">Search</label>
                 <input type="search" id="schedule-print-search-input" placeholder="Search by member name&hellip;" />
@@ -183,12 +183,12 @@
                   not) still available for the rare time a full family print
                   is actually wanted. %>
             <div class="print-action-row">
-              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: qrFilterOptions, defaultType: 'primaryParent', parts: ['button'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: memberFilterOptions, defaultType: 'primaryParent', parts: ['button'] }) %>
               <button type="submit" class="primary-btn">Print</button>
               <button type="submit" formaction="/admin/name-tag/download.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="print-options-row">
-              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: qrFilterOptions, defaultType: 'primaryParent', parts: ['summary', 'dialog'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'name-tag-bulk', families: families, qrFilterOptions: memberFilterOptions, defaultType: 'primaryParent', parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="name-tag-select-all-checkbox" />
                 Select All
@@ -220,12 +220,12 @@
               <%# A real request: "Row should be filter button, print button and
                   pdf download button. Fit to text side by side." %>
               <div class="print-action-row">
-                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: memberFilterOptions, parts: ['button'] }) %>
                 <button type="submit" class="primary-btn">Print</button>
                 <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
               </div>
               <div class="print-options-row">
-                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+                <%- include('partials/member-print-filter', { prefix: 'name-tag-requests', families: families, qrFilterOptions: memberFilterOptions, parts: ['summary', 'dialog'] }) %>
                 <label class="checkbox-option name-tag-select-all">
                   <input type="checkbox" id="name-tag-requests-select-all-checkbox" />
                   Select All
@@ -257,12 +257,12 @@
             <%# A real request: "Row should be filter button, print button and
                 pdf download button. Fit to text side by side." %>
             <div class="print-action-row">
-              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: memberFilterOptions, parts: ['button'] }) %>
               <button type="submit" class="primary-btn">Print</button>
               <button type="submit" formaction="/admin/design/download-duplex.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="print-options-row">
-              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'cards-duplex', families: families, qrFilterOptions: memberFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="cards-duplex-select-all-checkbox" />
                 Select All
@@ -279,12 +279,12 @@
             <%# A real request: "Row should be filter button, print button and
                 pdf download button. Fit to text side by side." %>
             <div class="print-action-row">
-              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: memberFilterOptions, parts: ['button'] }) %>
               <button type="submit" class="primary-btn">Print</button>
               <button type="submit" formaction="/admin/name-tag/download-barcodes.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="print-options-row">
-              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'barcodes', families: families, qrFilterOptions: memberFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="barcodes-select-all-checkbox" />
                 Select All
@@ -302,12 +302,12 @@
             <%# A real request: "Row should be filter button, print button and
                 pdf download button. Fit to text side by side." %>
             <div class="print-action-row">
-              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: qrFilterOptions, parts: ['button'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: memberFilterOptions, parts: ['button'] }) %>
               <button type="submit" class="primary-btn">Print</button>
               <button type="submit" formaction="/admin/name-tag/download-barcode-labels.pdf" formtarget="_self" class="icon-btn" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></button>
             </div>
             <div class="print-options-row">
-              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: qrFilterOptions, parts: ['summary', 'dialog'] }) %>
+              <%- include('partials/member-print-filter', { prefix: 'barcode-labels', families: families, qrFilterOptions: memberFilterOptions, parts: ['summary', 'dialog'] }) %>
               <label class="checkbox-option name-tag-select-all">
                 <input type="checkbox" id="barcode-labels-select-all-checkbox" />
                 Select All

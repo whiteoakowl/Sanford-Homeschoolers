@@ -7397,7 +7397,7 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .floater-card-table th:nth-child(3), .floater-card-table td:nth-child(3) { width: 36%; }
 .floater-card-table th {
   text-align: left;
-  padding: 0.35rem 0.4rem;
+  padding: 0.35rem 0.6rem;
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.01em;
@@ -7408,7 +7408,10 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
   overflow-wrap: break-word;
   white-space: nowrap;
 }
-.floater-card-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: break-word; }
+/* A real request: "Make sure the columns line up uniform." Cells start at
+   the same left edge as their column titles on every card (the kiosk-
+   style pages center their text, which pulled each cell off its title). */
+.floater-card-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: break-word; text-align: left; }
 .floater-card-table tbody tr:last-child td { border-bottom: none; }
 .floater-card-position { font-weight: 600; }
 .floater-card-unassigned { color: var(--muted); font-style: italic; }
@@ -8347,6 +8350,14 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
 .team-card-members { display: flex; flex-direction: column; }
 .team-member-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
 .team-member-row:first-child { border-top: none; }
+/* Setup/Cleanup quick link: each member's task(s) for the upcoming date,
+   or "Please see your team leader" when they have none. Wraps between
+   words so a long task never runs off the card. */
+.setup-public-member-row { align-items: flex-start; }
+.setup-public-member-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.setup-public-member-col .team-member-name { white-space: normal; }
+.setup-public-task { font-size: 0.78rem; line-height: 1.3; color: var(--text); overflow-wrap: normal; word-break: normal; }
+.setup-public-task-none { color: var(--muted-dark); font-style: italic; }
 
 /* Whole-line red highlight for a Setup/Cleanup team member marked absent
    today (routes/admin-setup.js and routes/setup.js's absentIds, same
@@ -8911,6 +8922,14 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    this row) is what actually makes them the same WIDTH. */
 .class-details-save-row .primary-btn,
 .class-details-save-row .roster-action-btn { flex: 1 1 0; min-width: 0; padding: 0.85rem 1.5rem; font-size: 1rem; margin-top: 0; text-align: center; }
+/* A real request: "Event editing save event details button should be the
+   same size as duplicate event." Duplicate Event sits inside its own
+   <form>, so the form is the flex item - it takes the equal share and
+   its button fills it. */
+.class-details-save-row > form { flex: 1 1 0; min-width: 0; display: flex; margin: 0; }
+.class-details-save-row > .primary-btn,
+.class-details-save-row > form { flex: 1 1 50%; }
+.class-details-save-row > form .roster-action-btn { width: 100%; }
 @media (max-width: 480px) {
   .class-details-save-row { gap: 0.5rem; }
   .class-details-save-row .primary-btn,
@@ -17413,6 +17432,7 @@ dialog form:has(.permission-section) > h3,
 .crl-search-btn { position: absolute; left: 0.55rem; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent; color: #2b2140; cursor: pointer; }
 .crl-search-btn .icon { width: 1.2rem; height: 1.2rem; }
 .crl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.crl-semester select { min-height: 2.4rem; max-width: 100%; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
 .crl-clear { color: #4b2f7f; font-weight: 600; text-decoration: none; padding: 0 0.4rem; }
 .crl-clear:hover { text-decoration: underline; }
 .crl-table-wrap { border: 1px solid #d9d1ee; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(75, 47, 127, 0.08); }
@@ -17426,6 +17446,8 @@ dialog form:has(.permission-section) > h3,
 .crl-name { font-weight: 600; }
 .crl-new { display: inline-block; margin-left: 0.55rem; padding: 0.18rem 0.65rem; border-radius: 999px; background: #e9dcfb; color: #4b2f7f; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.03em; vertical-align: 0.1rem; }
 .crl-day { display: block; color: #6b6280; font-size: 0.8rem; }
+.crl-day-short { display: none; }
+.crl-class-time { white-space: nowrap; }
 .crl-status { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 8.6rem; padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem; border: 1px solid transparent; }
 .crl-status .icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
 .crl-status-confirmed { background: #e3f5e8; border-color: #c6e9d1; color: #17602f; }
@@ -17452,6 +17474,21 @@ dialog form:has(.permission-section) > h3,
   .crl-stats-top .crl-stat { min-width: 11.5rem; }
 }
 .crl-date { text-align: center; white-space: nowrap; }
+/* One row per member per class: its registration and withdrawal dates
+   listed together (utils/classRegistration.js combineClassLogRows). */
+/* Member schedules: every class and position in one time-ordered table,
+   each teaching/assisting/floater row tagged with its role. */
+.member-schedule-role { display: inline-block; margin: 0.15rem 0 0.1rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: var(--brand-soft); color: var(--brand-dark); }
+.member-schedule-role-assistant { background: var(--purple-soft); color: var(--purple-dark); }
+.member-schedule-role-floater { background: #fff3d6; color: #8a5a00; }
+/* Floater Assignments (members' view): the class row a floater covers is
+   tagged Teacher or Assistant, same colors as the member schedule role tags
+   ("just teacher or assistant labels are sufficient"). */
+.floater-role-tag { white-space: nowrap; }
+.crl-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.crl-event-label { font-weight: 700; }
+.crl-events li.is-withdrew .crl-event-label { color: var(--danger, #b42318); }
+.crl-table tbody td.crl-date .crl-events .crl-time { display: inline; }
 .crl-actions-col { text-align: center; width: 1%; white-space: nowrap; }
 .crl-table thead th.crl-actions-col { text-align: left; }
 .crl-actions-col form { display: inline; margin: 0; }
@@ -17483,10 +17520,15 @@ dialog form:has(.permission-section) > h3,
   .crl-table thead th { font-size: 0.56rem; padding: 0.35rem 0.2rem; white-space: normal; line-height: 1.15; }
   .crl-table thead th .icon { display: none; }
   .crl-table tbody td { font-size: 0.6rem; padding: 0.35rem 0.2rem; line-height: 1.2; }
-  .crl-name { font-weight: 600; white-space: nowrap; }
+  .crl-name { font-weight: 600; white-space: normal; overflow-wrap: normal; word-break: normal; }
   .crl-new { display: table; margin: 0.1rem 0 0; padding: 0.02rem 0.3rem; font-size: 0.5rem; }
   .crl-day { display: block; margin: 0; font-size: 0.52rem; }
   .crl-table tbody td[data-label="Class Name"] { white-space: nowrap; }
+  /* The class's day and time (added beside the day) may wrap under the
+     name rather than push the table off the screen. */
+  .crl-table tbody td[data-label="Class Name"] .crl-day { white-space: normal; }
+  .crl-day-full { display: none; }
+  .crl-day-short { display: inline; }
   .crl-status { min-width: 0; gap: 0.2rem; padding: 0.05rem 0.2rem; border-radius: 6px; font-size: 0.54rem; line-height: 1.2; white-space: nowrap; }
   .crl-status .icon { display: none; }
   .crl-source { font-size: 0.52rem; margin-top: 0.05rem; }
@@ -17664,6 +17706,28 @@ dialog form:has(.permission-section) > h3,
 .ms-family-count { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--surface); color: var(--brand-dark); font-weight: 700; font-size: 0.82rem; }
 .ms-family-chevron { width: 1.1rem; height: 1.1rem; transition: transform 0.15s; }
 .ms-family[open] .ms-family-chevron { transform: rotate(180deg); }
+/* Member Schedules name grid: 3 balanced columns of primary parent names,
+   filled down column 1 first (grid-auto-flow: column). Shrinks to fit a
+   phone instead of wrapping words mid-name. */
+.ms-name-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--ms-rows, 1), auto); grid-auto-flow: column; column-gap: 1rem; row-gap: 0.15rem; margin-bottom: 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.ms-name-link { display: block; padding: 0.3rem 0.5rem; border-radius: 8px; color: var(--brand-dark); font-weight: 600; font-size: 1rem; line-height: 1.25; text-decoration: none; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.ms-name-link:hover, .ms-name-link:focus-visible { background: var(--brand-soft); }
+.ms-name-link.is-open { background: var(--brand-dark); color: var(--surface); }
+#ms-open { scroll-margin-top: 1rem; }
+#ms-open[aria-busy="true"] { opacity: 0.6; }
+/* Print/PDF icons beside each member's name and in the family's blue bar. */
+.msc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.msc-card-head .msc-card-name { min-width: 0; }
+.schedule-card-print-actions { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; flex-shrink: 0; }
+.schedule-card-print-actions .icon-btn { width: 2.1rem; height: 2.1rem; }
+.ms-family > summary .schedule-card-print-actions .icon-btn { background: var(--surface); color: var(--brand-dark); }
+/* Member Schedules' top Print/PDF: the name list in 3 columns. */
+.ms-names-print { columns: 3; column-gap: 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 11pt; }
+.ms-names-print li { padding: 0.2rem 0; page-break-inside: avoid; break-inside: avoid; border-bottom: 1px solid #e5e7eb; }
+@media (max-width: 640px) {
+  .ms-name-grid { column-gap: 0.3rem; padding: 0.6rem 0.4rem; }
+  .ms-name-link { padding: 0.25rem 0.25rem; font-size: clamp(0.62rem, 2.75vw, 0.85rem); letter-spacing: -0.01em; }
+}
 .ms-family-body { padding: 1rem; }
 
 /* Orientation Kiosk (views/kiosk-orientation.ejs): Home and Done links
@@ -19276,6 +19340,15 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .enrollment-policy-initials { margin-left: auto; min-width: 3.5rem; padding: 0 0.4rem; border-bottom: 1.5px solid #333; text-align: center; font-family: 'Pinyon Script', cursive; font-size: 1.4rem; line-height: 1.3; color: #1a3a6b; }
 .enrollment-policy-check:not(.is-checked) .enrollment-policy-initials { color: transparent; }
 .enrollment-signature { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.75rem; }
+/* Co-op Enrollment Fee form: the Setup/Cleanup preferences (check all that apply). */
+.enrollment-setup-choices { border: 1px solid var(--border, #d9dee5); border-radius: 8px; padding: 0.9rem; margin: 1rem 0; display: grid; gap: 0.6rem; }
+.enrollment-setup-question { margin: 0; font-weight: 600; }
+.enrollment-setup-choices .checkbox-group { display: grid; gap: 0.6rem; }
+.enrollment-setup-choices .checkbox-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0.6rem; margin: 0; }
+.enrollment-setup-choices .checkbox-row input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0.15rem 0 0; }
+.enrollment-setup-choices .checkbox-row span { flex: 1 1 auto; min-width: 0; }
+.enrollment-setup-choices.is-signed h3 { margin: 0; font-size: 1rem; }
+.enrollment-setup-choices.is-signed ul { margin: 0; padding-left: 1.25rem; }
 .enrollment-signature legend { font-weight: 700; padding: 0 0.3rem; }
 .enrollment-signature label { display: grid; gap: 0.25rem; }
 .enrollment-signature-select option { font-size: 1.2rem; }
@@ -19789,6 +19862,10 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .event-theme-form .cfe-theme-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.25rem 1rem; }
 .event-theme-form .cfe-theme-picker { margin: 0.85rem 0 1.75rem; }
 .event-theme-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+/* "The theme save is also not showing" - Title Font + Save Theme now sit
+   above the theme pictures (with one more Save Theme after them). */
+.event-theme-form > .event-theme-actions:first-child { margin-top: 0.85rem; }
+.event-theme-saved { margin: 0.5rem 0 0; }
 .event-theme-actions label { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; min-width: 180px; }
 
 /* The theme's header picture (forms: partials/custom-form-stage-top.ejs;
@@ -19823,6 +19900,12 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 .cf-font-script .cf-hero.has-banner:not(.is-dark) .cf-title,
 .cf-font-script.cf-hero.has-banner:not(.is-dark) .cf-title { color: color-mix(in srgb, var(--cf-primary) 70%, #111827); }
 .event-theme-banner { margin-bottom: 1rem; border-radius: 16px; }
+/* Event Banners theme pictures have their open space on the right,
+   where the title goes. */
+.cf-hero.has-banner.is-title-right .cf-title,
+.admin-main .cf-hero.has-banner.is-title-right h1.cf-title,
+.admin-main .cf-hero.has-banner.is-title-right h2.cf-title,
+.admin-main .cf-stage .cf-hero.has-banner.is-title-right .cf-title { padding-left: 40% !important; padding-right: 4% !important; }
 .event-theme-header-row:not(:has(*)) { display: none; }
 @media (max-width: 640px) {
   .cf-hero.has-banner .cf-title,
@@ -20294,16 +20377,55 @@ html.forum-editor-open, html.forum-editor-open body { overflow: hidden; }
 .ph-banner-home .ph-title.portal-hello { margin: 0; text-align: center; }
 
 /* Semester list + edit form fit a phone screen with no sideways scroll
-   (a real request: "Semester editing should all fit in mobile view"). */
-@media (max-width: 700px) {
-  .semester-list-table { width: 100%; table-layout: auto; }
-  .semester-list-table th, .semester-list-table td { white-space: normal; overflow-wrap: break-word; }
-  .semester-list-table tbody tr:not(.semester-edit-row) > td:nth-child(3) { white-space: nowrap; }
-  .semester-list-table .semester-actions-col { white-space: nowrap; width: 1%; }
-  .semester-list-table .semester-edit-row > td { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
-  .semester-edit-row .checkbox-option, .semester-edit-row .hint { white-space: normal; }
+   (a real request: "Semester editing should all fit in mobile view", and
+   again: "Semester settings should all fit on mobile screen" - a phone
+   with larger system text still pushed the table columns past the edge).
+   On a phone each semester is its own stacked block instead of a table
+   row: title with the archive/delete buttons beside it, then Days and
+   Fees Due on their own labeled lines, then the edit form full width. */
+@media (max-width: 640px) {
+  .semester-list-table,
+  .semester-list-table tbody,
+  .semester-list-table tr,
+  .semester-list-table td { display: block; width: auto; }
+  .semester-list-table thead { display: none; }
+  .semester-list-table tbody tr:not(.semester-edit-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+    padding: 1rem 0.75rem;
+    border-top: 1px solid rgba(28, 37, 48, 0.12);
+  }
+  .semester-list-table tbody tr:first-child { border-top: 0; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .semester-list-table .semester-edit-row > td { border: 0; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td:first-child { grid-column: 1; }
+  .semester-list-table tbody tr:not(.semester-edit-row) > td[data-label] { grid-column: 1; }
+  .semester-list-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--ink); }
+  .semester-list-table .semester-actions-col {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    display: flex;
+    gap: 0.3rem;
+    width: auto;
+  }
+  .semester-list-table .semester-actions-col form,
+  .semester-list-table .semester-actions-col .btn-secondary { margin-left: 0; }
+  .semester-list-table .semester-edit-row > td { padding: 0.75rem 0.75rem 1.25rem; }
+  /* A real request: "Make sure there is adequate spacing between rows." */
+  .semester-edit-row .member-form-grid { grid-template-columns: minmax(0, 1fr); min-width: 0; row-gap: 1.25rem; }
+  .semester-edit-row .member-form-grid label { display: flex; flex-direction: column; gap: 0.4rem; }
+  .semester-edit-row .member-form-grid label.checkbox-option { flex-direction: row; }
+  .semester-edit-row .semester-visibility { gap: 1.1rem; }
+  .semester-edit-row .member-form-grid > * { min-width: 0; }
+  .semester-edit-row input[type="text"], .semester-edit-row input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .semester-edit-row .checkbox-option,
+  .semester-edit-row .hint,
+  .semester-edit-row .class-settings-lock-text,
+  .semester-edit-row .class-settings-lock-desc { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+  .semester-edit-row .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-top: 0.4rem; }
   .semester-edit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .semester-edit-actions > * { flex: 1 1 8rem; }
 }
@@ -20545,3 +20667,139 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
   .usage-chart svg { min-width: 560px; }
   .usage-table th, .usage-table td { padding: 0.45rem 0.5rem; }
 }
+/* Parent/member event page - a real request: "This is how event details
+   should look for parents" (six reference event cards). One white card:
+   the theme's header picture across the top, date/time and place rows
+   with colored icons, a divider, the description, then each info
+   section in a tinted box. --cf-primary comes from the event's theme. */
+.event-sheet { --ev-accent: var(--cf-primary, var(--primary, #2e6da4)); background: #fff; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); overflow: hidden; margin-bottom: 1.5rem; }
+.event-sheet .event-theme-banner { margin: 0; border-radius: 0; }
+.event-sheet { position: relative; }
+/* "The event banners should have the event title on them" - an event
+   with no theme picked still gets a banner: the accent color with the
+   title in white. */
+.event-sheet-title { display: flex; align-items: center; justify-content: center; min-height: 9.5rem; padding: 3.25rem 1.5rem 1.5rem; background: linear-gradient(135deg, var(--ev-accent), color-mix(in srgb, var(--ev-accent) 65%, #0f172a)); text-align: center; }
+.event-sheet .event-sheet-title h1 { margin: 0; color: #fff; font-size: clamp(1.6rem, 6vw, 2.6rem); line-height: 1.15; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); overflow-wrap: normal; word-break: keep-all; }
+.event-sheet-back { position: absolute; top: 0.7rem; left: 0.7rem; z-index: 3; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: rgba(255, 255, 255, 0.9); color: #1f2937; font-size: 0.85rem; font-weight: 600; text-decoration: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+.event-sheet-back:hover { background: #fff; }
+.cf-hero.has-banner.is-event-pic .cf-title,
+.admin-main .cf-hero.has-banner.is-event-pic h1.cf-title { font-size: clamp(1.2rem, 7.5cqi, 3.2rem); }
+.cf-hero.has-banner.is-event-pic.is-dark .cf-title,
+.admin-main .cf-hero.has-banner.is-event-pic.is-dark h1.cf-title { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 3px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.35); }
+.event-sheet .event-sheet-title h1::after { display: none; }
+.event-sheet .event-sheet-title h1 { border: 0; padding: 0; }
+.event-sheet-body { padding: 1.25rem 1.5rem 1.5rem; }
+.event-sheet-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 1rem; }
+.event-sheet-meta { display: flex; flex-direction: column; gap: 0.85rem; }
+.event-sheet-row { display: flex; align-items: flex-start; gap: 0.85rem; }
+.event-sheet-row > .icon { flex: 0 0 auto; width: 1.6rem; height: 1.6rem; color: var(--ev-accent); margin-top: 0.1rem; }
+.event-sheet-row > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.event-sheet-row strong { font-size: 1.15rem; line-height: 1.3; color: var(--text, #1f2937); }
+.event-sheet-row span { font-size: 1rem; color: var(--text, #1f2937); }
+.event-sheet-row-small > .icon { width: 1.25rem; height: 1.25rem; margin-left: 0.18rem; margin-right: 0.17rem; }
+.event-sheet-row-small span { font-size: 0.95rem; color: var(--muted, #4b5563); }
+.event-sheet-details { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid color-mix(in srgb, var(--ev-accent) 22%, #fff); display: flex; flex-direction: column; gap: 1rem; }
+.event-sheet-description { font-size: 1.02rem; line-height: 1.55; }
+.event-sheet-info { background: color-mix(in srgb, var(--ev-accent) 10%, #fff); border-radius: 14px; padding: 1rem 1.15rem; }
+.event-sheet-info h3,
+.event-details-card .event-sheet-info h3 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.45rem; padding: 0; border: 0; font-size: 1.1rem; white-space: normal; }
+.event-sheet-info h3 .icon { width: 1.5rem; height: 1.5rem; color: var(--ev-accent); flex: 0 0 auto; }
+.event-sheet-check-badge { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--ev-accent); }
+.event-sheet-info h3 .event-sheet-check-badge .icon { width: 1rem; height: 1rem; color: #fff; }
+.event-sheet-info .forum-editable-display { font-size: 0.95rem; }
+.event-sheet-checklist { list-style: none; margin: 0; padding: 0 0 0 0.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.event-sheet-checklist li { display: flex; align-items: flex-start; gap: 0.55rem; font-size: 0.95rem; }
+.event-sheet-checklist .icon { width: 1rem; height: 1rem; color: var(--ev-accent); flex: 0 0 auto; margin-top: 0.2rem; }
+@media (max-width: 640px) {
+  .event-sheet { border-radius: 16px; }
+  .event-sheet-body { padding: 1rem 1.1rem 1.2rem; }
+  .event-sheet-title { padding: 1rem 1.1rem 0; }
+  .event-sheet-row strong { font-size: 1.02rem; }
+  .event-sheet-row span { font-size: 0.92rem; }
+  .event-sheet-row-small span { font-size: 0.85rem; }
+  .event-sheet-description { font-size: 0.95rem; }
+  .event-sheet-info { padding: 0.85rem 0.95rem; }
+  .event-sheet-info h3,
+  .event-details-card .event-sheet-info h3 { font-size: 1rem; }
+  .event-sheet-info .forum-editable-display,
+  .event-sheet-checklist li { font-size: 0.88rem; }
+}
+/* On a phone the banner is short - keep the event title clear of the
+   Back button in its top-left corner. */
+@media (max-width: 640px) {
+  .event-sheet-back { top: 0.45rem; left: 0.45rem; padding: 0.18rem 0.55rem; font-size: 0.72rem; }
+  .event-sheet .cf-hero.has-banner .cf-title,
+  .admin-main .event-sheet .cf-hero.has-banner h1.cf-title { padding-top: 1.7rem !important; padding-bottom: 0.3rem !important; }
+}
+
+/* Member schedules as designed Schedule Cards (views/partials/member-
+   schedule-cards.ejs) - a real request: "Member schedules should look like
+   the schedule card on the back of name tags." Side by side, wrapping;
+   public/js/schedule-card-fit.js scales a card down on a narrow phone. */
+.member-schedule-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+.msc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.msc-card-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.msc-fit {
+  max-width: 100%;
+  overflow: hidden;
+}
+.msc-fit-inner { transform-origin: top left; }
+/* On a phone a two-day card swaps to its stacked version (Monday above
+   Wednesday) - a real request: "On mobile, Monday and Wednesday should be
+   on separate rows to give more space." */
+.msc-stacked { display: none; }
+@media (max-width: 640px) {
+  .msc-fit.msc-wide { display: none; }
+  .msc-stacked { display: block; }
+}
+.msc-fit-inner .badge-canvas { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18); }
+.schedule-semester-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.schedule-semester-pick select { width: auto; min-width: 0; max-width: 100%; }
+
+/* Main Admin > Members > Membership Requests. Long names, emails and
+   family names wrap instead of pushing Approve/Deny/Delete off screen;
+   on a phone each request is a stacked block. */
+.approvals-table td { overflow-wrap: anywhere; word-break: break-word; }
+.approvals-table .roster-name-col { max-width: 18rem; }
+.approvals-table .roster-name-col, .approvals-table .roster-name-col a { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .approvals-table, .approvals-table tbody, .approvals-table tr, .approvals-table td { display: block; width: 100%; }
+  .approvals-table thead { display: none; }
+  .approvals-table tr { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .approvals-table td { border: 0; padding: 0.2rem 0; max-width: none; }
+  .approvals-table td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted, #5b6472); }
+  .approvals-table .roster-name-col { max-width: none; }
+  .approvals-table .actions-cell { padding-top: 0.5rem; }
+}
+
+/* Absence/Late Form: one row per Class Date, with a remove button on
+   every row after the first and an Add Another Date button below. */
+.absence-dates { display: flex; flex-direction: column; gap: 0.5rem; }
+.absence-date-row { display: flex; align-items: center; gap: 0.5rem; }
+.absence-date-row input[type="date"] { flex: 1; min-width: 0; }
+/* The first date can't be removed; its button keeps its space so every
+   date box lines up. */
+.absence-date-row:first-child .absence-date-remove { visibility: hidden; }
+.absence-add-date { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.absence-add-date .icon { width: 1rem; height: 1rem; }

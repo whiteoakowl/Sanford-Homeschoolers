@@ -124,7 +124,7 @@ test('archive a semester: hidden everywhere, viewable read-only, and unarchive b
   assert.equal(att.status, 409);
 
   // The day rosters for that semester open view-only too.
-  const dayRoster = await request(app).get(`/admin/rosters?tab=monday-student&semesterId=${fall}`).set('Cookie', admin);
+  const dayRoster = await request(app).get(`/admin/rosters?tab=monday-student&semesterId=${fall}&archived=1`).set('Cookie', admin);
   assert.equal(dayRoster.status, 200);
   assert.match(dayRoster.text, /This roster is in the archived semester/);
   const addDate = await request(app).post(`/admin/rosters/monday-student/dates/add?semesterId=${fall}`).set('Cookie', admin).set('X-Requested-With', 'fetch').set('X-CSRF-Token', csrfOf(manage.text)).type('form').send({ date: '2025-09-08' });

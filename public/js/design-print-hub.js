@@ -170,6 +170,22 @@
     const storageKey = 'printFilter:' + window.location.pathname + ':' + opts.prefix;
     const checkboxSelector = opts.checkboxSelector || 'input[type="checkbox"]';
 
+    // The chosen Semester rides along with the print form (a hidden
+    // semesterId input), so the printed schedule cards, name tags and
+    // barcodes use that semester's classes and Setup/Cleanup teams.
+    const form = (button || dialog).closest('form');
+    function syncSemesterInput(filter) {
+      if (!form || !('semester' in filter)) return;
+      let input = form.querySelector('input[type="hidden"][name="semesterId"]');
+      if (!input) {
+        input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'semesterId';
+        form.appendChild(input);
+      }
+      input.value = filter.semester && filter.semester !== 'none' ? filter.semester : '';
+    }
+
     const readSelects = () => {
       const filter = {};
       selects.forEach((s) => {
@@ -194,6 +210,7 @@
       }
       if (opts.selectAll) opts.selectAll.sync();
       if (opts.onApply) opts.onApply(filter);
+      syncSemesterInput(filter);
       const labels = selects.filter((s) => s.value).map((s) => s.options[s.selectedIndex].text);
       if (summary) summary.textContent = labels.length ? 'Filtered: ' + labels.join(' · ') : '';
       if (button) button.classList.toggle('is-filter-active', labels.length > 0);

@@ -174,7 +174,7 @@
             <ul class="parent-home-event-list">
               <% upcomingEvents.forEach(function(e) { %>
                 <li>
-                  <a class="parent-home-row" href="/events/<%= e.id %>">
+                  <a class="parent-home-row" href="/events/<%= e.id %>?portal=parent">
                     <span class="parent-home-date-badge" <%= e.badgeColor ? `style="background:${e.badgeColor};"` : '' %>>
                       <span class="parent-home-date-badge-month"><%= e.dateBadge.monthShort %></span>
                       <span class="parent-home-date-badge-day"><%= e.dateBadge.day %></span>

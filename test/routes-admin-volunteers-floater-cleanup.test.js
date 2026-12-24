@@ -25,6 +25,7 @@ process.env.ADMIN_PASSWORD = 'testpassword123';
 const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -39,7 +40,7 @@ async function loginAsAdmin() {
   return { cookie: loginRes.headers['set-cookie'] };
 }
 
-test('POST /admin/volunteers/:day/teams/cleanup removes non-primary parents but leaves the primary parent and family-less parents alone', async (t) => {
+test('POST /admin/volunteers/:day/teams/cleanup removes non-primary parents but leaves the primary parent', async (t) => {
   const { cookie } = await loginAsAdmin();
 
   const familyId = (await db.prepare("INSERT INTO families (name) VALUES ('Floater Cleanup Family')").run()).lastInsertRowid;
@@ -58,7 +59,8 @@ test('POST /admin/volunteers/:day/teams/cleanup removes non-primary parents but 
   ).lastInsertRowid;
 
   const list = await db.prepare("SELECT id FROM volunteer_lists WHERE day = 'monday'").get();
-  const section = await db.prepare('SELECT id FROM volunteer_sections WHERE volunteer_list_id = ? ORDER BY position LIMIT 1').get(list.id);
+  const section = await db.prepare('SELECT id, position FROM volunteer_sections WHERE volunteer_list_id = ? ORDER BY position LIMIT 1').get(list.id);
+  await makeFloaterEligible(db, { parentId: primaryParentId, day: 'monday', positions: [section.position] });
   for (const memberId of [primaryParentId, spouseParentId, noFamilyParentId]) {
     await db
       .prepare("INSERT INTO volunteer_members (volunteer_list_id, member_id, section_id, rank) VALUES (?, ?, ?, 'sometimes')")
@@ -77,7 +79,9 @@ test('POST /admin/volunteers/:day/teams/cleanup removes non-primary parents but 
   );
   assert.ok(remaining.includes(primaryParentId), 'the primary parent should stay');
   assert.ok(!remaining.includes(spouseParentId), 'the non-primary spouse should be removed');
-  assert.ok(remaining.includes(noFamilyParentId), 'a parent with no family on file has nothing to compare against, so must be left alone');
+  // The floater rule: a parent with no family on file has no student in
+  // a class that hour, so the re-sync after cleanup takes them off too.
+  assert.ok(!remaining.includes(noFamilyParentId), 'a parent with no student in class that hour may not float it');
 
   await t.test('running it again is a harmless no-op', async () => {
     const again = await request(app).post('/admin/volunteers/monday/teams/cleanup').set('Cookie', cookie).type('form').send({ _csrf: csrfToken });

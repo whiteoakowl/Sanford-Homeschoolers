@@ -73,3 +73,31 @@ test('the public website shows "3 days free trial!" scrolling at the top, added 
   assert.equal(after.mode, 'scroll');
   assert.equal(await siteBuilder.addFreeTrialBannerOnce(), false);
 });
+
+test('in the site editor, clicking the announcement bar opens its settings', () => {
+  const fsx = require('fs');
+  const canvas = fsx.readFileSync(require('path').join(__dirname, '../public/js/site-editor/canvas.js'), 'utf8');
+  const panels = fsx.readFileSync(require('path').join(__dirname, '../public/js/site-editor/panels.js'), 'utf8');
+  assert.match(canvas, /wxe-chrome-ann[\s\S]{0,200}onclick: openBar/);
+  assert.match(canvas, /emit\('panel', \{ name: 'design', tab: 'header', focus: 'announcement' \}\)/);
+  assert.match(panels, /tagGroup\('announcement', group\(\s*'Announcement bar'/);
+  assert.match(panels, /data-wxe-group="\$\{panelOpts\.focus\}"/);
+});
+
+test('the top banner also says families can join anytime, in the site blue, added once', async () => {
+  await db.prepare("DELETE FROM app_settings WHERE key = 'site_join_anytime_banner_v1'").run();
+  const row = await db.prepare('SELECT draft_json FROM site_builder_state WHERE id = 1').get();
+  const doc = JSON.parse(row.draft_json);
+  doc.header.announcement = { enabled: true, messages: ['3 days free trial!'], mode: 'scroll' };
+  await db.prepare('UPDATE site_builder_state SET draft_json = ?, published_json = ? WHERE id = 1').run(JSON.stringify(doc), JSON.stringify(doc));
+  assert.equal(await siteBuilder.addJoinAnytimeBannerOnce(), true);
+  const after = JSON.parse((await db.prepare('SELECT published_json FROM site_builder_state WHERE id = 1').get()).published_json).header.announcement;
+  assert.deepEqual(after.messages, ['3 days free trial!', 'Families are welcome to join anytime of the year!']);
+  assert.equal(after.bg, 'theme:accent');
+  assert.equal(after.mode, 'scroll');
+  const res = await request(app).get('/');
+  assert.match(res.text, /Families are welcome to join anytime of the year!/);
+  assert.match(res.text, /class="wx-announcement wx-ann-scroll" style="background:var\(--hp-accent\);color:#ffffff;"/);
+  // Run once only, so an admin's later edits stay.
+  assert.equal(await siteBuilder.addJoinAnytimeBannerOnce(), false);
+});

@@ -10,7 +10,11 @@ const { getScheduleCardTemplate, scheduleCardDataForMembers } = require('./sched
 const { schedulesForMembers } = require('./schedule');
 const NameTagRenderCore = require('../public/js/name-tag-render-core');
 
-async function buildCardPairs(members) {
+// opts.semesterId: the semester picked in the print Filter (default: the
+// current semester) - both the schedule card and the name tag's
+// Setup/Cleanup lines come from that semester only.
+async function buildCardPairs(members, opts = {}) {
+  const semesterId = opts.semesterId || undefined;
   const nameTagTemplates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
   const scheduleCardTemplate = await getScheduleCardTemplate();
   const scheduleCardBgCss = NameTagRenderCore.backgroundCss(scheduleCardTemplate.background, scheduleCardTemplate.backgroundOpacity, scheduleCardTemplate.backgroundGradient);
@@ -23,8 +27,8 @@ async function buildCardPairs(members) {
   // never applied here. See badgeDataForMembers/schedulesForMembers/
   // scheduleCardDataForMembers' own comments.
   const memberIds = members.map((m) => m.id);
-  const [nameTagDataByMember, scheduleByMember] = await Promise.all([badgeDataForMembers(members), schedulesForMembers(memberIds)]);
-  const scheduleCardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember);
+  const [nameTagDataByMember, scheduleByMember] = await Promise.all([badgeDataForMembers(members, { semesterId }), schedulesForMembers(memberIds, { semesterId })]);
+  const scheduleCardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember, { semesterId });
 
   return members.map((m) => {
     const nameTagLayout = nameTagTemplates[m.member_type] || nameTagTemplates.student;

@@ -122,8 +122,18 @@ test('editing contact info through the Edit Profile form saves correctly', async
   assert.equal(member.medical_notes, 'No allergies');
 });
 
+// A day panel only shows when there's a schedule grid for that day
+// (a real request: "if there isn't a Monday schedule, that grid won't show").
+async function ensureDayGrids() {
+  for (const day of ['monday', 'wednesday']) {
+    const has = await db.prepare('SELECT 1 FROM class_schedules WHERE day_of_week = ? AND semester_id IS NULL').get(day);
+    if (!has) await db.prepare('INSERT INTO class_schedules (title, day_of_week) VALUES (?, ?)').run(`Profile ${day}`, day);
+  }
+}
+
 test('Schedules tab lists the family\'s class enrollments', async () => {
   const parent = await createParentAccount();
+  await ensureDayGrids();
   const classInfo = await db
     .prepare("INSERT INTO classes (day, hour_position, class_name, room, start_time, end_time) VALUES ('monday', 1, 'Art Class', 'Room 5', '9:00 AM', '10:00 AM')")
     .run();
@@ -153,6 +163,7 @@ test('Event Signups tab lists the family\'s event registrations', async () => {
 // member and then by day under each family member."
 test('Schedules tab is grouped by family member, each member\'s classes sorted by day', async () => {
   const parent = await createParentAccount();
+  await ensureDayGrids();
   const mondayClass = await db
     .prepare("INSERT INTO classes (day, hour_position, class_name, room, start_time, end_time) VALUES ('monday', 1, 'Monday Art', 'Room 5', '9:00 AM', '10:00 AM')")
     .run();
@@ -164,25 +175,21 @@ test('Schedules tab is grouped by family member, each member\'s classes sorted b
 
   const page = await request(app).get('/portal/profile?tab=schedules').set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  // A later real request ("member profile, schedules should also look
-  // like this [image]") swapped the per-day tables for the shared member
-  // schedule table: one section per member, each class's own day+time
-  // ("Mon 9:00 AM – 10:00 AM") on its row, sorted Monday before Wednesday.
-  // Each day is its own table (Time column first, then the class).
-  const kidIndex = page.text.indexOf('<h2 class="member-schedule-name">Profile Test Kid');
-  const mondayIndex = page.text.indexOf('data-schedule-day="monday"', kidIndex);
-  const mondayTimeIndex = page.text.indexOf('9:00am – 10:00am', mondayIndex);
-  const mondayArtIndex = page.text.indexOf('Monday Art', mondayIndex);
-  const wednesdayIndex = page.text.indexOf('data-schedule-day="wednesday"', kidIndex);
-  const wednesdayTimeIndex = page.text.indexOf('11:00am – 12:00pm', wednesdayIndex);
-  const wednesdayScienceIndex = page.text.indexOf('Wednesday Science', wednesdayIndex);
-  assert.ok(kidIndex !== -1 && mondayIndex !== -1 && mondayTimeIndex !== -1 && mondayArtIndex !== -1 && wednesdayIndex !== -1 && wednesdayTimeIndex !== -1 && wednesdayScienceIndex !== -1, 'the member heading and both classes with their day/time must be present');
-  assert.ok(kidIndex < mondayIndex && mondayTimeIndex < mondayArtIndex && mondayArtIndex < wednesdayIndex && wednesdayTimeIndex < wednesdayScienceIndex, 'the member section must come first, then the Monday class, then the Wednesday class');
+  // A later real request: "Member schedules should look like the schedule
+  // card on the back of name tags." One Schedule Card per family member,
+  // the member's name above it; Monday's panel before Wednesday's.
+  const kidIndex = page.text.indexOf('<span class="msc-card-name">Profile Test Kid');
+  const card = page.text.slice(kidIndex, page.text.indexOf('class="msc-card"', kidIndex + 1));
+  const mondayIndex = card.indexOf('>Monday</span>');
+  const mondayArtIndex = card.indexOf('Monday Art');
+  const wednesdayIndex = card.indexOf('>Wednesday</span>');
+  const wednesdayScienceIndex = card.indexOf('Wednesday Science');
+  assert.ok(kidIndex !== -1 && mondayIndex !== -1 && mondayArtIndex !== -1 && wednesdayIndex !== -1 && wednesdayScienceIndex !== -1, 'the member name and both classes must be on their card');
+  assert.ok(mondayIndex < mondayArtIndex && mondayArtIndex < wednesdayIndex && wednesdayIndex < wednesdayScienceIndex, 'Monday class, then Wednesday class');
+  assert.match(card, />9:00 AM</);
 
-  // The parent themselves has no enrollments/staff rows - their own
-  // section still renders, just with the "no classes" fallback instead
-  // of being silently dropped from the page.
-  assert.match(page.text, /No classes scheduled\./);
+  // The parent themselves has no classes - their own card still shows.
+  assert.match(page.text, /<span class="msc-card-name">[^<]*<\/span>[\s\S]*<span class="msc-card-name">/);
 });
 
 // A later real request: "Event signup tab should be organized by month

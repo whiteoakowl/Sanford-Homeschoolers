@@ -98,9 +98,11 @@ test('an adult holding the Student role too is still asked which student', async
   assert.match(portals.text, /href="\/portal\/students"/);
 });
 
-test('a Main Admin without the parent role picks any student', async () => {
+test('a Main Admin with no children of their own picks any student', async () => {
   const other = await family();
   const admin = await family({ roles: ['main_admin'] });
+  await db.prepare('UPDATE members SET active = 0 WHERE id IN (?, ?)').run(admin.kidA, admin.kidB);
+  admin.page = await admin.agent.get('/portal/students');
   assert.equal(admin.page.status, 200);
   assert.match(admin.page.text, new RegExp(`Blake Kid ${n - 1}`));
   const pick = await admin.agent.post(`/portal/students/${other.kidA}`).type('form').send({ _csrf: admin.csrf });
@@ -108,4 +110,18 @@ test('a Main Admin without the parent role picks any student', async () => {
   const home = await admin.agent.get('/student');
   assert.equal(home.status, 200);
   assert.match(home.text, /Viewing Avery Kid \d+'s Student Portal/);
+});
+
+test('a parent who is also a Main Admin sees only their own children in the Student Portal picker', async () => {
+  const other = await family();
+  const otherN = n;
+  const adminParent = await family({ adminToo: true });
+  assert.equal(adminParent.page.status, 200);
+  assert.match(adminParent.page.text, new RegExp(`Avery Kid ${n}\\b`));
+  assert.match(adminParent.page.text, new RegExp(`Blake Kid ${n}\\b`));
+  assert.doesNotMatch(adminParent.page.text, new RegExp(`Avery Kid ${otherN}\\b`));
+  const pick = await adminParent.agent.post(`/portal/students/${other.kidA}`).type('form').send({ _csrf: adminParent.csrf });
+  assert.equal(pick.headers.location, '/portal/students');
+  const own = await adminParent.agent.post(`/portal/students/${adminParent.kidA}`).type('form').send({ _csrf: adminParent.csrf });
+  assert.equal(own.headers.location, '/student');
 });

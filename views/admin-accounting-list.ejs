@@ -108,7 +108,7 @@
                   <a class="icon-btn" href="/main-admin/accounting/members/<%= m.id %>" aria-label="View account for <%= m.name %>" title="View account"><svg class="icon"><use href="#icon-file-text"/></svg></a>
                 </div></td>
                 <td><span class="badge-pill badge-pill-<%= m.balanceCents > 0 ? 'orange' : 'green' %>"><%= formatCents(m.balanceCents) %></span></td>
-                <td><% if (m.balanceCents > 0) { %><span class="badge-pill badge-pill-orange">Past Due</span><% } else { %>&mdash;<% } %></td>
+                <td><% if (m.pastDueCents > 0) { %><span class="badge-pill badge-pill-orange">Past Due</span><% } else { %>&mdash;<% } %></td>
               </tr>
             <% }); %>
           </tbody>

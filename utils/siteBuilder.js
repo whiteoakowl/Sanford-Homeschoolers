@@ -1022,8 +1022,37 @@ async function addFreeTrialBannerOnce() {
   return true;
 }
 
+// One time: a real request - "The black rotating banner at the top that
+// says 3 days free trial should also say. Families are welcome to join
+// anytime of the year! The color should be blue to match the site. Not
+// black". Adds that message after the trial one and colors the bar with
+// the site's blue (its accent color), on the published site and draft.
+const JOIN_ANYTIME_FLAG = 'site_join_anytime_banner_v1';
+const JOIN_ANYTIME_TEXT = 'Families are welcome to join anytime of the year!';
+function withJoinAnytimeBanner(json) {
+  if (!json) return json;
+  const doc = JSON.parse(json);
+  doc.header = doc.header || {};
+  const a = doc.header.announcement || {};
+  const had = Array.isArray(a.messages) && a.messages.length ? a.messages : a.text ? [a.text] : [FREE_TRIAL_TEXT];
+  const messages = had.includes(JOIN_ANYTIME_TEXT) ? had : [...had, JOIN_ANYTIME_TEXT].slice(0, 8);
+  doc.header.announcement = { ...a, enabled: true, messages, text: messages[0], mode: a.mode || 'scroll', bg: 'theme:accent', color: '#ffffff' };
+  return JSON.stringify(doc);
+}
+async function addJoinAnytimeBannerOnce() {
+  const { appSetting, setAppSetting } = require('./appSettings');
+  if (await appSetting(JOIN_ANYTIME_FLAG, '')) return false;
+  const row = await ensureState();
+  await db
+    .prepare('UPDATE site_builder_state SET draft_json = ?, published_json = ?, draft_rev = draft_rev + 1, draft_updated_at = now_text() WHERE id = 1')
+    .run(withJoinAnytimeBanner(row.draft_json), withJoinAnytimeBanner(row.published_json));
+  await setAppSetting(JOIN_ANYTIME_FLAG, new Date().toISOString());
+  return true;
+}
+
 module.exports = {
   addFreeTrialBannerOnce,
+  addJoinAnytimeBannerOnce,
   MEDIA_BUCKET,
   RESERVED_SLUGS,
   ELEMENT_TYPES,

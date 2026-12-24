@@ -26,8 +26,13 @@
     let effectivePortal = null;
     if (requestedPortal === 'parent' && hasParentRole) effectivePortal = 'parent';
     else if (requestedPortal === 'student' && hasStudentRole) effectivePortal = 'student';
-    else if (hasStudentRole) effectivePortal = 'student';
+    // A real report: "On parent portal when you click on an event link on
+    // the parent portal homepage it goes to student portal." Parents also
+    // carry the student role (for Student Portal access), so with no
+    // ?portal= the Parent Portal wins; a student-only account still gets
+    // the Student Portal.
     else if (hasParentRole) effectivePortal = 'parent';
+    else if (hasStudentRole) effectivePortal = 'student';
     const usesPortalNavShell = effectivePortal !== null;
     const backHref = effectivePortal ? `/events?view=calendar&portal=${effectivePortal}` : '/events';
   %>
@@ -57,8 +62,8 @@
   <main id="main-content" tabindex="-1"<% if (usesPortalNavShell) { %> class="admin-main"<% } %>>
     <section class="site-section">
       <div class="site-section-inner">
-        <p><a href="<%= backHref %>">&larr; All Events</a></p>
 
+        <% if (typeof previewing !== 'undefined' && previewing && event.status === 'draft') { %><div class="alert alert-info no-print">Preview: this event is a draft, so members can't see it yet.</div><% } %>
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
         <% if (typeof paymentNotice !== 'undefined' && paymentNotice === 'success') { %><div class="alert alert-success">Payment received - your ticket is booked!</div><% } %>
@@ -75,100 +80,90 @@
           // with the event's title over it.
           var evTheme = typeof eventTheme !== 'undefined' ? eventTheme : null;
         %>
-        <% if (evTheme) { %>
-        <div class="cf-hero has-banner event-theme-banner cf-font-<%= evTheme.font %><%= evTheme.dark ? ' is-dark' : '' %>" style="<%= evTheme.style %>" data-event-theme="<%= evTheme.preset.key %>">
-          <img class="cf-hero-img" src="<%= evTheme.banner.image %>" alt="" width="<%= evTheme.banner.width %>" height="<%= evTheme.banner.height %>" />
-          <h1 class="cf-title"><%= event.title %></h1>
-        </div>
-        <% } %>
-        <div class="grid-box-header<%= evTheme ? ' event-theme-header-row' : '' %>">
-          <% if (!evTheme) { %><h1><%= event.title %></h1><% } %>
-          <%
-            // A real request: "If a member is added as an organizer for
-            // an event, on parent portal when they click on the event it
-            // will show an edit event button at the top to allow them to
-            // change details." Straight to the same Main Admin builder
-            // page an admin uses - routes/admin-events.js's own
-            // requireMainAdminOrEventOrganizer lets an organizer-parent
-            // in there too, with Finance frozen and no Cancel/Delete/
-            // Publish (its own comment covers the full scope).
-          %>
-          <% if (typeof isOrganizer !== 'undefined' && isOrganizer) { %>
-            <a class="primary-btn" href="/main-admin/events/<%= event.id %>/builder">Edit Event</a>
-          <% } %>
-        </div>
-        <% if (event.categoryName) { %><span class="badge-pill" style="background: <%= event.categoryColor %>; color: #fff;"><%= event.categoryName %></span><% } %>
+        <%# A real request: "This is how event details should look for
+            parents" (a sheet of six event cards): one card with the
+            theme's header picture across the top, then date/time and
+            place rows with icons, a divider, the description, and each
+            info section in its own tinted box. The sheet's bottom buttons
+            were left out on request. %>
         <%
-          // A real request: "if the event starts and ends the same day we
-          // only need to see one date. Time should be stacked under date
-          // with a clock icon. Location should be stacked under time. All
-          // three spaced nicely and not overlapping."
           var dateLine = sameDay || !endsDateLabel ? startsDateLabel : `${startsDateLabel} – ${endsDateLabel}`;
           var timeLine = endsTimeLabel ? `${startsTimeLabel} – ${endsTimeLabel}` : startsTimeLabel;
-        %>
-        <div class="event-hero-meta-stack">
-          <p class="site-hero-meta"><svg class="icon"><use href="#icon-calendar-check"/></svg> <%= dateLine %></p>
-          <p class="site-hero-meta"><svg class="icon"><use href="#icon-clock"/></svg> <%= timeLine %></p>
-          <% if (event.location) { %><p class="site-hero-meta"><svg class="icon"><use href="#icon-map-pin"/></svg> <%= event.location %></p><% } %>
-          <% if (priceLabel) { %><p class="site-hero-meta"><svg class="icon"><use href="#icon-tag"/></svg> <%= priceLabel %></p><% } %>
-          <%# A real request: "event details at top should show grades
-              and/or ages selected for the event. If none are selected it
-              will say all ages." eligibilityLabel (routes/events.js's own
-              events.eligibilitySummary) is always "All ages" when neither
-              restriction is actually on, so this always has something to
-              show. %>
-          <p class="site-hero-meta"><svg class="icon"><use href="#icon-users"/></svg> <%= eligibilityLabel %></p>
-          <%
-            // A real request: "Organized by should be a drop down to
-            // choose Sanford Homeschoolers or a parent name. Can select
-            // multiple. Will show on parent portal who Organized the
-            // event and their email address." A null memberId row is the
-            // fixed "Sanford Homeschoolers" option - see utils/events.js's
-            // own organizersForEvent/event_organizers migration.
-            var organizerLines = (typeof organizers !== 'undefined' ? organizers : []).map(function(o) {
-              return o.memberId ? (o.name + (o.email ? ' (' + o.email + ')' : '')) : 'Sanford Homeschoolers';
-            });
-          %>
-          <% if (organizerLines.length) { %>
-            <p class="site-hero-meta"><svg class="icon"><use href="#icon-user"/></svg> Organized by <%= organizerLines.join(', ') %></p>
-          <% } %>
-        </div>
-        <%
-          // A real request: "Event details should also be card style like
-          // the other text information for events" - later refined to
-          // "instead of card for all those event viewing sections make
-          // the details and activities, extra notes, parking etc all on
-          // one card. Bold font for each section title. Registration card
-          // below it." One shared .manage-section card holds Details plus
-          // every included optional info section, each its own bold
-          // title instead of a separate card per section.
+          var organizerLines = (typeof organizers !== 'undefined' ? organizers : []).map(function(o) {
+            return o.memberId ? (o.name + (o.email ? ' (' + o.email + ')' : '')) : 'Sanford Homeschoolers';
+          });
           var infoSections = [
-            { label: 'Activity Information', text: event.activity_info, included: event.include_activity_info },
-            { label: 'Meetup and Parking Information', text: event.meetup_parking_info, included: event.include_meetup_parking_info },
-            { label: 'What to Bring', text: event.what_to_bring, included: event.include_what_to_bring },
-            { label: 'Extra Notes', text: event.extra_notes, included: event.include_extra_notes },
+            { key: 'activity', icon: 'star', label: 'Activity Information', text: event.activity_info, included: event.include_activity_info },
+            { key: 'meetup', icon: 'map-pin', label: 'Meetup and Parking Information', text: event.meetup_parking_info, included: event.include_meetup_parking_info },
+            { key: 'bring', icon: 'list-check', label: 'What to Bring', text: event.what_to_bring, included: event.include_what_to_bring },
+            { key: 'notes', icon: 'info-circle', label: 'Extra Notes', text: event.extra_notes, included: event.include_extra_notes },
           ];
           var visibleInfoSections = infoSections.filter(function(section) { return section.included && section.text; });
+          var infoLines = function (text) { return String(text).split(/\r?\n/).map(function (l) { return l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, '').trim(); }).filter(Boolean); };
         %>
-        <% if (event.description || visibleInfoSections.length) { %>
-          <div class="manage-section event-details-card">
-            <% if (event.description) { %>
-              <h3>Details</h3>
-              <div class="forum-editable-display"><%- event.description %></div>
-            <% } %>
-            <% visibleInfoSections.forEach(function(section) { %>
-              <h3><%= section.label %></h3>
-              <%# A real request: "Activity information, meet-up and
-                  parking, what to bring and notes should match font and
-                  size of the details section." Reusing the exact same
-                  .forum-editable-display class as the Details description
-                  above (instead of a bare <p>) guarantees identical
-                  typography - same selector, not two parallel rules that
-                  could drift apart later. %>
-              <div class="forum-editable-display" style="white-space: pre-wrap;"><%= section.text %></div>
-            <% }); %>
+        <%# "Do not show the normal page header for all pages on the event
+            view page" - data-no-page-banner keeps public/js/page-header-
+            banner.js from building its usual title banner here; the event's
+            own banner (with Back on it) is the page's header instead. %>
+        <article class="event-sheet<%= evTheme ? ' has-theme' : '' %>" data-no-page-banner<% if (evTheme) { %> style="<%= evTheme.style %>"<% } %>>
+          <a class="event-sheet-back no-print" href="<%= backHref %>"><span aria-hidden="true">&larr;</span> All Events</a>
+          <% if (evTheme) { %>
+          <div class="cf-hero has-banner event-theme-banner cf-font-<%= evTheme.font %><%= evTheme.dark ? ' is-dark' : '' %><%= evTheme.banner.eventPic ? ' is-event-pic' : '' %><%= evTheme.banner.titleSide === 'right' ? ' is-title-right' : '' %>" data-event-theme="<%= evTheme.preset.key %>">
+            <img class="cf-hero-img" src="<%= evTheme.banner.image %>" alt="" width="<%= evTheme.banner.width %>" height="<%= evTheme.banner.height %>" />
+            <h1 class="cf-title"><%= event.title %></h1>
           </div>
-        <% } %>
+          <% } else { %>
+          <div class="event-sheet-title"><h1><%= event.title %></h1></div>
+          <% } %>
+          <div class="event-sheet-body">
+            <% if (event.categoryName || (typeof isOrganizer !== 'undefined' && isOrganizer)) { %>
+              <div class="event-sheet-tags">
+                <% if (event.categoryName) { %><span class="badge-pill" style="background: <%= event.categoryColor %>; color: #fff;"><%= event.categoryName %></span><% } %>
+                <% if (typeof isOrganizer !== 'undefined' && isOrganizer) { %><a class="primary-btn" href="/main-admin/events/<%= event.id %>/builder">Edit Event</a><% } %>
+              </div>
+            <% } %>
+            <div class="event-sheet-meta">
+              <div class="event-sheet-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-calendar-check"/></svg>
+                <div><strong><%= dateLine %></strong><span><%= timeLine %></span></div>
+              </div>
+              <% if (event.location) { %>
+                <div class="event-sheet-row">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-map-pin"/></svg>
+                  <div><strong><%= event.location %></strong></div>
+                </div>
+              <% } %>
+              <% if (priceLabel) { %>
+                <div class="event-sheet-row event-sheet-row-small"><svg class="icon" aria-hidden="true"><use href="#icon-tag"/></svg><div><span><%= priceLabel %></span></div></div>
+              <% } %>
+              <div class="event-sheet-row event-sheet-row-small"><svg class="icon" aria-hidden="true"><use href="#icon-users"/></svg><div><span><%= eligibilityLabel %></span></div></div>
+              <% if (organizerLines.length) { %>
+                <div class="event-sheet-row event-sheet-row-small"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><div><span>Organized by <%= organizerLines.join(', ') %></span></div></div>
+              <% } %>
+            </div>
+            <% if (event.description || visibleInfoSections.length) { %>
+              <div class="event-sheet-details event-details-card">
+                <% if (event.description) { %>
+                  <div class="forum-editable-display event-sheet-description"><%- event.description %></div>
+                <% } %>
+                <% visibleInfoSections.forEach(function(section) { var lines = infoLines(section.text); %>
+                  <section class="event-sheet-info event-sheet-info-<%= section.key %>">
+                    <%# "Icon next to what to bring should be a check mark in a
+                        circle. Circle is colored in." %>
+                    <h3><% if (section.key === 'bring') { %><span class="event-sheet-check-badge" aria-hidden="true"><svg class="icon"><use href="#icon-check"/></svg></span><% } else { %><svg class="icon" aria-hidden="true"><use href="#icon-<%= section.icon %>"/></svg><% } %> <%= section.label %></h3>
+                    <% if (lines.length > 1) { %>
+                      <ul class="event-sheet-checklist">
+                        <% lines.forEach(function(l) { %><li><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span><%= l %></span></li><% }); %>
+                      </ul>
+                    <% } else { %>
+                      <div class="forum-editable-display" style="white-space: pre-wrap;"><%= section.text %></div>
+                    <% } %>
+                  </section>
+                <% }); %>
+              </div>
+            <% } %>
+          </div>
+        </article>
 
         <% if (!portalAccount) { %>
           <p class="hint"><a href="/login?next=<%= encodeURIComponent('/events/' + event.id) %>">Log in</a> to register, volunteer, or claim a donation item.</p>
@@ -186,8 +181,7 @@
             <% } %>
             <% if (!isRegistrationWindowOpen) { %>
               <p class="hint">
-                <% if (event.registration_opens_at) { %>Registration opens <%= event.registration_opens_at %>.<% } %>
-                <% if (event.registration_closes_at) { %> Registration closed <%= event.registration_closes_at %>.<% } %>
+                <% if (typeof registrationNotYetOpen !== 'undefined' && registrationNotYetOpen) { %>Registration opens <%= formatWallDateTime(event.registration_opens_at) %>.<% } else if (event.registration_closes_at) { %>Registration closed <%= formatWallDateTime(event.registration_closes_at) %>.<% } %>
               </p>
             <% } else {
               // A real request: "when you click register next to a

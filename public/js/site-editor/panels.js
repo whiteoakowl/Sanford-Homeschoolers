@@ -57,11 +57,21 @@ export function open(key, opts) {
   render();
   const first = panel.querySelector('h2');
   if (first) first.focus();
+  // Opened from a part of the canvas (e.g. the announcement bar): jump
+  // straight to that group of settings.
+  const target = panelOpts.focus && panel.querySelector(`[data-wxe-group="${panelOpts.focus}"]`);
+  const body = panel.querySelector('.wxe-panel-body');
+  if (target && body) body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
 }
 export function close() {
   current = null;
   panel.hidden = true;
   rail.querySelectorAll('.wxe-rail-btn').forEach((b) => (b.classList.remove('is-active'), b.setAttribute('aria-expanded', 'false')));
+}
+// Marks a settings group so open(key, { focus }) can scroll to it.
+function tagGroup(key, el) {
+  el.setAttribute('data-wxe-group', key);
+  return el;
 }
 function shell(title, ...body) {
   return [h('div.wxe-panel-head', null, h('h2', { tabindex: -1 }, title), h('button.wxe-icon-btn', { type: 'button', 'aria-label': 'Close panel', html: ICON.close, onclick: close })), h('div.wxe-panel-body', null, ...body)];
@@ -601,7 +611,7 @@ function designPanel() {
         field('Current page color', colorControl(hd.navActive, set('navActive'), { noneLabel: 'Site primary' })),
         h('p.wxe-hint', null, 'When a menu collapses into ☰ is set on each Menu element (select it > Settings).')
       ),
-      group(
+      tagGroup('announcement', group(
         'Announcement bar',
         toggle('Show announcement bar', !!(hd.announcement && hd.announcement.enabled), (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), enabled: v }))),
         field(
@@ -617,7 +627,7 @@ function designPanel() {
         field('Scroll speed (Scroll)', selectCtl([['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], (hd.announcement && hd.announcement.speed) || 'normal', (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), speed: v })))),
         field('Background', colorControl(hd.announcement && hd.announcement.bg, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), bg: v || undefined })), { noneLabel: 'Site dark' })),
         field('Text color', colorControl(hd.announcement && hd.announcement.color, (v) => mutP(() => (S.doc.header.announcement = { ...(S.doc.header.announcement || {}), color: v || undefined })), { noneLabel: 'White' }))
-      ),
+      )),
       h('button.wxe-btn.is-small', { type: 'button', onclick: () => open('pages') }, 'Edit menu items')
     );
   } else if (designTab === 'footer') {

@@ -180,7 +180,24 @@ async function studentPortalPicker(req) {
     const own = await db.prepare('SELECT member_type FROM members WHERE id = ?').get(req.portalAccount.member_id);
     if (!own || own.member_type === 'student') return null;
   }
-  return { anyStudent: isAdmin };
+  // A real request: "When a parent clicks student portal it should only
+  // show their kids as an option. Not all students!" A parent - admin
+  // title or not - picks only from their own family's students; only a
+  // Main Admin with no students of their own can pick any student.
+  if (!isAdmin) return { anyStudent: false };
+  return { anyStudent: !(await hasOwnStudents(req.portalAccount)) };
+}
+
+async function hasOwnStudents(account) {
+  if (!account || !account.member_id) return false;
+  const db = require('../db');
+  const row = await db
+    .prepare(
+      `SELECT 1 AS ok FROM members s JOIN members p ON p.id = ? AND p.family_id IS NOT NULL AND s.family_id = p.family_id
+       WHERE s.member_type = 'student' AND s.active = 1 LIMIT 1`
+    )
+    .get(account.member_id);
+  return !!row;
 }
 
 async function applyActingStudent(req, res) {

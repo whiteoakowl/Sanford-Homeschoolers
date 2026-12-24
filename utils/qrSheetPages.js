@@ -29,14 +29,17 @@ function chunkQrPages(pages) {
 const { CLASS_DAYS } = require('./classDays');
 const { CLASS_DAY_LABELS_FULL } = require('./classSchedule');
 
-function qrPickerFilterOptions(classes, semesters) {
+// defaultSemesterId (optional): the current semester from Semester
+// Settings, so a picker's Semester filter starts on it.
+function qrPickerFilterOptions(classes, semesters, defaultSemesterId) {
   const usedSemesterIds = new Set(classes.map((c) => c.semester_id).filter((id) => id != null));
   const semesterOptions = semesters.filter((s) => usedSemesterIds.has(s.id)).map((s) => ({ value: String(s.id), label: s.title }));
   if (classes.some((c) => c.semester_id == null)) semesterOptions.push({ value: 'none', label: 'No semester' });
   const usedDays = new Set(classes.map((c) => c.day));
   const dayOptions = CLASS_DAYS.filter((d) => usedDays.has(d)).map((d) => ({ value: d, label: CLASS_DAY_LABELS_FULL[d] }));
   const semesterTitles = Object.fromEntries(semesters.map((s) => [s.id, s.title]));
-  return { semesterOptions, dayOptions, semesterTitles };
+  const defaultSemester = defaultSemesterId != null && semesterOptions.some((o) => o.value === String(defaultSemesterId)) ? String(defaultSemesterId) : null;
+  return { semesterOptions, dayOptions, semesterTitles, defaultSemester };
 }
 
 module.exports = { chunkQrPages, qrPickerFilterOptions, QR_CELLS_PER_PAGE };

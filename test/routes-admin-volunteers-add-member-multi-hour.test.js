@@ -23,6 +23,7 @@ const request = require('supertest');
 const app = require('../server');
 const db = require('../db');
 const { getListByDay, sectionsForList } = require('../utils/volunteers');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 
 test.before(() => app.ready);
 test.after(() => {
@@ -57,6 +58,7 @@ test('POST .../teams/add-member with multiple sectionIds checked adds the member
   assert.ok(sections.length >= 2, 'need at least 2 hours to test multi-select');
 
   const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('Multi Hour Floater', 'multi-hour-floater', 'parent')").run()).lastInsertRowid;
+  await makeFloaterEligible(db, { parentId: memberId, day: 'monday', positions: [sections[0].position, sections[1].position] });
 
   const res = await request(app)
     .post('/admin/volunteers/monday/teams/add-member')
@@ -91,4 +93,19 @@ test('POST .../teams/add-member with no hours checked adds nothing and does not 
   assert.equal(res.status, 302);
   const row = await db.prepare('SELECT 1 AS "ok" FROM volunteer_members WHERE member_id = ?').get(memberId);
   assert.equal(row, undefined);
+});
+
+test('a parent whose student is in no class that hour is skipped, with a notice saying why', async () => {
+  const { cookie, csrfToken } = await loginAsAdmin();
+  const list = await getListByDay('monday');
+  const sections = await sectionsForList(list.id);
+  const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type) VALUES ('No Student Floater', 'no-student-floater', 'parent')").run()).lastInsertRowid;
+  const res = await request(app)
+    .post('/admin/volunteers/monday/teams/add-member')
+    .set('Cookie', cookie)
+    .type('form')
+    .send({ memberId: String(memberId), 'sectionIds[]': [String(sections[0].id)], _csrf: csrfToken });
+  assert.match(decodeURIComponent(res.headers.location), /Member added to 0 hour\(s\)\. 1 hour\(s\) skipped/);
+  const rows = await db.prepare('SELECT 1 FROM volunteer_members WHERE volunteer_list_id = ? AND member_id = ?').all(list.id, memberId);
+  assert.equal(rows.length, 0);
 });

@@ -1,5 +1,7 @@
 /* Public site footer (a real request: "This should be the footer on all
-   public pages") - an orange card with logo + name, Quick Links, Get In
+   public pages"; later "Footer on public pages should stretch across the
+   whole screen, not just card sized" - the orange runs edge to edge, with
+   the columns still centered inside) - an orange band with logo + name, Quick Links, Get In
    Touch and Follow Us columns split by thin lines. Markup:
    public/js/site-render.js renderFooter, used by the site designer, the
    public homepage/site pages, and (via views/partials/public-footer.ejs)
@@ -8,8 +10,9 @@
   --pf-bg: #f4b98a;
   --pf-ink: #1b2a4a;
   --pf-line: rgba(27, 42, 74, 0.55);
-  padding: 28px 16px 18px;
-  background: transparent;
+  padding: 0;
+  margin-top: 28px;
+  background: var(--pf-bg);
   color: var(--pf-ink);
   font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   font-size: 15px;
@@ -17,13 +20,10 @@
 .pf-card {
   display: grid;
   grid-template-columns: 1.15fr 1fr 1fr 0.9fr;
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 26px 28px;
-  background: var(--pf-bg);
   color: var(--pf-ink);
-  border-radius: 18px;
-  box-shadow: 0 8px 22px rgba(27, 42, 74, 0.16);
 }
 .pf-card.pf-cols-3 { grid-template-columns: 1.15fr 1fr 1fr; }
 .pf-card.pf-cols-2 { grid-template-columns: 1fr 1fr; }
@@ -42,6 +42,9 @@
 .pf-touch svg { width: 22px; height: 22px; flex: none; }
 .pf-social { display: flex; gap: 12px; flex-wrap: wrap; }
 .pf-social a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--pf-ink); color: var(--pf-bg); }
+.pf-footer .pf-social a, .pf-footer .pf-social a svg { color: #fff; stroke: #fff; }
+.pf-footer .pf-social a.pf-social-facebook svg { stroke: none; }
+.pf-footer .pf-social a.pf-social-facebook { background: #1877f2; }
 .pf-social a:hover { text-decoration: none; transform: translateY(-1px); }
 .pf-social svg { width: 20px; height: 20px; }
 .pf-text, .pf-copy { grid-column: 1 / -1; margin: 18px 0 0; padding-top: 12px; text-align: center; font-size: 13px; color: inherit; }
@@ -63,3 +66,10 @@
 @media print { .pf-footer { display: none; } }
 /* Inside a portal (signed-in sidebar layout), pages use the portal's own chrome. */
 body:has(.admin-sidebar) .pf-footer { display: none; }
+/* App public pages (body.public-page, padded 1.5rem at the sides and
+   2.5rem below - styles.css) still run the footer edge to edge. */
+body.public-page > .pf-footer { margin-left: -1.5rem; margin-right: -1.5rem; margin-bottom: -2.5rem; }
+/* Kiosk pages (body.kiosk - the kiosk screens and the member Quick Link
+   pages that share their layout, e.g. Floater Assignments and Setup/
+   Cleanup) - a real request: "Kiosk pages do not need the footer at all". */
+body.kiosk > .pf-footer { display: none; }

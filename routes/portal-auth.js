@@ -12,7 +12,7 @@ const { createPersistentLimiter } = require('../utils/persistentRateLimit');
 const passwordReset = require('../utils/passwordReset');
 const { GRADE_OPTIONS } = require('../utils/membership');
 const { CLASS_DAY_LABELS_FULL } = require('../utils/classSchedule');
-const { memberScheduleTables } = require('../utils/schedule');
+const { memberScheduleCards, resolveScheduleSemester, CARD_WIDTH: SCHEDULE_CARD_WIDTH, CARD_HEIGHT: SCHEDULE_CARD_HEIGHT } = require('../utils/memberScheduleCards');
 const { sendMemberSchedules } = require('../utils/memberScheduleOutput');
 const { isValidISODate, formatDateLongNoWeekday, todayISO } = require('../utils/dates');
 const { portalStatusForMembers, sectionIdsForMembers } = require('../utils/portalPermissions');
@@ -538,8 +538,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const code = await generateMemberCode(tx);
       const info = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, email, phone, family_id, is_primary_parent, address, address2, city, state, zip, photo_path, sms_consent, sms_consent_at)
-           VALUES (?, ?, ?, 'parent', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, email, phone, family_id, is_primary_parent, address, address2, city, state, zip, photo_path, sms_consent, sms_consent_at, active, pending_approval)
+           VALUES (?, ?, ?, 'parent', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 0, true)`
         )
         .run(fullName, code, code, email, phone || null, familyId, address || null, address2 || null, city || null, state || null, zip || null, primaryPhotoPath, smsOptIn, smsOptIn ? new Date().toISOString() : null);
       member = await tx.prepare('SELECT * FROM members WHERE id = ?').get(info.lastInsertRowid);
@@ -578,8 +578,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const aZip = sameAddress ? zip : (a.zip || '').trim();
       const aInfo = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, family_id, email, phone, is_primary_parent, address, address2, city, state, zip, photo_path)
-           VALUES (?, ?, ?, 'parent', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, family_id, email, phone, is_primary_parent, address, address2, city, state, zip, photo_path, active, pending_approval)
+           VALUES (?, ?, ?, 'parent', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 0, true)`
         )
         .run(
           `${a.firstName.trim()} ${a.lastName.trim()}`,
@@ -616,8 +616,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       const childCode = await generateMemberCode(tx);
       const childInfo = await tx
         .prepare(
-          `INSERT INTO members (name, barcode, member_code, member_type, family_id, birthday, medical_notes, photo_path)
-           VALUES (?, ?, ?, 'student', ?, ?, ?, ?)`
+          `INSERT INTO members (name, barcode, member_code, member_type, family_id, birthday, medical_notes, photo_path, active, pending_approval)
+           VALUES (?, ?, ?, 'student', ?, ?, ?, ?, 0, true)`
         )
         .run(
           `${c.firstName.trim()} ${c.lastName.trim()}`,
@@ -880,6 +880,9 @@ async function renderProfile(req, res, error, notice, activeTab) {
   const placeholders = familyIds.map(() => '?').join(',');
 
   let schedule = [];
+  let scheduleCards = [];
+  let scheduleSemesters = [];
+  let scheduleSemesterId = null;
   let signups = [];
   const tab = PROFILE_TABS.includes(activeTab) ? activeTab : 'profile';
 
@@ -896,7 +899,15 @@ async function renderProfile(req, res, error, notice, activeTab) {
   // per-day tables, with Export/PDF/Print (see /portal/profile/schedules/*
   // below, scoped to this same family).
   if (tab === 'schedules') {
-    schedule = await memberScheduleTables(family);
+    // A later real request: "Member schedules should look like the
+    // schedule card on the back of name tags. On parent portal, profile,
+    // schedule tab ... Add filter by semester to the filter buttons." Each
+    // family member is now their designed Schedule Card (utils/
+    // memberScheduleCards.js) for the Filter popup's chosen semester.
+    const picked = await resolveScheduleSemester(req.query.semesterId);
+    scheduleSemesters = picked.semesters;
+    scheduleSemesterId = picked.semesterId;
+    scheduleCards = await memberScheduleCards(family, { semesterId: picked.semesterId });
   } else if (tab === 'signups') {
     // A later real request: "Event signup tab should be organized by
     // month and then by event with drop down from the event to show who
@@ -996,6 +1007,11 @@ async function renderProfile(req, res, error, notice, activeTab) {
     famChildren: family.filter((m) => m.member_type === 'student'),
     activeTab: tab,
     schedule,
+    scheduleCards,
+    scheduleSemesters,
+    scheduleSemesterId,
+    cardWidth: SCHEDULE_CARD_WIDTH,
+    cardHeight: SCHEDULE_CARD_HEIGHT,
     signups,
     memberSections,
     memberPortalRoles,

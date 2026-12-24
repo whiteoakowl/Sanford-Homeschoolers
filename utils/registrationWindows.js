@@ -288,6 +288,25 @@ async function cloneRegistrationWindowsFromMostRecentSemester(newSemesterId) {
 // ticked isn't "the teacher schedule"). Returns null when there's no such
 // window still to come, else { open, roles: ['teacher','assistant'],
 // opensAt, closesAt } for the one open now (or the next to open).
+// A real request: "The message on each public class that says you must
+// sign in to register for this class. Add student registration opens x x
+// use the first date in the registration schedule for students." The
+// earliest opens_at of a Registration Schedule window that covers
+// registering students (a parent registering their child, a student
+// registering themselves, or a window with no action boxes checked) and
+// this Schedule Grid (or every grid). null when there is none.
+async function firstStudentRegistrationOpens(classScheduleId) {
+  const windows = await db.prepare('SELECT * FROM registration_windows WHERE opens_at IS NOT NULL ORDER BY opens_at').all();
+  if (!windows.length) return null;
+  const grids = await scheduleIdsByWindow();
+  const w = windows.find((win) => {
+    const forStudents = windowAppliesToAction(win, 'parent_register_student') || windowAppliesToAction(win, 'student_register_self');
+    const onGrid = !(grids[win.id] || []).length || (grids[win.id] || []).includes(classScheduleId);
+    return forStudents && onGrid;
+  });
+  return w ? w.opens_at : null;
+}
+
 async function staffSignupStatus() {
   const nowText = (await db.prepare('SELECT now_text() AS now').get()).now;
   const windows = (await db.prepare('SELECT * FROM registration_windows').all()).filter(
@@ -308,6 +327,7 @@ async function staffSignupStatus() {
 }
 
 module.exports = {
+  firstStudentRegistrationOpens,
   staffSignupStatus,
   listWindows,
   createWindow,

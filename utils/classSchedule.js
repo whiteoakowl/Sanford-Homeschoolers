@@ -915,7 +915,7 @@ async function currentDefaultSemesterId() {
   // newest semester when none has been chosen yet.
   const current = await getActiveKioskSemesterId();
   if (current) return current;
-  const row = await db.prepare('SELECT id FROM semesters ORDER BY id DESC LIMIT 1').get();
+  const row = await db.prepare('SELECT id FROM semesters WHERE archived_at IS NULL ORDER BY id DESC LIMIT 1').get();
   return row ? row.id : null;
 }
 
@@ -1383,9 +1383,26 @@ async function publicSeatCounts(cls) {
     capacity,
     spotsLeft,
     waitlistCount: waitlisted,
-    spotsLabel: capacity == null ? 'Open' : spotsLeft === 0 ? `Full (${capacity} spots)` : `${spotsLeft} of ${capacity} open`,
+    spotsLabel: capacity == null ? 'Unlimited spots' : spotsLeft === 0 ? `Full (${capacity} spots)` : `${spotsLeft} of ${capacity} open`,
     waitlistLabel: waitlisted ? `${waitlisted} waiting` : 'None',
   };
+}
+
+// A real bug report: the public class schedule showed "null - null" for
+// class times saved as "9:00 AM" (formatTimeOfDay only reads "09:00").
+// Either form becomes "9:00am"; anything unreadable shows nothing.
+function publicTimeLabel(value) {
+  if (!value) return '';
+  const text = String(value).trim();
+  const ampm = /^(\d{1,2}):(\d{2})\s*([ap])\.?m\.?$/i.exec(text);
+  if (ampm) return `${Number(ampm[1])}:${ampm[2]}${ampm[3].toLowerCase()}m`;
+  return formatTimeOfDay(text) || '';
+}
+
+function publicRangeLabel(start, end) {
+  const a = publicTimeLabel(start);
+  const b = publicTimeLabel(end);
+  return a && b ? `${a} - ${b}` : a || null;
 }
 
 async function publicShowcaseClasses() {
@@ -1402,6 +1419,8 @@ async function publicShowcaseClasses() {
       .all(grid.day_of_week, grid.semester_id == null ? null : grid.semester_id);
     const hourByPos = {};
     for (const h of hours) hourByPos[h.position] = h;
+    const regOpens = await require('./registrationWindows').firstStudentRegistrationOpens(grid.id);
+    const studentRegistrationOpensLabel = regOpens ? formatDateMDY(String(regOpens).slice(0, 10)) : null;
     for (const cls of classes) {
       const hour = hourByPos[cls.hour_position] || null;
       const startTime = cls.start_time || (hour && hour.start_time) || null;
@@ -1415,9 +1434,9 @@ async function publicShowcaseClasses() {
         dayLabel: CLASS_DAY_LABELS_FULL[grid.day_of_week],
         startTime,
         endTime,
-        timeText: startTime ? formatTimeOfDay(startTime) + (endTime ? ' - ' + formatTimeOfDay(endTime) : '') : null,
+        timeText: publicRangeLabel(startTime, endTime),
         periodLabel: (hour && hour.label) || `Hour ${cls.hour_position || 1}`,
-        periodTime: hour && hour.start_time ? formatTimeOfDay(hour.start_time) + (hour.end_time ? ' - ' + formatTimeOfDay(hour.end_time) : '') : null,
+        periodTime: hour ? publicRangeLabel(hour.start_time, hour.end_time) : null,
         startDateLabel: startDate ? formatDateMDY(startDate) : null,
         endDateLabel: endDate ? formatDateMDY(endDate) : null,
         priceLabel: cls.price_cents != null ? (Number(cls.price_cents) === 0 ? 'Free' : '$' + (Number(cls.price_cents) / 100).toFixed(2) + ' per student') : null,
@@ -1430,6 +1449,7 @@ async function publicShowcaseClasses() {
         ...(await publicSeatCounts(cls)),
         color: cls.color,
         hourPosition: cls.hour_position,
+        studentRegistrationOpensLabel,
       });
     }
   }
@@ -1490,8 +1510,11 @@ async function listActiveClassDays() {
 // in the kiosk's own semester (Settings > Kiosk) count; with no kiosk
 // semester picked yet, grids in any semester that isn't archived (plus
 // grids with no semester).
-async function listKioskClassDays() {
-  const semesterId = await getActiveKioskSemesterId();
+// semesterOverride (optional): a specific semester's days instead of the
+// kiosk's current default semester - the member schedule cards' own
+// semester filter (utils/memberScheduleCards.js).
+async function listKioskClassDays(semesterOverride) {
+  const semesterId = semesterOverride !== undefined ? semesterOverride : await getActiveKioskSemesterId();
   const rows = semesterId
     ? await db.prepare('SELECT DISTINCT day_of_week FROM class_schedules WHERE semester_id = ?').all(semesterId)
     : await db
@@ -2704,6 +2727,65 @@ function extendWindow(w, range) {
 // that function's own comment) - that "am I at the co-op at all today"
 // question is a genuinely different one than "what time do I personally
 // arrive/depart," which is what this function answers.
+// A real request: "Parent Floater schedules should only be assigned if
+// their student is assigned for a class that hour ... They are only added
+// to floater list if they aren't teaching or assisting that hour AND their
+// student is signed up for a class that hour." For one day (and semester,
+// when given - plus any class not tied to a semester, the same set a
+// member's schedule shows), the hours each family has a student in class
+// and the hours each member is teaching/assisting. A class covers its own
+// hour and any other hour its real time overlaps (a double period).
+// { studentHoursByFamily: {familyId: Set}, staffHoursByMember: {memberId: Set} }
+async function floaterEligibilityForDay(day, semesterId) {
+  const classes = semesterId != null
+    ? await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND (c.semester_id = ? OR c.semester_id IS NULL) AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day, semesterId)
+    : await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
+  const studentHoursByFamily = {};
+  const staffHoursByMember = {};
+  if (!classes.length) return { studentHoursByFamily, staffHoursByMember };
+  const hours = await hoursForDay(day, semesterId === undefined ? undefined : semesterId);
+  const hourByPosition = {};
+  hours.forEach((h) => { hourByPosition[h.position] = h; });
+  const hoursOfClass = await hourMapsForClasses(day, classes);
+  const positionsOf = {};
+  for (const cls of classes) {
+    const set = new Set([cls.hour_position]);
+    const range = effectiveClassRange(cls, hoursOfClass(cls));
+    if (range) {
+      hours.forEach((h) => {
+        const r = hourOnlyRange(h.position, hourByPosition);
+        if (r && rangesOverlap(r, range)) set.add(h.position);
+      });
+    }
+    positionsOf[cls.id] = set;
+  }
+  const placeholders = classes.map(() => '?').join(',');
+  const ids = classes.map((c) => c.id);
+  const enrolled = await db
+    .prepare(`SELECT ce.class_id, m.family_id FROM class_enrollments ce JOIN members m ON m.id = ce.student_id WHERE ce.class_id IN (${placeholders}) AND m.active = 1 AND m.family_id IS NOT NULL`)
+    .all(...ids);
+  enrolled.forEach((r) => {
+    if (!studentHoursByFamily[r.family_id]) studentHoursByFamily[r.family_id] = new Set();
+    positionsOf[r.class_id].forEach((p) => studentHoursByFamily[r.family_id].add(p));
+  });
+  const staff = await db.prepare(`SELECT class_id, member_id FROM class_staff WHERE class_id IN (${placeholders})`).all(...ids);
+  staff.forEach((r) => {
+    if (!staffHoursByMember[r.member_id]) staffHoursByMember[r.member_id] = new Set();
+    positionsOf[r.class_id].forEach((p) => staffHoursByMember[r.member_id].add(p));
+  });
+  return { studentHoursByFamily, staffHoursByMember };
+}
+
+// May this member float this hour? Their family has a student in class
+// then, and they aren't teaching or assisting then themselves.
+function mayFloat(eligibility, memberId, familyId, position) {
+  if (familyId == null) return false;
+  const studentHours = eligibility.studentHoursByFamily[familyId];
+  if (!studentHours || !studentHours.has(position)) return false;
+  const staffHours = eligibility.staffHoursByMember[memberId];
+  return !(staffHours && staffHours.has(position));
+}
+
 async function familyAttendanceWindowsForDay(day) {
   const { ownPositionsByMember, ownRangesByMember, hourByPosition } = await ownPositionsAndFamilyWindowsForDay(day);
   // Snapshot each member's REAL (class/staffing) ranges before the floater
@@ -2759,15 +2841,20 @@ async function familyAttendanceWindowsForDay(day) {
 }
 
 async function autoAssignFloatersForDay(day) {
+  // Every floater hour of this day's lists (each unarchived semester's)
+  // first drops anyone who may no longer float it - see mayFloat. Not an
+  // admin "remove" (no exclusion row), so they come back on their own
+  // once their student is signed up for that hour again.
+  const lists = await db
+    .prepare('SELECT vl.* FROM volunteer_lists vl LEFT JOIN semesters s ON s.id = vl.semester_id WHERE vl.day = ? AND s.archived_at IS NULL')
+    .all(day);
+  for (const other of lists) await pruneIneligibleFloaters(day, other);
+
   const list = await getListByDay(day);
   if (!list) return;
   const sections = await sectionsForList(list.id);
   if (!sections.length) return;
-  const sectionByPosition = {};
-  sections.forEach((s) => { sectionByPosition[s.position] = s; });
-
-  const { positionRanges, ownPositionsByMember, windowByFamily } = await ownPositionsAndFamilyWindowsForDay(day);
-  if (!Object.keys(ownPositionsByMember).length) return;
+  const eligibility = await floaterEligibilityForDay(day, list.semester_id);
 
   // A real bug report: an admin removing someone from a floater hour
   // (routes/admin-volunteers.js's own remove route) wasn't sticking - the
@@ -2779,22 +2866,33 @@ async function autoAssignFloatersForDay(day) {
 
   // Only the family's designated primary parent gets auto-floated - a
   // family with 2 parents shouldn't end up with both of them
-  // individually placed on every blank hour.
-  const primaryParentIdByFamily = await primaryParentIdsByFamily(Object.keys(windowByFamily).map(Number));
-  for (const [familyId, parentId] of Object.entries(primaryParentIdByFamily)) {
-    const window = windowByFamily[familyId];
-    if (!window || window.start == null || window.end == null) continue;
-    const ownPositions = ownPositionsByMember[parentId] || new Set();
-    for (const [positionStr, range] of Object.entries(positionRanges)) {
-      const position = Number(positionStr);
-      if (ownPositions.has(position)) continue;
-      const section = sectionByPosition[position];
-      if (!section) continue;
+  // individually placed on every hour.
+  const familyIds = Object.keys(eligibility.studentHoursByFamily).map(Number);
+  const primaryParentIdByFamily = await primaryParentIdsByFamily(familyIds);
+  for (const [familyIdStr, parentId] of Object.entries(primaryParentIdByFamily)) {
+    const familyId = Number(familyIdStr);
+    for (const section of sections) {
+      if (!mayFloat(eligibility, parentId, familyId, section.position)) continue;
       if (excludedPairs.has(`${parentId}-${section.id}`)) continue;
-      const overlapsWindow = range.startMin < window.end && range.endMin > window.start;
-      if (!overlapsWindow) continue;
       await addMemberToSection(list.id, parentId, section.id);
     }
+  }
+}
+
+async function pruneIneligibleFloaters(day, list) {
+  const sections = await sectionsForList(list.id);
+  if (!sections.length) return;
+  const rows = await db
+    .prepare('SELECT vm.member_id, vm.section_id, m.family_id FROM volunteer_members vm JOIN members m ON m.id = vm.member_id WHERE vm.volunteer_list_id = ?')
+    .all(list.id);
+  if (!rows.length) return;
+  const eligibility = await floaterEligibilityForDay(day, list.semester_id);
+  const positionBySection = {};
+  sections.forEach((s) => { positionBySection[s.id] = s.position; });
+  for (const r of rows) {
+    const position = positionBySection[r.section_id];
+    if (position == null || mayFloat(eligibility, r.member_id, r.family_id, position)) continue;
+    await db.prepare('DELETE FROM volunteer_members WHERE volunteer_list_id = ? AND member_id = ? AND section_id = ?').run(list.id, r.member_id, r.section_id);
   }
 }
 
@@ -2939,7 +3037,12 @@ async function semestersForDayRosters(day) {
   return [...ids].filter((id) => id == null || !archived.has(id));
 }
 
-async function syncDayMemberRostersForSemester(day, semesterId) {
+// Who belongs on a day's rosters for one semester, straight from that
+// semester's classes (plus classes with no semester) and its Floater
+// list: { studentIds, parentIds } (Sets). Shared by the roster sync below
+// and the Co-op Admin homepage's member counts, which count from these
+// signups directly so a cancelled registration never lingers there.
+async function dayParticipantIds(day, semesterId) {
   const classIds = (
     await db
       .prepare('SELECT id FROM classes WHERE day = ? AND archived_at IS NULL AND (semester_id IS NOT DISTINCT FROM ? OR semester_id IS NULL)')
@@ -2973,9 +3076,10 @@ async function syncDayMemberRostersForSemester(day, semesterId) {
   // Only the family's designated primary parent represents them here
   // though - a family with 2 active parents shouldn't put both of them
   // on the roster just because one kid is enrolled in a class.
+  let familyIds = new Set();
   if (studentIds.size > 0) {
     const studentPlaceholders = Array.from(studentIds).map(() => '?').join(',');
-    const familyIds = new Set(
+    familyIds = new Set(
       (
         await db
           .prepare(`SELECT DISTINCT family_id FROM members WHERE id IN (${studentPlaceholders}) AND family_id IS NOT NULL`)
@@ -2988,7 +3092,20 @@ async function syncDayMemberRostersForSemester(day, semesterId) {
   }
   // That semester's own Floater list only (never created here).
   const floaterList = await db.prepare('SELECT id FROM volunteer_lists WHERE day = ? AND semester_id IS NOT DISTINCT FROM ?').get(day, semesterId);
-  if (floaterList) (await membersForList(floaterList.id)).forEach((m) => parentIds.add(m.id));
+  // A floater only belongs here while their own family has a student in
+  // class that day (the floater rule - see floaterEligibilityForDay), so a
+  // stale floater row left after every registration was cancelled never
+  // keeps a parent on the roster or the homepage counts.
+  if (floaterList) {
+    (await membersForList(floaterList.id)).forEach((m) => {
+      if (m.family_id != null && familyIds.has(m.family_id)) parentIds.add(m.id);
+    });
+  }
+  return { studentIds, parentIds };
+}
+
+async function syncDayMemberRostersForSemester(day, semesterId) {
+  const { studentIds, parentIds } = await dayParticipantIds(day, semesterId);
   await setRosterMembership(await ensureDayRoster(day, 'student', semesterId), studentIds);
   await setRosterMembership(await ensureDayRoster(day, 'parent', semesterId), parentIds);
 }
@@ -3109,15 +3226,19 @@ async function timeRangeForClass(cls) {
 // one. Returns { [memberId]: { [hourPosition]: row } } - a raw
 // hourPosition-keyed map, not yet the fixed 4-row array
 // getMemberSchedule's own shape needs.
-async function liveMemberScheduleRowsForDay(day) {
+//
+// semesterOverride (optional): a real request - "Add filter by semester"
+// on the member schedule cards. Builds the rows for that semester instead
+// of the kiosk's current default one.
+async function liveMemberScheduleRowsForDay(day, semesterOverride) {
   // A real request: the current default semester "means name tags will
   // only show schedules for that semester." With one set, only its
   // classes (and any not tied to a semester yet) make up a schedule.
-  const current = await getActiveKioskSemesterId();
+  const current = semesterOverride !== undefined ? semesterOverride : await getActiveKioskSemesterId();
   const classes = current
     ? await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND (c.semester_id = ? OR c.semester_id IS NULL) AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day, current)
     : await db.prepare(`SELECT c.* FROM classes c WHERE c.day = ? AND ${NOT_IN_ARCHIVED_SEMESTER_SQL}`).all(day);
-  const hours = await hoursForDay(day);
+  const hours = semesterOverride !== undefined ? await hoursForDay(day, semesterOverride) : await hoursForDay(day);
   const hourByPosition = {};
   hours.forEach((h) => { hourByPosition[h.position] = h; });
   const rowsByMember = {};
@@ -3149,7 +3270,10 @@ async function liveMemberScheduleRowsForDay(day) {
     const people = [...(await studentsForClass(cls.id)), ...staff];
     for (const person of people) {
       if (!rowsByMember[person.id]) rowsByMember[person.id] = {};
-      rowsByMember[person.id][cls.hour_position] = row;
+      // A staff member's own row also carries their role (teacher /
+      // assistant), for the Teaching/Assisting tag on the on-screen
+      // member Schedule Cards (utils/memberScheduleCards.js).
+      rowsByMember[person.id][cls.hour_position] = person.role ? { ...row, role: person.role } : row;
       if (range) {
         if (!rangesByMember[person.id]) rangesByMember[person.id] = [];
         rangesByMember[person.id].push(range);
@@ -3157,7 +3281,7 @@ async function liveMemberScheduleRowsForDay(day) {
     }
   }
 
-  const list = await getListByDay(day);
+  const list = semesterOverride !== undefined ? await getListByDay(day, semesterOverride) : await getListByDay(day);
   if (list) {
     // A floater hour isn't tied to any one specific class (see
     // hourOnlyRange's own comment) - only the hour's OWN saved start/end
@@ -3165,9 +3289,16 @@ async function liveMemberScheduleRowsForDay(day) {
     // happens to share the position.
     const hourLabels = {};
     hours.forEach((h) => { hourLabels[h.position] = rangeToLabel(hourOnlyRange(h.position, hourByPosition)) || h.label; });
+    // Only an hour this member may float shows (their student is in class
+    // then and they aren't teaching/assisting) - see mayFloat.
+    const eligibility = await floaterEligibilityForDay(day, list.semester_id);
+    const familyOf = {};
+    (await db.prepare('SELECT vm.member_id, m.family_id FROM volunteer_members vm JOIN members m ON m.id = vm.member_id WHERE vm.volunteer_list_id = ?').all(list.id))
+      .forEach((r) => { familyOf[r.member_id] = r.family_id; });
     for (const section of await sectionsForList(list.id)) {
       const sectionRange = hourOnlyRange(section.position, hourByPosition);
       for (const memberId of await membersForSectionRaw(list.id, section.id)) {
+        if (!mayFloat(eligibility, memberId, familyOf[memberId], section.position)) continue;
         if (!rowsByMember[memberId]) rowsByMember[memberId] = {};
         if (rowsByMember[memberId][section.position]) continue; // a real class slot at this exact position always wins
         // A live bug report: a member whose own class genuinely runs
@@ -3266,6 +3397,8 @@ async function membersForSectionRaw(listId, sectionId) {
 }
 
 module.exports = {
+  dayParticipantIds,
+  semestersForDayRosters,
   timeRangeForClass,
   setSemesterFeesDueDate,
   getColumnOrder,

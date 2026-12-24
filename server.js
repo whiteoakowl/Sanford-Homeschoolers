@@ -75,6 +75,7 @@ async function bootRosters() {
   if (await require('./utils/membershipHandbook').applyPaymentDueWordingOnce()) console.log('Membership payment now due 3 days after approval.');
   { const n = await require('./utils/booklets').addStarterBookletsOnce(); if (n) console.log(`Added ${n} starter booklets to Flyers/Booklets.`); }
   if (await require('./utils/siteBuilder').addFreeTrialBannerOnce()) console.log('Added the "3 days free trial!" banner to the public website.');
+  if (await require('./utils/siteBuilder').addJoinAnytimeBannerOnce()) console.log('Added "Families are welcome to join anytime of the year!" to the blue top banner.');
   for (const day of await listActiveClassDays()) {
     for (const role of ['parent', 'student']) await ensureDayRoster(day, role);
     await syncDayMemberRosters(day);
@@ -292,6 +293,7 @@ app.locals.BADGE_FONTS_URL = require('./utils/nameTagBadge').BADGE_FONTS_URL;
 app.locals.formatClockTime = require('./utils/dates').formatClockTime;
 app.locals.formatDateDashed = require('./utils/dates').formatDateDashed;
 app.locals.formatDateMDY = require('./utils/dates').formatDateMDY;
+app.locals.formatWallDateTime = require('./utils/dates').formatWallDateTime;
 app.locals.familyClassImageUrl = (c) => (c && c.image_key ? `/family-school/files/${encodeURIComponent(c.image_key)}` : null);
 app.locals.todayISO = require('./utils/dates').todayISO;
 // Security audit: views embed JSON with <%- jsonScriptSafe(x) %>, never
@@ -497,6 +499,7 @@ app.use(
 app.use(loadPortalSession);
 // Family School Management usage analytics: counts page visits only.
 app.use(['/parent', '/student'], require('./utils/featureUsage').trackUsage);
+app.use(require('./middleware/archivedSemesterRedirect'));
 
 // Opportunistic dispatch for "Schedule Later" texts, emails and
 // announcements (see

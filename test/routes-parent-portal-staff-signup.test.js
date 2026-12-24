@@ -555,8 +555,9 @@ test('Class Settings signup limits: teaching positions and clubs cap self-signup
   assert.match(settingsPage.text, /name="maxClubs"[^>]*value="1"/);
   try {
     const parent = await createParentWithChild();
-    const first = await createClass(admin, { className: 'Limit Class A' });
-    const second = await createClass(admin, { className: 'Limit Class B' });
+    // Each in its own hour - one class per time slot per member.
+    const first = await createClass(admin, { className: 'Limit Class A', hourPosition: '1' });
+    const second = await createClass(admin, { className: 'Limit Class B', hourPosition: '2' });
     const join = (cls, role) => request(app).post(`/parent/classes/${cls.id}/join`).set('Cookie', parent.cookie).type('form').send({ role, memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken });
     await join(first, 'teacher');
     const blocked = await join(second, 'teacher');
@@ -569,8 +570,8 @@ test('Class Settings signup limits: teaching positions and clubs cap self-signup
     assert.match(decodeURIComponent((await join(second, 'assistant')).headers.location), /Signed up as assistant/);
 
     // Clubs: Type dropdown on Create Class; one club per student.
-    const clubA = await createClass(admin, { className: 'Chess Club', classKind: 'club' });
-    const clubB = await createClass(admin, { className: 'Lego Club', classKind: 'club' });
+    const clubA = await createClass(admin, { className: 'Chess Club', classKind: 'club', hourPosition: '3' });
+    const clubB = await createClass(admin, { className: 'Lego Club', classKind: 'club', hourPosition: '4' });
     assert.equal(clubA.class_kind, 'club');
     const register = (cls) => request(app).post(`/parent/classes/${cls.id}/register`).set('Cookie', parent.cookie).type('form').send({ studentId: parent.childId, day: 'monday', _csrf: parent.csrfToken });
     await register(clubA);
@@ -580,7 +581,7 @@ test('Class Settings signup limits: teaching positions and clubs cap self-signup
     await register(clubB);
     assert.equal(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(clubB.id, parent.childId), undefined);
     // A regular class doesn't count toward the club limit.
-    const regular = await createClass(admin, { className: 'Limit Regular Class' });
+    const regular = await createClass(admin, { className: 'Limit Regular Class', hourPosition: '2' });
     await register(regular);
     assert.ok(await db.prepare('SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?').get(regular.id, parent.childId));
     // An admin can still add the student to a second club.
@@ -619,8 +620,10 @@ test('Teacher/Assistant Registration Log lists self signups, withdrawals and adm
   assert.equal(page.status, 200);
   assert.match(page.text, /<h1 class="crl-title">Teacher\/Assistant Registration Log<\/h1>/);
   assert.match(page.text, /href="\/admin\/schedule\?tab=staffregistrationlog"/, 'its own Classes subpage in the menu');
-  assert.match(page.text, /crl-status-staff-assistant">[\s\S]*?Assistant\s*<\/span>/);
-  assert.match(page.text, /crl-status-staff-withdrew">[\s\S]*?Assistant Withdrew/);
+  // "If there are two entries for a class, registered and withdraw they
+  // should be on the same row" - one row, both dates.
+  assert.doesNotMatch(page.text, /crl-status-staff-assistant"/);
+  assert.match(page.text, /crl-status-staff-withdrew">[\s\S]*?Assistant Withdrew[\s\S]*?<ul class="crl-events"><li class=""><span class="crl-event-label">Signed up<\/span>[\s\S]*?<span class="crl-event-label">Withdrew<\/span>/);
   assert.match(page.text, /crl-status-staff-teacher">[\s\S]*?Teacher\s*<\/span>\s*<span class="crl-source">Added by admin<\/span>/);
   assert.match(page.text, /Teacher Signups<\/span><strong>1</);
   assert.match(page.text, /Assistant Signups<\/span><strong>1</);
@@ -654,4 +657,41 @@ test('Teachers/assistants signed up before the log existed show up once, with no
   assert.match(page.text, /Pre-Log Staff Class/);
   // Shown like any other signup - no extra marking.
   assert.doesNotMatch(page.text, /crl-source/);
+});
+
+// A real request: "system should not allow each individual member to
+// signuo for more than one class in a time column".
+test('a member cannot sign up for two classes in the same time column', async () => {
+  const admin = await loginAsAdmin();
+  const a = await createClass(admin, { className: 'Same Hour A', hourPosition: '3' });
+  const b = await createClass(admin, { className: 'Same Hour B', hourPosition: '3' });
+  const c = await createClass(admin, { className: 'Other Hour C', hourPosition: '4' });
+  const parent = await createParentWithChild();
+  const join = (cls, role) => request(app).post(`/parent/classes/${cls.id}/join`).set('Cookie', parent.cookie).type('form').send({ role, memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken });
+  assert.match(decodeURIComponent((await join(a, 'teacher')).headers.location), /Signed up as teacher/);
+  // "it will give them a pop up warning. You cannot register for this
+  // class because you are already signed up for a class this hour."
+  const blocked = decodeURIComponent((await join(b, 'assistant')).headers.location);
+  assert.match(blocked, /popup=1&error=You cannot register for this class because you are already signed up for a class this hour\./);
+  assert.equal(await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(b.id, parent.memberId), undefined);
+  assert.match(decodeURIComponent((await join(c, 'assistant')).headers.location), /Signed up as assistant/);
+  // After withdrawing, the time slot is free again.
+  await request(app).post(`/parent/classes/${a.id}/leave`).set('Cookie', parent.cookie).type('form').send({ memberId: parent.memberId, day: 'monday', _csrf: parent.csrfToken });
+  assert.match(decodeURIComponent((await join(b, 'assistant')).headers.location), /Signed up as assistant/);
+
+  // A student too.
+  const { registerForClass } = require('../utils/classRegistration');
+  const roles = [{ key: 'parent' }];
+  const first = await registerForClass({ classId: a.id, studentId: parent.childId, accountId: (await db.prepare('SELECT MIN(id) AS id FROM member_accounts').get()).id, portalRoles: roles, registrantType: 'parent' });
+  assert.equal(first.ok, true, first.error);
+  const second = await registerForClass({ classId: b.id, studentId: parent.childId, accountId: (await db.prepare('SELECT MIN(id) AS id FROM member_accounts').get()).id, portalRoles: roles, registrantType: 'parent' });
+  assert.equal(second.ok, false);
+  assert.equal(second.code, 'time_conflict');
+  assert.match(second.error, /^You cannot register for this class because .+ is already signed up for a class this hour\.$/);
+  // The parent page's own fetch() gets the message for its popup.
+  const viaFetch = await request(app).post(`/parent/classes/${b.id}/register`).set('Cookie', parent.cookie).set('X-Requested-With', 'fetch').type('form').send({ studentId: parent.childId, day: 'monday', _csrf: parent.csrfToken });
+  assert.equal(viaFetch.status, 400);
+  assert.match(viaFetch.body.error, /already signed up for a class this hour/);
+  const page = await request(app).get('/parent/classes?day=monday&popup=1&error=x').set('Cookie', parent.cookie);
+  assert.match(page.text, /<script src="\/js\/popup-error\.js"><\/script>/);
 });

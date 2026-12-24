@@ -31,6 +31,7 @@ const B = (key, label, category, primaryColor, width, height, dark = false) => (
 });
 
 const THEME_CATEGORIES = [
+  { key: 'events', label: "Event Banners" },
   { key: 'school', label: "School & Learning" },
   { key: 'community', label: "Community & Service" },
   { key: 'halloween', label: "Halloween" },
@@ -44,7 +45,21 @@ const THEME_CATEGORIES = [
   { key: 'fun', label: "Music, Movies & Sports" },
 ];
 
+// A real request: "Upload these event photos as stock image choices for
+// events", then "The event banners should have the event title on them."
+// Six event banners cut from the owner's sheet with their sample words
+// taken out, so the event's own title sits in the open space (titleSide
+// says where); the title is drawn in bold white like the owner's sheet
+// (eventPic: true).
+const E = (key, label, primaryColor, titleSide, dark = true) => ({ ...B(key, label, 'events', primaryColor, 800, 200, dark), eventPic: true, titleSide });
+
 const THEME_BANNERS = [
+  E("international_day", "International Day", '#1d4ed8', 'right'),
+  E("science_fair", "Science Fair", '#15803d', 'center'),
+  E("talent_show", "Talent Show", '#6b21a8', 'right'),
+  E("nature_field_trip", "Nature Field Trip", '#15803d', 'right'),
+  E("art_workshop", "Art Workshop", '#1d4ed8', 'right', false),
+  E("harvest_festival", "Harvest Festival", '#c2410c', 'right'),
   B("art_books", "Art & Books", "school", '#2563eb', 800, 200),
   B("story_time", "Story Time", "school", '#1d6fb8', 800, 200),
   B("science_lab", "Science Lab", "school", '#1d4ed8', 800, 200),
@@ -57,7 +72,7 @@ const THEME_BANNERS = [
   B("halloween_moon_ghosts", "Halloween Moon & Ghosts", "halloween", '#c2410c', 800, 200, true),
   B("little_witches", "Little Witches", "halloween", '#6b21a8', 800, 200, true),
   B("witches_cat", "Witches & Black Cats", "halloween", '#6b21a8', 800, 200, true),
-  B("pumpkins_ghosts", "Pumpkins & Ghosts", "halloween", '#b03625', 800, 200, true),
+  B("pumpkins_ghosts", "Pumpkins & Ghosts", "halloween", '#b03625', 800, 200),
   B("mystical_moon", "Witches Under the Moon", "halloween", '#4338ca', 800, 200, true),
   B("halloween", "Happy Halloween", "halloween", '#ba5209', 800, 200),
   B("halloween_sunset", "Halloween Sunset", "halloween", '#c2410c', 800, 200),
@@ -115,7 +130,7 @@ const THEME_BANNERS = [
   B("flags_world", "Flags of the World", "outdoors", '#1d6fb8', 800, 200),
   B("woodland_friends", "Woodland Friends", "outdoors", '#9a4a12', 800, 200),
   B("princess", "Princess Castle", "kids", '#cf306a', 800, 200),
-  B("superhero", "Superhero City", "kids", '#da2006', 800, 200, true),
+  B("superhero", "Superhero City", "kids", '#da2006', 800, 200),
   B("galaxy", "Galaxy Rockets", "kids", '#052259', 800, 200, true),
   B("dinosaur_roar", "Dinosaur Roar", "kids", '#3f6212', 800, 200),
   B("under_the_sea", "Under the Sea", "kids", '#067b8b', 800, 200),

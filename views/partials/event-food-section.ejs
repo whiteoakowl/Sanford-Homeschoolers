@@ -15,7 +15,7 @@
               <strong><%= item.item_name %></strong>
               <span class="hint">
                 <%= item.remaining %> still needed
-                <% if (item.deadline) { %> &middot; needed by <%= item.deadline %><% } %>
+                <% if (item.deadline) { %> &middot; needed by <%= formatDateMDY(item.deadline) %><% } %>
               </span>
               <% if (item.notes) { %><span class="hint"><%= item.notes %></span><% } %>
             </div>

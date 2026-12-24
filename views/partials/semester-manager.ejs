@@ -80,10 +80,10 @@ function daysForSemester(semesterId) {
                 <button type="button" class="semester-title-btn" data-semester-edit-toggle="semester-edit-<%= s.id %>"><%= s.title %></button>
                 <% if (typeof activeKioskSemesterId !== 'undefined' && activeKioskSemesterId === s.id) { %><span class="badge-pill badge-pill-green" title="The current default semester">Current</span><% } %>
               </td>
-              <td class="hint"><%= semesterDays.length ? semesterDays.map(function(d){ return classDayLabels[d]; }).join(', ') : 'No days yet' %></td>
-              <td class="hint"><%= fmtDue(s.fees_due_date) || '—' %></td>
+              <td class="hint" data-label="Days"><%= semesterDays.length ? semesterDays.map(function(d){ return classDayLabels[d]; }).join(', ') : 'No days yet' %></td>
+              <td class="hint" data-label="Fees Due"><%= fmtDue(s.fees_due_date) || '—' %></td>
               <td class="semester-actions-col">
-                <form method="POST" action="/admin/schedule/semesters/<%= s.id %>/archive" class="inline-block-form" data-confirm="Are you sure you want to archive the &quot;<%= s.title %>&quot; semester? All classes, rosters, class chats, and registration will be archived for this semester and will not show up on ANY portals. You can unarchive it at any time." data-confirm-icon="icon-archive" data-confirm-yes-label="Yes, Archive">
+                <form method="POST" action="/admin/schedule/semesters/<%= s.id %>/archive" class="inline-block-form" data-confirm="Are you sure you want to archive the &quot;<%= s.title %>&quot; semester? All classes, rosters, class chats, and registration will be archived for this semester and will not show up on ANY portals. Its schedule grids, floater assignments, setup/cleanup, attendance, playground attendance and teacher views go to the archive too, and it leaves every semester dropdown. You can unarchive it at any time." data-confirm-icon="icon-archive" data-confirm-yes-label="Yes, Archive">
                   <input type="hidden" name="back" value="<%= semesterBackUrl %>" />
                   <button type="submit" class="icon-btn" aria-label="Archive <%= s.title %>" title="Archive"><svg class="icon"><use href="#icon-archive"/></svg></button>
                 </form>
@@ -152,7 +152,7 @@ function daysForSemester(semesterId) {
         <% archivedSemesters.forEach(function(s) { %>
           <tr>
             <td class="roster-name-col"><%= s.title %> <span class="badge-pill badge-pill-gray">Archived</span></td>
-            <td class="hint"><%= s.archivedAtLabel || s.archived_at.slice(0, 10) %></td>
+            <td class="hint" data-label="Archived"><%= s.archivedAtLabel || s.archived_at.slice(0, 10) %></td>
             <td class="semester-actions-col">
               <a class="btn-secondary" href="/admin/schedule/semesters/<%= s.id %>/archive">View</a>
               <form method="POST" action="/admin/schedule/semesters/<%= s.id %>/unarchive" class="inline-block-form" data-confirm="Unarchive the &quot;<%= s.title %>&quot; semester? Its classes, rosters, class chats and registrations will show on every portal again." data-confirm-icon="icon-archive" data-confirm-safe="1" data-confirm-yes-label="Yes, Unarchive">

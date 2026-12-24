@@ -461,7 +461,7 @@ router.post('/print', async (req, res) => {
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
   const templates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
-  const dataByMember = await badgeDataForMembers(members);
+  const dataByMember = await badgeDataForMembers(members, { semesterId: parseInt(req.body.semesterId, 10) > 0 ? parseInt(req.body.semesterId, 10) : undefined });
   const badges = members.map((m) => {
     const layout = templates[m.member_type] || templates.student;
     return {
@@ -488,7 +488,7 @@ router.post('/print/download.pdf', async (req, res) => {
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
   const templates = { student: await getTemplate('student'), parent: await getTemplate('parent'), admin: await getTemplate('admin') };
-  const dataByMember = await badgeDataForMembers(members);
+  const dataByMember = await badgeDataForMembers(members, { semesterId: parseInt(req.body.semesterId, 10) > 0 ? parseInt(req.body.semesterId, 10) : undefined });
   const badges = members.map((m) => {
     const layout = templates[m.member_type] || templates.student;
     return {
@@ -520,7 +520,7 @@ router.post('/print-plain-parent', async (req, res) => {
 
   const template = await getTemplate('parent');
   const plainElements = template.elements.filter((el) => el.field !== 'setupCleanupDays');
-  const dataByMember = await badgeDataForMembers(members);
+  const dataByMember = await badgeDataForMembers(members, { semesterId: parseInt(req.body.semesterId, 10) > 0 ? parseInt(req.body.semesterId, 10) : undefined });
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeLayout({ ...template, elements: plainElements }, dataByMember[m.id]),
     bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),
@@ -548,7 +548,7 @@ router.post('/print-plain-parent/download.pdf', async (req, res) => {
 
   const template = await getTemplate('parent');
   const plainElements = template.elements.filter((el) => el.field !== 'setupCleanupDays');
-  const dataByMember = await badgeDataForMembers(members);
+  const dataByMember = await badgeDataForMembers(members, { semesterId: parseInt(req.body.semesterId, 10) > 0 ? parseInt(req.body.semesterId, 10) : undefined });
   const badges = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeLayout({ ...template, elements: plainElements }, dataByMember[m.id]),
     bgCss: NameTagRenderCore.backgroundCss(template.background, template.backgroundOpacity, template.backgroundGradient),

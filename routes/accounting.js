@@ -159,6 +159,7 @@ router.post('/enrollment-policies/:chargeId', async (req, res) => {
     signatureName: req.body.signatureName,
     signatureStyleKey: req.body.signatureStyle,
     signedDate: req.body.signedDate,
+    setupChoices: req.body.setupChoices,
   });
   if (signed.error) return res.redirect(back(signed.error));
   // Step 1 done: on to step 2 (Payment) on the same form - or, when the

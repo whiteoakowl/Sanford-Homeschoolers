@@ -85,6 +85,7 @@
                 <% } else { %>
                   <span class="member-schedule-class-title"><%= e.title %></span>
                 <% } %>
+                <% if (e.kind && e.kind !== 'student') { %><span class="member-schedule-role member-schedule-role-<%= e.kind %>"><%= e.roleLabel %></span><% } %>
                 <% if (e.dateRangeLabel) { %><span class="member-schedule-line member-schedule-dates"><%= e.dateRangeLabel %></span><% } %>
               </td>
               <td class="member-schedule-room-cell" data-label="Location">

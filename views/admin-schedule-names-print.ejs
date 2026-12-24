@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%# Member Schedules' top Print/PDF - a real request: "the print and pdf
+      button at the top of the page shows the list of members, not their
+      schedules." Every family's primary parent, A-Z by last name, in 3
+      columns filled top to bottom. Same print-preview shell as the
+      schedule print (admin-schedule-print.ejs); pdfBaseUrl is only set
+      for the PDF render (utils/pdfRender.js). %>
+  <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
+  <%- include('partials/head', { title }) %>
+  <style>@page { size: letter portrait; margin: 0; }</style>
+</head>
+<body class="admin-page">
+  <%- include('partials/admin-nav') %>
+  <main id="main-content" tabindex="-1" class="admin-main member-schedule-print-page">
+    <div class="print-preview-header no-print">
+      <h1>Print Name List</h1>
+      <button type="button" class="roster-action-btn print-action-btn" onclick="window.print()">Print</button>
+    </div>
+    <div class="print-page">
+      <div class="print-header print-header-preview">
+        <img src="/img/logo.png" alt="" />
+        <div>
+          <p class="print-header-title">Sanford Homeschoolers</p>
+          <p class="print-header-sub">Member Schedules<%= semesterTitle ? ' - ' + semesterTitle : '' %> (<%= names.length %> <%= names.length === 1 ? 'family' : 'families' %>)</p>
+        </div>
+      </div>
+      <% if (names.length === 0) { %>
+        <p class="roster-empty">No members match your filters.</p>
+      <% } else { %>
+        <ol class="ms-names-print">
+          <% names.forEach(function (n) { %><li><%= n %></li><% }); %>
+        </ol>
+      <% } %>
+    </div>
+  </main>
+  <script src="/js/print-auto.js"></script>
+</body>
+</html>

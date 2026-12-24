@@ -589,8 +589,13 @@
         ' padding:0 ' + cellPad + 'px;' + (i > 0 ? ' border-left:1px solid ' + line + ';' : '') + (extra || '');
     }
     var titleStyle = 'font-size:' + (fs * 0.85) + 'px; font-weight:800; letter-spacing:0.03em; color:' + accent + '; white-space:nowrap;';
+    // A column title shrinks if a larger panel print would otherwise run
+    // it past its column (bold capitals with letter spacing run about a
+    // quarter wider than CHAR_W's average).
     function title(i, text) {
-      return '<span style="width:' + cols[i] + '; box-sizing:border-box; padding:0 ' + cellPad + 'px; text-align:' + (i === 2 ? 'center' : 'left') + '; ' + titleStyle + '">' + text + '</span>';
+      var room = innerW * COLS[i] - 2 * cellPad;
+      var size = Math.max(3, Math.round(Math.min(fs * 0.85, room / (text.length * CHAR_W * 1.3)) * 10) / 10);
+      return '<span style="width:' + cols[i] + '; box-sizing:border-box; padding:0 ' + cellPad + 'px; text-align:' + (i === 2 ? 'center' : 'left') + '; ' + titleStyle + ' font-size:' + size + 'px;">' + text + '</span>';
     }
     var titles =
       '<div style="flex:0 0 auto; display:flex; align-items:center; padding:0 ' + rowPad + 'px;">' +
@@ -622,12 +627,31 @@
       var roomWrap = roomOne < fs * 0.8;
       var classSize = classWrap ? fitCellText(cls, colW[1], 2, fs, rowH) : classOne;
       var roomSize = roomWrap ? fitCellText(room, colW[2], 2, fs, rowH) : roomOne;
+      // A real request: "Keep the teacher or assistant tags" - a staffed
+      // class's row (row.roleTag, on-screen member schedule cards only)
+      // shows a small Teaching/Assisting pill under the class name.
+      var tag = r.roleTag ? String(r.roleTag) : '';
+      var classHtml;
+      if (tag) {
+        var tagSize = Math.max(3, Math.round(Math.min(fs * 0.75, rowH * 0.32) * 10) / 10);
+        // The name wraps onto two lines (above the tag) rather than
+        // shrinking a long class name down to one tiny line.
+        var nameRoom = rowH - tagSize * 1.6;
+        var nameOne = fitCellText(cls, colW[1], 1, fs, nameRoom);
+        var nameWrap = nameOne < fs * 0.8;
+        var nameSize = nameWrap ? fitCellText(cls, colW[1], 2, fs, nameRoom) : nameOne;
+        classHtml = '<span style="display:flex; flex-direction:column; align-items:flex-start; gap:' + (fs * 0.12) + 'px; min-width:0;">' +
+          '<span style="font-size:' + nameSize + 'px;' + (nameWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span>' +
+          '<span class="badge-role-tag" style="font-size:' + tagSize + 'px; font-weight:800; line-height:1.15; letter-spacing:0.03em; text-transform:uppercase; color:#ffffff; background:' + accent + '; border-radius:' + tagSize + 'px; padding:0 ' + (tagSize * 0.45) + 'px; white-space:nowrap;">' + esc(tag) + '</span></span>';
+      } else {
+        classHtml = '<span style="font-size:' + classSize + 'px;' + (classWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span>';
+      }
       body +=
         '<div style="flex:1 1 0; min-height:0; display:flex; align-items:center; padding:0 ' + rowPad + 'px; background:rgba(255,255,255,0.9); border-radius:' + (fs * 0.5) + 'px;">' +
         '<span style="' + cell(0, ' gap:' + (fs * 0.35) + 'px;') + '">' +
         '<span style="flex:none; width:' + dot + 'px; height:' + dot + 'px; border-radius:50%; background:' + accent + '; color:#ffffff; font-weight:800; font-size:' + (dot * 0.56) + 'px; line-height:1; display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;">' + (i + 1) + '</span>' +
         timeHtml + '</span>' +
-        '<span style="' + cell(1) + '"><span style="font-size:' + classSize + 'px;' + (classWrap ? twoLines : oneLine) + '">' + esc(cls) + '</span></span>' +
+        '<span style="' + cell(1) + '">' + classHtml + '</span>' +
         '<span style="' + cell(2) + '"><span style="font-size:' + roomSize + 'px;' + (roomWrap ? twoLines : oneLine) + '">' + esc(room) + '</span></span></div>';
     }
     return '<div class="badge-el badge-el-table badge-el-table-cards" data-id="' + esc(el.id) + '" data-type="table" style="' + style + '">' + head + titles + body + '</div>';

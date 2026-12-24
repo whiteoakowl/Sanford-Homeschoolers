@@ -171,6 +171,9 @@ router.get('/design', async (req, res) => {
     guestFamilyParentsJson: jsonScriptSafe(await guestFamilyParents()),
     classesForQr,
     qrFilterOptions: qrPickerFilterOptions(classesForQr, await listSemesters()),
+    // Member pickers' Semester filter offers every unarchived semester
+    // with classes and starts on the current semester (Semester Settings).
+    memberFilterOptions: qrPickerFilterOptions(await allClassesList(null, null), await listSemesters(), await getActiveKioskSemesterId()),
     qrRoomOptions,
     libraryItems: await allLibraryItems(),
     libraryTypes: await allLibraryTypes(),
@@ -317,6 +320,13 @@ router.post('/design/requests/:id/unarchive', async (req, res) => {
 // (see utils/duplexPrint.js), so printing double-sided and cutting along
 // the grid lines gives each member a single two-sided card instead of
 // two separate ones.
+// The Semester picked in a print form's Filter (a hidden semesterId input
+// design-print-hub.js keeps in sync); undefined means the current semester.
+function semesterIdFromBody(body) {
+  const id = parseInt(body && body.semesterId, 10);
+  return id > 0 ? id : undefined;
+}
+
 router.post('/design/print-duplex', async (req, res) => {
   const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
   if (memberIds.length === 0) {
@@ -326,7 +336,7 @@ router.post('/design/print-duplex', async (req, res) => {
   const placeholders = memberIds.map(() => '?').join(',');
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
-  const { frontPages, backPages } = buildDuplexPages(await buildCardPairs(members));
+  const { frontPages, backPages } = buildDuplexPages(await buildCardPairs(members, { semesterId: semesterIdFromBody(req.body) }));
 
   res.render('admin-cards-duplex-print', {
     title: 'Print Name Tags + Schedule Cards (Front & Back)',
@@ -356,7 +366,7 @@ router.post('/design/download-duplex.pdf', async (req, res) => {
   const placeholders = memberIds.map(() => '?').join(',');
   const members = (await db.prepare(`SELECT * FROM members WHERE id IN (${placeholders})`).all(...memberIds)).sort(byLastName);
 
-  const { frontPages, backPages } = buildDuplexPages(await buildCardPairs(members));
+  const { frontPages, backPages } = buildDuplexPages(await buildCardPairs(members, { semesterId: semesterIdFromBody(req.body) }));
 
   const pdf = await renderViewToPdf(req, 'admin-cards-duplex-print', {
     title: 'Print Name Tags + Schedule Cards (Front & Back)',

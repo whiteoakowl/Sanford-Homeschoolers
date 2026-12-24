@@ -16,6 +16,8 @@ const {
   listSemesters,
   CLASS_DAYS,
   listClassSchedules,
+  dayParticipantIds,
+  semestersForDayRosters,
 } = require('../utils/classSchedule');
 const { getActiveKioskSemesterId, setActiveKioskSemesterId } = require('../utils/kioskSettings');
 const { CLASS_DAY_WEEKDAY_FULL } = require('../utils/classDays');
@@ -225,46 +227,38 @@ async function statsWithTrends(memberType, today, previousDate) {
 // only that day's roster for the current default semester (Settings >
 // Semesters); with none set, day rosters of any semester that isn't
 // archived. Parents include admin-type parents.
-async function daySemesterRosterSql() {
-  const semesterId = await getActiveKioskSemesterId();
-  return semesterId
-    ? { sql: 'r.semester_id = ?', args: [semesterId] }
-    : { sql: '(r.semester_id IS NULL OR r.semester_id NOT IN (SELECT id FROM semesters WHERE archived_at IS NOT NULL))', args: [] };
-}
-
-async function dayScheduleCount(memberType, day) {
-  const types = memberType === 'parent' ? ['parent', 'admin'] : [memberType];
-  const sem = await daySemesterRosterSql();
-  return Number((
-    await db
-      .prepare(
-        `SELECT COUNT(DISTINCT m.id) AS c FROM members m
-         JOIN roster_members rm ON rm.member_id = m.id
-         JOIN rosters r ON r.id = rm.roster_id
-         WHERE m.active = 1 AND m.member_type IN (${types.map(() => '?').join(', ')}) AND r.category = 'Class Schedule' AND r.schedule_day = ? AND ${sem.sql}`
-      )
-      .get(...types, day, ...sem.args)
-  ).c);
-}
-
-// How many distinct families have anyone (parent or student) on a given
-// day's auto-synced day-level 'Class Schedule' roster - the per-day
-// "Total Families" figure the Family & Student Counts card shows
-// alongside that same day's Parent/Student counts (dayScheduleCount
-// above), instead of the single flat family total the dashboard used to
-// show once, unscoped to either day.
-async function dayFamilyCount(day) {
-  const sem = await daySemesterRosterSql();
-  return Number((
-    await db
-      .prepare(
-        `SELECT COUNT(DISTINCT m.family_id) AS c FROM members m
-         JOIN roster_members rm ON rm.member_id = m.id
-         JOIN rosters r ON r.id = rm.roster_id
-         WHERE m.active = 1 AND m.family_id IS NOT NULL AND r.category = 'Class Schedule' AND r.schedule_day = ? AND ${sem.sql}`
-      )
-      .get(day, ...sem.args)
-  ).c);
+// A later real bug report: "I deleted the student registrations for
+// Spring semester and its still showing 2 registered students on the
+// member count on the co-op admin homepage." The counts used to read the
+// day's attendance rosters, which a member cancelling from their own
+// portal never refreshed. They now count straight from class signups:
+// that day's classes in the current default semester (or every live
+// semester when none is set) - students enrolled or on staff, parents
+// teaching/assisting/floating plus each enrolled family's primary
+// parent (utils/classSchedule.js's dayParticipantIds, the same rule the
+// rosters are built from). Only active members count; parents include
+// admin-type parents.
+async function dayMemberCounts(day) {
+  const active = await getActiveKioskSemesterId();
+  const semesterIds = active ? [active] : await semestersForDayRosters(day);
+  const ids = new Set();
+  const studentIds = new Set();
+  const parentIds = new Set();
+  for (const semesterId of semesterIds) {
+    const p = await dayParticipantIds(day, semesterId);
+    p.studentIds.forEach((id) => studentIds.add(id));
+    p.parentIds.forEach((id) => parentIds.add(id));
+  }
+  studentIds.forEach((id) => ids.add(id));
+  parentIds.forEach((id) => ids.add(id));
+  if (ids.size === 0) return { students: 0, parents: 0, families: 0 };
+  const members = await db
+    .prepare(`SELECT id, member_type, family_id FROM members WHERE active = 1 AND id IN (${[...ids].map(() => '?').join(',')})`)
+    .all(...ids);
+  const students = members.filter((m) => studentIds.has(m.id) && m.member_type === 'student').length;
+  const parents = members.filter((m) => parentIds.has(m.id) && (m.member_type === 'parent' || m.member_type === 'admin')).length;
+  const families = new Set(members.map((m) => m.family_id).filter((id) => id != null)).size;
+  return { students, parents, families };
 }
 
 router.get('/', requireAdmin, async (req, res) => {
@@ -306,7 +300,7 @@ router.get('/', requireAdmin, async (req, res) => {
   const [previousDate, dayCounts, alertResult] = await Promise.all([
     previousSessionDate(today),
     Promise.all(
-      activeDays.map((day) => Promise.all([dayScheduleCount('student', day), dayScheduleCount('parent', day), dayFamilyCount(day)]))
+      activeDays.map((day) => dayMemberCounts(day).then((c) => [c.students, c.parents, c.families]))
     ),
     alertDay
       ? ensureDayRoster(alertDay, 'parent').then((parentRosterId) =>

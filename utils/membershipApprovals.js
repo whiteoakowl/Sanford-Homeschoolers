@@ -115,6 +115,15 @@ async function approveRequest(accountId, approvedByAccountId) {
   const account = await db.prepare('SELECT ma.*, m.name AS "memberName" FROM member_accounts ma JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(accountId);
   if (!account) return null;
   await db.prepare("UPDATE member_accounts SET status = 'active', approved_at = now_text(), approved_by_account_id = ? WHERE id = ?").run(approvedByAccountId, accountId);
+  // The family the request brought in (saved inactive and pending at
+  // registration - see the members_pending_approval migration) becomes
+  // real members now.
+  await db
+    .prepare(
+      `UPDATE members SET active = 1, pending_approval = false
+       WHERE pending_approval AND (id = ? OR (family_id IS NOT NULL AND family_id = (SELECT family_id FROM members WHERE id = ?)))`
+    )
+    .run(account.member_id, account.member_id);
   await sendLetter(accountId, 'approval', account.memberName);
   account.feeInvoiceId = await createMembershipFeeInvoice(account.member_id);
   return account;

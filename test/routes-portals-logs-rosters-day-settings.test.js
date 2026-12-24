@@ -207,9 +207,9 @@ test('portal-profile Schedules tab shows "Tuesday" for a family member\'s Tuesda
   const profile = await request(app).get('/portal/profile?tab=schedules').set('Cookie', parent.cookie);
   assert.equal(profile.status, 200);
   assert.match(profile.text, /Tuesday Profile Class/);
-  // The shared member schedule table splits each day into its own table
-  // (data-schedule-day) - this class must sit in the Tuesday one.
-  assert.match(profile.text, /data-schedule-day="tuesday"(?:(?!<\/table>)[\s\S])*Tuesday Profile Class/);
+  // Each member's Schedule Card has a panel per day - this class must
+  // sit in the Tuesday one.
+  assert.match(profile.text, />Tuesday<\/span>(?:(?!data-type="table")[\s\S])*Tuesday Profile Class/);
 });
 
 test("the Membership Form's Setup/Cleanup Team dropdown shows \"Tuesday\" for a Tuesday-day team", async () => {

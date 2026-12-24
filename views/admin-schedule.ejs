@@ -236,6 +236,7 @@
             if (typeFilter) params.set('type', typeFilter);
             if (selectedMemberId) params.set('memberId', selectedMemberId);
             if (selectedFamilyId) params.set('familyId', selectedFamilyId);
+            if (explicitSemester) params.set('semesterId', selectedSemesterId);
             Object.keys(overrides || {}).forEach(function (k) {
               if (overrides[k] === null || overrides[k] === undefined) params.delete(k);
               else params.set(k, overrides[k]);
@@ -250,6 +251,8 @@
           if (typeFilter) filterLabelParts.push(typeLabel + 's');
           if (selectedFamily) filterLabelParts.push(selectedFamily.name + ' Family');
           if (selectedMemberName) filterLabelParts.push(selectedMemberName);
+          var selectedSemester = (semesters || []).find(function (x) { return x.id === selectedSemesterId; });
+          if (explicitSemester && selectedSemester) filterLabelParts.push(selectedSemester.title);
         %>
         <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
         <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -268,8 +271,12 @@
                 schedule surface (partials/member-schedule-actions.ejs),
                 covering exactly this filtered list. %>
             <a class="icon-btn" href="/admin/schedule/export.csv<%= buildQuery({}) %>" aria-label="Export CSV" title="Export CSV"><svg class="icon"><use href="#icon-download"/></svg></a>
-            <a class="icon-btn" href="/admin/schedule/download.pdf<%= buildQuery({}) %>" aria-label="Download PDF" title="Download PDF"><svg class="icon"><use href="#icon-pdf"/></svg></a>
-            <a class="icon-btn" href="/admin/schedule/print<%= buildQuery({}) %>" target="_blank" aria-label="Print" title="Print"><svg class="icon"><use href="#icon-printer"/></svg></a>
+            <%# A real request: "the print and pdf button at the top of the
+                page shows the list of members, not their schedules" - the
+                name list (every page of it); each family's and member's own
+                Print/PDF prints schedules. %>
+            <a class="icon-btn" href="/admin/schedule/names/download.pdf<%= buildQuery({}) %>" aria-label="Download PDF of the name list" title="Download PDF of the name list"><svg class="icon"><use href="#icon-pdf"/></svg></a>
+            <a class="icon-btn" href="/admin/schedule/names/print<%= buildQuery({}) %>" target="_blank" aria-label="Print the name list" title="Print the name list"><svg class="icon"><use href="#icon-printer"/></svg></a>
           </div>
         </div>
 
@@ -288,6 +295,17 @@
               // scheduleList already supports filters.familyId (the Print
               // route has used it for a while), this just exposes it here.
             %>
+            <%# A real request: "Add filter by semester to the filter
+                buttons." Each Schedule Card shows this semester's classes
+                (the current default semester until another is picked). %>
+            <div class="category-filter">
+              <label for="schedule-semester-filter-select">Semester</label>
+              <select id="schedule-semester-filter-select" name="semesterId">
+                <% (semesters || []).forEach(function(sm) { %>
+                  <option value="<%= sm.id %>" <%= selectedSemesterId === sm.id ? 'selected' : '' %>><%= sm.title %></option>
+                <% }); %>
+              </select>
+            </div>
             <div class="category-filter">
               <label for="schedule-family-filter-select">Family Name</label>
               <select id="schedule-family-filter-select" name="familyId">
@@ -334,7 +352,7 @@
           </form>
         </dialog>
 
-        <% if (tables.length === 0) { %>
+        <% if (totalCount === 0) { %>
           <div class="roster-empty-state">
             <svg class="icon roster-empty-icon"><use href="#icon-clock"/></svg>
             <p class="roster-empty-title">No schedules found</p>
@@ -348,22 +366,21 @@
               show a list of primary parent name and a dropdown to show the
               families schedules." One dropdown per family, titled by its
               primary parent; open it for every member's schedule table. %>
-          <div class="ms-families">
-            <% familySchedules.forEach(function(f) { %>
-              <details class="ms-family"<%= openAllFamilies ? ' open' : '' %>>
-                <summary>
-                  <span class="ms-family-name"><svg class="icon"><use href="#icon-user"/></svg> <%= f.primaryName %></span>
-                  <span class="ms-family-meta">
-                    <% if (f.familyName && f.primaryName !== f.familyName + ' Family') { %><span class="ms-family-label"><%= f.familyName %> Family</span><% } %>
-                    <span class="ms-family-count"><%= f.members.length %> member<%= f.members.length === 1 ? '' : 's' %></span>
-                    <svg class="icon ms-family-chevron"><use href="#icon-chevron-down"/></svg>
-                  </span>
-                </summary>
-                <div class="ms-family-body member-schedule-list">
-                  <%- include('partials/member-schedule-table', { tables: f.tables, classHref: function (id) { return '/admin/class-schedule/classes/' + id + '/manage'; }, memberHref: function (m) { return '/admin/schedule/member/' + m.id + '/manage'; } }) %>
-                </div>
-              </details>
-            <% }); %>
+          <%# A real request: "the first page should be this. Three columns
+              of names side by side. ABC order by last name ... When you
+              click on the name (which should be primary parent) it will
+              expand and show the schedules for everyone in that family."
+              Filled down column 1, then 2, then 3 (grid-auto-flow:
+              column), rows shared so the columns line up. %>
+          <% if (!openAllFamilies) { %>
+            <nav class="ms-name-grid" aria-label="Families" style="--ms-rows: <%= nameRows %>">
+              <% nameColumns.forEach(function(col) { col.forEach(function(g) { var isOpen = g.key === openKey; %>
+                <a class="ms-name-link<%= isOpen ? ' is-open' : '' %>" href="<%= buildQuery({ page: page > 1 ? page : null, open: isOpen ? null : g.key }) %><%= isOpen ? '' : '#ms-open' %>"<%= isOpen ? ' aria-current="true"' : '' %>><%= g.primaryName %></a>
+              <% }); }); %>
+            </nav>
+          <% } %>
+          <div class="ms-families" id="ms-open" aria-live="polite">
+            <%- include('partials/member-schedule-families', { familySchedules, cardWidth, cardHeight, printSemesterId: selectedSemesterId }) %>
           </div>
         <% } %>
 
@@ -378,6 +395,8 @@
     </div>
   </main>
   <script src="/js/badge-autofit.js"></script>
+  <script src="/js/schedule-card-fit.js"></script>
+  <script src="/js/member-schedules-grid.js"></script>
   <script src="/js/schedule.js"></script>
   <script src="/js/forum-editor.js"></script>
   <script src="/js/archive-select-toggle.js"></script>

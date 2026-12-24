@@ -145,8 +145,11 @@ test('Member Schedules list: Download PDF button + route (also linked from Membe
   const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('PDF Schedule Member', 'pdf-schedule-member', 'parent', 1) RETURNING id").get()).id;
 
   const liveRes = await request(app).get('/admin/schedule?tab=members').set('Cookie', cookie);
-  assert.match(liveRes.text, /href="\/admin\/schedule\/print[^"]*" target="_blank" aria-label="Print"/);
-  assert.match(liveRes.text, /href="\/admin\/schedule\/download\.pdf[^"]*" aria-label="Download PDF"/);
+  // The top buttons print the name list; each family/member has its own
+  // schedule print/PDF buttons.
+  assert.match(liveRes.text, /href="\/admin\/schedule\/names\/print[^"]*" target="_blank" aria-label="Print the name list"/);
+  assert.match(liveRes.text, /href="\/admin\/schedule\/names\/download\.pdf[^"]*" aria-label="Download PDF of the name list"/);
+  assertRealPdf(await getBuffer('/admin/schedule/names/download.pdf', cookie));
 
   const pdfRes = await getBuffer('/admin/schedule/download.pdf', cookie);
   assertRealPdf(pdfRes);

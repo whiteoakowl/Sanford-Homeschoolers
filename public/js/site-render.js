@@ -710,18 +710,25 @@
         const MEMBER_NOTE = 'To register for this class you must be signed in as a member.';
         // Spots left (and the wait list once full) on each card.
         const seatLine = (c) => {
-          if (c.spotsLeft == null) return c.waitlistCount ? `<p class="wx-cc-line wx-class-seats">${esc(c.waitlistCount)} on wait list</p>` : '';
+          // A real request: a class with no student limit "should say
+          // unlimited spots".
+          if (c.spotsLeft == null) return `<p class="wx-cc-line wx-class-seats is-open">Unlimited spots</p>`;
           if (c.spotsLeft > 0) return `<p class="wx-cc-line wx-class-seats is-open">${esc(c.spotsLeft)} ${c.spotsLeft === 1 ? 'spot' : 'spots'} left</p>`;
           return `<p class="wx-cc-line wx-class-seats is-full">Full${c.waitlistCount ? ` - ${esc(c.waitlistCount)} on wait list` : ' - join the wait list'}</p>`;
         };
+        // "Student registration opens 1-5-2027" - the first student date
+        // in the Registration Schedule (utils/registrationWindows.js).
+        // Non-breaking hyphens keep the date on one line.
+        const regOpensNote = (c) => (c.studentRegistrationOpensLabel ? ` Student registration opens ${esc(String(c.studentRegistrationOpensLabel).replace(/-/g, '\u2011'))}.` : '');
         const color = (c) => cssColor(c.color) || '#e3a77a';
         const card = (c) =>
           `<button type="button" class="wx-class-card" popovertarget="wxc-${uid}-${esc(c.id)}" style="border-left-color:${color(c)};background:color-mix(in srgb, ${color(c)} 42%, white)">` +
           `<span class="wx-cc-title">${esc(c.className)}</span>` +
           (c.gradeLabel ? `<p class="wx-cc-line">${esc(c.gradeLabel)}</p>` : '') +
-          (c.timeText ? `<p class="wx-cc-line">${esc(c.timeText)}</p>` : '') +
+          // A real request: "Class card on the schedule grid shouldn't show
+          // the class time. That will be shown once you click on the class."
           seatLine(c) +
-          `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
+          `<p class="wx-cc-line wx-class-member-note">${esc(MEMBER_NOTE)}${regOpensNote(c)}</p>` +
           `</button>`;
         const detail = (c) => {
           const facts = [
@@ -741,7 +748,7 @@
             `<dl class="wx-class-facts">${facts.map((f) => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>` +
             `<h4>Supply List</h4><p class="wx-class-supplies">${esc(c.supplyList || 'No supplies required.')}</p>` +
             (c.descriptionHtml ? `<h4>Description</h4><div class="wx-rich">${c.descriptionHtml}</div>` : '') +
-            `<p class="wx-class-member-note">${esc(MEMBER_NOTE)}</p>` +
+            `<p class="wx-class-member-note">${esc(MEMBER_NOTE)}${regOpensNote(c)}</p>` +
             `</div>`;
         };
         const shown = [];
@@ -909,6 +916,7 @@
   // Follow Us). Also rendered by utils/siteAppPages.js publicFooterHtml
   // for the app's other public pages. Styles: public/css/public-footer.css.
   const FOOTER_SOCIALS = ['facebook', 'instagram', 'youtube'];
+  const FACEBOOK_SYMBOL = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#fff" stroke="none" d="M13.6 22v-8.6h2.9l.45-3.4H13.6V7.85c0-.98.28-1.65 1.68-1.65H17V3.16A23 23 0 0 0 14.5 3c-2.5 0-4.2 1.52-4.2 4.32V10H7.5v3.4h2.8V22h3.3z"/></svg>';
   // Anything the footer fields leave blank falls back to the first
   // Social links / Map element on the site's pages.
   function findSiteElement(doc, type) {
@@ -969,7 +977,11 @@
     const socialLinks = (socialEl && socialEl.props && socialEl.props.links) || [];
     const socials = FOOTER_SOCIALS.map((n) => {
       const url = safeUrl(f[n] || '') || safeUrl((socialLinks.find((l) => l.network === n) || {}).url || '');
-      return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(SOCIAL_LABEL[n])}">${iconSvg(n)}</a></li>` : '';
+      // A real request: "Facebook icon and footer is a black circle. It
+      // should be the Facebook symbol." Facebook gets its own solid white
+      // "f" on Facebook blue; the others keep their outline icons.
+      const icon = n === 'facebook' ? FACEBOOK_SYMBOL : iconSvg(n);
+      return url ? `<li><a class="pf-social-${n}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(SOCIAL_LABEL[n])}">${icon}</a></li>` : '';
     }).join('');
 
     const cols = [

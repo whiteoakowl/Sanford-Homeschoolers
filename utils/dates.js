@@ -470,6 +470,18 @@ function closestUpcomingDate(dates, today) {
 // were saved in 24-hour form ("11:00", "13:30" - Bulk Edit's time picker),
 // and printed as-is. Turns those into "11:00 AM"/"1:30 PM"; anything that
 // already has AM/PM (or isn't a plain HH:MM) is returned unchanged.
+// A real request: "Date and time on parent portal event view should be
+// formatted like the rest of the site" - an event's registration opens/
+// closes values are saved as the admin typed them (Eastern wall time,
+// "2027-01-01 08:00:00", no zone conversion), so this only reformats:
+// "1-1-2027 8:00am".
+function formatWallDateTime(value) {
+  if (!value) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}:\d{2})/.exec(String(value).trim());
+  if (!m) return String(value);
+  return `${parseInt(m[2], 10)}-${parseInt(m[3], 10)}-${m[1]} ${formatClockTime(m[4])}`;
+}
+
 function formatClockTime(value) {
   if (value == null) return value;
   const text = String(value).trim();
@@ -501,6 +513,7 @@ function formatChatDayAndTime(sqlTimestamp, now = new Date()) {
 }
 
 module.exports = {
+  formatWallDateTime,
   formatChatDayAndTime,
   formatDateDashed,
   formatPublishedStamp,

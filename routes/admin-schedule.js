@@ -11,6 +11,7 @@ const { isValidISODate, easternInputToUtcText, utcTextToEasternInput, formatTime
 const { listWindows, createWindow, updateWindow, deleteWindow, cloneRegistrationWindowsFromMostRecentSemester } = require('../utils/registrationWindows');
 const { sendCsv, toCsvRow, buildTemplateWorkbook, readRowsFromFile } = require('../utils/spreadsheet');
 const { schedulesForMembers, scheduleMembers, memberScheduleTables } = require('../utils/schedule');
+const { memberScheduleCards, resolveScheduleSemester, participatingMembers, CARD_WIDTH: SCHEDULE_CARD_WIDTH, CARD_HEIGHT: SCHEDULE_CARD_HEIGHT } = require('../utils/memberScheduleCards');
 const { sendMemberSchedules, sortFamilyForPrint } = require('../utils/memberScheduleOutput');
 const { byLastName, allFamilies } = require('../utils/members');
 const { allClassRegistrationActions, buildClassRegistrationLogExportCsvLines, classRegistrationLogRows } = require('../utils/classRegistration');
@@ -88,7 +89,9 @@ const SPECIAL_SCHEDULE_TABS = ['members', 'settings', 'classregistrationlog', 's
 
 const SETTINGS_SUBTABS = ['general', 'registration-schedule'];
 const MEMBER_TYPE_FILTERS = ['student', 'parent'];
-const PAGE_SIZE = 25;
+// Member Schedules' name grid: 3 columns of up to 30 names per page.
+const NAME_COLUMNS = 3;
+const NAMES_PER_PAGE = 90;
 
 // The Member Schedules tab's Filter popup (?type=/?familyId=/?memberId=)
 // - shared by the list itself and its Export/PDF/Print, so all four
@@ -110,7 +113,8 @@ function memberScheduleFilters(req) {
 // parents first, then students oldest first (see sortFamilyForPrint).
 async function memberScheduleOutputMembers(req) {
   const { filters, selectedFamilyId } = memberScheduleFilters(req);
-  const members = await scheduleMembers(filters);
+  const { semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const members = await participatingMembers(await scheduleMembers(filters), semesterId);
   return selectedFamilyId ? sortFamilyForPrint(members) : members;
 }
 
@@ -385,13 +389,19 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   // / Price table (partials/member-schedule-table.ejs) instead of their
   // designed Schedule Card (that card still lives on Design > Print).
   // Only the current page's members get their table computed.
-  const members = await scheduleMembers(filters);
+  // Only families teaching, assisting or with a student in a class this
+  // semester (see participatingMembers).
+  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const members = await participatingMembers(await scheduleMembers(filters), semesterId);
 
   const memberTypes = Array.isArray(memberType) ? memberType : [memberType];
   const allNames = (
-    await db
-      .prepare(`SELECT id, name FROM members WHERE active = 1 AND member_type IN (${memberTypes.map(() => '?').join(', ')})`)
-      .all(...memberTypes)
+    await participatingMembers(
+      await db
+        .prepare(`SELECT id, name, family_id FROM members WHERE active = 1 AND member_type IN (${memberTypes.map(() => '?').join(', ')})`)
+        .all(...memberTypes),
+      semesterId
+    )
   ).sort(byLastName);
 
   // A real request: "When you click on member schedules it should show a
@@ -402,21 +412,58 @@ router.get('/schedule', requireAdmin, async (req, res) => {
   // last name; a member with no family is their own entry. A page is 25
   // families, and only those families' tables are computed.
   const familyGroups = await groupMembersByPrimaryParent(members);
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const totalPages = Math.max(1, Math.ceil(familyGroups.length / PAGE_SIZE));
-  const pageGroups = familyGroups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pageTables = await memberScheduleTables(pageGroups.flatMap((g) => g.members));
-  const tableByMemberId = new Map(pageTables.map((t) => [t.member.id, t]));
-  const familySchedules = pageGroups.map((g) => ({ ...g, tables: g.members.map((m) => tableByMemberId.get(m.id)).filter(Boolean) }));
+  // A later real request: "the first page should be this. Three columns of
+  // names side by side. ABC order by last name ... Each column should only
+  // have about 30 names ... When you click on the name (which should be
+  // primary parent) it will expand and show the schedules for everyone in
+  // that family." A page is up to 90 families (3 columns of 30), filled
+  // down column 1 first, then 2, then 3, with the rows split evenly.
+  // ?open=<group key> opens one family; only its cards are computed. A
+  // Filter that narrows to one family opens it straight away.
+  const page = Math.min(Math.max(1, parseInt(req.query.page, 10) || 1), Math.max(1, Math.ceil(familyGroups.length / NAMES_PER_PAGE)));
+  const totalPages = Math.max(1, Math.ceil(familyGroups.length / NAMES_PER_PAGE));
+  const pageGroups = familyGroups.slice((page - 1) * NAMES_PER_PAGE, page * NAMES_PER_PAGE);
+  const nameRows = Math.ceil(pageGroups.length / NAME_COLUMNS);
+  const nameColumns = Array.from({ length: NAME_COLUMNS }, (_, i) => pageGroups.slice(i * nameRows, (i + 1) * nameRows)).filter((col) => col.length);
+  const openAllFamilies = familyGroups.length === 1;
+  const openKey = openAllFamilies ? familyGroups[0].key : typeof req.query.open === 'string' ? req.query.open : '';
+  const openGroups = familyGroups.filter((g) => g.key === openKey);
+  // A later real request: "Member schedules should look like the
+  // schedule card on the back of name tags ... Add filter by semester to
+  // the filter buttons." Each member is their designed Schedule Card
+  // again (utils/memberScheduleCards.js), for the Filter popup's chosen
+  // semester (the current default semester until one is picked).
+  const pageCards = await memberScheduleCards(openGroups.flatMap((g) => g.members), { semesterId });
+  const cardByMemberId = new Map(pageCards.map((c) => [c.member.id, c]));
+  const familySchedules = openGroups.map((g) => ({ ...g, cards: g.members.map((m) => cardByMemberId.get(m.id)).filter(Boolean) }));
+  // A real request: "When you click on a name the page should not refresh
+  // the schedule should simply appear." public/js/member-schedules-grid.js
+  // asks for just the opened family (?fragment=1) and swaps it in.
+  if (req.query.fragment === '1') {
+    return res.render('partials/member-schedule-families', {
+      familySchedules,
+      cardWidth: SCHEDULE_CARD_WIDTH,
+      cardHeight: SCHEDULE_CARD_HEIGHT,
+      printSemesterId: semesterId,
+    });
+  }
 
   res.render('admin-schedule', {
     title: 'Schedules',
     tab,
     topTab: tab,
     typeFilter,
-    tables: pageTables,
+    tables: pageCards,
     familySchedules,
-    openAllFamilies: familySchedules.length === 1,
+    nameColumns,
+    nameRows,
+    openKey,
+    semesters,
+    selectedSemesterId: semesterId,
+    explicitSemester: semesters.some((x) => String(x.id) === String(req.query.semesterId)),
+    cardWidth: SCHEDULE_CARD_WIDTH,
+    cardHeight: SCHEDULE_CARD_HEIGHT,
+    openAllFamilies,
     totalCount: familyGroups.length,
     page,
     totalPages,
@@ -605,9 +652,17 @@ router.post('/schedule/semesters/:id/archive', requireFullAdmin, async (req, res
   const semester = (await listSemesters({ includeArchived: true })).find((s) => s.id === semesterId);
   if (!semester) return res.redirect(back + sep + 'error=' + encodeURIComponent('That semester no longer exists.'));
   await setSemesterArchived(semesterId, true);
-  const activeKiosk = await getActiveKioskSemesterId();
-  const kioskNote = activeKiosk === semesterId ? ' It was the Kiosk\'s active semester - choose another under Settings > Kiosk.' : '';
-  res.redirect(back + sep + 'notice=' + encodeURIComponent(`Archived "${semester.title}". Its classes, rosters, class chats and registrations are hidden from every portal.${kioskNote}`));
+  // A real request: archiving a semester archives "everything about that
+  // semester". If it was the current default semester, every page (and
+  // the kiosk) moves on to the newest semester still active, so nothing
+  // keeps opening on the archived one.
+  let kioskNote = '';
+  if ((await getActiveKioskSemesterId()) === semesterId) {
+    const next = (await listSemesters())[0] || null;
+    await setActiveKioskSemesterId(next ? next.id : null);
+    kioskNote = next ? ` "${next.title}" is now the current default semester.` : ' There is no other active semester to make the current default.';
+  }
+  res.redirect(back + sep + 'notice=' + encodeURIComponent(`Archived "${semester.title}". Its classes, teacher views, schedule grids, floater assignments, setup/cleanup, attendance and registrations are hidden from every portal.${kioskNote}`));
 });
 
 router.post('/schedule/semesters/:id/unarchive', requireFullAdmin, async (req, res) => {
@@ -633,7 +688,7 @@ router.get('/schedule/semesters/:id/archive', requireFullAdmin, async (req, res)
     .prepare("SELECT id, name, schedule_day FROM rosters WHERE semester_id = ? AND category = 'Class Schedule' ORDER BY schedule_day, name")
     .all(semesterId);
   rosters.forEach((r) => {
-    r.href = `/admin/rosters?tab=${r.schedule_day}-${/Parent/.test(r.name) ? 'parent' : 'student'}&semesterId=${semesterId}`;
+    r.href = `/admin/rosters?tab=${r.schedule_day}-${/Parent/.test(r.name) ? 'parent' : 'student'}&semesterId=${semesterId}&archived=1`;
   });
   // Each class's own Chat tab (class_chat_messages) that has messages.
   const chats = await db
@@ -1016,12 +1071,15 @@ async function scheduleCardPrintLocals(body) {
   // documented history of choking at real co-op scale - see the payload-
   // chunking fix on the client side for "Select All" batches). Same shared
   // helper utils/cardPairs.js's buildCardPairs uses now too.
-  const scheduleByMember = await schedulesForMembers(members.map((m) => m.id));
+  // The Semester picked in the print Filter (hidden semesterId input);
+  // none means the current semester.
+  const semesterId = parseInt(body.semesterId, 10) > 0 ? parseInt(body.semesterId, 10) : undefined;
+  const scheduleByMember = await schedulesForMembers(members.map((m) => m.id), { semesterId });
   // Batches the primaryParentFor phone-number lookup too, not just the
   // schedule computation above - scheduleCardDataForMember would otherwise
   // still redo that per member even with its schedule precomputed (see
   // scheduleCardDataForMembers' own comment).
-  const cardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember);
+  const cardDataByMember = await scheduleCardDataForMembers(members, scheduleByMember, { semesterId });
   const cards = members.map((m) => ({
     html: NameTagRenderCore.renderBadgeLayout(template, cardDataByMember[m.id]),
     bgCss,
@@ -1119,7 +1177,7 @@ router.get('/schedule/member/:id/manage', requireFullAdmin, async (req, res) => 
 
 router.get('/schedule/staffregistrationlog/export.csv', requireAdmin, async (req, res) => {
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';
-  const rows = await require('../utils/classRegistration').staffRegistrationLogRows({ dateFilter, search: String(req.query.q || '') });
+  const rows = await require('../utils/classRegistration').staffRegistrationLogRows({ dateFilter, search: String(req.query.q || '') }, parseInt(req.query.semesterId, 10) > 0 ? { semesterId: parseInt(req.query.semesterId, 10) } : {});
   sendCsv(res, 'teacher-assistant-registration-log.csv', [
     toCsvRow(['Date', 'Time', 'Family', 'Name', 'Class', 'Day', 'Class Time', 'Role', 'Action', 'By']),
     ...rows.map((r) => toCsvRow([r.registeredOnLabel, r.registeredAtLabel, r.familyName || '', r.memberName, r.className, r.classDayLabel, r.classTimeLabel || '', r.role === 'assistant' ? 'Assistant' : 'Teacher', r.action === 'withdrew' ? 'Withdrew' : 'Signed up', r.sourceLabel ? 'Admin' : 'Member'])),
@@ -1128,7 +1186,7 @@ router.get('/schedule/staffregistrationlog/export.csv', requireAdmin, async (req
 
 router.get('/schedule/classregistrationlog/export.csv', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allActions = await allClassRegistrationActions();
+  const allActions = await allClassRegistrationActions(parseInt(req.query.semesterId, 10) > 0 ? parseInt(req.query.semesterId, 10) : undefined);
   const actions = dateFilter ? allActions.filter((a) => a.date === dateFilter) : allActions;
   sendCsv(res, 'class-registration-log.csv', buildClassRegistrationLogExportCsvLines(actions));
 });
@@ -1142,7 +1200,7 @@ router.get('/schedule/classregistrationlog/export.csv', requireAdmin, async (req
 // filtered list the on-screen log's own hidden print table already used.
 router.get('/schedule/classregistrationlog/print', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allActions = await allClassRegistrationActions();
+  const allActions = await allClassRegistrationActions(parseInt(req.query.semesterId, 10) > 0 ? parseInt(req.query.semesterId, 10) : undefined);
   const allSubmissions = dateFilter ? allActions.filter((a) => a.date === dateFilter) : allActions;
   res.render('admin-schedule-classregistrationlog-print', {
     title: 'Class Registration Log Print Preview',
@@ -1156,7 +1214,7 @@ router.get('/schedule/classregistrationlog/print', requireAdmin, async (req, res
 // above renders, now a PDF built from the exact same -print.ejs view.
 router.get('/schedule/classregistrationlog/download.pdf', requireAdmin, async (req, res) => {
   const dateFilter = req.query.date || '';
-  const allActions = await allClassRegistrationActions();
+  const allActions = await allClassRegistrationActions(parseInt(req.query.semesterId, 10) > 0 ? parseInt(req.query.semesterId, 10) : undefined);
   const allSubmissions = dateFilter ? allActions.filter((a) => a.date === dateFilter) : allActions;
   const pdf = await renderViewToPdf(req, 'admin-schedule-classregistrationlog-print', {
     title: 'Class Registration Log Print Preview',
@@ -1180,6 +1238,30 @@ router.get('/schedule/classregistrationlog/download.pdf', requireAdmin, async (r
 // filter the on-screen list uses (memberScheduleFilters), same shared
 // table (utils/memberScheduleOutput.js) - a real request: "the download
 // should be a pdf of exactly how it would also look when printing."
+// A real request: "the print and pdf button at the top of the page shows
+// the list of members, not their schedules." The Member Schedules name
+// list - every family's primary parent, A-Z by last name, in 3 columns -
+// for the same Filter and semester as the page (all pages, not just the
+// one on screen).
+async function scheduleNameListLocals(req) {
+  const { filters } = memberScheduleFilters(req);
+  const { semesters, semesterId } = await resolveScheduleSemester(req.query.semesterId);
+  const groups = await groupMembersByPrimaryParent(await participatingMembers(await scheduleMembers(filters), semesterId));
+  const semester = semesters.find((x) => x.id === semesterId);
+  return { title: 'Member Schedules - Name List', names: groups.map((g) => g.primaryName), semesterTitle: semester ? semester.title : null };
+}
+
+router.get('/schedule/names/print', requireFullAdmin, async (req, res) => {
+  res.render('admin-schedule-names-print', await scheduleNameListLocals(req));
+});
+
+router.get('/schedule/names/download.pdf', requireFullAdmin, async (req, res) => {
+  const pdf = await renderViewToPdf(req, 'admin-schedule-names-print', { ...(await scheduleNameListLocals(req)), isFullAdmin: res.locals.isFullAdmin });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', 'attachment; filename="member-schedules-name-list.pdf"');
+  res.send(pdf);
+});
+
 router.get('/schedule/export.csv', requireFullAdmin, async (req, res) => {
   await sendMemberSchedules(req, res, 'csv', { members: await memberScheduleOutputMembers(req), filenameBase: 'member-schedules' });
 });

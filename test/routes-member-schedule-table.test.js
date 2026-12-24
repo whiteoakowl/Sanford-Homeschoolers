@@ -21,6 +21,7 @@ process.env.SESSION_SECRET = 'test-secret-not-for-real-use';
 
 const request = require('supertest');
 const app = require('../server');
+const { makeFloaterEligible } = require('./fixtures/floaterEligible');
 const db = require('../db');
 const { createClass, setEnrollment, addStaff, createSemester } = require('../utils/classSchedule');
 const { generateMemberCode } = require('../utils/members');
@@ -112,6 +113,11 @@ async function seedFamily() {
   await db
     .prepare("INSERT INTO class_schedules (title, day_of_week, semester_id, start_date, end_date) VALUES (?, 'monday', ?, '2026-08-24', '2026-11-16')")
     .run(`Fall Monday ${n}`, semester.id);
+  // Its Wednesday grid too - a day panel only shows when the semester has
+  // that day's grid.
+  await db
+    .prepare("INSERT INTO class_schedules (title, day_of_week, semester_id, start_date, end_date) VALUES (?, 'wednesday', ?, '2026-08-26', '2026-11-18')")
+    .run(`Fall Wednesday ${n}`, semester.id);
   // Created Wednesday-first so the Monday-before-Wednesday order below is
   // the sort's doing, not insertion order.
   const wedClassId = await createClass({
@@ -126,7 +132,33 @@ async function seedFamily() {
   await addStaff(wedClassId, parentId, 'teacher');
   await setEnrollment(peClassId, [studentId]);
   await setEnrollment(wedClassId, [studentId]);
-  return { n, familyId, parentId, studentId, teacherId, peClassId, wedClassId };
+  return { n, familyId, parentId, studentId, teacherId, peClassId, wedClassId, semesterId: semester.id };
+}
+
+// A later real request: "Member schedules should look like the schedule
+// card on the back of name tags. On parent portal, profile, schedule tab,
+// co-op admin portal member schedules." The student's designed Schedule
+// Card, Monday's panel before Wednesday's.
+function assertStudentCard(html, f) {
+  assert.match(html, /class="member-schedule-cards"/);
+  const start = html.indexOf(`data-member-id="${f.studentId}"`);
+  assert.ok(start > -1, "the student's own card");
+  const card = html.slice(start, html.indexOf('class="msc-card"', start + 1) > -1 ? html.indexOf('class="msc-card"', start + 1) : undefined);
+  assert.match(card, /class="badge-canvas"/);
+  const pe = card.indexOf(`PE &amp; Health ${f.n}`);
+  const art = card.indexOf(`Art Studio ${f.n}`);
+  assert.ok(pe > -1 && art > -1 && pe < art, 'Monday class, then Wednesday class');
+  assert.match(card, />10:00 AM</);
+  assert.match(card, />Room 3</);
+  assert.doesNotMatch(html, /class="member-schedule-table"/, 'the table is replaced by the card');
+  // "On mobile, Monday and Wednesday should be on separate rows" - a
+  // two-day card also carries its stacked phone version.
+  assert.match(card, /class="msc-fit msc-stacked"/);
+  // "Keep the teacher or assistant tags" - the parent's own card tags the
+  // class they teach.
+  const parentAt = html.indexOf(`data-member-id="${f.parentId}"`);
+  assert.ok(parentAt > -1, "the parent's own card");
+  assert.match(html.slice(parentAt), new RegExp(`Art Studio ${f.n}</span><span class="badge-role-tag"[^>]*>Teaching</span>`));
 }
 
 async function loginAsParent(parentId, n) {
@@ -227,15 +259,23 @@ test('Co-op Admin > Schedules > Member Schedules: shared table per member, and E
 
   const page = await request(app).get(`/admin/schedule?tab=members&familyId=${f.familyId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assertStudentTable(page.text, f);
+  // "Add filter by semester to the filter buttons."
+  assert.match(page.text, /<select id="schedule-semester-filter-select" name="semesterId">/);
+  const bySemester = await request(app).get(`/admin/schedule?tab=members&familyId=${f.familyId}&semesterId=${f.semesterId}`).set('Cookie', cookie);
+  assert.equal(bySemester.status, 200);
+  assertStudentCard(bySemester.text, f);
+  assert.match(bySemester.text, new RegExp(`<option value="${f.semesterId}" selected>Fall 2026 #${f.n}</option>`));
+  assert.match(bySemester.text, new RegExp(`Filter: [^<]*Fall 2026 #${f.n}`));
   assert.doesNotMatch(page.text, /schedule-card-grid/, 'the designed Schedule Card grid is replaced by the table');
-  // Export / PDF / Print side by side (next to Import), same order.
+  // Export / PDF / Print side by side (next to Import), same order. A
+  // later request: the top PDF/Print print the name list; each family's
+  // and member's own Print/PDF prints schedules.
   assert.match(
     page.text,
     new RegExp(
-      `href="/admin/schedule/export\\.csv\\?tab=members&amp;familyId=${f.familyId}" aria-label="Export CSV"[^>]*>.*?</a>\\s*` +
-        `<a class="icon-btn" href="/admin/schedule/download\\.pdf\\?tab=members&amp;familyId=${f.familyId}" aria-label="Download PDF"[^>]*>.*?</a>\\s*` +
-        `<a class="icon-btn" href="/admin/schedule/print\\?tab=members&amp;familyId=${f.familyId}" target="_blank" aria-label="Print"`
+      `href="/admin/schedule/export\\.csv\\?tab=members&amp;familyId=${f.familyId}" aria-label="Export CSV"[^>]*>.*?</a>[\\s\\S]*?` +
+        `<a class="icon-btn" href="/admin/schedule/names/download\\.pdf\\?tab=members&amp;familyId=${f.familyId}" aria-label="Download PDF of the name list"[^>]*>.*?</a>\\s*` +
+        `<a class="icon-btn" href="/admin/schedule/names/print\\?tab=members&amp;familyId=${f.familyId}" target="_blank" aria-label="Print the name list"`
     )
   );
 
@@ -287,9 +327,12 @@ test('My Profile > Schedules: shared table + Export/PDF/Print scoped to the memb
   const other = await seedFamily();
   const cookie = await loginAsParent(f.parentId, f.n);
 
-  const page = await request(app).get('/portal/profile?tab=schedules').set('Cookie', cookie);
+  const page = await request(app).get(`/portal/profile?tab=schedules&semesterId=${f.semesterId}`).set('Cookie', cookie);
   assert.equal(page.status, 200);
-  assertStudentTable(page.text, f);
+  assertStudentCard(page.text, f);
+  assert.match(page.text, /<select id="profile-schedule-semester-select" name="semesterId">/);
+  assert.match(page.text, new RegExp(`<option value="${f.semesterId}" selected>Fall 2026 #${f.n}</option>`));
+  assert.doesNotMatch(page.text, new RegExp(`data-member-id="${other.studentId}"`), "another family's card never shows");
   assertActionRow(page.text, OWN, '');
   assert.doesNotMatch(page.text, /href="\/admin\/class-schedule/, 'no admin-only class links on a member\'s own profile');
 
@@ -327,41 +370,110 @@ test('My Profile > Schedules: shared table + Export/PDF/Print scoped to the memb
   assert.match(anon.headers.location, /^\/login/);
 });
 
-test('a parent\'s Floater Assignments hour shows under its own "Floater" group', async () => {
+// Later: "Member schedules, should be one fluid schedule in order
+// according to time. Teaching assistant and floater positions should all
+// be on one card" - the floater hour is a row in the one schedule, tagged.
+test('a parent\'s Floater Assignments hour is a Floater row in their one schedule', async () => {
   const { getListByDay, sectionsForList, addMemberToSection } = require('../utils/volunteers');
   const { memberScheduleTables } = require('../utils/schedule');
   const floaterId = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Floater Fiona', 'floater-fiona', 'parent', 1)").run()).lastInsertRowid;
   const list = await getListByDay('monday');
   const sections = await sectionsForList(list.id);
+  await makeFloaterEligible(db, { parentId: floaterId, day: 'monday', positions: [3] });
   await addMemberToSection(list.id, floaterId, sections.find((s) => s.position === 3).id);
 
   const [table] = await memberScheduleTables([{ id: floaterId, name: 'Floater Fiona' }]);
-  const floater = table.groups.find((g) => g.key === 'floater');
-  assert.ok(floater, 'expected a Floater group');
-  assert.equal(floater.label, 'Floater');
-  assert.equal(floater.entries.length, 1);
-  assert.equal(floater.entries[0].title, 'Floater');
-  assert.equal(floater.entries[0].dayShort, 'Mon');
+  assert.equal(table.groups.length, 1);
+  const floater = table.groups[0].entries.filter((e) => e.kind === 'floater');
+  assert.equal(floater.length, 1);
+  assert.equal(floater[0].title, 'Floater');
+  assert.equal(floater[0].roleLabel, 'Floater');
+  assert.equal(floater[0].dayShort, 'Mon');
 });
 
 // A real request: "Class information should be next to class title and
 // time, especially on mobile. Outside of the class cards their should be
 // distinct day titles seperating the schedules by day."
-test('Member Schedules: a day title above each day\'s classes, in week order', async () => {
+test('Member Schedules: each member\'s Schedule Card shows Monday\'s panel before Wednesday\'s', async () => {
   const cookie = await loginAsAdmin();
   const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Day Title Kid', 'DTK-1', 'student', 1) RETURNING id").get()).id;
-  const wed = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Day Title Wed Class', room: 'Room 9' });
-  const mon = await createClass({ day: 'monday', hourPosition: 1, className: 'Day Title Mon Class', room: 'Room 8' });
+  const sem = await createSemester('Day Title Semester');
+  for (const day of ['wednesday', 'monday']) {
+    await db.prepare('INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES (?, ?, ?)').run(`Day Title ${day}`, day, sem.id);
+  }
+  const wed = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Day Title Wed Class', room: 'Room 9', semesterId: sem.id });
+  const mon = await createClass({ day: 'monday', hourPosition: 1, className: 'Day Title Mon Class', room: 'Room 8', semesterId: sem.id });
   await setEnrollment(wed, [kid]);
   await setEnrollment(mon, [kid]);
-  const res = await request(app).get(`/admin/schedule?tab=members&memberId=${kid}`).set('Cookie', cookie);
+  const res = await request(app).get(`/admin/schedule?tab=members&memberId=${kid}&semesterId=${sem.id}`).set('Cookie', cookie);
   assert.equal(res.status, 200);
-  const section = res.text.slice(res.text.indexOf('>Day Title Kid<'));
-  const monTitle = section.indexOf('</svg> Monday</p>');
-  const wedTitle = section.indexOf('</svg> Wednesday</p>');
-  assert.ok(monTitle > 0 && wedTitle > monTitle, 'Monday title, then Wednesday title');
-  assert.ok(section.indexOf('Day Title Mon Class') > monTitle && section.indexOf('Day Title Mon Class') < wedTitle, "Monday's class sits under Monday");
-  assert.ok(section.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
-  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
-  assert.match(css, /\.member-schedule-table tr \{ display: grid; grid-template-columns:/, 'on phones the room/instructor sits beside the class');
+  const card = res.text.slice(res.text.indexOf(`data-member-id="${kid}"`));
+  const monTitle = card.search(/>Monday<\/span>/);
+  const wedTitle = card.search(/>Wednesday<\/span>/);
+  assert.ok(monTitle > 0 && wedTitle > monTitle, 'Monday panel, then Wednesday panel');
+  assert.ok(card.indexOf('Day Title Mon Class') > monTitle && card.indexOf('Day Title Mon Class') < wedTitle, "Monday's class sits under Monday");
+  assert.ok(card.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
+  assert.match(res.text, /<script src="\/js\/schedule-card-fit\.js"><\/script>/, 'cards shrink to fit a phone');
+});
+
+test('teaching, assisting and floater rows share one schedule table in time order', async () => {
+  const { memberScheduleTables } = require('../utils/schedule');
+  const tables = memberScheduleTables;
+  const adult = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Mixed Martha', 'mixed-martha', 'parent', 1) RETURNING id").get()).id;
+  const late = await createClass({ day: 'monday', hourPosition: 2, className: 'Mixed Late Class', room: 'Room 2' });
+  const early = await createClass({ day: 'monday', hourPosition: 1, className: 'Mixed Early Class', room: 'Room 1' });
+  await db.prepare("UPDATE classes SET start_time = '13:00', end_time = '14:00' WHERE id = ?").run(late);
+  await db.prepare("UPDATE classes SET start_time = '09:00', end_time = '10:00' WHERE id = ?").run(early);
+  await db.prepare("INSERT INTO class_staff (class_id, member_id, role) VALUES (?, ?, 'teacher'), (?, ?, 'assistant')").run(late, adult, early, adult);
+  const [table] = await tables([{ id: adult, name: 'Mixed Martha' }]);
+  assert.equal(table.groups.length, 1);
+  assert.equal(table.groups[0].label, 'Schedule');
+  assert.deepEqual(table.groups[0].entries.map((e) => [e.title, e.roleLabel]), [['Mixed Early Class', 'Assisting'], ['Mixed Late Class', 'Teaching']]);
+});
+
+test('the stacked phone card puts each day panel full width, one above the other; printed name tag backs get no role tags', async () => {
+  const { stackedLayout } = require('../utils/memberScheduleCards');
+  const { DEFAULT_LAYOUT } = require('../utils/scheduleCardBadge');
+  const stacked = stackedLayout(DEFAULT_LAYOUT);
+  const [mon, wed] = ['mon-table', 'wed-table'].map((id) => stacked.layout.elements.find((el) => el.id === id));
+  assert.equal(mon.x, wed.x);
+  assert.equal(mon.width, wed.width);
+  assert.ok(mon.width > 300, 'each panel spans the card');
+  assert.ok(wed.y >= mon.y + mon.height, 'Wednesday sits below Monday');
+  const phone = stacked.layout.elements.find((el) => el.id === 'parent-phone');
+  assert.ok(phone.y >= wed.y + wed.height, 'the parent phone line moves below both panels');
+  assert.ok(stacked.height > 216);
+
+  const f = await seedFamily();
+  const { buildCardPairs } = require('../utils/cardPairs');
+  const parent = await db.prepare('SELECT * FROM members WHERE id = ?').get(f.parentId);
+  const [pair] = await buildCardPairs([parent]);
+  assert.doesNotMatch(pair.scheduleCard.html, /badge-role-tag/);
+});
+
+// A real request: "Day schedule grids will only show up on member schedule
+// pages if it exists in the semester settings. So if there isn't a Monday
+// schedule, that grid won't show."
+test('a day panel only shows when the semester has that day\'s schedule grid', async () => {
+  const cookie = await loginAsAdmin();
+  const kid = (await db.prepare("INSERT INTO members (name, barcode, member_type, active) VALUES ('Grid Rule Kid', 'GRK-1', 'student', 1) RETURNING id").get()).id;
+  const sem = await createSemester('Wednesday Only Semester');
+  await db.prepare("INSERT INTO class_schedules (title, day_of_week, semester_id) VALUES ('Wed Only', 'wednesday', ?)").run(sem.id);
+  const mon = await createClass({ day: 'monday', hourPosition: 1, className: 'Grid Rule Mon Class', semesterId: sem.id });
+  const wed = await createClass({ day: 'wednesday', hourPosition: 1, className: 'Grid Rule Wed Class', semesterId: sem.id });
+  await setEnrollment(mon, [kid]);
+  await setEnrollment(wed, [kid]);
+  const res = await request(app).get(`/admin/schedule?tab=members&memberId=${kid}&semesterId=${sem.id}`).set('Cookie', cookie);
+  const card = res.text.slice(res.text.indexOf(`data-member-id="${kid}"`));
+  assert.match(card, />Wednesday<\/span>/);
+  assert.match(card, /Grid Rule Wed Class/);
+  assert.doesNotMatch(card, />Monday<\/span>/, 'no Monday grid in this semester, so no Monday panel');
+  assert.doesNotMatch(card, /msc-stacked/, 'one day - nothing to stack');
+
+  // A semester with no day grids at all has no cards.
+  const empty = await createSemester('No Grids Semester');
+  const none = await request(app).get(`/admin/schedule?tab=members&memberId=${kid}&semesterId=${empty.id}`).set('Cookie', cookie);
+  assert.equal(none.status, 200);
+  assert.doesNotMatch(none.text, new RegExp(`data-member-id="${kid}"`));
+  assert.match(none.text, /No schedules found/);
 });

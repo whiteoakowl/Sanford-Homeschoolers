@@ -151,6 +151,32 @@ function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+// A real request: "system should not allow each individual member to
+// signup for more than one class in a time column." The class (if any)
+// this member already has in the same hour column - same day, same
+// semester (or a class not tied to one) - as a student (enrolled or on
+// the wait list) or as a teacher/assistant. Admins adding someone by hand
+// are not checked.
+// A real request: "it will give them a pop up warning. You cannot
+// register for this class because you are already signed up for a class
+// this hour."
+const TIME_CONFLICT_MESSAGE = 'You cannot register for this class because you are already signed up for a class this hour.';
+async function classInSameTimeColumn(memberId, cls) {
+  return db
+    .prepare(
+      `SELECT c.id, c.class_name FROM classes c
+       WHERE c.id <> ? AND c.day = ? AND c.hour_position = ? AND c.archived_at IS NULL
+         AND (c.semester_id IS NULL OR ?::integer IS NULL OR c.semester_id = ?)
+         AND (
+           EXISTS (SELECT 1 FROM class_enrollments ce WHERE ce.class_id = c.id AND ce.student_id = ?)
+           OR EXISTS (SELECT 1 FROM class_registrations cr WHERE cr.class_id = c.id AND cr.student_id = ? AND cr.status = 'waitlisted')
+           OR EXISTS (SELECT 1 FROM class_staff cs WHERE cs.class_id = c.id AND cs.member_id = ?)
+         )
+       LIMIT 1`
+    )
+    .get(cls.id, cls.day, cls.hour_position, cls.semester_id ?? null, cls.semester_id ?? null, memberId, memberId, memberId);
+}
+
 async function joinClassAsStaff({ classId, member, accountId, portalRoles, role }) {
   if (!member) return { ok: false, error: 'No profile found for your account.' };
   const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
@@ -173,6 +199,8 @@ async function joinClassAsStaff({ classId, member, accountId, portalRoles, role 
   }
   const already = await db.prepare('SELECT 1 FROM class_staff WHERE class_id = ? AND member_id = ?').get(classId, member.id);
   if (already) return { ok: false, error: 'You are already staffed on that class.' };
+  const clash = await classInSameTimeColumn(member.id, cls);
+  if (clash) return { ok: false, code: 'time_conflict', error: TIME_CONFLICT_MESSAGE };
   const staffLimit = await staffSignupLimit(member.id, role, cls);
   if (staffLimit.reached) {
     return { ok: false, error: `Members can sign up for ${plural(staffLimit.limit, role === 'assistant' ? 'class assistant position' : 'teaching position')} per semester. Ask an admin if you'd like to take on more.` };
@@ -276,6 +304,8 @@ async function registerForClass({ classId, studentId, accountId, portalRoles, re
   if (alreadyWaitlisted) return { ok: false, error: 'Already on the waitlist for that class.' };
 
   const student = await db.prepare('SELECT * FROM members WHERE id = ?').get(studentId);
+  const clash = await classInSameTimeColumn(studentId, cls);
+  if (clash) return { ok: false, code: 'time_conflict', error: student ? `${TIME_CONFLICT_MESSAGE.replace('you are', `${student.name} is`)}` : TIME_CONFLICT_MESSAGE };
   const clubLimit = await clubSignupLimit(studentId, cls, settings);
   if (clubLimit.reached) {
     return { ok: false, error: `${student.name} is already signed up for ${plural(clubLimit.limit, 'club')}, the most allowed per semester. Ask an admin if you'd like to add more.` };
@@ -458,6 +488,10 @@ async function unregisterFromClass({ classId, studentId, accountId }) {
       .prepare('INSERT INTO name_tag_requests (member_id, request_type, day, description) VALUES (?, ?, ?, ?)')
       .run(studentId, 'schedule_change', cls.day, `Cancelled registration for "${cls.class_name}" - schedule may need to be reprinted.`);
   }
+  // The day's Parent/Student rosters (attendance, kiosk, counts) are
+  // rebuilt from class signups - a member cancelling here used to leave
+  // the student on them until something else changed that day.
+  if (cls) await require('./classSchedule').syncDayMemberRosters(cls.day);
   if (promoted) {
     const rendered = await renderTemplate('class_waitlist_promoted', { className: cls.class_name, studentName: promoted.studentName });
     await notifications.notify(promoted.accountId, 'class_waitlist_promoted', {
@@ -593,6 +627,12 @@ async function adminPromoteWaitlisted(registrationId, adminAccountId) {
 // registration logs." Adds classTimeLabel (e.g. "10:00 AM - 11:00 AM",
 // the same time the Class Schedule shows) to each row with a classId -
 // one lookup per class, not per row.
+function compactTimeRange(label) {
+  return String(label)
+    .replace(/\s*([AaPp])\.?\s*[Mm]\.?/g, (m, ap) => ap.toLowerCase() + 'm')
+    .replace(/\s*[-–]\s*/g, '-');
+}
+
 async function withClassTimes(rows) {
   const { timeRangeForClass } = require('./classSchedule');
   const labels = new Map();
@@ -601,7 +641,8 @@ async function withClassTimes(rows) {
     const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(r.classId);
     labels.set(r.classId, cls ? await timeRangeForClass(cls) : '');
   }
-  for (const r of rows) r.classTimeLabel = labels.get(r.classId) || '';
+  // The co-op's own time format, h:mmam/pm ("10:00am-11:00am").
+  for (const r of rows) r.classTimeLabel = compactTimeRange(labels.get(r.classId) || '');
   return rows;
 }
 
@@ -625,7 +666,10 @@ async function withClassTimes(rows) {
 // day the action happened," silently missing the cancel date itself) -
 // left as-is rather than changed here, since nothing about it was asked
 // for and it's a separate, already-shipped feature.
-async function allClassRegistrationActions() {
+// semesterId (optional): only that semester's classes; with none, the
+// current default semester (Semester Settings), else every unarchived one.
+async function allClassRegistrationActions(semesterId) {
+  const sem = semesterId || (await require('./kioskSettings').getActiveKioskSemesterId()) || null;
   const rows = await db
     .prepare(
       `SELECT c.id AS "classId", c.class_name AS "className", c.day AS "classDay",
@@ -636,7 +680,7 @@ async function allClassRegistrationActions() {
        JOIN classes c ON c.id = cr.class_id
        JOIN members m ON m.id = cr.student_id
        LEFT JOIN families f ON f.id = m.family_id
-       WHERE (c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))`
+       WHERE ${sem ? 'c.semester_id = ' + Number(sem) : '(c.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM semesters arch WHERE arch.id = c.semester_id AND arch.archived_at IS NOT NULL))'}`
     )
     .all();
 
@@ -752,6 +796,7 @@ async function classRegistrationLogRows({ dateFilter = '', search = '' } = {}, o
         date: stamp.date,
         registeredOnLabel: stamp.dateLabel,
         registeredAtLabel: stamp.timeLabel,
+        cancelledAt: r.cancelledAt,
         cancelledOnLabel: r.cancelledAt ? easternStamp(r.cancelledAt).dateLabel : '',
         cancelledAtLabel: r.cancelledAt ? easternStamp(r.cancelledAt).timeLabel : '',
         // Every sign-up from the (Eastern) day this member first signed up.
@@ -859,6 +904,35 @@ function groupClassRegistrationLogByFamily(rows) {
   return Array.from(families.values()).map((f) => ({ ...f, hasNew: f.rows.some((r) => r.isNew), memberCount: new Set(f.rows.map((r) => r.studentId)).size }));
 }
 
+// A real request: "Class registration logs, for students and teachers.
+// If there are two entries for a class, registered and withdraw they
+// should be on the same row." One row per member per class (and role,
+// for staff): the newest entry's status, with every registration and
+// withdrawal listed oldest first in its date cell (row.events). rows
+// arrive newest first and keep that order.
+function combineClassLogRows(rows) {
+  const byKey = new Map();
+  const out = [];
+  for (const r of rows) {
+    const key = `${r.studentId}:${r.classId}:${r.role || ''}`;
+    let combined = byKey.get(key);
+    if (!combined) {
+      combined = { ...r, events: [] };
+      byKey.set(key, combined);
+      out.push(combined);
+    }
+    if (r.action) {
+      combined.events.push({ at: r.createdAt, label: r.action === 'withdrew' ? 'Withdrew' : 'Signed up', onLabel: r.registeredOnLabel, atLabel: r.registeredAtLabel, withdrew: r.action === 'withdrew' });
+    } else {
+      combined.events.push({ at: r.createdAt, label: 'Registered', onLabel: r.registeredOnLabel, atLabel: r.registeredAtLabel, withdrew: false });
+      if (r.status === 'cancelled' && r.cancelledOnLabel) combined.events.push({ at: r.cancelledAt || r.createdAt, label: 'Withdrew', onLabel: r.cancelledOnLabel, atLabel: r.cancelledAtLabel, withdrew: true });
+    }
+  }
+  // Same-second entries: a withdrawal always comes after the sign-up.
+  for (const c of out) c.events.sort((a, b) => String(a.at).localeCompare(String(b.at)) || Number(a.withdrew) - Number(b.withdrew));
+  return out;
+}
+
 function classRegistrationLogCounts(rows) {
   return {
     total: rows.length,
@@ -887,6 +961,8 @@ module.exports = {
   staffRegistrationLogRows,
   staffRegistrationLogCounts,
   groupClassRegistrationLogByFamily,
+  combineClassLogRows,
+  classInSameTimeColumn,
   registerForClass,
   unregisterFromClass,
   adminRemoveStudentFromClass,

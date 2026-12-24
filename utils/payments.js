@@ -375,6 +375,22 @@ async function balanceForMember(memberId) {
   return owed;
 }
 
+// A real request: "On the account page it is showing a new members
+// invoice as past due. They have a set number of days before it is due
+// ... on the accounts members page it says past due and it shouldn't."
+// Only the part of the balance whose charge's due date has passed (Eastern
+// calendar) is past due. A charge with no due date counts as due now.
+async function pastDueForMember(memberId, today = require('./dates').todayISO()) {
+  const charges = await db
+    .prepare("SELECT id, amount_cents FROM payment_charges WHERE member_id = ? AND status = 'pending' AND (due_date IS NULL OR due_date = '' OR due_date < ?)")
+    .all(memberId, today);
+  let owed = 0;
+  for (const c of charges) {
+    owed += Math.max(0, (await effectiveChargeAmount(c)) - (await netCashForCharge(c.id)));
+  }
+  return owed;
+}
+
 // A real request: the parent homepage's Account Balance card "should have
 // a credit row as well". A family's credit is money paid beyond what its
 // charges came to (an overpayment, or a charge reduced by a discount/
@@ -575,6 +591,7 @@ module.exports = {
   refreshAutoLocks,
   upgradeParkedToLocked,
   overdueAutoLockCharge,
+  pastDueForMember,
   amountPaidForCharge,
   effectiveChargeAmount,
   netCashForCharge,

@@ -16,6 +16,7 @@ const EMAIL_KEYS = {
   transactions: 'admin_email_transactions',
   contact: 'admin_email_contact',
   account: 'admin_email_account',
+  familyHelp: 'admin_email_family_help',
 };
 const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
@@ -38,6 +39,7 @@ async function getWebsiteSettings() {
     transactionsEmail: await appSetting(EMAIL_KEYS.transactions, ''),
     contactEmail: await appSetting(EMAIL_KEYS.contact, DEFAULT_CONTACT_EMAIL),
     accountEmail: await appSetting(EMAIL_KEYS.account, ''),
+    familyHelpEmail: await appSetting(EMAIL_KEYS.familyHelp, ''),
   };
 }
 
@@ -83,6 +85,9 @@ const ADMIN_EMAIL_KINDS = {
   transactions: { label: 'Transaction notifications', covers: 'Online payments received and refund requests.', required: false },
   contact: { label: 'Public contact form', covers: "Messages sent from the website's Contact page.", required: true },
   account: { label: 'Website & account information', covers: 'New membership requests and deleted accounts.', required: false },
+  // A real request: "Main admin email notifications add being able to add
+  // an email where family help requests notifications are sent as well."
+  familyHelp: { label: 'Family help requests', covers: 'A family sends a request from the Parent Portal Family Help form.', required: false },
 };
 
 async function saveAdminEmail(kind, value) {

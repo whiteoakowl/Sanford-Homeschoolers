@@ -159,6 +159,12 @@
       }
     });
     if (phoneGrid) document.querySelectorAll('.class-schedule-room-grid .class-card-line').forEach(wrapWordsToFit);
+    // A real request: "Public homepages. Shrink the class schedule view
+    // for mobile to fit in the screen like it does on portals" - the
+    // public site's class grid (site-render.js 'classes') the same way.
+    var phoneSite = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+    if (phoneSite) document.querySelectorAll('.wx-class-grid .wx-cc-title, .wx-class-grid .wx-cc-line, .wx-class-grid thead th:not(.wx-cg-room)').forEach(wrapWordsToFit);
+    else document.querySelectorAll('.wx-class-grid .wx-cc-title, .wx-class-grid .wx-cc-line, .wx-class-grid thead th').forEach(function (el) { el.style.fontSize = ''; el.style.overflowWrap = ''; el.style.whiteSpace = ''; });
     // A real request: "Those texts should not split the word onto
     // different rows" - the Student Portal's Group/Classroom/Fun
     // dashboard buttons (views/student-dashboard-category.ejs) wrap only

@@ -100,8 +100,18 @@
 
       <div class="form-section">
         <h2>Class Date</h2>
-        <div class="stack-form">
-          <input id="sessionDate" name="sessionDate" type="date" required value="<%= formValues.sessionDate %>" />
+        <%# A real request: "Be able to select more than one date on the
+            absence form. It will appear on the absence log as seperate
+            entries." Each date is its own input (name="sessionDate"); Add
+            Another Date adds a row (public/js/absence.js), up to 10. %>
+        <div class="stack-form absence-dates" id="absence-dates">
+          <% (formValues.sessionDates && formValues.sessionDates.length ? formValues.sessionDates : ['']).forEach(function(d, i) { %>
+            <div class="absence-date-row">
+              <input <%- i === 0 ? 'id="sessionDate" required' : '' %> name="sessionDate" type="date" value="<%= d %>" aria-label="Class date <%= i + 1 %>" />
+              <button type="button" class="icon-btn absence-date-remove" aria-label="Remove this date" title="Remove this date"><svg class="icon"><use href="#icon-trash"/></svg></button>
+            </div>
+          <% }); %>
+          <button type="button" class="btn-secondary absence-add-date" id="absence-add-date"><svg class="icon"><use href="#icon-plus"/></svg> Add Another Date</button>
         </div>
       </div>
 

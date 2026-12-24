@@ -55,9 +55,9 @@ async function getMemberSchedule(memberId) {
 // routes/admin-schedule.js's own print-cards route was already fixed for
 // (see its own comment), just never applied to cardPairs.js. Returns
 // { [memberId]: { [day]: fourRows } }.
-async function schedulesForMembers(memberIds) {
+async function schedulesForMembers(memberIds, opts = {}) {
   const activeDays = await listActiveClassDays();
-  const rowsByDay = await Promise.all(activeDays.map((d) => liveMemberScheduleRowsForDay(d)));
+  const rowsByDay = await Promise.all(activeDays.map((d) => liveMemberScheduleRowsForDay(d, opts.semesterId)));
   const result = {};
   for (const memberId of memberIds) {
     const schedule = {};
@@ -395,6 +395,7 @@ async function memberScheduleEntries(memberIds) {
     const endDate = cls.end_date || (grid && grid.end_date) || '';
     result[link.memberId].push({
       kind: link.role,
+      hourPosition: cls.hour_position,
       roleLabel: GROUP_LABELS[link.role],
       classId: cls.id,
       title: cls.class_name,
@@ -432,6 +433,7 @@ async function memberScheduleEntries(memberIds) {
           const endDate = (grid && grid.end_date) || '';
           result[id].push({
             kind: 'floater',
+            hourPosition: r.class_number,
             roleLabel: GROUP_LABELS.floater,
             classId: null,
             title: 'Floater',
@@ -462,9 +464,31 @@ async function memberScheduleTables(members) {
   const entriesById = await memberScheduleEntries(members.map((m) => m.id));
   return members.map((member) => {
     const entries = entriesById[Number(member.id)] || [];
-    const groups = SCHEDULE_GROUPS.map((g) => ({ key: g.key, label: g.label, entries: entries.filter((e) => e.kind === g.key) })).filter(
-      (g) => g.entries.length > 0
+    // A real request: "Member schedules, should be one fluid schedule in
+    // order according to time. Teaching assistant and floater positions
+    // should all be on one card." One group holding every class and
+    // position, already in semester/day/time order (compareEntries); each
+    // row carries its own role (roleLabel) instead of a separate table.
+    // A floater hour belongs to no semester - it joins the semester of
+    // the member's own class that day (else their first semester), so it
+    // sits in time order among their classes instead of apart from them.
+    const firstSem = (entries.find((e) => e.semesterTitle) || {}).semesterTitle || '';
+    entries.forEach((e) => {
+      if (e.kind === 'floater' && !e.semesterTitle) e.semesterTitle = (entries.find((x) => x.semesterTitle && x.day === e.day) || {}).semesterTitle || firstSem;
+    });
+    const semOrder = [];
+    entries.forEach((e) => { if (!semOrder.includes(e.semesterTitle)) semOrder.push(e.semesterTitle); });
+    entries.sort(
+      (a, b) =>
+        semOrder.indexOf(a.semesterTitle) - semOrder.indexOf(b.semesterTitle) ||
+        (CLASS_DAY_ORDER[a.day] ?? 9) - (CLASS_DAY_ORDER[b.day] ?? 9) ||
+        // By clock time when both rows have one, else by hour column (a
+        // floater hour with no saved time is still "Hour 2").
+        (a.startMin != null && b.startMin != null ? a.startMin - b.startMin : (Number(a.hourPosition) || 99) - (Number(b.hourPosition) || 99)) ||
+        (a.title || '').localeCompare(b.title || '')
     );
+    const onlyStudent = entries.every((e) => e.kind === 'student');
+    const groups = entries.length ? [{ key: 'all', label: onlyStudent ? GROUP_LABELS.student : 'Schedule', entries }] : [];
     return { member, groups, entryCount: entries.length };
   });
 }

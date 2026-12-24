@@ -37,7 +37,8 @@ test('every class registration log shows the class time', async () => {
   await db.prepare("INSERT INTO class_registrations (class_id, student_id, registered_by_account_id, status) VALUES (?, ?, ?, 'confirmed')").run(classId, student, account);
   await db.prepare("INSERT INTO class_staff_signup_log (class_id, member_id, role, action) VALUES (?, ?, 'teacher', 'signed_up')").run(classId, teacher);
 
-  const time = /10:00\s*AM\s*-\s*10:55\s*AM/i;
+  // h:mmam/pm, the co-op's own time format.
+  const time = /10:00am-10:55am/;
   const opts = { semesterId: null };
   assert.match((await classRegistrationLogRows({}, opts))[0].classTimeLabel, time);
   assert.match((await staffRegistrationLogRows({}, opts))[0].classTimeLabel, time);

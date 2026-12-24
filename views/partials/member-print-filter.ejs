@@ -26,7 +26,7 @@ var memberFilterFields = [
     ],
   },
   { name: 'family', label: 'Family Name', allLabel: 'All Families', options: families.map(function(f) { return { value: String(f.id), label: f.name + ' Family' }; }) },
-  { name: 'semester', label: 'Semester', allLabel: 'All Semesters', options: qrFilterOptions.semesterOptions },
+  { name: 'semester', label: 'Semester', allLabel: 'All Semesters', defaultValue: qrFilterOptions.defaultSemester || null, options: qrFilterOptions.semesterOptions },
   { name: 'day', label: 'Day', allLabel: 'All Days', options: qrFilterOptions.dayOptions },
 ];
 %>

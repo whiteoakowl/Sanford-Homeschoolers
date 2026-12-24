@@ -61,6 +61,10 @@
           request), and now shares this one row with Cancel Event/Delete
           Event with nothing else crowding it out. %>
       <div class="roster-btn-row roster-btn-row-fit-text">
+        <%# A real request: "add a button for view event to view how members
+            see the event" - opens the member event page in a new tab;
+            preview=1 lets it show a draft too (routes/events.js). %>
+        <a href="/events/<%= event.id %>?preview=1" target="_blank" rel="noopener" class="roster-action-btn">View Event</a>
         <button type="button" class="roster-action-btn" data-copy-link="<%= eventLink %>">Copy Event Link</button>
         <% if (!organizerView) { %>
         <% if (event.status !== 'published') { %>
@@ -646,7 +650,7 @@
                   <svg class="icon"><use href="#icon-badge"/></svg>
                   <span class="ticket-type-row-label">
                     <strong><%= item.item_name %></strong> &middot; <%= item.quantityClaimed %>/<%= item.quantity_needed %> claimed
-                    <% if (item.deadline) { %> &middot; needed by <%= item.deadline %><% } %>
+                    <% if (item.deadline) { %> &middot; needed by <%= formatDateMDY(item.deadline) %><% } %>
                     <% if (item.claims.length) { %> &middot; <%= item.claims.map(function(c) { return c.memberName; }).join(', ') %><% } %>
                   </span>
                 </span>
@@ -718,7 +722,7 @@
                   <svg class="icon"><use href="#icon-badge"/></svg>
                   <span class="ticket-type-row-label">
                     <strong><%= item.item_name %></strong> &middot; <%= item.quantityClaimed %>/<%= item.quantity_needed %> claimed
-                    <% if (item.deadline) { %> &middot; needed by <%= item.deadline %><% } %>
+                    <% if (item.deadline) { %> &middot; needed by <%= formatDateMDY(item.deadline) %><% } %>
                     <% if (item.claims.length) { %> &middot; <%= item.claims.map(function(c) { return c.memberName; }).join(', ') %><% } %>
                   </span>
                 </span>
@@ -884,8 +888,12 @@
       <div class="manage-section event-theme-section" id="event-theme">
         <h2 class="event-theme-heading">Event Theme</h2>
         <p class="hint">Pick a header picture for the top of this event's page. None keeps the standard look.</p>
+        <% if (typeof themeSaved !== 'undefined' && themeSaved) { %><div class="alert alert-success event-theme-saved">Theme saved.</div><% } %>
         <form method="POST" action="/main-admin/events/<%= event.id %>/theme" class="event-theme-form">
-          <%- include('partials/theme-picker', { presets: themePresets, categories: themeCategories, selected: event.theme_preset, radioAttrs: 'data-event-theme-radio', ariaLabel: 'Event themes' }) %>
+          <%# A real report: "The theme save is also not showing." Save
+              Theme only sat below all of the theme pictures - thousands of
+              pixels down on a phone. Title Font + Save Theme now come first,
+              with a second Save Theme after the pictures. %>
           <div class="event-theme-actions">
             <label>Title Font
               <select name="titleFont">
@@ -895,7 +903,11 @@
               </select>
             </label>
             <button type="submit" class="primary-btn">Save Theme</button>
-            <% if (event.status === 'published') { %><a class="btn-secondary" href="/events/<%= event.id %>" target="_blank" rel="noopener">View Event Page</a><% } %>
+            <a class="btn-secondary" href="/events/<%= event.id %>?preview=1" target="_blank" rel="noopener">View Event Page</a>
+          </div>
+          <%- include('partials/theme-picker', { presets: themePresets, categories: themeCategories, selected: event.theme_preset, radioAttrs: 'data-event-theme-radio', ariaLabel: 'Event themes' }) %>
+          <div class="event-theme-actions event-theme-actions-bottom">
+            <button type="submit" class="primary-btn">Save Theme</button>
           </div>
         </form>
       </div>

@@ -73,7 +73,13 @@ export function render() {
   const strips = pageStrips();
   if (strips[0] && isHeader(strips[0])) {
     const bar = R.announcementBar(hydrated);
-    if (bar) stage.appendChild(h('div.wxe-chrome', { html: bar, title: 'Announcement bar - Site Design > Header' }));
+    if (bar) {
+      // Clicking the bar (e.g. "3 days free trial!") opens its settings.
+      const openBar = () => emit('panel', { name: 'design', tab: 'header', focus: 'announcement' });
+      const wrap = h('div.wxe-chrome.wxe-chrome-ann', { html: bar, title: 'Click to edit the announcement bar', onclick: openBar });
+      wrap.appendChild(h('button.wxe-chrome-edit', { type: 'button', onclick: (e) => (e.stopPropagation(), openBar()) }, 'Edit banner'));
+      stage.appendChild(wrap);
+    }
     stage.appendChild(renderSection(strips[0], -1, c));
   }
   if (!p.sections.length) {

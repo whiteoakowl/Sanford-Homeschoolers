@@ -19,23 +19,37 @@ const { listKioskClassDays } = require('./classSchedule');
 // the member schedule cards for name tags only shows one day, not two."
 // Only the semester days the member actually has a class on are shown
 // (a member with no classes at all still gets every day's panel).
+//
+// A later real request: "Day schedule grids will only show up on member
+// schedule pages if it exists in the semester settings. So if there isn't
+// a Monday schedule, that grid won't show" - only the semester's own
+// grid days are ever offered here.
 function memberDays(days, byDay) {
   const mine = days.filter((d) => (byDay[d] || []).some((r) => r && String(r.class_name || '').trim()));
   return mine.length ? mine : days;
 }
 
-function dayScheduleData(semesterDays, byDay) {
+function dayScheduleData(semesterDays, byDay, showRoles) {
   const days = memberDays(semesterDays, byDay);
   const daySchedules = {};
-  for (const d of days) daySchedules[d] = toTableRows(byDay[d] || []);
+  for (const d of days) daySchedules[d] = toTableRows(byDay[d] || [], showRoles);
   return { scheduleDays: days, daySchedules };
 }
+
+// A later real request: "Keep the teacher or assistant tags" on the
+// member schedule cards - the on-screen cards (showRoles) tag a staffed
+// class Teaching/Assisting; the printed name tag backs don't.
+const ROLE_TAGS = { teacher: 'Teaching', assistant: 'Assisting' };
 
 // Converts a day's 4 { class_number, time, class_name, room, teacher }
 // rows (the schedule module's shape) into the { time, className, room }
 // shape the table element renderer expects.
-function toTableRows(dayRows) {
-  return dayRows.map((r) => ({ time: r.time, className: r.class_name, room: r.room }));
+function toTableRows(dayRows, showRoles) {
+  return dayRows.map((r) => {
+    const row = { time: r.time, className: r.class_name, room: r.room };
+    if (showRoles && ROLE_TAGS[r.role]) row.roleTag = ROLE_TAGS[r.role];
+    return row;
+  });
 }
 
 // The family's designated primary parent (see is_primary_parent on
@@ -145,15 +159,15 @@ async function scheduleCardDataForMember(member, precomputedSchedule) {
 // themselves (scheduleByMember, keyed by member id, from utils/
 // schedule.js's schedulesForMembers/scheduleList). Returns
 // { [memberId]: <same shape scheduleCardDataForMember returns> }.
-async function scheduleCardDataForMembers(members, scheduleByMember) {
+async function scheduleCardDataForMembers(members, scheduleByMember, opts = {}) {
   const primaryParentByMember = await primaryParentsFor(members);
-  const days = await listKioskClassDays();
+  const days = await listKioskClassDays(opts.semesterId);
   const result = {};
   for (const member of members) {
     const schedule = scheduleByMember[member.id] || {};
     const primaryParent = primaryParentByMember[member.id] || null;
     result[member.id] = {
-      ...dayScheduleData(days, schedule),
+      ...dayScheduleData(days, schedule, opts.showRoles),
       name: member.name,
       allergy: allergyLabel(member.medical_notes),
       primaryParentPhone: primaryParent ? `Parent Phone: ${primaryParent.phone || 'Not on file'}` : '',

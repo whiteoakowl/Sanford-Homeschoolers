@@ -711,7 +711,7 @@ router.post('/classes/:id/join', requirePortalPermission('view_parent_classes'),
   const member = eligible.find((m) => m.id === parseInt(req.body.memberId, 10));
   if (!member) return res.redirect(back + 'error=' + encodeURIComponent('You can only register eligible members of your own family.'));
   const result = await joinClassAsStaff({ classId, member, accountId: req.portalAccount.id, portalRoles: req.portalRoles, role });
-  if (!result.ok) return res.redirect(back + 'error=' + encodeURIComponent(result.error));
+  if (!result.ok) return res.redirect(back + (result.code === 'time_conflict' ? 'popup=1&' : '') + 'error=' + encodeURIComponent(result.error));
   res.redirect(back + 'notice=' + encodeURIComponent(result.notice));
 });
 
@@ -753,7 +753,7 @@ router.post('/classes/:id/register', requirePortalPermission('view_parent_classe
     if (!result.ok) return res.status(400).json({ error: result.error });
     return res.json({ ok: true, notice: result.notice, status: result.status, waitlistPosition: result.waitlistPosition });
   }
-  if (!result.ok) return res.redirect(back + 'error=' + encodeURIComponent(result.error));
+  if (!result.ok) return res.redirect(back + (result.code === 'time_conflict' ? 'popup=1&' : '') + 'error=' + encodeURIComponent(result.error));
   res.redirect(back + 'notice=' + encodeURIComponent(result.notice));
 });
 

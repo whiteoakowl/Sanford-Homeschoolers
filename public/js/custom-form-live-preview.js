@@ -67,7 +67,7 @@
     bgColor = HEX.test(bgColor || '') ? bgColor : null;
     var formStyle = val(form, 'formStyle') || 'card';
     var titleFont = val(form, 'titleFont') || 'theme';
-    var font = titleFont !== 'theme' ? titleFont : preset.key === 'none' ? 'sans' : 'script';
+    var font = titleFont !== 'theme' ? titleFont : preset.key === 'none' || preset.eventPic ? 'sans' : 'script';
 
     stage.style.setProperty('--cf-primary', val(form, 'themePrimaryColor') || '#2e6da4');
     stage.style.setProperty('--cf-radius', BUTTON_RADIUS[val(form, 'themeButtonStyle')] || BUTTON_RADIUS.rounded);
@@ -81,6 +81,8 @@
     if (hero && img) {
       hero.classList.toggle('has-banner', !!banner);
       hero.classList.toggle('is-dark', !!(banner && banner.dark));
+      hero.classList.toggle('is-event-pic', !!(banner && banner.eventPic));
+      hero.classList.toggle('is-title-right', !!(banner && banner.titleSide === 'right'));
       if (banner) {
         hero.setAttribute('data-theme', banner.key);
         if (img.getAttribute('src') !== banner.image) img.setAttribute('src', banner.image);

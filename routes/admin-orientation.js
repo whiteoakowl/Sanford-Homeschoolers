@@ -39,7 +39,7 @@ async function resolveSemesterId(req) {
 }
 
 router.get('/orientation', requireFullAdmin, async (req, res) => {
-  const semesters = await db.prepare('SELECT * FROM semesters ORDER BY id DESC').all();
+  const semesters = await db.prepare('SELECT * FROM semesters WHERE archived_at IS NULL ORDER BY id DESC').all();
   const semesterId = await resolveSemesterId(req);
   const rows = await orientationRows(semesterId);
   const trainingLinks = await orientationTrainingLinks();
@@ -138,7 +138,7 @@ router.post('/orientation/settings', requireFullAdmin, async (req, res) => {
 // openHouse) differs.
 function renderCheckinPage(field, title, basePath) {
   return async (req, res) => {
-    const semesters = await db.prepare('SELECT * FROM semesters ORDER BY id DESC').all();
+    const semesters = await db.prepare('SELECT * FROM semesters WHERE archived_at IS NULL ORDER BY id DESC').all();
     const semesterId = await resolveSemesterId(req);
     const rows = await orientationRows(semesterId);
     const query = req.query.semesterId ? `?semesterId=${encodeURIComponent(req.query.semesterId)}` : '';

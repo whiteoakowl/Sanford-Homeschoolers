@@ -143,7 +143,7 @@ function themeView(form) {
   const backgroundColor = hexOrNull(form.background_color);
   const style = [`--cf-primary: ${form.theme_primary_color || '#2e6da4'}`, `--cf-radius: ${BUTTON_RADIUS[form.theme_button_style] || BUTTON_RADIUS.rounded}`];
   if (backgroundColor) style.push(`--cf-bg: ${backgroundColor}`);
-  const font = form.title_font && form.title_font !== 'theme' ? form.title_font : preset.key === 'none' ? 'sans' : 'script';
+  const font = form.title_font && form.title_font !== 'theme' ? form.title_font : preset.key === 'none' || preset.eventPic ? 'sans' : 'script';
   return {
     preset,
     banner,
