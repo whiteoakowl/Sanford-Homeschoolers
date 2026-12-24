@@ -11,6 +11,7 @@
 // same designer used for name tags edits each page and the print/PDF
 // pages draw exactly what was designed.
 const db = require('../db');
+const covers = require('./bookletCovers');
 
 const SIZES = {
   half: { key: 'half', label: 'Half page booklet (5.5 × 8.5 in)', short: 'Half page', width: 528, height: 816, widthIn: 5.5, heightIn: 8.5 },
@@ -77,30 +78,6 @@ function metrics(size) {
 }
 
 // ---------- Page designs ----------
-function coverPage(size, { title, tagline }) {
-  const W = size.width;
-  const H = size.height;
-  const m = metrics(size);
-  const band = Math.round(H * 0.56);
-  const logoD = Math.round(W * 0.3);
-  return {
-    background: THEME.cream,
-    elements: [
-      rect(0, 0, W, band, THEME.navy, { fillGradient: { from: THEME.navy, to: THEME.blue, angle: 160 } }),
-      circle(-W * 0.18, band - W * 0.2, W * 0.42, THEME.orange, { opacity: 0.35 }),
-      circle(W * 0.78, -W * 0.12, W * 0.36, '#ffffff', { opacity: 0.12 }),
-      circle(W / 2 - logoD / 2 - 8, band * 0.1 - 8, logoD + 16, '#ffffff'),
-      logo(W / 2 - logoD / 2, band * 0.1, logoD),
-      text(m.margin, band * 0.1 + logoD + 22, W - m.margin * 2, m.body * 2, GROUP_NAME, { fontSize: m.body + 1, bold: true, color: THEME.orange, align: 'center', fontFamily: 'Montserrat', letterSpacing: 2, textCase: 'uppercase' }),
-      text(m.margin, band * 0.1 + logoD + 22 + m.body * 2.2, W - m.margin * 2, m.title * 2.6, title, { fontSize: m.title, bold: true, color: '#ffffff', align: 'center', fontFamily: 'Montserrat', lineHeight: 1.15 }),
-      rect(W / 2 - 34, band + 40, 68, 5, THEME.orange, { shapeType: 'roundedRect', borderRadius: 3 }),
-      text(m.margin * 1.2, band + 64, W - m.margin * 2.4, m.subheading * 5, tagline || '', { fontSize: m.subheading + 2, color: THEME.navy, align: 'center', fontFamily: 'Montserrat', bold: true, lineHeight: 1.35 }),
-      rect(0, H - 46, W, 46, THEME.orange),
-      text(0, H - 46, W, 46, GROUP_NAME, { fontSize: m.body + 2, bold: true, color: THEME.navy, align: 'center', valign: 'middle', fontFamily: 'Montserrat', letterSpacing: 1 }),
-    ],
-  };
-}
-
 function backPage(size, { heading, lines }) {
   const W = size.width;
   const H = size.height;
@@ -294,7 +271,9 @@ function pageTemplates(sizeKey) {
     ],
   };
   return [
-    { name: 'Cover', layout: coverPage(size, { title: 'Booklet Title', tagline: 'A welcome line for your readers.' }) },
+    // The cover designs from the real request "Use these as the cover
+    // templates" (utils/bookletCovers.js), cream and white.
+    ...covers.coverTemplates(size),
     { name: 'Text page', layout: section },
     { name: 'Two columns', layout: { background: '#ffffff', elements: twoCol.elements } },
     { name: 'Checklist', layout: checklist },
@@ -308,7 +287,7 @@ const STARTERS = [
   {
     key: 'parent_orientation',
     title: 'Parent Co-op Orientation',
-    cover: { tagline: 'Everything you need to know for a great co-op year.' },
+    cover: { design: 'parent', title: 'Parent Co-op\nOrientation', tagline: 'Learn  •  Connect  •  Grow' },
     blocks: [
       { type: 'heading', text: 'Welcome to Co-op!' },
       { type: 'para', text: `We are so glad your family is part of ${GROUP_NAME}. Our co-op runs because parents work together: every family teaches, assists or helps keep the day running smoothly. This booklet walks you through how a co-op day works and what we ask of each family.` },
@@ -337,7 +316,7 @@ const STARTERS = [
   {
     key: 'student_orientation',
     title: 'Student Co-op Orientation',
-    cover: { tagline: 'Welcome! Here is how co-op works.' },
+    cover: { design: 'student', title: 'Student Co-op\nOrientation', tagline: 'Learn  •  Explore  •  Belong' },
     blocks: [
       { type: 'heading', text: 'Welcome, Students!' },
       { type: 'para', text: 'Co-op is a place to learn, make friends and have fun. Here are the things you need to know to have a great day.' },
@@ -364,7 +343,7 @@ const STARTERS = [
   {
     key: 'teacher_orientation',
     title: 'Teacher Co-op Orientation',
-    cover: { tagline: 'Thank you for sharing your gifts with our students.' },
+    cover: { design: 'catalog', title: 'Teacher Co-op\nOrientation', tagline: 'Teach  •  Inspire  •  Grow' },
     blocks: [
       { type: 'heading', text: 'Thank You for Teaching!' },
       { type: 'para', text: `Our teachers and assistants are the heart of ${GROUP_NAME}. This booklet covers what to expect, how to prepare and where to find help.` },
@@ -389,7 +368,7 @@ const STARTERS = [
   {
     key: 'about_group',
     title: 'About Our Group',
-    cover: { tagline: 'A community of homeschool families learning together.' },
+    cover: { design: 'membership', title: 'About\nOur Group', tagline: 'Join Our Homeschool Community' },
     blocks: [
       { type: 'heading', text: 'Who We Are' },
       { type: 'para', text: `${GROUP_NAME} is a community of homeschooling families who learn, serve and grow together. We meet for co-op classes, field trips, events and friendship.` },
@@ -413,7 +392,7 @@ const STARTERS = [
 function starterPages(starter, sizeKey) {
   const size = sizeOf(sizeKey);
   return [
-    coverPage(size, { title: starter.title, tagline: starter.cover.tagline }),
+    covers.coverLayout(size, starter.cover.design, 'cream', { title: starter.cover.title, tagline: starter.cover.tagline }),
     ...flowPages(size, starter.blocks, { footer: `${GROUP_NAME} · ${starter.title}` }),
     backPage(size, starter.back),
   ];
@@ -494,6 +473,20 @@ async function insertPages(bookletId, layouts, afterPosition) {
   }
   await touch(bookletId);
   return created;
+}
+
+// "Start from" a cover design on the Create form: that cover with the
+// booklet's title, a text page and a back cover.
+function coverStartPages(sizeKey, designKey, tone, title) {
+  const size = sizeOf(sizeKey);
+  const design = covers.DESIGNS.find((d) => d.key === designKey);
+  if (!design) return null;
+  const t = String(title || '').trim();
+  return [
+    covers.coverLayout(size, design.key, tone, { title: t || design.title }),
+    pageTemplates(size.key).find((p) => p.name === 'Text page').layout,
+    backPage(size, { heading: 'Questions?', lines: ['Email: [your email]', 'Phone: [your phone]', 'Website: [your website]'] }),
+  ];
 }
 
 async function createBooklet({ title, size, starterKey = null, layouts = null }) {
@@ -630,6 +623,7 @@ async function addStarterBookletsOnce() {
 }
 
 module.exports = {
+  coverStartPages, COVER_DESIGNS: covers.DESIGNS, COVER_TONES: covers.TONES,
   SIZES, STARTERS, sizeOf, pageTemplates, flowPages, picturePages, cleanBlocks, blocksFromHtml, starterPages,
   cleanLayout, scaleLayout, listBooklets, getBooklet, getPages, createBooklet, updateBooklet, duplicateBooklet, deleteBooklet,
   savePage, pageAction, insertPages, bookletSpreads, addStarterBookletsOnce, parseLayout,

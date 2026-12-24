@@ -30,7 +30,15 @@
           <select name="starter">
             <option value="">Blank page</option>
             <option value="flyer">Flyer (one page)</option>
-            <% starters.forEach(function (s) { %><option value="<%= s.key %>"><%= s.title %></option><% }); %>
+            <optgroup label="Ready-made booklets">
+              <% starters.forEach(function (s) { %><option value="<%= s.key %>"><%= s.title %></option><% }); %>
+            </optgroup>
+            <optgroup label="Cover designs (cream)">
+              <% coverDesigns.forEach(function (d) { %><option value="cover:<%= d.key %>:cream"><%= d.name %> cover</option><% }); %>
+            </optgroup>
+            <optgroup label="Cover designs (white)">
+              <% coverDesigns.forEach(function (d) { %><option value="cover:<%= d.key %>:white"><%= d.name %> cover (white)</option><% }); %>
+            </optgroup>
           </select>
         </label>
         <button type="submit" class="primary-btn"><svg class="icon"><use href="#icon-plus"/></svg> Create</button>

@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 816" width="528" height="816"><defs><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#ffffff"/><rect width="11" height="22" fill="#1f3d6e" opacity="0.45"/><rect width="22" height="11" fill="#1f3d6e" opacity="0.45"/></pattern></defs>
+<path d="M0 0 H528 V816 H0 Z M32 32 V784 H496 V32 Z" fill="url(#g)" fill-rule="evenodd"/>
+<rect x="37" y="37" width="454" height="742" fill="none" stroke="#e3a72f" stroke-width="3"/></svg>

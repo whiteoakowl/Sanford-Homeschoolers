@@ -68,6 +68,7 @@ function makeBookletRouter({ portal, base, guard }) {
       booklets: list,
       sizes: Object.values(booklets.SIZES),
       starters: booklets.STARTERS.map((s) => ({ key: s.key, title: s.title })),
+      coverDesigns: booklets.COVER_DESIGNS.map((d) => ({ key: d.key, name: d.name })),
       notice: req.query.notice || null,
       error: req.query.error || null,
     });
@@ -76,11 +77,15 @@ function makeBookletRouter({ portal, base, guard }) {
   router.post('/new', async (req, res) => {
     const starter = booklets.STARTERS.find((s) => s.key === req.body.starter);
     const flyer = req.body.starter === 'flyer';
+    // "cover:<design>:<tone>" - one of the cover designs.
+    const coverPick = /^cover:([a-z]+):(cream|white)$/.exec(String(req.body.starter || ''));
+    const coverDesign = coverPick && booklets.COVER_DESIGNS.find((d) => d.key === coverPick[1]);
     const id = await booklets.createBooklet({
-      title: req.body.title || (starter ? starter.title : flyer ? 'New Flyer' : 'New Booklet'),
+      title: req.body.title || (starter ? starter.title : flyer ? 'New Flyer' : coverDesign ? coverDesign.name : 'New Booklet'),
       size: req.body.size,
       starterKey: starter ? starter.key : null,
-      layouts: flyer ? [booklets.pageTemplates(req.body.size).find((t) => t.name === 'Flyer').layout] : null,
+      layouts: flyer ? [booklets.pageTemplates(req.body.size).find((t) => t.name === 'Flyer').layout]
+        : coverDesign ? booklets.coverStartPages(req.body.size, coverDesign.key, coverPick[2], req.body.title) : null,
     });
     res.redirect(`${base}/${id}`);
   });

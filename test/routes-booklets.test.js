@@ -154,3 +154,32 @@ test('folded booklet page order', () => {
   ]);
   assert.deepEqual(booklets.bookletSpreads(3), [{ left: null, right: 0 }, { left: 1, right: 2 }]);
 });
+
+test('cover designs: twelve templates, artwork files exist, titles fit, Create form starts from one', async () => {
+  const covers = require('../utils/bookletCovers');
+  for (const sizeKey of ['half', 'full']) {
+    const size = booklets.sizeOf(sizeKey);
+    const list = covers.coverTemplates(size);
+    assert.equal(list.length, 12, 'six designs, cream and white');
+    assert.ok(booklets.pageTemplates(sizeKey).slice(0, 12).every((t, i) => t.name === list[i].name));
+    for (const t of list) {
+      for (const el of t.layout.elements) {
+        if (el.type === 'image') assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', el.src)), el.src);
+        if (el.type === 'text') assert.ok(el.x >= 0 && el.x + el.width <= size.width, `${t.name} text inside the page`);
+      }
+    }
+  }
+  const long = covers.coverLayout(booklets.sizeOf('half'), 'catalog', 'white', { title: 'Teacher Co-op\nOrientation' });
+  const title = long.elements.find((e) => e.type === 'text');
+  assert.ok(title.fontSize * 0.64 * 'Teacher Co-op'.length <= title.width + 1, 'title shrinks to fit its line');
+
+  const { cookie, csrfToken } = await login('/main-admin/booklets');
+  const page = await request(app).get('/main-admin/booklets').set('Cookie', cookie);
+  assert.match(page.text, /value="cover:resource:white"/);
+  const created = await request(app).post('/main-admin/booklets/new').set('Cookie', cookie).type('form').send({ _csrf: csrfToken, title: 'Fall Event Guide', size: 'half', starter: 'cover:event:cream' });
+  const id = Number(/booklets\/(\d+)$/.exec(created.headers.location)[1]);
+  const pages = await booklets.getPages(id);
+  assert.equal(pages.length, 3, 'cover, text page, back cover');
+  assert.ok(pages[0].layout.elements.some((e) => e.text === 'Fall Event Guide'));
+  assert.ok(pages[0].layout.elements.some((e) => e.src === '/img/booklet-art/meadow.svg'));
+});
