@@ -20616,7 +20616,7 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
 @media print {
   .booklet-print-body { background: #fff; }
   .booklet-sheets { padding: 0; gap: 0; display: block; }
-  .booklet-sheet { box-shadow: none; break-after: page; page-break-after: always; zoom: 1 !important; }
+  .booklet-sheet { box-shadow: none; break-after: page; page-break-after: always; zoom: 1 !important; transform: none !important; }
   .booklet-sheet:last-child { break-after: auto; page-break-after: auto; }
 }
 .booklet-print-pdf .booklet-sheet { box-shadow: none; break-after: page; page-break-after: always; }
