@@ -171,7 +171,7 @@ test('cover designs: twelve templates, artwork files exist, titles fit, Create f
   }
   const long = covers.coverLayout(booklets.sizeOf('half'), 'catalog', 'white', { title: 'Teacher Co-op\nOrientation' });
   const title = long.elements.find((e) => e.type === 'text');
-  assert.ok(title.fontSize * 0.64 * 'Teacher Co-op'.length <= title.width + 1, 'title shrinks to fit its line');
+  assert.ok(title.fontSize * 0.7 * 'Teacher Co-op'.length <= title.width + 1, 'title shrinks to fit its line');
 
   const { cookie, csrfToken } = await login('/main-admin/booklets');
   const page = await request(app).get('/main-admin/booklets').set('Cookie', cookie);
@@ -181,5 +181,5 @@ test('cover designs: twelve templates, artwork files exist, titles fit, Create f
   const pages = await booklets.getPages(id);
   assert.equal(pages.length, 3, 'cover, text page, back cover');
   assert.ok(pages[0].layout.elements.some((e) => e.text === 'Fall Event Guide'));
-  assert.ok(pages[0].layout.elements.some((e) => e.src === '/img/booklet-art/meadow.svg'));
+  assert.ok(pages[0].layout.elements.some((e) => e.src === '/img/booklet-covers/event-cream-half.jpg'));
 });
