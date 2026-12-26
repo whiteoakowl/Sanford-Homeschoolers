@@ -96,12 +96,16 @@ router.post('/login', async (req, res) => {
       next,
     });
   }
+  // A real request: "Website should offer app download upon first sign
+  // in" - no last_login_at yet means this is the account's first sign-in.
+  const firstSignIn = !account.last_login_at;
   await db.prepare('UPDATE member_accounts SET last_login_at = now_text() WHERE id = ?').run(account.id);
   // Section Co-op Teacher Portal access is brought up to date at sign-in
   // (utils/sections.js - parents only), so it never waits for the daily run.
   if (account.member_id) await require('../utils/sections').syncSectionTeacherAccess({ memberId: account.member_id });
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
+  if (firstSignIn && account.status !== 'suspended') req.session.offerAppInstall = true;
   // A real request: "After a member signs in on the homepage, they
   // should not be asked again to sign into any portal pages. Not even
   // main admin or co-op admin... Nobody should get access to the single

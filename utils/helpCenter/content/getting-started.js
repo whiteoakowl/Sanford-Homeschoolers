@@ -178,6 +178,7 @@ module.exports = {
             'Otherwise follow the steps shown for your device: **Android (Chrome / Edge)**, **iPhone / iPad (Safari)** or **Desktop (Chrome / Edge)**.',
           ],
         },
+        { p: 'The first time you sign in, a **Get the App** popup offers to install it. Choose **Not Now** to skip; you can always install later from **Settings**.' },
         { p: 'Students: open **Settings** in the Student Portal menu, then **Download App**.' },
         { tip: 'On iPhone and iPad, push notifications only work in the installed app.' },
       ],

@@ -6341,6 +6341,10 @@ li[data-assignment-id].fs-weekly-plan-dragging { opacity: 0.5; background: var(-
    instruction list, not the app's usual data tables/cards. */
 .pwa-steps { margin: 0.5rem 0 0; padding-left: 1.25rem; }
 .pwa-steps li { margin-bottom: 0.35rem; line-height: 1.5; }
+/* First sign-in "Get the App" popup (public/js/pwa.js). */
+.app-install-offer-title { margin: 0 0 0.4rem; font-size: 1.15rem; }
+.app-install-offer-steps { margin: 0.6rem 0 0; }
+.app-install-offer-more { margin: 0.9rem 0 0; font-size: 0.85rem; }
 #pwa-install-status { margin: 0.75rem 0 0; }
 #pwa-install-btn { margin-top: 0.25rem; }
 
