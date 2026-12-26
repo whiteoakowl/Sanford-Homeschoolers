@@ -122,6 +122,9 @@ const contactAdminsPortalQuery = portalTitle === 'Parent Portal' || portalTitle 
 // hardcoding each route's own default tab name a second time here.
 const MAIN_ADMIN_NAV_LINKS = [
   { href: '/main-admin', icon: 'home', label: 'Home' },
+  // A real request: "add admin inbox tab on main admin portal and co-op
+  // admin portal" (routes/admin-inbox.js).
+  { href: '/main-admin/inbox', icon: 'mail', label: 'Admin Inbox', mobileLabel: 'Admin<br>Inbox', badge: typeof adminInboxUnread !== 'undefined' ? adminInboxUnread : 0 },
   { href: '/main-admin/members', icon: 'users', label: 'Members', perm: 'manage_members', subpages: [
     { href: '/main-admin/members', label: 'Members' },
     { href: '/main-admin/members?tab=approvals', label: 'Membership Requests', perm: 'view_members_approvals' },
@@ -830,7 +833,7 @@ const communityLinksTitle = 'Community';
           </div>
         </details>
       <% } else { %>
-        <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %></a>
+        <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %><% if (link.badge) { %> <span class="badge-pill badge-pill-orange"><%= link.badge %><span class="sr-only"> unread</span></span><% } %></a>
       <% } %>
     <% }); %>
   </nav>
@@ -858,7 +861,7 @@ const communityLinksTitle = 'Community';
             </div>
           </details>
         <% } else { %>
-          <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %></a>
+          <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %><% if (link.badge) { %> <span class="badge-pill badge-pill-orange"><%= link.badge %><span class="sr-only"> unread</span></span><% } %></a>
         <% } %>
       <% }); %>
     </nav>
@@ -867,7 +870,7 @@ const communityLinksTitle = 'Community';
     <p class="portal-nav-title"><%= communityLinksTitle %></p>
     <nav id="community-nav-links">
       <% communityLinks.forEach(function(link) { %>
-        <a href="<%= link.href %>"><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %></a>
+        <a href="<%= link.href %>"><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %><% if (link.badge) { %> <span class="badge-pill badge-pill-orange"><%= link.badge %><span class="sr-only"> unread</span></span><% } %></a>
       <% }); %>
     </nav>
   <% } %>

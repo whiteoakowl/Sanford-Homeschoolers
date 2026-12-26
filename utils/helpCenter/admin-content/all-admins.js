@@ -6,6 +6,27 @@ module.exports = {
   description: 'Design and printing, quick links to kiosk screens, and keeping members\' information safe.',
   articles: [
     {
+      slug: 'admin-inbox',
+      title: 'Admin Inbox: reading and answering member messages',
+      summary: 'Messages members send with Contact Admins come to the Admin Inbox. Reply on the site.',
+      audiences: ['coop_admin', 'main_admin'],
+      keywords: ['inbox', 'admin inbox', 'message', 'messages', 'contact admins', 'reply', 'department', 'email notifications', 'unread', 'closed'],
+      body: [
+        { p: 'When a member uses **Contact Admins**, they choose a **Department** (an admin position, such as President or Treasurer). The message goes to the **Admin Inbox** of everyone who holds that position. The master Main Admin account sees every department.' },
+        { steps: [
+          'Open **Admin Inbox** (the envelope tab). The number on the tab is how many open messages you haven\'t read.',
+          'Choose **Open** or **Closed**. With more than one department, use **Department** to show just one.',
+          'Select a message to read the whole conversation.',
+          'Type in **Reply** and select **Send Reply**. The member sees it under **Contact Admins**, **My Messages**.',
+          'When it\'s taken care of, select **Mark as Closed**. If the member writes back, it opens again by itself.',
+        ] },
+        { h: 'Email notifications' },
+        { p: 'The check box at the top of the inbox and of each message, **Email me when a member sends a new message or reply**, controls whether you also get an email. Uncheck it to use only the on-site inbox. If the department has a **Contact Email** (Main Admin: **Settings**, **Admins**), the email goes there while at least one person holding the position has email turned on.' },
+        { tip: 'Only admins who hold a position get messages. Give someone a position under **Settings**, **Admins** in the Main Admin portal.' },
+      ],
+      related: ['main-admin-admins'],
+    },
+    {
       slug: 'coop-admin-printing',
       title: 'Design/Print: what you can print',
       summary: 'Name tags, schedule cards, badges, QR codes, labels, schedules and logs.',

@@ -129,20 +129,21 @@ module.exports = {
     {
       slug: 'contact-admins',
       title: 'Contacting the co-op admins',
-      summary: 'Send a message to the right team with Contact Admins.',
+      summary: 'Send a message to the right team with Contact Admins, and read their replies on the site.',
       audiences: ['parent', 'student', 'teacher'],
-      keywords: ['contact', 'email', 'question', 'help', 'admin', 'leader', 'message'],
+      keywords: ['contact', 'email', 'question', 'help', 'admin', 'leader', 'message', 'inbox', 'reply', 'my messages', 'email notifications'],
       body: [
         {
           steps: [
             'Select **Contact Admins** (the envelope icon) in the top corner.',
             'Under **Department**, choose who the message is for.',
-            'Check **Your Email**. This is where the reply will go.',
             'Type a **Message Title** and your **Message**.',
             'Select **Submit Message**.',
           ],
         },
-        { p: 'Your message is emailed to the admin in charge of that department, and their reply comes to **Your Email**.' },
+        { p: 'Your message goes to the admins in charge of that department. Their replies show up under **My Messages** on the same page; a **New reply** label marks ones you haven\'t read. Open a message to see the whole conversation and to write back.' },
+        { h: 'Email notifications' },
+        { p: 'At the top of **Contact Admins** and of each message is a check box, **Email me when an admin replies to my messages**. Leave it checked to also get an email when someone replies, or uncheck it to check **My Messages** on the site instead.' },
         { tip: 'To report a problem with the website itself, use **Website Feedback and Support** on the Parent Portal Home page instead.' },
       ],
       related: ['website-feedback'],

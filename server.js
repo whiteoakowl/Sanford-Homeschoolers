@@ -508,6 +508,19 @@ app.use((req, res, next) => {
   if (/^\/(change-password|logout|login)(\/|$)/.test(req.path)) return next();
   return res.redirect('/change-password');
 });
+// Unread Admin Inbox count for the Admin Inbox tab's badge
+// (utils/adminInbox.js), on admin pages only.
+app.use(['/main-admin', '/admin'], async (req, res, next) => {
+  if (req.method !== 'GET' || !req.portalAccount) return next();
+  const roles = (req.portalRoles || []).map((r) => r.key);
+  if (!req.isMasterAccount && !roles.includes('main_admin') && !roles.includes('coop_admin')) return next();
+  try {
+    res.locals.adminInboxUnread = await require('./utils/adminInbox').unreadCountForAdmin(req);
+  } catch (err) {
+    console.error('Admin Inbox count failed:', err.message);
+  }
+  next();
+});
 // Family School Management usage analytics: counts page visits only.
 app.use(['/parent', '/student'], require('./utils/featureUsage').trackUsage);
 app.use(require('./middleware/archivedSemesterRedirect'));
@@ -678,6 +691,10 @@ app.use('/main-admin/name-tags', mainAdminNameTagsRouter);
   const { makeBookletRouter } = require('./routes/booklets');
   const { requirePortalAuth, requirePortal, requirePortalPermission } = require('./middleware/portalAuth');
   app.use('/main-admin/booklets', makeBookletRouter({ portal: 'main_admin', base: '/main-admin/booklets', guard: [requirePortalAuth, requirePortal('main_admin'), requirePortalPermission('manage_booklets')] }));
+  // Admin Inbox (routes/admin-inbox.js) - same pages on both admin portals.
+  // No page permission: every admin can open it, and it only ever shows
+  // the messages for the departments (admin positions) they hold.
+  app.use('/main-admin/inbox', require('./routes/admin-inbox').makeAdminInboxRouter({ portal: 'main_admin', base: '/main-admin/inbox', guard: [requirePortalAuth, requirePortal('main_admin')] }));
 }
 app.use('/main-admin', mainAdminTrainingRouter);
 // Sections the admin added above/below an app page's live content in the
@@ -789,6 +806,7 @@ app.use('/admin', adminLibraryRouter);
 app.use('/admin', adminDesignRouter);
 // Flyers/Booklets on Co-op Admin (after the Co-op Admin permission check).
 app.use('/admin/booklets', require('./routes/booklets').makeBookletRouter({ portal: 'coop_admin', base: '/admin/booklets', guard: require('./middleware/requireFullAdmin') }));
+app.use('/admin/inbox', require('./routes/admin-inbox').makeAdminInboxRouter({ portal: 'coop_admin', base: '/admin/inbox', guard: require('./middleware/requireFullAdmin') }));
 app.use('/admin', adminMiscBadgesRouter);
 app.use('/admin', adminMembersRouter);
 app.use('/admin', adminSearchRouter);

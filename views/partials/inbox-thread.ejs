@@ -1,0 +1,14 @@
+<%# One Contact Admins conversation: the first message, then every reply
+    (utils/adminInbox.js). Shared by the admin and member pages. %>
+<ol class="inbox-thread">
+  <li class="inbox-bubble from-member">
+    <div class="inbox-bubble-head"><strong><%= message.sender_name || message.sender_email || 'Member' %></strong> <span><%= formatTimestamp(message.created_at) %></span></div>
+    <div class="inbox-bubble-body"><%= message.message %></div>
+  </li>
+  <% replies.forEach(function (r) { %>
+    <li class="inbox-bubble <%= r.from_admin ? 'from-admin' : 'from-member' %>">
+      <div class="inbox-bubble-head"><strong><%= r.author_name || (r.from_admin ? message.department : 'Member') %></strong> <span><%= formatTimestamp(r.created_at) %></span></div>
+      <div class="inbox-bubble-body"><%= r.body %></div>
+    </li>
+  <% }) %>
+</ol>

@@ -3,8 +3,9 @@ const router = express.Router();
 const db = require('../db');
 const { requirePortalAuth } = require('../middleware/portalAuth');
 const { memberForAccount } = require('../utils/portalAuth');
-const { activeAdminPositionsWithRecipients, recipientEmailsForPosition } = require('../utils/adminPositions');
-const emailProvider = require('../utils/emailProvider');
+const { activeAdminPositionsWithRecipients } = require('../utils/adminPositions');
+const inbox = require('../utils/adminInbox');
+const { formatTimestamp } = require('../utils/dates');
 
 // A real request: "On parent, student and teacher portal on mobile add an
 // email icon at the top for contacting group leaders. On desktop it says
@@ -38,16 +39,22 @@ function resolvePortalTitle(req) {
 }
 
 router.get('/contact-admins', requirePortalAuth, async (req, res) => {
-  const [departments, member] = await Promise.all([
+  const [departments, member, myMessages, emailNotify] = await Promise.all([
     activeAdminPositionsWithRecipients(),
     memberForAccount(req.portalAccount.id),
+    inbox.listForMember(req.portalAccount.id),
+    inbox.wantsEmail(req.portalAccount.id),
   ]);
   res.render('contact-admins', {
     title: 'Contact Admins',
     portalTitle: resolvePortalTitle(req),
     portalQueryString: req.query.portal ? '?portal=' + encodeURIComponent(req.query.portal) : '',
+    portalQueryAmp: req.query.portal ? '&portal=' + encodeURIComponent(req.query.portal) : '',
     departments,
-    senderEmail: (member && member.email) || '',
+    myMessages,
+    emailNotify,
+    formatTimestamp,
+    senderEmail: (member && member.email) || req.portalAccount.email || '',
     error: req.query.error || null,
     notice: req.query.notice || null,
   });
@@ -75,29 +82,88 @@ router.post('/contact-admins', requirePortalAuth, async (req, res) => {
     return redirectTo(req, res, { error: 'Please fill in every field.' });
   }
 
-  const [department, recipients] = await Promise.all([
-    db.prepare('SELECT title FROM admin_positions WHERE id = ?').get(positionId),
-    recipientEmailsForPosition(positionId),
-  ]);
+  const department = await db.prepare('SELECT title FROM admin_positions WHERE id = ?').get(positionId);
   if (!department) {
     return redirectTo(req, res, { error: 'Please choose a department.' });
   }
 
-  await db.prepare(
-    'INSERT INTO contact_admin_messages (leadership_team, sender_email, sender_name, sender_member_id, title, message, recipient_email) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(department.title, senderEmail, (member && member.name) || null, (member && member.id) || null, title, message, recipients.join(', ') || null);
-
-  // A real request: "When messages are sent through the member contact
-  // form. Email is sent to the admin email attached to that department" -
-  // each person holding that Admin Position, at their position contact
-  // email (or their own email when none is set). Email only, never text.
+  // A real request: "When members message that department it will go to
+  // the on-site inbox" (utils/adminInbox.js) - saved for the Admin Inbox,
+  // and the department's admins get an email notice unless they turned
+  // email off. Email only, never text.
+  const recipients = await inbox.departmentEmails(positionId);
+  const messageId = await inbox.createMessage({ positionId, department: department.title, account: req.portalAccount, member, title, message, recipientEmail: recipients.join(', ') || null });
   const from = [(member && member.name) || '', senderEmail ? `(${senderEmail})` : ''].filter(Boolean).join(' ') || 'a co-op member';
-  for (const recipientEmail of recipients) {
-    const out = await emailProvider.send(recipientEmail, 'Contact Admins: ' + title, `${message}\n\nFrom: ${from}\nDepartment: ${department.title}`, { replyTo: senderEmail || null });
-    if (out && out.status === 'failed') console.error(`Contact Admins email to ${department.title} failed:`, out.detail);
-  }
+  await inbox.emailDepartment(
+    { id: messageId, admin_position_id: positionId, department: department.title },
+    { subject: 'Contact Admins: ' + title, intro: '', body: `${message}\n\nFrom: ${from}\nDepartment: ${department.title}`, replyTo: senderEmail, req }
+  );
 
-  redirectTo(req, res, { notice: 'Your message was sent to ' + department.title + '.' });
+  redirectTo(req, res, { notice: 'Your message was sent to ' + department.title + '. Replies show up under My Messages below.' });
+});
+
+// The member's own side of a conversation (utils/adminInbox.js).
+function messageRedirect(req, res, id, params) {
+  const query = new URLSearchParams(req.query.portal ? { portal: req.query.portal } : {});
+  for (const [key, value] of Object.entries(params)) query.set(key, value);
+  res.redirect(`/contact-admins/messages/${id}?${query.toString()}`);
+}
+
+async function loadOwnMessage(req, res) {
+  const message = /^\d+$/.test(req.params.id) ? await inbox.getMessage(Number(req.params.id)) : null;
+  if (!message || message.sender_account_id !== req.portalAccount.id) {
+    redirectTo(req, res, { error: 'That message was not found.' });
+    return null;
+  }
+  return message;
+}
+
+router.get('/contact-admins/messages/:id', requirePortalAuth, async (req, res) => {
+  const message = await loadOwnMessage(req, res);
+  if (!message) return;
+  if (message.member_unread) await inbox.markMemberRead(message.id);
+  const [replies, emailNotify] = await Promise.all([inbox.repliesFor(message.id), inbox.wantsEmail(req.portalAccount.id)]);
+  res.render('contact-admins-message', {
+    title: message.title,
+    portalTitle: resolvePortalTitle(req),
+    portalQueryString: req.query.portal ? '?portal=' + encodeURIComponent(req.query.portal) : '',
+    message,
+    replies,
+    emailNotify,
+    formatTimestamp,
+    error: req.query.error || null,
+    notice: req.query.notice || null,
+  });
+});
+
+router.post('/contact-admins/messages/:id/reply', requirePortalAuth, async (req, res) => {
+  const message = await loadOwnMessage(req, res);
+  if (!message) return;
+  const body = String(req.body.body || '').trim().slice(0, 5000);
+  if (!body) return messageRedirect(req, res, message.id, { error: 'Please type a reply.' });
+  const member = await memberForAccount(req.portalAccount.id);
+  const name = (member && member.name) || message.sender_name || 'Member';
+  await inbox.addReply(message, { account: req.portalAccount, authorName: name, fromAdmin: false, body });
+  await inbox.emailDepartment(message, { subject: `Reply: ${message.title}`, intro: `${name} replied to "${message.title}" (${message.department}):`, body, replyTo: message.sender_email, req });
+  messageRedirect(req, res, message.id, { notice: 'Your reply was sent.' });
+});
+
+// The "email me" check box at the top of Contact Admins and each message.
+router.post('/contact-admins/email-settings', requirePortalAuth, async (req, res) => {
+  const on = req.body.emailNotify === '1';
+  await inbox.setWantsEmail(req.portalAccount.id, on);
+  const notice = on ? "You'll get an email when an admin replies." : "You won't get emails about replies. Check My Messages here instead.";
+  if (/^\d+$/.test(String(req.body.messageId || ''))) return messageRedirect(req, res, req.body.messageId, { notice });
+  redirectTo(req, res, { notice });
+});
+
+// Email links to a message go here; it opens on whichever admin portal
+// this admin uses.
+router.get('/admin-inbox/:id', requirePortalAuth, (req, res) => {
+  const id = /^\d+$/.test(req.params.id) ? req.params.id : '';
+  const roles = (req.portalRoles || []).map((r) => r.key);
+  const mainAdmin = req.isMasterAccount || roles.includes('main_admin');
+  res.redirect(`${mainAdmin ? '/main-admin/inbox' : '/admin/inbox'}${id ? '/' + id : ''}`);
 });
 
 module.exports = router;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body<%- portalKind === 'coop_admin' ? ' class="admin-page"' : '' %>>
+  <%- include('partials/booklet-shell') %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <h1>Admin Inbox</h1>
+    <%- include('partials/help/link', { slug: 'admin-inbox', label: 'Admin Inbox help', base: '/admin-help' }) %>
+    <%# A real request: "add admin inbox tab on main admin portal and co-op
+        admin portal... When members message that department it will go to
+        the on-site inbox." (utils/adminInbox.js) %>
+    <%- include('partials/inbox-email-toggle', { action: base + '/email-settings', emailNotify, label: 'Email me when a member sends a new message or reply' }) %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <p class="hint">
+      <% if (seesAll) { %>Messages members send with <strong>Contact Admins</strong>, for every department.<% } else { %>Messages members send with <strong>Contact Admins</strong> to the departments you hold: <%= departments.map(function (d) { return d.title; }).join(', ') || 'none yet' %>.<% } %>
+    </p>
+
+    <% if (!seesAll && !departments.length) { %>
+      <p class="empty-state">You don't hold an admin position yet, so no messages come to you. A Main Admin can give you one under Settings &gt; Admins.</p>
+    <% } else { %>
+      <form method="GET" action="<%= base %>" class="inbox-filters">
+        <div class="inbox-status-toggle" role="group" aria-label="Show">
+          <a class="roster-action-btn<%= status === 'open' ? ' is-active' : '' %>" href="<%= base %>?status=open<%= positionId ? '&department=' + positionId : '' %>"<%- status === 'open' ? ' aria-current="page"' : '' %>>Open (<%= counts.open %>)</a>
+          <a class="roster-action-btn<%= status === 'closed' ? ' is-active' : '' %>" href="<%= base %>?status=closed<%= positionId ? '&department=' + positionId : '' %>"<%- status === 'closed' ? ' aria-current="page"' : '' %>>Closed (<%= counts.closed %>)</a>
+        </div>
+        <% if (departments.length > 1) { %>
+          <input type="hidden" name="status" value="<%= status %>" />
+          <label class="inbox-department-filter">Department
+            <select name="department" onchange="this.form.requestSubmit()">
+              <option value="">All departments</option>
+              <% departments.forEach(function (d) { %><option value="<%= d.id %>" <%= positionId === d.id ? 'selected' : '' %>><%= d.title %></option><% }) %>
+            </select>
+          </label>
+          <noscript><button type="submit" class="btn-secondary">Show</button></noscript>
+        <% } %>
+      </form>
+
+      <% if (!messages.length) { %>
+        <p class="empty-state"><%= status === 'open' ? 'No open messages.' : 'No closed messages.' %></p>
+      <% } else { %>
+        <ul class="inbox-list">
+          <% messages.forEach(function (m) { %>
+            <li class="inbox-item<%= m.admin_unread && m.status === 'open' ? ' is-unread' : '' %>">
+              <a href="<%= base %>/<%= m.id %>" class="inbox-item-link">
+                <span class="inbox-item-top">
+                  <span class="inbox-item-from"><%= m.sender_name || m.sender_email || 'Member' %></span>
+                  <span class="inbox-item-when"><%= formatTimestamp(m.lastActivityAt) %></span>
+                </span>
+                <span class="inbox-item-title"><% if (m.admin_unread && m.status === 'open') { %><span class="inbox-new-badge">New</span> <% } %><%= m.title %></span>
+                <span class="inbox-item-meta"><%= m.department %><% if (Number(m.replyCount)) { %> &middot; <%= m.replyCount %> <%= Number(m.replyCount) === 1 ? 'reply' : 'replies' %><% } %></span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    <% } %>
+  </main>
+</body>
+</html>

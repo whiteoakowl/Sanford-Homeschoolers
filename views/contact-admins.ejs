@@ -8,6 +8,8 @@
   <main id="main-content" tabindex="-1" class="admin-main">
     <h1>Contact Admins</h1>
     <p class="subtitle">Do you have a question? Send us a message!</p>
+    <%- include('partials/help/link', { slug: 'contact-admins', label: 'Contact Admins help' }) %>
+    <%- include('partials/inbox-email-toggle', { action: '/contact-admins/email-settings' + portalQueryString, emailNotify, label: 'Email me when an admin replies to my messages' }) %>
 
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
     <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
@@ -37,6 +39,31 @@
           </label>
           <button type="submit" class="primary-btn">Submit Message</button>
         </form>
+      <% } %>
+    </div>
+
+    <%# "When members message that department it will go to the on-site
+        inbox" - the member's own conversations and the admins' replies
+        (utils/adminInbox.js). %>
+    <div class="manage-section contact-admins-section">
+      <h2>My Messages</h2>
+      <% if (!myMessages.length) { %>
+        <p class="hint">Messages you send show up here, along with the admins' replies.</p>
+      <% } else { %>
+        <ul class="inbox-list">
+          <% myMessages.forEach(function (m) { %>
+            <li class="inbox-item<%= m.member_unread ? ' is-unread' : '' %>">
+              <a href="/contact-admins/messages/<%= m.id %><%= portalQueryString %>" class="inbox-item-link">
+                <span class="inbox-item-top">
+                  <span class="inbox-item-from"><%= m.department %></span>
+                  <span class="inbox-item-when"><%= formatTimestamp(m.lastActivityAt) %></span>
+                </span>
+                <span class="inbox-item-title"><% if (m.member_unread) { %><span class="inbox-new-badge">New reply</span> <% } %><%= m.title %></span>
+                <span class="inbox-item-meta"><%= Number(m.replyCount) ? m.replyCount + (Number(m.replyCount) === 1 ? ' reply' : ' replies') : 'No replies yet' %></span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
       <% } %>
     </div>
   </main>
