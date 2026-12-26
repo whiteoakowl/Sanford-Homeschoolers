@@ -19615,7 +19615,7 @@ main.admin-main .print-header.annual-calendar-print-header .print-header-sub { d
 }
 .cfe-tool .icon { width: 0.95rem; height: 0.95rem; }
 .cfe-tool:hover { background: rgba(255, 255, 255, 0.2); }
-.cfe-tool-danger:hover { background: #dc2626; }
+.cfe-tool-danger:hover { background: var(--red); }
 .cfe-tool-drag { cursor: grab; touch-action: none; }
 .cfe-field-badge { position: absolute; top: 0.4rem; right: 0.6rem; }
 .cfe-field.homepage-builder-block-dragging { opacity: 0.7; border-color: #2563eb; border-style: dashed; }
@@ -20809,3 +20809,12 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
 .approvals-side-list > summary { cursor: pointer; }
 .approvals-side-list[open] > summary { margin-bottom: 0.5rem; }
 .approvals-side-list .roster-action-btn-danger { margin-bottom: 0.75rem; }
+
+/* Security audit: Main Admin -> Settings -> Error Log */
+.error-log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.error-log-item { border: 1px solid var(--border, #d9d9d9); border-radius: 8px; background: var(--card-bg, #fff); }
+.error-log-item summary { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; cursor: pointer; }
+.error-log-when { font-weight: 600; white-space: nowrap; }
+.error-log-where { color: var(--text-muted, #555); overflow-wrap: anywhere; }
+.error-log-message { flex-basis: 100%; overflow-wrap: anywhere; }
+.error-log-detail { margin: 0; padding: 10px 12px; border-top: 1px solid var(--border, #d9d9d9); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }

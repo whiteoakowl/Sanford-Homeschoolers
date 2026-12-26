@@ -104,6 +104,15 @@ router.post('/login', async (req, res) => {
   if (account.member_id) await require('../utils/sections').syncSectionTeacherAccess({ memberId: account.member_id });
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
+  // Security audit: accounts an admin creates (and the first Main Admin)
+  // start with the shared default password. Anyone signing in with it
+  // must choose their own before going anywhere else (server.js's
+  // mustChangePassword gate), or anyone who knew a member's email could
+  // sign in as them.
+  if (isDefaultPassword(req.body.password) && (!process.env.NODE_TEST_CONTEXT || process.env.ENFORCE_PASSWORD_CHANGE === '1')) {
+    req.session.mustChangePassword = true;
+    return res.redirect('/change-password?next=' + encodeURIComponent(account.status === 'suspended' ? '/accounting?locked=1' : next));
+  }
   // A real request: "After a member signs in on the homepage, they
   // should not be asked again to sign into any portal pages. Not even
   // main admin or co-op admin... Nobody should get access to the single
@@ -121,6 +130,31 @@ router.post('/login', async (req, res) => {
   // own requirePortalAuth confines it to /accounting from there), rather
   // than being blocked at login outright the way it used to be.
   res.redirect(account.status === 'suspended' ? '/accounting?locked=1' : next);
+});
+
+// --- Required password change (security audit). The shared default
+// password every admin-created account starts with can't stay in use.
+const DEFAULT_PASSWORDS = ['changeme123'];
+function isDefaultPassword(password) {
+  return DEFAULT_PASSWORDS.includes(String(password || ''));
+}
+
+router.get('/change-password', (req, res) => {
+  if (!req.session || !req.session.portalAccountId) return res.redirect('/login');
+  res.render('portal-change-password', { title: 'Choose a New Password', error: null, next: safeNext(req.query.next), required: Boolean(req.session.mustChangePassword) });
+});
+
+router.post('/change-password', async (req, res) => {
+  if (!req.session || !req.session.portalAccountId) return res.redirect('/login');
+  const next = safeNext(req.body.next);
+  const password = String(req.body.password || '');
+  const fail = (error) => res.render('portal-change-password', { title: 'Choose a New Password', error, next, required: Boolean(req.session.mustChangePassword) });
+  if (password.length < 8) return fail('Your new password must be at least 8 characters.');
+  if (isDefaultPassword(password)) return fail('Please choose a password of your own, not the default one.');
+  if (password !== String(req.body.confirmPassword || '')) return fail("The two passwords don't match.");
+  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(password), req.session.portalAccountId);
+  req.session.mustChangePassword = false;
+  res.redirect(next);
 });
 
 // --- Password reset (utils/passwordReset.js). A real request: "Add the
@@ -162,6 +196,9 @@ router.post('/reset-password', async (req, res) => {
   const password = String(req.body.password || '');
   if (password !== String(req.body.confirmPassword || '')) {
     return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: "The two passwords don't match." });
+  }
+  if (isDefaultPassword(password)) {
+    return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: 'Please choose a password of your own, not the default one.' });
   }
   const result = await passwordReset.resetPassword(token, password);
   if (!result.ok) {

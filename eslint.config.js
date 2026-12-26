@@ -97,7 +97,8 @@ module.exports = [
     // site-render.js is dual-environment like name-tag-render-core.js:
     // the site editor loads it with <script> and the public site routes
     // require() it (utils/siteBuilder.js), so both renderers are one file.
-    files: ['public/js/site-render.js'],
+    // coop-id-templates.js is shared the same way (browser + server).
+    files: ['public/js/site-render.js', 'public/js/coop-id-templates.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',

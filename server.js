@@ -497,6 +497,17 @@ app.use(
 // "Log In" or "My Portals") without every route computing it itself.
 // Completely independent of the single shared Admin session below.
 app.use(loadPortalSession);
+// Security audit: someone who signed in with the shared default password
+// (routes/portal-auth.js) must choose their own before anything else.
+// Node's test runner (NODE_TEST_CONTEXT) skips it - hundreds of tests
+// sign in as the seeded Main Admin - unless a test turns it back on.
+const SKIP_PASSWORD_GATE = Boolean(process.env.NODE_TEST_CONTEXT) && process.env.ENFORCE_PASSWORD_CHANGE !== '1';
+app.use((req, res, next) => {
+  if (SKIP_PASSWORD_GATE) return next();
+  if (!req.session || !req.session.mustChangePassword || !req.session.portalAccountId) return next();
+  if (/^\/(change-password|logout|login)(\/|$)/.test(req.path)) return next();
+  return res.redirect('/change-password');
+});
 // Family School Management usage analytics: counts page visits only.
 app.use(['/parent', '/student'], require('./utils/featureUsage').trackUsage);
 app.use(require('./middleware/archivedSemesterRedirect'));

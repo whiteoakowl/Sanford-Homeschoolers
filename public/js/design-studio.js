@@ -1072,7 +1072,7 @@
     },
     {
       name: 'Minimal',
-      build(t, W, H) {
+      build(t, W, _H) {
         const [s1, s2] = secondaryFields();
         const els = [
           txt(doc.primaryField, 20, 50, W - 40, 50, 32, { fontFamily: 'Raleway', bold: true, color: '#1c2530', letterSpacing: 1 }),
@@ -1103,7 +1103,7 @@
     },
     {
       name: 'Banner',
-      build(t, W, H) {
+      build(t, W, _H) {
         const [s1, s2] = secondaryFields();
         const logo = logoImage();
         const els = [rect(0, 0, W, 54, t.primary)];
