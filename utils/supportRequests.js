@@ -85,11 +85,51 @@ async function createRequest({ typeKey, subject, message, memberId, accountId, e
   return info.lastInsertRowid;
 }
 
-async function createContactMessage({ name, email, phone, topic, message }) {
+async function createContactMessage({ name, email, phone, topic, message, spamReason = null }) {
   const info = await db
-    .prepare("INSERT INTO support_requests (request_type, subject, message, contact_name, contact_email, contact_phone) VALUES ('contact', ?, ?, ?, ?, ?)")
-    .run(topic, message, name, email, phone || null);
+    .prepare("INSERT INTO support_requests (request_type, subject, message, contact_name, contact_email, contact_phone, spam_reason) VALUES ('contact', ?, ?, ?, ?, ?, ?)")
+    .run(topic, message, name, email, phone || null, spamReason);
   return info.lastInsertRowid;
+}
+
+// The same message text already came in during the last week (robots
+// send one message over and over, often from different "names").
+async function isRepeatContactMessage(message) {
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+  const row = await db
+    .prepare("SELECT 1 FROM support_requests WHERE request_type = 'contact' AND message = ? AND submitted_at >= ? LIMIT 1")
+    .get(message, since);
+  return Boolean(row);
+}
+
+// Contact Messages' Spam list: "Not spam" moves a message back to the
+// inbox (it is not emailed again); "Delete all spam" empties the list.
+async function markNotSpam(ids, typeKey) {
+  let n = 0;
+  for (const id of ids) {
+    const info = await db.prepare('UPDATE support_requests SET spam_reason = NULL WHERE id = ? AND request_type = ? AND spam_reason IS NOT NULL').run(id, typeKey);
+    n += info.changes || 0;
+  }
+  return n;
+}
+
+async function markSpam(ids, typeKey) {
+  let n = 0;
+  for (const id of ids) {
+    const info = await db.prepare("UPDATE support_requests SET spam_reason = 'Marked as spam by an admin' WHERE id = ? AND request_type = ? AND spam_reason IS NULL").run(id, typeKey);
+    n += info.changes || 0;
+  }
+  return n;
+}
+
+async function deleteAllSpam(typeKey) {
+  const info = await db.prepare('DELETE FROM support_requests WHERE request_type = ? AND spam_reason IS NOT NULL').run(typeKey);
+  return info.changes || 0;
+}
+
+async function spamCount(typeKey) {
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM support_requests WHERE request_type = ? AND spam_reason IS NOT NULL').get(typeKey);
+  return Number(row ? row.n : 0);
 }
 
 function parseExtraAnswers(raw) {
@@ -112,6 +152,8 @@ async function listRequests(typeKey, status = 'all') {
      LEFT JOIN member_accounts ca ON ca.id = r.completed_by_account_id
      LEFT JOIN members cb ON cb.id = ca.member_id
      WHERE r.request_type = ?`;
+  // The Spam list shows only spam; every other view leaves it out.
+  sql += status === 'spam' ? ' AND r.spam_reason IS NOT NULL' : ' AND r.spam_reason IS NULL';
   if (status === 'open') sql += ' AND r.completed_at IS NULL';
   else if (status === 'completed') sql += ' AND r.completed_at IS NOT NULL';
   sql += ' ORDER BY (r.completed_at IS NOT NULL), r.submitted_at DESC, r.id DESC';
@@ -145,7 +187,7 @@ async function markRead(ids, typeKey, accountId) {
 // Open (not yet completed) entries of one type - Main Admin home's
 // Pending Requests card counts Family Help Requests this way.
 async function openCount(typeKey) {
-  const row = await db.prepare('SELECT COUNT(*) AS n FROM support_requests WHERE request_type = ? AND completed_at IS NULL').get(typeKey);
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM support_requests WHERE request_type = ? AND completed_at IS NULL AND spam_reason IS NULL').get(typeKey);
   return Number(row ? row.n : 0);
 }
 
@@ -162,6 +204,11 @@ module.exports = {
   markRead,
   deleteRequests,
   createContactMessage,
+  isRepeatContactMessage,
+  markNotSpam,
+  markSpam,
+  deleteAllSpam,
+  spamCount,
   REQUEST_TYPES,
   typeByKey,
   typeBySystemKey,

@@ -8,12 +8,28 @@
   <main id="main-content" tabindex="-1" class="form-wrap">
     <div class="kiosk-header">
       <img class="form-logo" src="/img/logo.png" alt="Sanford Homeschoolers" />
-      <h1>Registration Submitted</h1>
+      <h1><%= title %></h1>
     </div>
     <div class="form-outer-panel">
+      <%# Spam protection (utils/spamGuard.js): a family confirms their email
+          before the request reaches the admins. %>
+      <% if (typeof confirmFailed !== 'undefined' && confirmFailed) { %>
+      <p><svg class="icon" style="width:2.5rem;height:2.5rem;color:var(--brand);"><use href="#icon-info-circle"/></svg></p>
+      <h2>This link isn't valid</h2>
+      <p class="hint">The confirmation link is wrong or has already been used. If you already confirmed your email, your request is with our admins. Otherwise, please contact us.</p>
+      <% } else if (typeof confirmed !== 'undefined' && confirmed) { %>
+      <p><svg class="icon" style="width:2.5rem;height:2.5rem;color:var(--brand);"><use href="#icon-check-circle"/></svg></p>
+      <h2>Thank you - your email is confirmed!</h2>
+      <p class="hint">Your membership request is now with our admins. You'll get an email once it has been reviewed, and you'll be able to log in after it's approved.</p>
+      <% } else if (typeof checkEmail !== 'undefined' && checkEmail) { %>
+      <p><svg class="icon" style="width:2.5rem;height:2.5rem;color:var(--brand);"><use href="#icon-mail"/></svg></p>
+      <h2>One more step: check your email</h2>
+      <p class="hint">We sent a confirmation link to <strong><%= typeof email !== 'undefined' && email ? email : 'your email address' %></strong>. Please click it so our admins can review your request. If you don't see it in a few minutes, check your spam or junk folder.</p>
+      <% } else { %>
       <p><svg class="icon" style="width:2.5rem;height:2.5rem;color:var(--brand);"><use href="#icon-check-circle"/></svg></p>
       <h2>Thanks for registering!</h2>
       <p class="hint">An administrator will review your registration and grant you access. You'll be able to log in once your account has been approved.</p>
+      <% } %>
       <% if (typeof childLoginCount !== 'undefined' && childLoginCount > 0) { %>
         <p class="hint"><%= childLoginCount %> student login<%= childLoginCount === 1 ? '' : 's' %> <%= childLoginCount === 1 ? 'was' : 'were' %> also submitted for approval.</p>
       <% } %>

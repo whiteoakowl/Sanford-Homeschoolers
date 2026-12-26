@@ -48,7 +48,7 @@ function registration(email, firstName) {
 }
 
 test('a membership request is hidden everywhere and cannot log in until approved', async () => {
-  const reg = await request(app).post('/register').type('form').send(registration('pending.family@example.com', 'Penny'));
+  const reg = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration('pending.family@example.com', 'Penny'));
   assert.match(reg.text, /Registration Submitted/);
   const member = await db.prepare("SELECT * FROM members WHERE email = 'pending.family@example.com'").get();
   assert.equal(Number(member.active), 0);
@@ -84,9 +84,18 @@ test('a membership request is hidden everywhere and cannot log in until approved
 });
 
 test('a request with a very long name keeps Approve, Deny and Delete on screen, and Deny works', async () => {
-  await request(app).post('/register').type('form').send({ ...registration('spam@example.com', SPAM) });
+  await request(app).post('/register').type('form').send({ _fg: '5000' }).send({ ...registration('spam@example.com', SPAM) });
   const cookie = await adminCookie();
-  const page = await request(app).get('/main-admin/members?tab=approvals').set('Cookie', cookie);
+  // The web link in the name puts it in Spam (utils/spamGuard.js); "Not
+  // spam" moves it to the review list, where the long name must not push
+  // the buttons off screen.
+  const spamRow = await db.prepare("SELECT id, spam_reason FROM member_accounts WHERE email = 'spam@example.com'").get();
+  assert.match(spamRow.spam_reason, /Web link in the name/);
+  let page = await request(app).get('/main-admin/members?tab=approvals').set('Cookie', cookie);
+  assert.match(page.text, /Spam \(1\)/);
+  const csrf0 = /name="csrf-token" content="([^"]*)"/.exec(page.text)[1];
+  await request(app).post(`/main-admin/members/approvals/${spamRow.id}/not-spam`).set('Cookie', cookie).type('form').send({ _csrf: csrf0 });
+  page = await request(app).get('/main-admin/members?tab=approvals').set('Cookie', cookie);
   assert.match(page.text, /class="roster-table condensed-table approvals-table"/);
   assert.match(page.text, /data-label="Primary Parent"/);
   const account = await db.prepare("SELECT id FROM member_accounts WHERE email = 'spam@example.com'").get();

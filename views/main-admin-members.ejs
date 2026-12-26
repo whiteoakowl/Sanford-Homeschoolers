@@ -593,6 +593,81 @@
           </table>
         </div>
       <% } %>
+      <%# Spam protection (utils/spamGuard.js). A family's request reaches the
+          list above once they click the link emailed to them; anything the
+          robot and spam checks caught waits in Spam instead. %>
+      <% var unconfirmedList = typeof unconfirmed !== 'undefined' ? unconfirmed : []; var spamList = typeof spamRequests !== 'undefined' ? spamRequests : []; %>
+      <details class="approvals-side-list">
+        <summary><strong>Waiting for email confirmation (<%= unconfirmedList.length %>)</strong></summary>
+        <p class="hint">These families haven't clicked the confirmation link we emailed them yet. Robots using fake emails never do. Use <strong>Confirm</strong> if you know the family is real.</p>
+        <% if (unconfirmedList.length === 0) { %>
+          <p class="roster-empty">Nobody is waiting.</p>
+        <% } else { %>
+        <div class="roster-scroll">
+          <table class="roster-table condensed-table approvals-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Requested</th><th></th></tr></thead>
+            <tbody>
+              <% unconfirmedList.forEach(function(p) { %>
+                <tr>
+                  <td class="roster-name-col" data-label="Name"><a href="/main-admin/members/<%= p.memberId %>/edit"><%= p.primaryParentName %></a></td>
+                  <td data-label="Email"><%= p.email %></td>
+                  <td data-label="Requested"><%= p.requestedAtLabel %></td>
+                  <td class="actions-cell">
+                    <div class="actions-btn-row">
+                      <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/not-spam" class="inline-block-form">
+                        <button type="submit" class="icon-btn" aria-label="Confirm <%= p.primaryParentName %>'s request" title="Confirm"><svg class="icon"><use href="#icon-check"/></svg></button>
+                      </form>
+                      <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/resend-confirmation" class="inline-block-form">
+                        <button type="submit" class="icon-btn" aria-label="Email <%= p.primaryParentName %> the confirmation link again" title="Resend email"><svg class="icon"><use href="#icon-mail"/></svg></button>
+                      </form>
+                      <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/mark-spam" class="inline-block-form">
+                        <button type="submit" class="icon-btn icon-btn-danger" aria-label="Move <%= p.primaryParentName %>'s request to Spam" title="Spam"><svg class="icon"><use href="#icon-x-circle"/></svg></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </details>
+      <details class="approvals-side-list">
+        <summary><strong>Spam (<%= spamList.length %>)</strong></summary>
+        <p class="hint">Requests the robot and spam checks caught. No emails were sent for these. Use <strong>Not Spam</strong> to move a real family to Membership Requests.</p>
+        <% if (spamList.length === 0) { %>
+          <p class="roster-empty">No spam caught.</p>
+        <% } else { %>
+        <form method="POST" action="/main-admin/members/approvals/spam/delete-all" class="inline-block-form" data-confirm="Delete all <%= spamList.length %> spam request<%= spamList.length === 1 ? '' : 's' %> and the people they added? This cannot be undone.">
+          <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete All Spam</button>
+        </form>
+        <div class="roster-scroll">
+          <table class="roster-table condensed-table approvals-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Why</th><th>Requested</th><th></th></tr></thead>
+            <tbody>
+              <% spamList.forEach(function(p) { %>
+                <tr>
+                  <td class="roster-name-col" data-label="Name"><a href="/main-admin/members/<%= p.memberId %>/edit"><%= p.primaryParentName %></a></td>
+                  <td data-label="Email"><%= p.email %></td>
+                  <td data-label="Why"><%= p.spamReason %></td>
+                  <td data-label="Requested"><%= p.requestedAtLabel %></td>
+                  <td class="actions-cell">
+                    <div class="actions-btn-row">
+                      <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/not-spam" class="inline-block-form">
+                        <button type="submit" class="icon-btn" aria-label="<%= p.primaryParentName %> is not spam" title="Not spam"><svg class="icon"><use href="#icon-check"/></svg></button>
+                      </form>
+                      <form method="POST" action="/main-admin/members/approvals/<%= p.accountId %>/purge" class="inline-block-form" data-confirm="Delete this spam request and the people it added? This cannot be undone.">
+                        <button type="submit" class="icon-btn icon-btn-danger" aria-label="Delete spam request from <%= p.primaryParentName %>" title="Delete"><svg class="icon"><use href="#icon-trash"/></svg></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </details>
     <% } else if (activeTab === 'locked') { %>
       <%# A real request: "add a subpage called locked. be able to lock
           members and they won't be able to log in, unless to see and

@@ -75,10 +75,10 @@ test('Members > Settings > Refund Policy: typed text and an uploaded file, then 
 
   // Must be checked to submit.
   const before = Number((await db.prepare('SELECT COUNT(*) AS c FROM member_accounts').get()).c);
-  const rejected = await request(app).post('/register').type('form').send(registration());
+  const rejected = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration());
   assert.match(rejected.text, /agree to the Refund Policy/);
   assert.equal(Number((await db.prepare('SELECT COUNT(*) AS c FROM member_accounts').get()).c), before);
-  const ok = await request(app).post('/register').type('form').send(registration({ refundPolicyRead: '1' }));
+  const ok = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration({ refundPolicyRead: '1' }));
   assert.ok(ok.status === 302 || ok.status === 200);
   assert.ok(Number((await db.prepare('SELECT COUNT(*) AS c FROM member_accounts').get()).c) > before);
 

@@ -20803,3 +20803,9 @@ button.portal-picker-card { width: 100%; font: inherit; color: inherit; cursor: 
 .absence-date-row:first-child .absence-date-remove { visibility: hidden; }
 .absence-add-date { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .absence-add-date .icon { width: 1rem; height: 1rem; }
+
+/* Membership Requests: Waiting for email confirmation and Spam lists (utils/spamGuard.js). */
+.approvals-side-list { margin-top: 1.25rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; background: #fff; }
+.approvals-side-list > summary { cursor: pointer; }
+.approvals-side-list[open] > summary { margin-bottom: 0.5rem; }
+.approvals-side-list .roster-action-btn-danger { margin-bottom: 0.75rem; }

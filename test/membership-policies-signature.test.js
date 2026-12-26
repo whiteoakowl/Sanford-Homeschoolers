@@ -73,13 +73,13 @@ test('membership policies are initialed, the form is signed, and admins can read
   assert.match(form.text, /Great Vibes/);
 
   // Every policy has to be checked, and the form signed.
-  const oneChecked = await request(app).post('/register').type('form').send(registration({ membershipPolicyIds: [String(ids[0])] }));
+  const oneChecked = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration({ membershipPolicyIds: [String(ids[0])] }));
   assert.match(oneChecked.text, /check every policy/);
-  const unsigned = await request(app).post('/register').type('form').send(registration({ membershipPolicyIds: ids.map(String), signatureName: '' }));
+  const unsigned = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration({ membershipPolicyIds: ids.map(String), signatureName: '' }));
   assert.match(unsigned.text, /type your full name/);
   assert.equal(await db.prepare("SELECT id FROM member_accounts WHERE email = 'paige.policy@example.com'").get(), undefined);
 
-  const ok = await request(app).post('/register').type('form').send(registration({ membershipPolicyIds: ids.map(String) }));
+  const ok = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration({ membershipPolicyIds: ids.map(String) }));
   assert.equal(ok.status, 200);
   const account = await db.prepare("SELECT member_id FROM member_accounts WHERE email = 'paige.policy@example.com'").get();
   const agreement = await db.prepare('SELECT * FROM membership_policy_agreements WHERE member_id = ?').get(account.member_id);

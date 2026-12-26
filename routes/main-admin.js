@@ -68,7 +68,7 @@ router.get('/', async (req, res) => {
     directoryRequests,
     classifiedsRequests,
   ] = await Promise.all([
-    db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'pending'").get(),
+    db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'pending' AND email_confirmed_at IS NOT NULL AND spam_reason IS NULL").get(),
     db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'active'").get(),
     require('../utils/memberCounts').memberCounts(),
     events.listEvents({ approvalStatus: 'pending' }),

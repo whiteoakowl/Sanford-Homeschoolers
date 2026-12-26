@@ -139,7 +139,7 @@ test('a self-registered parent through /register saves a submitted custom field 
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send({
+    .send({ _fg: '5000' }).send({
       firstName: 'Custom',
       lastName: 'Registrant',
       email: 'custom.registrant@example.com',
@@ -231,7 +231,7 @@ test('a self-registered parent through /register saves a submitted General field
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send({
+    .send({ _fg: '5000' }).send({
       firstName: 'General',
       lastName: 'Registrant',
       email: 'general.registrant@example.com',

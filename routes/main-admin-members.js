@@ -319,6 +319,10 @@ router.get('/', async (req, res) => {
       title: 'Members',
       activeTab,
       pending: await membershipApprovals.listPendingRequests(),
+      // Spam protection (utils/spamGuard.js): requests waiting for the
+      // applicant's email confirmation, and requests caught as spam.
+      unconfirmed: await membershipApprovals.listPendingRequests('unconfirmed'),
+      spamRequests: await membershipApprovals.listPendingRequests('spam'),
       // Each applicant's answers to Members > Membership Form's questions.
       applicationForm: await require('../utils/membershipApplicationForm').getForm(),
       applicationSubmissionIds: await require('../utils/membershipApplicationForm').submissionIdsByMember(),
@@ -821,6 +825,36 @@ router.post('/approvals/:accountId/deny', async (req, res) => {
 router.post('/approvals/:accountId/delete', async (req, res) => {
   const account = await membershipApprovals.deleteRequest(parseInt(req.params.accountId, 10));
   res.redirect('/main-admin/members?tab=approvals&notice=' + encodeURIComponent(account ? `${account.memberName}'s request deleted.` : 'Request deleted.'));
+});
+
+// Spam protection (utils/spamGuard.js) - the Waiting for Email
+// Confirmation and Spam lists under Membership Requests.
+const approvalsBack = (notice) => '/main-admin/members?tab=approvals&notice=' + encodeURIComponent(notice);
+
+router.post('/approvals/:accountId/not-spam', async (req, res) => {
+  await membershipApprovals.markRequestConfirmed(parseInt(req.params.accountId, 10));
+  res.redirect(approvalsBack('Moved to Membership Requests.'));
+});
+
+router.post('/approvals/:accountId/mark-spam', async (req, res) => {
+  const ids = await membershipApprovals.requestAccountIds(parseInt(req.params.accountId, 10));
+  await membershipApprovals.markRequestSpam(ids, 'Marked as spam by an admin');
+  res.redirect(approvalsBack('Moved to Spam.'));
+});
+
+router.post('/approvals/:accountId/resend-confirmation', async (req, res) => {
+  const sent = await membershipApprovals.sendConfirmationEmail(parseInt(req.params.accountId, 10), req);
+  res.redirect(approvalsBack(sent ? 'Confirmation email sent again.' : 'The email could not be sent. Use Confirm to move the request to Membership Requests yourself.'));
+});
+
+router.post('/approvals/:accountId/purge', async (req, res) => {
+  await membershipApprovals.purgeSpamRequest(parseInt(req.params.accountId, 10));
+  res.redirect(approvalsBack('Request deleted.'));
+});
+
+router.post('/approvals/spam/delete-all', async (req, res) => {
+  const n = await membershipApprovals.purgeAllSpamRequests();
+  res.redirect(approvalsBack(`Deleted ${n} spam request${n === 1 ? '' : 's'}.`));
 });
 
 router.post('/settings/letters/:kind', async (req, res) => {
