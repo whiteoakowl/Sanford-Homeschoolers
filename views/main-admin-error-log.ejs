@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/main-admin/settings">&larr; Back to Settings</a></p>
+    <h1>Error Log</h1>
+    <%# Security audit (error monitoring): errors utils/logger.js saved. %>
+    <p class="hint">Problems the website ran into, newest first. The email addresses under Text/Email Notifications &gt; Website &amp; account information get at most one alert an hour while errors are happening. The last 500 are kept.</p>
+    <% if (cleared) { %><div class="alert alert-success">The error log was cleared.</div><% } %>
+    <% if (!errors.length) { %>
+      <p class="empty-state">No errors have been recorded.</p>
+    <% } else { %>
+      <form method="POST" action="/main-admin/settings/error-log/clear" class="no-print">
+        <button type="submit" class="btn-secondary" data-confirm="Clear every entry from the error log?">Clear Log</button>
+      </form>
+      <div class="error-log-list">
+        <% errors.forEach(function (e) { %>
+          <details class="error-log-item">
+            <summary>
+              <span class="error-log-when"><%= formatTimestamp(e.created_at) %></span>
+              <span class="error-log-where"><%= e.context %></span>
+              <span class="error-log-message"><%= e.message %></span>
+            </summary>
+            <% if (e.detail) { %><pre class="error-log-detail"><%= e.detail %></pre><% } %>
+          </details>
+        <% }) %>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

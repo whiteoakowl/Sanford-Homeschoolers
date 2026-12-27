@@ -31,6 +31,10 @@ test.after(() => {
 
 const { hashPassword } = require('../utils/portalAuth');
 
+function extractCsrf(html) {
+  return /name="csrf-token" content="([^"]*)"/.exec(html)[1];
+}
+
 async function newAccount(email) {
   const code = await generateMemberCode();
   const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Install Offer Parent', ?, ?, 'parent', 1) RETURNING id").get(code, code)).id;
@@ -76,3 +80,27 @@ test('pwa.js builds the Get the App popup from the meta tag', () => {
   assert.match(js, /Add to Home Screen/);
   assert.match(js, /\/portal\/install-app/);
 });
+
+test('with a forced password change, the offer waits until the new password is set', async () => {
+  process.env.ENFORCE_PASSWORD_CHANGE = '1';
+  try {
+    const code = await generateMemberCode();
+    const memberId = (await db.prepare("INSERT INTO members (name, barcode, member_code, member_type, active) VALUES ('Default Pw Parent', ?, ?, 'parent', 1) RETURNING id").get(code, code)).id;
+    await db.prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, approved_at) VALUES (?, 'install-offer-default@example.com', ?, 'active', now_text())").run(memberId, hashPassword('changeme123'));
+    const res = await request(app).post('/login').type('form').send({ email: 'install-offer-default@example.com', password: 'changeme123', next: '/parent' });
+    assert.match(res.headers.location, /^\/change-password/);
+    const cookie = res.headers['set-cookie'];
+    const pw = await request(app).get(res.headers.location).set('Cookie', cookie).set('Accept', 'text/html');
+    assert.equal(pw.status, 200);
+    assert.doesNotMatch(pw.text, OFFER);
+    const csrf = extractCsrf(pw.text);
+    const done = await request(app).post('/change-password').set('Cookie', cookie).type('form').send({ password: 'brandnewpass1', confirmPassword: 'brandnewpass1', next: '/parent', _csrf: csrf });
+    assert.equal(done.status, 302);
+    const home = await request(app).get('/parent').set('Cookie', cookie).set('Accept', 'text/html');
+    assert.equal(home.status, 200);
+    assert.match(home.text, OFFER);
+  } finally {
+    delete process.env.ENFORCE_PASSWORD_CHANGE;
+  }
+});
+

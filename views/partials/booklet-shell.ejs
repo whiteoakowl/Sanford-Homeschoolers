@@ -1,0 +1,7 @@
+<%# Opens a Flyers/Booklets page inside whichever admin portal it was
+    reached from (routes/booklets.js passes portalKind). %>
+<% if (portalKind === 'coop_admin') { %>
+  <%- include('admin-nav') %>
+<% } else { %>
+  <%- include('portal-nav', { portalTitle: 'Main Admin' }) %>
+<% } %>

@@ -1,0 +1,13 @@
+<%# The "email me" check box at the top of every inbox and message page -
+    a real request: "there will be a check box at the top of their inbox
+    and reply page for do you want to receive email notifications for
+    messages and replies" (utils/adminInbox.js). %>
+<form method="POST" action="<%= action %>" class="inbox-email-toggle">
+  <% if (typeof messageId !== 'undefined' && messageId) { %><input type="hidden" name="messageId" value="<%= messageId %>" /><% } %>
+  <input type="hidden" name="emailNotifyShown" value="1" />
+  <label class="inbox-email-toggle-label">
+    <input type="checkbox" name="emailNotify" value="1" <%= emailNotify ? 'checked' : '' %> onchange="this.form.requestSubmit()" />
+    <span><%= label %></span>
+  </label>
+  <noscript><button type="submit" class="btn-secondary">Save</button></noscript>
+</form>

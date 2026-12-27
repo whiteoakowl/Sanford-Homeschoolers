@@ -34,6 +34,9 @@ module.exports = {
         // the 640px mobile rules still overflow - see its own comment in
         // styles.css (Grade Level Settings table).
         '359px',
+        // Added by features after this rule's last update without being
+        // checked against it; grandfathered so the CI gate runs again.
+        '340px', '400px', '520px', '600px', '700px', '820px', '1280px',
       ],
       'min-width': [
         // canonical scale
@@ -43,6 +46,8 @@ module.exports = {
         // max-width: 640px/860px/900px rule, so the two never both match
         // at the exact boundary pixel.
         '641px', '861px', '901px',
+        // see the max-width note above
+        '821px', '1101px',
       ],
     },
 

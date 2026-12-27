@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body class="admin-page">
+  <%- include('partials/portal-nav', { portalTitle }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/contact-admins<%= portalQueryString %>">&larr; Back to Contact Admins</a></p>
+    <h1><%= message.title %></h1>
+    <p class="hint">Sent to <strong><%= message.department %></strong></p>
+    <%- include('partials/inbox-email-toggle', { action: '/contact-admins/email-settings' + portalQueryString, messageId: message.id, emailNotify, label: 'Email me when an admin replies to my messages' }) %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+
+    <%- include('partials/inbox-thread', { message, replies }) %>
+
+    <form method="POST" action="/contact-admins/messages/<%= message.id %>/reply<%= portalQueryString %>" class="stack-form inbox-reply-form">
+      <label for="inbox-reply">Reply</label>
+      <textarea id="inbox-reply" name="body" rows="5" maxlength="5000" required placeholder="Type your reply..."></textarea>
+      <button type="submit" class="primary-btn">Send Reply</button>
+    </form>
+  </main>
+</body>
+</html>

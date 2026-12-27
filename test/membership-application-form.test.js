@@ -85,12 +85,12 @@ test('Members > Membership Form: edit the application in the form builder, famil
   assert.match(reg.text, new RegExp(`name="field_${fieldId}"`));
 
   // Required question must be answered.
-  const missing = await request(app).post('/register').type('form').send(registration());
+  const missing = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration());
   assert.equal(missing.status, 200);
   assert.match(missing.text, /alert-error/);
   assert.equal(await db.prepare("SELECT id FROM member_accounts WHERE email = 'mae.member@example.com'").get(), undefined);
 
-  const ok = await request(app).post('/register').type('form').send(registration({ [`field_${fieldId}`]: 'A friend at the park' }));
+  const ok = await request(app).post('/register').type('form').send({ _fg: '5000' }).send(registration({ [`field_${fieldId}`]: 'A friend at the park' }));
   assert.equal(ok.status, 200);
   const account = await db.prepare("SELECT id, member_id FROM member_accounts WHERE email = 'mae.member@example.com'").get();
   assert.ok(account);

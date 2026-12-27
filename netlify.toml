@@ -20,7 +20,11 @@
 # directory that doesn't persist between invocations.
 
 [build]
-  command = "npm install"
+  # Security audit (reliable deployment): `npm ci` installs exactly the
+  # package versions in package-lock.json - the ones the tests passed
+  # with - instead of whatever newer versions `npm install` may pick up,
+  # and fails the deploy if the lockfile is out of step.
+  command = "npm ci"
   publish = "public"
 
 [build.environment]

@@ -107,11 +107,11 @@ test('Main Admin loads the Sanford Homeschoolers pages into the draft; once publ
   assert.match(contact.text, /action="\/contact\/send"/);
 
   // A visitor sends a message; it lands in Main Admin and notifies admins.
-  const sent = await request(app).post('/contact/send').type('form').send({ back: '/contact', name: 'Casey Visitor', email: 'casey@example.com', phone: '555-0100', topic: 'Co-op Classes', message: 'Do you have room for a 7 year old?' });
+  const sent = await request(app).post('/contact/send').type('form').send({ _fg: '5000' }).send({ back: '/contact', name: 'Casey Visitor', email: 'casey@example.com', phone: '555-0100', topic: 'Co-op Classes', message: 'Do you have room for a 7 year old?' });
   assert.equal(sent.status, 303);
   assert.equal(sent.headers.location, '/contact?sent=1#contact-form');
   assert.match((await request(app).get('/contact?sent=1')).text, /Your message was sent/);
-  const bot = await request(app).post('/contact/send').type('form').send({ back: '/contact', name: 'Bot', email: 'bot@example.com', message: 'spam', website: 'http://spam' });
+  const bot = await request(app).post('/contact/send').type('form').send({ _fg: '5000' }).send({ back: '/contact', name: 'Bot', email: 'bot@example.com', message: 'spam', website: 'http://spam' });
   assert.equal(bot.status, 303);
   const rows = await db.prepare("SELECT * FROM support_requests WHERE request_type = 'contact'").all();
   assert.equal(rows.length, 1, 'the honeypot drops bot messages');

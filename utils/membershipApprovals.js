@@ -19,15 +19,26 @@ const { formatFriendlyTimestamp } = require('./dates');
 // still surface under the family's primary parent, the person who
 // actually filled out the request), falling back to the account
 // holder's own name for a family with no primary parent flagged yet.
-async function listPendingRequests() {
+//
+// Spam protection (utils/spamGuard.js): the review queue only holds
+// requests whose applicant clicked the emailed confirmation link and that
+// didn't look like spam. listUnconfirmedRequests/listSpamRequests are the
+// two side lists under it.
+const REQUEST_FILTERS = {
+  ready: 'ma.email_confirmed_at IS NOT NULL AND ma.spam_reason IS NULL',
+  unconfirmed: 'ma.email_confirmed_at IS NULL AND ma.spam_reason IS NULL',
+  spam: 'ma.spam_reason IS NOT NULL',
+};
+
+async function listPendingRequests(filter = 'ready') {
   const rows = await db
     .prepare(
-      `SELECT ma.id AS "accountId", ma.email, ma.created_at, m.id AS "memberId", m.name AS "memberName", m.family_id AS "familyId",
+      `SELECT ma.id AS "accountId", ma.email, ma.created_at, ma.spam_reason AS "spamReason", m.id AS "memberId", m.name AS "memberName", m.family_id AS "familyId",
               f.name AS "familyName"
        FROM member_accounts ma
        JOIN members m ON m.id = ma.member_id
        LEFT JOIN families f ON f.id = m.family_id
-       WHERE ma.status = 'pending'
+       WHERE ma.status = 'pending' AND ${REQUEST_FILTERS[filter] || REQUEST_FILTERS.ready}
        ORDER BY ma.created_at ASC`
     )
     .all();
@@ -198,8 +209,125 @@ async function deleteRequest(accountId) {
   return account;
 }
 
+// --- Email confirmation and spam (utils/spamGuard.js) ---
+
+const crypto = require('crypto');
+const hashToken = (token) => crypto.createHash('sha256').update(String(token || '')).digest('hex');
+
+// Every still-pending login the same request created (the parent's, plus
+// any other parent or child login on the same form): same family.
+async function requestAccountIds(accountId) {
+  const rows = await db
+    .prepare(
+      `SELECT ma.id FROM member_accounts ma JOIN members m ON m.id = ma.member_id
+       WHERE ma.status = 'pending' AND (ma.id = ? OR (m.family_id IS NOT NULL AND m.family_id = (SELECT m2.family_id FROM member_accounts a2 JOIN members m2 ON m2.id = a2.member_id WHERE a2.id = ?)))`
+    )
+    .all(accountId, accountId);
+  return rows.map((r) => r.id);
+}
+
+function siteOrigin(req) {
+  const base = (process.env.SITE_URL || process.env.URL || '').replace(/\/+$/, '');
+  return base || `${req.protocol}://${req.get('host')}`;
+}
+
+// Emails the applicant a link that puts their request in front of the
+// admins. Returns true when the email went out. A new link replaces any
+// earlier one.
+async function sendConfirmationEmail(accountId, req) {
+  const account = await db.prepare('SELECT ma.*, m.name AS "memberName" FROM member_accounts ma JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(accountId);
+  if (!account || !account.email) return false;
+  const token = crypto.randomBytes(32).toString('base64url');
+  await db.prepare('UPDATE member_accounts SET email_confirm_token_hash = ? WHERE id = ?').run(hashToken(token), accountId);
+  const link = `${siteOrigin(req)}/register/confirm?token=${encodeURIComponent(token)}`;
+  const body = [
+    `Hi ${String(account.memberName || '').split(' ')[0] || 'there'},`,
+    '',
+    'Thank you for requesting a Sanford Homeschoolers membership. Please confirm your email address so our admins can review your request:',
+    '',
+    `Confirm my email: ${link}`,
+    '',
+    "If you didn't request a membership, you can ignore this email.",
+  ].join('\n');
+  const out = await require('./emailProvider').send(account.email, 'Please confirm your membership request', body, { banner: false });
+  if (out && out.status === 'failed') console.error('Membership confirmation email failed:', out.detail);
+  return Boolean(out && out.status === 'sent');
+}
+
+// Moves a request into the review queue: confirmed, not spam.
+async function markRequestConfirmed(accountId) {
+  for (const id of await requestAccountIds(accountId)) {
+    await db.prepare('UPDATE member_accounts SET email_confirmed_at = COALESCE(email_confirmed_at, now_text()), email_confirm_token_hash = NULL, spam_reason = NULL WHERE id = ?').run(id);
+  }
+}
+
+// The link in the email. Returns the account it confirmed, or null for a
+// link that is wrong or was already used.
+async function confirmByToken(token) {
+  if (!token) return null;
+  const account = await db
+    .prepare(
+      `SELECT ma.*, m.name AS "memberName", m.phone AS "memberPhone", m.family_id FROM member_accounts ma JOIN members m ON m.id = ma.member_id
+       WHERE ma.email_confirm_token_hash = ? AND ma.status = 'pending' AND ma.email_confirmed_at IS NULL AND ma.spam_reason IS NULL`
+    )
+    .get(hashToken(token));
+  if (!account) return null;
+  await markRequestConfirmed(account.id);
+  return account;
+}
+
+async function markRequestSpam(accountIds, reason) {
+  for (const id of accountIds) await db.prepare('UPDATE member_accounts SET spam_reason = ? WHERE id = ?').run(reason, id);
+}
+
+// Deletes a spam request completely - its logins and the family and
+// people it added (all still waiting for approval, so nobody real), not
+// just the login the way deleteRequest does for a real family.
+async function purgeSpamRequest(accountId) {
+  const account = await db.prepare('SELECT ma.*, m.family_id AS "familyId" FROM member_accounts ma JOIN members m ON m.id = ma.member_id WHERE ma.id = ?').get(accountId);
+  if (!account || account.status !== 'pending') return false;
+  const ids = await requestAccountIds(accountId);
+  try {
+    await db.withTransaction(async (tx) => {
+      for (const id of ids) await tx.prepare('DELETE FROM member_accounts WHERE id = ?').run(id);
+      if (account.familyId != null) {
+        await tx.prepare('DELETE FROM members WHERE family_id = ? AND pending_approval').run(account.familyId);
+        const left = await tx.prepare('SELECT 1 FROM members WHERE family_id = ? LIMIT 1').get(account.familyId);
+        if (!left) await tx.prepare('DELETE FROM families WHERE id = ?').run(account.familyId);
+      } else {
+        await tx.prepare('DELETE FROM members WHERE id = ? AND pending_approval').run(account.member_id);
+      }
+    });
+  } catch (err) {
+    // Something else still points at these people - remove the logins
+    // only, which takes the request off every list.
+    console.error('Spam request cleanup fell back to removing the logins only:', err.message);
+    for (const id of ids) await db.prepare('DELETE FROM member_accounts WHERE id = ?').run(id);
+  }
+  return true;
+}
+
+async function purgeAllSpamRequests() {
+  const rows = await listPendingRequests('spam');
+  let n = 0;
+  const done = new Set();
+  for (const r of rows) {
+    if (done.has(r.accountId)) continue;
+    for (const id of await requestAccountIds(r.accountId)) done.add(id);
+    if (await purgeSpamRequest(r.accountId)) n++;
+  }
+  return n;
+}
+
 module.exports = {
   listPendingRequests,
+  sendConfirmationEmail,
+  markRequestConfirmed,
+  confirmByToken,
+  markRequestSpam,
+  requestAccountIds,
+  purgeSpamRequest,
+  purgeAllSpamRequests,
   getLetterTemplates,
   updateLetterTemplate,
   approveRequest,

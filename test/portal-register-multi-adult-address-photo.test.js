@@ -96,6 +96,7 @@ test('an additional adult with "address is the same" checked copies the primary 
   const email = 'same-address-primary@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'Parent')
     .field('email', email)
@@ -136,6 +137,7 @@ test('an additional adult with "address is the same" unchecked keeps their own t
   const email = 'own-address-primary@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'Owner')
     .field('email', email)
@@ -164,6 +166,7 @@ test('a blank additional-adult block is silently dropped, not rejected', async (
   const email = 'blank-adult-block@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Solo')
     .field('lastName', 'Parent')
     .field('email', email)
@@ -186,6 +189,7 @@ test('uploaded photos for the primary parent and a child are saved as photo_path
   const email = 'photo-upload-parent@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Photo')
     .field('lastName', 'Parent')
     .field('email', email)
@@ -226,6 +230,7 @@ test('checking "give this parent their own portal login" with a valid email/pass
   const email = 'adult-login-primary@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'Login')
     .field('email', email)
@@ -263,6 +268,7 @@ test('an additional adult without the login checkbox gets no portal account', as
   const email = 'adult-no-login-primary@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'NoLogin')
     .field('email', email)
@@ -288,6 +294,7 @@ test('checking the adult login checkbox without a password is rejected, nothing 
   const email = 'adult-login-missing-password@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'Missing')
     .field('email', email)
@@ -314,6 +321,7 @@ test('mismatched adult login passwords are rejected, nothing created', async () 
   const email = 'adult-login-mismatch@example.com';
   const res = await request(app)
     .post('/register')
+    .field('_fg', '5000')
     .field('firstName', 'Primary')
     .field('lastName', 'Mismatch')
     .field('email', email)

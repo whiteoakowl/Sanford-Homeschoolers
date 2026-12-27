@@ -344,9 +344,11 @@
     // wasn't small enough; text-overflow: ellipsis is the static fallback
     // if that JS doesn't run at all, same convention as the barcode-only
     // sheet's .barcode-cell-name (see barcode-print-shrink-name.js).
+    // Typed text with line breaks (a booklet's bullet list) keeps them.
+    var keepBreaks = !autoFit && el.field === 'custom' && /\n/.test(el.text || '');
     var wrapStyle = autoFit && !autoFitWrap
       ? ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;'
-      : ' overflow-wrap: break-word;';
+      : ' overflow-wrap: break-word;' + (keepBreaks ? ' white-space: pre-wrap;' : '');
     var spans = lines.map(function (lineText) {
       // fitFontSize's own estimate assumes a single line, so it isn't the
       // right starting guess for a field that's meant to wrap - starting

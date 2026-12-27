@@ -18,7 +18,40 @@ const LOG_PATH = process.env.ERROR_LOG_PATH || path.join(DATA_DIR, 'error.log');
 // oldest half is dropped.
 const MAX_LOG_BYTES = 2 * 1024 * 1024; // 2MB
 
+// Security audit (error monitoring): every error is also saved to the
+// error_events table (Main Admin -> Settings -> Error Log), including on
+// Netlify where there's no disk, and admins get one alert email an hour
+// at most. Runs in the background and never throws.
+const MAX_SAVED_ERRORS = 500;
+const ALERT_EVERY_MS = 60 * 60 * 1000;
+let lastAlertAt = 0;
+function saveError(context, err) {
+  let db;
+  try { db = require('../db'); } catch { return; }
+  const message = (err instanceof Error ? err.message : String(err)).slice(0, 1000);
+  const detail = (err instanceof Error ? err.stack || '' : '').slice(0, 8000);
+  Promise.resolve(db.ready)
+    .then(() => db.prepare('INSERT INTO error_events (context, message, detail) VALUES (?, ?, ?)').run(String(context).slice(0, 500), message, detail))
+    .then(() => db.prepare('DELETE FROM error_events WHERE id <= (SELECT MAX(id) FROM error_events) - ?').run(MAX_SAVED_ERRORS))
+    .then(() => alertAdmins(context, message))
+    .catch((saveErr) => console.error('Failed to save error:', saveErr.message));
+}
+
+async function alertAdmins(context, message) {
+  if (process.env.NODE_TEST_CONTEXT) return;
+  const now = Date.now();
+  if (now - lastAlertAt < ALERT_EVERY_MS) return;
+  lastAlertAt = now;
+  const { appSetting, setAppSetting } = require('./appSettings');
+  const last = Number(await appSetting('error_alert_last_sent', '0')) || 0;
+  if (now - last < ALERT_EVERY_MS) return;
+  await setAppSetting('error_alert_last_sent', String(now));
+  await require('./websiteSettings').emailAdmins('account', 'The website had an error',
+    `The website ran into an error:\n\n${context}\n${message}\n\nSee Main Admin > Settings > Error Log for details. You'll get at most one of these emails an hour.`);
+}
+
 function logError(context, err) {
+  saveError(context, err);
   // A real Netlify Function log: every single error entry was followed
   // by its own "Failed to write to error.log: ENOENT... mkdir '/var/
   // task/netlify/data'" - a Lambda's filesystem is read-only outside

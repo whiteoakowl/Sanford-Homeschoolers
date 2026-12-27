@@ -19,7 +19,11 @@
       <% } %>
     </div>
     <% if (type.key === 'contact') { %>
-    <p class="hint">Messages sent from the Contact form on the public website. The Subject column shows what the message is about.</p>
+    <% if (status === 'spam') { %>
+    <p class="hint">Messages the robot and spam checks caught. They were not emailed to you. Check any real ones and choose <strong>Not Spam</strong> to move them to the inbox.</p>
+    <% } else { %>
+    <p class="hint">Messages sent from the Contact form on the public website. The Subject column shows what the message is about. Messages that look like spam go to the Spam list instead.</p>
+    <% } %>
     <% } else if (type.key === 'family_help') { %>
     <p class="hint">
       Requests sent from Parent Portal's Family Help Request form (the link on the parent dashboard's Forms card).
@@ -43,6 +47,13 @@
               select all. Choose action buttons, pop up asks mark as read,
               delete. Open and completed buttons are not necessary." %>
           <button type="button" class="roster-action-btn" onclick="document.getElementById('support-bulk-dialog').showModal()">Choose Action</button>
+          <a class="roster-action-btn archived-toggle-btn<%= status !== 'spam' ? ' active' : '' %>" href="<%= type.adminHref %>">Inbox</a>
+          <a class="roster-action-btn archived-toggle-btn<%= status === 'spam' ? ' active' : '' %>" href="<%= type.adminHref %>?status=spam">Spam (<%= spamCount %>)</a>
+          <% if (status === 'spam' && spamCount > 0) { %>
+            <form method="POST" action="/main-admin/support/<%= type.key %>/spam/delete-all" class="inline-block-form" data-confirm="Delete all <%= spamCount %> spam message<%= spamCount === 1 ? '' : 's' %>? This cannot be undone.">
+              <button type="submit" class="roster-action-btn roster-action-btn-danger">Delete All Spam</button>
+            </form>
+          <% } %>
         <% } else { %>
         <% [['all', 'All'], ['open', 'Open'], ['completed', 'Completed']].forEach(function(f) { %>
           <a class="roster-action-btn archived-toggle-btn<%= status === f[0] ? ' active' : '' %>" href="<%= type.adminHref %><%= f[0] === 'all' ? '' : '?status=' + f[0] %>"><%= f[1] %></a>
@@ -52,12 +63,17 @@
     </div>
 
     <% if (bulk) { %>
-      <form id="support-bulk-form" method="POST" action="/main-admin/support/<%= type.key %>/bulk"></form>
+      <form id="support-bulk-form" method="POST" action="/main-admin/support/<%= type.key %>/bulk"><input type="hidden" name="status" value="<%= status %>" /></form>
       <dialog id="support-bulk-dialog" class="member-picker-dialog support-bulk-dialog">
         <h3>Choose Action</h3>
         <p class="hint" data-support-bulk-count>No messages checked.</p>
         <div class="support-bulk-actions">
+          <% if (status === 'spam') { %>
+          <button type="submit" form="support-bulk-form" name="bulkAction" value="notspam" class="roster-action-btn">Not Spam</button>
+          <% } else { %>
           <button type="submit" form="support-bulk-form" name="bulkAction" value="read" class="roster-action-btn">Mark as Read</button>
+          <button type="submit" form="support-bulk-form" name="bulkAction" value="spam" class="roster-action-btn">Mark as Spam</button>
+          <% } %>
           <button type="submit" form="support-bulk-form" name="bulkAction" value="delete" class="roster-action-btn roster-action-btn-danger" data-support-bulk-delete>Delete</button>
         </div>
         <div class="notes-dialog-actions">
@@ -73,7 +89,7 @@
         </thead>
         <tbody>
           <% if (entries.length === 0) { %>
-            <tr><td colspan="<%= bulk ? 7 : 7 %>" class="roster-empty">No <%= status === 'all' ? '' : status + ' ' %>entries yet.</td></tr>
+            <tr><td colspan="<%= bulk ? 7 : 7 %>" class="roster-empty"><%= status === 'spam' ? 'No spam caught.' : 'No ' + (status === 'all' ? '' : status + ' ') + 'entries yet.' %></td></tr>
           <% } %>
           <% entries.forEach(function(e) { %>
             <tr class="<%= e.completed_at ? 'support-request-completed' : '' %>">
@@ -114,7 +130,10 @@
                 <% } %>
               </td>
               <td>
-                <% if (bulk) { %>
+                <% if (bulk && e.spam_reason) { %>
+                  <span class="badge-pill badge-pill-red">Spam</span>
+                  <div class="hint"><%= e.spam_reason %></div>
+                <% } else if (bulk) { %>
                   <% if (e.completed_at) { %><span class="badge-pill badge-pill-green">Read</span><% } else { %><span class="badge-pill badge-pill-orange">Unread</span><% } %>
                 <% } else if (e.completed_at) { %>
                   <span class="badge-pill badge-pill-green">Completed</span>

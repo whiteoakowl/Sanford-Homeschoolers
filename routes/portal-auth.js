@@ -24,6 +24,8 @@ const { createStorageClient, redirectToSignedUrl } = require('../utils/storage')
 const { uploadIntakePhotos, savePhotoFile, parseArrayField } = require('../utils/memberIntake');
 const membershipApplicationForm = require('../utils/membershipApplicationForm');
 const membershipPolicies = require('../utils/membershipPolicies');
+const membershipApprovals = require('../utils/membershipApprovals');
+const spamGuard = require('../utils/spamGuard');
 const { collectAnswers } = require('../utils/customFormAnswers');
 const multer = require('multer');
 const { imageFileFilter, lessonAttachmentFileFilter } = require('../utils/uploads');
@@ -106,6 +108,15 @@ router.post('/login', async (req, res) => {
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
   if (firstSignIn && account.status !== 'suspended') req.session.offerAppInstall = true;
+  // Security audit: accounts an admin creates (and the first Main Admin)
+  // start with the shared default password. Anyone signing in with it
+  // must choose their own before going anywhere else (server.js's
+  // mustChangePassword gate), or anyone who knew a member's email could
+  // sign in as them.
+  if (isDefaultPassword(req.body.password) && (!process.env.NODE_TEST_CONTEXT || process.env.ENFORCE_PASSWORD_CHANGE === '1')) {
+    req.session.mustChangePassword = true;
+    return res.redirect('/change-password?next=' + encodeURIComponent(account.status === 'suspended' ? '/accounting?locked=1' : next));
+  }
   // A real request: "After a member signs in on the homepage, they
   // should not be asked again to sign into any portal pages. Not even
   // main admin or co-op admin... Nobody should get access to the single
@@ -123,6 +134,31 @@ router.post('/login', async (req, res) => {
   // own requirePortalAuth confines it to /accounting from there), rather
   // than being blocked at login outright the way it used to be.
   res.redirect(account.status === 'suspended' ? '/accounting?locked=1' : next);
+});
+
+// --- Required password change (security audit). The shared default
+// password every admin-created account starts with can't stay in use.
+const DEFAULT_PASSWORDS = ['changeme123'];
+function isDefaultPassword(password) {
+  return DEFAULT_PASSWORDS.includes(String(password || ''));
+}
+
+router.get('/change-password', (req, res) => {
+  if (!req.session || !req.session.portalAccountId) return res.redirect('/login');
+  res.render('portal-change-password', { title: 'Choose a New Password', error: null, next: safeNext(req.query.next), required: Boolean(req.session.mustChangePassword) });
+});
+
+router.post('/change-password', async (req, res) => {
+  if (!req.session || !req.session.portalAccountId) return res.redirect('/login');
+  const next = safeNext(req.body.next);
+  const password = String(req.body.password || '');
+  const fail = (error) => res.render('portal-change-password', { title: 'Choose a New Password', error, next, required: Boolean(req.session.mustChangePassword) });
+  if (password.length < 8) return fail('Your new password must be at least 8 characters.');
+  if (isDefaultPassword(password)) return fail('Please choose a password of your own, not the default one.');
+  if (password !== String(req.body.confirmPassword || '')) return fail("The two passwords don't match.");
+  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(password), req.session.portalAccountId);
+  req.session.mustChangePassword = false;
+  res.redirect(next);
 });
 
 // --- Password reset (utils/passwordReset.js). A real request: "Add the
@@ -164,6 +200,9 @@ router.post('/reset-password', async (req, res) => {
   const password = String(req.body.password || '');
   if (password !== String(req.body.confirmPassword || '')) {
     return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: "The two passwords don't match." });
+  }
+  if (isDefaultPassword(password)) {
+    return res.render('portal-reset-password', { title: 'Reset Password', token, valid: !!(await passwordReset.accountForToken(token)), error: 'Please choose a password of your own, not the default one.' });
   }
   const result = await passwordReset.resetPassword(token, password);
   if (!result.ok) {
@@ -345,6 +384,22 @@ async function renderRegisterError(res, error, formValues, children, additionalP
 // one of those accounts one at a time (though a Main Admin still can,
 // from Users > Create Account, for a member who didn't self-register).
 router.post('/register', uploadRegistration, async (req, res) => {
+  // Spam and robot protection (utils/spamGuard.js) - not for an admin
+  // filling the form in for a family (Add Member).
+  const adminViewer = isAdminViewer(req);
+  if (!adminViewer && spamGuard.isTrapped(req.body)) {
+    return res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount: 0, checkEmail: true });
+  }
+  if (!adminViewer && (await spamGuard.tooManySubmissions('membership', req))) {
+    return res.status(429).render('portal-register', {
+      title: 'Request Membership',
+      error: 'Too many membership requests have come from this connection. Please try again in an hour.',
+      formValues: {},
+      children: [],
+      additionalParents: [],
+      ...(await registerPageData()),
+    });
+  }
   const firstName = (req.body.firstName || '').trim();
   const lastName = (req.body.lastName || '').trim();
   const email = (req.body.email || '').trim();
@@ -495,6 +550,19 @@ router.post('/register', uploadRegistration, async (req, res) => {
     return renderRegisterError(res, applicationResult.error, formValues, childrenForRerender, adultsForRerender);
   }
 
+  // Spam checks on what was typed. Flagged requests are saved to Members >
+  // Membership Requests > Spam (restorable) instead of the review queue.
+  const spamReasons = adminViewer
+    ? []
+    : spamGuard.spamReasons(req.body, {
+        names: [firstName, lastName, ...children.map((c) => `${c.firstName || ''} ${c.lastName || ''}`), ...additionalParents.map((a) => `${a.firstName || ''} ${a.lastName || ''}`)],
+        text: typedText(req.body),
+      });
+  const spamReason = spamReasons.length ? spamReasons.join('; ') : null;
+  // An admin-entered request is confirmed already; a family's waits for
+  // them to click the link emailed to them.
+  const confirmedAt = adminViewer ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null;
+
   const fullName = `${firstName} ${lastName}`;
   const parentRole = await db.prepare("SELECT id FROM roles WHERE key = 'parent'").get();
   const studentRole = await db.prepare("SELECT id FROM roles WHERE key = 'student'").get();
@@ -556,8 +624,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
     newParentMemberId = member.id;
 
     const parentAccountInfo = await tx
-      .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, ?, ?, 'pending')")
-      .run(member.id, email, hashPassword(password));
+      .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, email_confirmed_at, spam_reason) VALUES (?, ?, ?, 'pending', ?, ?)")
+      .run(member.id, email, hashPassword(password), confirmedAt, spamReason);
     // The role is pre-granted now, not left for a Main Admin to remember
     // as a second step after approving - middleware/portalAuth.js's own
     // loadPortalSession only ever loads an 'active' account, so holding
@@ -608,8 +676,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       if (a.wantsLogin) {
         const adultEmail = (a.email || '').trim();
         const adultAccountInfo = await tx
-          .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, ?, ?, 'pending')")
-          .run(aInfo.lastInsertRowid, adultEmail, hashPassword(a.loginPassword));
+          .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, email_confirmed_at, spam_reason) VALUES (?, ?, ?, 'pending', ?, ?)")
+          .run(aInfo.lastInsertRowid, adultEmail, hashPassword(a.loginPassword), confirmedAt, spamReason);
         if (parentRole) {
           await tx.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(adultAccountInfo.lastInsertRowid, parentRole.id);
         }
@@ -637,8 +705,8 @@ router.post('/register', uploadRegistration, async (req, res) => {
       if (c.wantsLogin) {
         const childEmail = c.loginEmail.trim();
         const childAccountInfo = await tx
-          .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status) VALUES (?, ?, ?, 'pending')")
-          .run(childInfo.lastInsertRowid, childEmail, hashPassword(c.loginPassword));
+          .prepare("INSERT INTO member_accounts (member_id, email, password_hash, status, email_confirmed_at, spam_reason) VALUES (?, ?, ?, 'pending', ?, ?)")
+          .run(childInfo.lastInsertRowid, childEmail, hashPassword(c.loginPassword), confirmedAt, spamReason);
         if (studentRole) {
           await tx.prepare('INSERT INTO member_account_roles (member_account_id, role_id) VALUES (?, ?)').run(childAccountInfo.lastInsertRowid, studentRole.id);
         }
@@ -661,13 +729,55 @@ router.post('/register', uploadRegistration, async (req, res) => {
     await membershipFormFields.saveFieldValues(child.memberId, 'child', child.customFields);
   }
 
-  // Settings > Website Settings > Website & account information.
+  const childLoginCount = children.filter((c) => c.wantsLogin).length;
+  if (!adminViewer) await spamGuard.recordSubmission('membership', req);
+  // Spam: no emails at all. The page looks the same as for a real family,
+  // so a robot learns nothing.
+  if (spamReason) return res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount, checkEmail: true });
+  // A family confirms their email first; the admins hear about the
+  // request once they do (GET /register/confirm). If the email can't go
+  // out (no email provider set up, or it failed), the request goes
+  // straight to the admins instead of waiting for a link that never came.
+  if (!adminViewer && newParentAccountId != null) {
+    if (await membershipApprovals.sendConfirmationEmail(newParentAccountId, req)) {
+      return res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount, checkEmail: true, email });
+    }
+    await membershipApprovals.markRequestConfirmed(newParentAccountId);
+  }
+  await emailAdminsNewRequest({ name: `${firstName} ${lastName}`, email, phone, childCount: children.length });
+  res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount });
+});
+
+// Settings > Website Settings > Website & account information.
+async function emailAdminsNewRequest({ name, email, phone, childCount }) {
   await require('../utils/websiteSettings').emailAdmins(
     'account',
-    `New membership request - ${firstName} ${lastName}`,
-    [`${firstName} ${lastName} (${email}) submitted a membership request.`, phone ? `Phone: ${phone}` : null, children.length ? `Children: ${children.length}` : null, '', 'Review it under Main Admin > Members > Membership Requests.'].filter((l) => l !== null).join('\n')
+    `New membership request - ${name}`,
+    [`${name} (${email}) submitted a membership request.`, phone ? `Phone: ${phone}` : null, childCount ? `Children: ${childCount}` : null, '', 'Review it under Main Admin > Members > Membership Requests.'].filter((l) => l !== null).join('\n')
   );
-  res.render('portal-register-submitted', { title: 'Registration Submitted', childLoginCount: children.filter((c) => c.wantsLogin).length });
+}
+
+// Everything typed on the form except passwords and signatures, for the
+// spam content checks.
+function typedText(body) {
+  const out = [];
+  const walk = (value, key) => {
+    if (/password|signature|_csrf|_fg/i.test(String(key || ''))) return;
+    if (typeof value === 'string') out.push(value);
+    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) walk(v, k);
+  };
+  walk(body, '');
+  return out.join(' ');
+}
+
+// The link in the "Please confirm your membership request" email.
+router.get('/register/confirm', async (req, res) => {
+  const account = await membershipApprovals.confirmByToken(String(req.query.token || ''));
+  if (account) {
+    const childCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM members WHERE family_id = ? AND member_type = 'student' AND pending_approval").get(account.family_id ?? -1))?.n || 0);
+    await emailAdminsNewRequest({ name: account.memberName, email: account.email, phone: account.memberPhone, childCount });
+  }
+  res.render('portal-register-submitted', { title: account ? 'Email Confirmed' : 'Link Not Valid', confirmed: Boolean(account), confirmFailed: !account, childLoginCount: 0 });
 });
 
 // The portal switcher - shows one card per portal (role) the account

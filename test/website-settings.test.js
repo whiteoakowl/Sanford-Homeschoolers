@@ -84,7 +84,7 @@ test('saving sets the website name and location; admin emails are set on Notific
 
 test('contact form, membership requests and refund requests email the addresses set', async () => {
   sent.length = 0;
-  await request(app).post('/contact/send').type('form').send({ name: 'Pat', email: 'pat@example.com', message: 'Hi there', topic: 'Something else' });
+  await request(app).post('/contact/send').type('form').send({ _fg: '5000' }).send({ name: 'Pat', email: 'pat@example.com', message: 'Hi there', topic: 'Something else' });
   assert.deepEqual(sent.map((m) => m.to), ['hello@example.com']);
   assert.equal(sent[0].replyTo, 'pat@example.com');
 

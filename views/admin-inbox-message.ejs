@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body<%- portalKind === 'coop_admin' ? ' class="admin-page"' : '' %>>
+  <%- include('partials/booklet-shell') %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="<%= base %><%= message.status === 'closed' ? '?status=closed' : '' %>">&larr; Back to Admin Inbox</a></p>
+    <h1><%= message.title %></h1>
+    <p class="hint">To <strong><%= message.department %></strong> from <%= message.sender_name || 'a member' %><% if (message.sender_email) { %> (<%= message.sender_email %>)<% } %> &middot; <%= message.status === 'closed' ? 'Closed' : 'Open' %></p>
+    <%- include('partials/inbox-email-toggle', { action: base + '/email-settings', messageId: message.id, emailNotify, label: 'Email me when a member sends a new message or reply' }) %>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <%- include('partials/inbox-thread', { message, replies }) %>
+
+    <% if (message.sender_account_id) { %>
+      <form method="POST" action="<%= base %>/<%= message.id %>/reply" class="stack-form inbox-reply-form">
+        <label for="inbox-reply">Reply</label>
+        <textarea id="inbox-reply" name="body" rows="5" maxlength="5000" required placeholder="Type your reply..."></textarea>
+        <p class="hint">The member sees your reply under Contact Admins and gets an email about it if they have email turned on.</p>
+        <button type="submit" class="primary-btn">Send Reply</button>
+      </form>
+    <% } else { %>
+      <p class="hint">This message was sent before the inbox existed, or the member's account was removed, so it can't be answered here. Reply by email<% if (message.sender_email) { %> to <a href="mailto:<%= message.sender_email %>"><%= message.sender_email %></a><% } %>.</p>
+    <% } %>
+
+    <form method="POST" action="<%= base %>/<%= message.id %>/status" class="inbox-status-form">
+      <% if (message.status === 'closed') { %>
+        <input type="hidden" name="status" value="open" />
+        <button type="submit" class="btn-secondary">Reopen</button>
+      <% } else { %>
+        <input type="hidden" name="status" value="closed" />
+        <button type="submit" class="btn-secondary">Mark as Closed</button>
+      <% } %>
+    </form>
+  </main>
+</body>
+</html>

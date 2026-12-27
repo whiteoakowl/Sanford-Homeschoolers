@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle }) %>
+  <main id="main-content" tabindex="-1" class="admin-main usage-main">
+    <h1>Usage Analytics</h1>
+    <%# A real request: "Show tracking on main admin portal under the family
+        school management tab that shows how many people are using the
+        different features, full analytics with counts and charts...
+        Simply tracking usage." Counts only (utils/featureUsage.js) - no
+        member's own information is shown here. %>
+    <%
+      var fmt = function (n) { return Number(n || 0).toLocaleString('en-US'); };
+      var shortDate = function (iso) {
+        if (!iso) return '—';
+        var parts = iso.split('-');
+        var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return parts.length === 2 ? months[Number(parts[1]) - 1] + ' ' + parts[0] : months[Number(parts[1]) - 1] + ' ' + Number(parts[2]);
+      };
+      var t = report.totals;
+      var maxUsers = Math.max(1, ...report.features.map(function (f) { return f.users; }));
+      var maxRecords = Math.max(1, ...report.records.map(function (r) { return r.count; }));
+      var used = report.features.filter(function (f) { return f.users > 0; }).length;
+    %>
+    <div class="usage-toolbar">
+      <p class="hint">Family School Management pages, <%= shortDate(report.since) %> – <%= shortDate(report.today) %>. Counts of visits and records only; no member information is shown.</p>
+      <nav class="usage-range" aria-label="Date range">
+        <% Object.keys(ranges).forEach(function (d) { %>
+          <a href="?days=<%= d %>" class="usage-range-btn<%= Number(d) === report.days ? ' is-active' : '' %>"<%= Number(d) === report.days ? ' aria-current="page"' : '' %>><%= ranges[d] %></a>
+        <% }); %>
+      </nav>
+    </div>
+
+    <section class="usage-tiles" aria-label="Totals">
+      <div class="usage-tile"><span class="usage-tile-value"><%= fmt(t.users) %></span><span class="usage-tile-label">People using Family School</span></div>
+      <div class="usage-tile"><span class="usage-tile-value"><%= fmt(t.families) %></span><span class="usage-tile-label">Families using it</span></div>
+      <div class="usage-tile"><span class="usage-tile-value"><%= fmt(t.visits) %></span><span class="usage-tile-label">Page visits</span></div>
+      <div class="usage-tile"><span class="usage-tile-value"><%= used %> <small>of <%= report.features.length %></small></span><span class="usage-tile-label">Features in use</span></div>
+      <div class="usage-tile"><span class="usage-tile-value"><%= fmt(t.familiesWithClasses) %></span><span class="usage-tile-label">Families with family classes set up (all time)</span></div>
+    </section>
+
+    <section class="usage-card">
+      <h2>People Using Each Feature</h2>
+      <p class="hint">How many different people opened each feature. Hover a bar for families and visits.</p>
+      <ol class="usage-bars">
+        <% report.features.forEach(function (f) { %>
+          <li class="usage-bar-row" title="<%= f.label %>: <%= fmt(f.users) %> people · <%= fmt(f.families) %> families · <%= fmt(f.visits) %> visits">
+            <span class="usage-bar-label"><%= f.label %></span>
+            <span class="usage-bar-track"><span class="usage-bar" style="width:<%= f.users ? Math.max(1.5, f.users / maxUsers * 100) : 0 %>%"></span></span>
+            <span class="usage-bar-value"><%= fmt(f.users) %></span>
+          </li>
+        <% }); %>
+      </ol>
+    </section>
+
+    <section class="usage-card">
+      <h2>Active People Over Time</h2>
+      <p class="hint">Different people using Family School each <%= report.bucket %>.</p>
+      <%
+        var W = 760, H = 240, padL = 40, padR = 16, padT = 16, padB = 34;
+        var pts = report.trend;
+        var maxY = Math.max(1, ...pts.map(function (p) { return p.users; }));
+        var step = maxY <= 4 ? 1 : Math.ceil(maxY / 4);
+        var topY = step * Math.ceil(maxY / step);
+        var x = function (i) { return padL + (pts.length <= 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (pts.length - 1)); };
+        var y = function (v) { return padT + (H - padT - padB) * (1 - v / topY); };
+        var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.users).toFixed(1); }).join(' ');
+        var area = line + ' L' + x(pts.length - 1).toFixed(1) + ' ' + y(0) + ' L' + x(0).toFixed(1) + ' ' + y(0) + ' Z';
+        var labelEvery = Math.max(1, Math.ceil(pts.length / 7));
+      %>
+      <div class="usage-chart">
+        <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Active people over time, highest <%= maxY %>">
+          <% for (var g = 0; g <= topY; g += step) { %>
+            <line x1="<%= padL %>" x2="<%= W - padR %>" y1="<%= y(g) %>" y2="<%= y(g) %>" class="usage-grid<%= g === 0 ? ' usage-axis' : '' %>"/>
+            <text x="<%= padL - 8 %>" y="<%= y(g) + 4 %>" text-anchor="end" class="usage-tick"><%= g %></text>
+          <% } %>
+          <path d="<%= area %>" class="usage-area"/>
+          <path d="<%= line %>" class="usage-line"/>
+          <% pts.forEach(function (p, i) { %>
+            <% if ((i % labelEvery === 0 && pts.length - 1 - i >= labelEvery / 2) || i === pts.length - 1) { %>
+              <text x="<%= x(i) %>" y="<%= H - 10 %>" text-anchor="<%= i === pts.length - 1 && pts.length > 1 ? 'end' : i === 0 && pts.length > 1 ? 'start' : 'middle' %>" class="usage-tick"><%= shortDate(p.key) %></text>
+            <% } %>
+            <g class="usage-point">
+              <rect x="<%= x(i) - Math.max(6, (W - padL - padR) / pts.length / 2) %>" y="<%= padT %>" width="<%= Math.max(12, (W - padL - padR) / pts.length) %>" height="<%= H - padT - padB %>" class="usage-hit"/>
+              <circle cx="<%= x(i) %>" cy="<%= y(p.users) %>" r="<%= pts.length > 40 ? 3 : 4.5 %>" class="usage-dot"/>
+              <title><%= report.bucket === 'week' ? 'Week of ' : '' %><%= shortDate(p.key) %>: <%= p.users %> people, <%= p.visits %> visits</title>
+            </g>
+          <% }); %>
+        </svg>
+      </div>
+    </section>
+
+    <section class="usage-card">
+      <h2>Records Added</h2>
+      <p class="hint">How much families added in each feature during this period (counts only).</p>
+      <ol class="usage-bars">
+        <% report.records.forEach(function (r) { %>
+          <li class="usage-bar-row" title="<%= r.label %>: <%= fmt(r.count) %> from <%= fmt(r.families) %> families">
+            <span class="usage-bar-label"><%= r.label %></span>
+            <span class="usage-bar-track"><span class="usage-bar usage-bar-records" style="width:<%= r.count ? Math.max(1.5, r.count / maxRecords * 100) : 0 %>%"></span></span>
+            <span class="usage-bar-value"><%= fmt(r.count) %> <small>· <%= fmt(r.families) %> fam.</small></span>
+          </li>
+        <% }); %>
+      </ol>
+    </section>
+
+    <section class="usage-card">
+      <h2>Feature Details</h2>
+      <div class="table-scroll">
+        <table class="roster-table usage-table">
+          <thead>
+            <tr><th scope="col">Feature</th><th scope="col">People</th><th scope="col">Families</th><th scope="col">Students</th><th scope="col">Visits</th><th scope="col">Last used</th></tr>
+          </thead>
+          <tbody>
+            <% report.features.forEach(function (f) { %>
+              <tr>
+                <th scope="row"><%= f.label %></th>
+                <td><%= fmt(f.users) %></td>
+                <td><%= fmt(f.families) %></td>
+                <td><%= fmt(f.studentUsers) %></td>
+                <td><%= fmt(f.visits) %></td>
+                <td><%= shortDate(f.last) %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

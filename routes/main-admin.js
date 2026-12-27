@@ -68,7 +68,7 @@ router.get('/', async (req, res) => {
     directoryRequests,
     classifiedsRequests,
   ] = await Promise.all([
-    db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'pending'").get(),
+    db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'pending' AND email_confirmed_at IS NOT NULL AND spam_reason IS NULL").get(),
     db.prepare("SELECT COUNT(*) AS c FROM member_accounts WHERE status = 'active'").get(),
     require('../utils/memberCounts').memberCounts(),
     events.listEvents({ approvalStatus: 'pending' }),
@@ -133,6 +133,17 @@ router.get('/', async (req, res) => {
 // each destination page still enforces its own permission on click.
 router.get('/settings', (req, res) => {
   res.render('main-admin-settings-hub', { title: 'Settings' });
+});
+
+// Security audit (error monitoring): the errors utils/logger.js saved.
+router.get('/settings/error-log', requirePortalPermission('manage_website_settings'), async (req, res) => {
+  const errors = await db.prepare('SELECT id, created_at, context, message, detail FROM error_events ORDER BY id DESC LIMIT 200').all();
+  res.render('main-admin-error-log', { title: 'Error Log', errors, cleared: req.query.cleared === '1', formatTimestamp: require('../utils/dates').formatTimestamp });
+});
+
+router.post('/settings/error-log/clear', requirePortalPermission('manage_website_settings'), async (req, res) => {
+  await db.prepare('DELETE FROM error_events').run();
+  res.redirect('/main-admin/settings/error-log?cleared=1');
 });
 
 // A real request: "In settings main admin portal add a card called site

@@ -80,7 +80,7 @@ test('POST /register without handbookRead=1 is rejected, no account created', as
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ handbookRead: undefined, email: 'no-handbook@example.com' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ handbookRead: undefined, email: 'no-handbook@example.com' }));
   assert.equal(res.status, 200);
   assert.match(res.text, /Policy Handbook/);
   assert.equal(Number((await db.prepare('SELECT COUNT(*) AS c FROM member_accounts').get()).c), before);
@@ -90,7 +90,7 @@ test('POST /register with handbookRead=1 succeeds, creating a pending account', 
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ email: 'handbook-confirmed@example.com' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ email: 'handbook-confirmed@example.com' }));
   assert.equal(res.status, 200);
   assert.match(res.text, /Registration Submitted/);
 
@@ -147,7 +147,7 @@ test('POST /register without checking the Privacy Policy or Terms and Conditions
   const noPrivacyRes = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ privacyPolicyRead: undefined, email: 'no-privacy@example.com' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ privacyPolicyRead: undefined, email: 'no-privacy@example.com' }));
   assert.equal(noPrivacyRes.status, 200);
   assert.match(noPrivacyRes.text, /Privacy Policy/);
   assert.doesNotMatch(noPrivacyRes.text, /Registration Submitted/);
@@ -155,7 +155,7 @@ test('POST /register without checking the Privacy Policy or Terms and Conditions
   const noTermsRes = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ termsRead: undefined, email: 'no-terms@example.com' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ termsRead: undefined, email: 'no-terms@example.com' }));
   assert.equal(noTermsRes.status, 200);
   assert.match(noTermsRes.text, /Terms and Conditions/);
   assert.doesNotMatch(noTermsRes.text, /Registration Submitted/);
@@ -185,7 +185,7 @@ test('POST /register without checking SMS opt-in saves the phone number but leav
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ email: 'no-sms-optin@example.com', phone: '555-111-2222' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ email: 'no-sms-optin@example.com', phone: '555-111-2222' }));
   assert.equal(res.status, 200);
 
   const member = await db.prepare("SELECT phone, sms_consent, sms_consent_at FROM members WHERE email = 'no-sms-optin@example.com'").get();
@@ -199,7 +199,7 @@ test('POST /register with smsOptIn=1 records sms_consent and a consent timestamp
   const res = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ email: 'sms-optin@example.com', phone: '555-333-4444', smsOptIn: '1' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ email: 'sms-optin@example.com', phone: '555-333-4444', smsOptIn: '1' }));
   assert.equal(res.status, 200);
 
   const member = await db.prepare("SELECT phone, sms_consent, sms_consent_at FROM members WHERE email = 'sms-optin@example.com'").get();
@@ -232,7 +232,7 @@ test('GET /register still redirects a logged-in parent (not Main Admin) to the p
   const registerRes = await request(app)
     .post('/register')
     .type('form')
-    .send(baseRegistration({ email: 'already-registered@example.com' }));
+    .send({ _fg: '5000' }).send(baseRegistration({ email: 'already-registered@example.com' }));
   assert.match(registerRes.text, /Registration Submitted/);
   await db.prepare("UPDATE member_accounts SET status = 'active' WHERE email = 'already-registered@example.com'").run();
 

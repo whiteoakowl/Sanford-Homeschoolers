@@ -39,6 +39,9 @@
     const navDay = typeof day !== 'undefined' ? day : 'monday';
     const adminNavLinks = [
       { href: '/admin', icon: 'home', label: 'Home' },
+      // "add admin inbox tab on main admin portal and co-op admin portal"
+      // (routes/admin-inbox.js).
+      { href: '/admin/inbox', icon: 'mail', label: 'Admin Inbox', mobileLabel: 'Admin<br>Inbox', badge: typeof adminInboxUnread !== 'undefined' ? adminInboxUnread : 0 },
       // Each day's own Student/Parent roster toggle lives inside the page
       // itself (?tab=<day>-student vs. <day>-parent, etc., plus the
       // page's own semester+day combo picker for switching days) - none
@@ -198,6 +201,8 @@
         { href: '/admin/design?tab=print', label: 'Print' },
         { href: '/admin/design?tab=requests', label: 'Requests' },
       ] },
+      // "This tab will be on co-op admin portal as well" (routes/booklets.js).
+      { href: '/admin/booklets', icon: 'book', label: 'Flyers/Booklets' },
       { href: '/admin/announcements', icon: 'bell', label: 'Communication', subpages: [
         { href: '/admin/announcements', label: 'Announcements' },
         { href: '/admin/announcements/text', label: 'Text' },
@@ -243,7 +248,7 @@
           </div>
         </details>
       <% } else { %>
-        <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %></a>
+        <a href="<%= link.href %>"<% if (link.match) { %> data-match="<%= link.match %>"<% } %>><svg class="icon"><use href="#icon-<%= link.icon %>"/></svg> <%= link.label %><% if (link.badge) { %> <span class="badge-pill badge-pill-orange"><%= link.badge %><span class="sr-only"> unread</span></span><% } %></a>
       <% } %>
     <% }); %>
   </nav>

@@ -20,7 +20,8 @@ router.use(requirePortalAuth, requirePortal('main_admin'));
 // Website Feedback is the tab's own first subpage, so it shares the
 // tab's top-level key (same convention as Members/Accounting).
 const PERMISSION_BY_TYPE = { feedback: 'manage_support', support: 'view_support_requests', contact: 'view_support_contact_messages', family_help: 'view_support_family_help' };
-const STATUS_FILTERS = ['all', 'open', 'completed'];
+// 'spam' is Contact Messages' Spam list (utils/spamGuard.js).
+const STATUS_FILTERS = ['all', 'open', 'completed', 'spam'];
 
 function requireTypePermission(req, res, next) {
   const type = supportRequests.typeByKey(req.params.type);
@@ -31,7 +32,8 @@ function requireTypePermission(req, res, next) {
 
 async function renderLog(req, res, typeKey) {
   const type = supportRequests.typeByKey(typeKey);
-  const status = STATUS_FILTERS.includes(req.query.status) ? req.query.status : 'all';
+  let status = STATUS_FILTERS.includes(req.query.status) ? req.query.status : 'all';
+  if (status === 'spam' && type.key !== 'contact') status = 'all';
   const entries = await supportRequests.listRequests(type.key, status);
   for (const e of entries) {
     e.submittedLabel = formatFriendlyTimestamp(e.submitted_at);
@@ -47,6 +49,7 @@ async function renderLog(req, res, typeKey) {
     form,
     extraFieldCount,
     customForms,
+    spamCount: type.key === 'contact' ? await supportRequests.spamCount('contact') : 0,
     notice: req.query.notice || null,
   });
 }
@@ -82,17 +85,31 @@ router.post('/:type/:id/reopen', requireTypePermission, async (req, res) => {
 // column... Choose action buttons, pop up asks mark as read, delete."
 router.post('/:type/bulk', requireTypePermission, async (req, res) => {
   const ids = [].concat(req.body.ids || []).map((v) => parseInt(v, 10)).filter(Boolean);
-  const back = req.supportType.adminHref + '?';
+  const back = req.supportType.adminHref + '?' + (req.body.status === 'spam' ? 'status=spam&' : '');
   if (!ids.length) return res.redirect(back + 'notice=' + encodeURIComponent('Check at least one message first.'));
   if (req.body.bulkAction === 'delete') {
     const n = await supportRequests.deleteRequests(ids, req.supportType.key);
     return res.redirect(back + 'notice=' + encodeURIComponent(`Deleted ${n} message${n === 1 ? '' : 's'}.`));
+  }
+  if (req.body.bulkAction === 'notspam') {
+    const n = await supportRequests.markNotSpam(ids, req.supportType.key);
+    return res.redirect(back + 'notice=' + encodeURIComponent(`Moved ${n} message${n === 1 ? '' : 's'} back to the inbox.`));
+  }
+  if (req.body.bulkAction === 'spam') {
+    const n = await supportRequests.markSpam(ids, req.supportType.key);
+    return res.redirect(back + 'notice=' + encodeURIComponent(`Moved ${n} message${n === 1 ? '' : 's'} to Spam.`));
   }
   if (req.body.bulkAction === 'read') {
     await supportRequests.markRead(ids, req.supportType.key, req.portalAccount.id);
     return res.redirect(back + 'notice=' + encodeURIComponent(`Marked ${ids.length} as read.`));
   }
   res.redirect(back);
+});
+
+// "Delete All Spam" on Contact Messages' Spam list.
+router.post('/:type/spam/delete-all', requireTypePermission, async (req, res) => {
+  const n = await supportRequests.deleteAllSpam(req.supportType.key);
+  res.redirect(req.supportType.adminHref + '?status=spam&notice=' + encodeURIComponent(`Deleted ${n} spam message${n === 1 ? '' : 's'}.`));
 });
 
 // An admin-added File Upload field's own attachment - same private

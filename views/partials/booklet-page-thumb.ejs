@@ -1,0 +1,6 @@
+<%# One booklet page drawn small: locals page ({ html, bgCss }), size,
+    thumbWidth. %>
+<% var k = thumbWidth / size.width; %>
+<div class="booklet-thumb" style="width:<%= thumbWidth %>px; height:<%= Math.round(size.height * k) %>px;">
+  <div class="badge-canvas booklet-thumb-canvas" style="width:<%= size.width %>px; height:<%= size.height %>px; background:<%= page.bgCss %>; transform:scale(<%= k %>);"><%- page.html %></div>
+</div>

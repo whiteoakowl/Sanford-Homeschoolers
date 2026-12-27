@@ -4,7 +4,8 @@
       initialType - which design opens first
     The designs themselves come from the #name-tag-data and
     #schedule-card-data JSON blocks the page already renders. %>
-<div class="ds" id="design-studio" data-initial="<%= initialType || 'student' %>"<%= (typeof explicitType !== 'undefined' && explicitType) ? ' data-explicit=1' : '' %>>
+<% var bookletMode = typeof booklet !== 'undefined' && booklet; %>
+<div class="ds<%= bookletMode ? ' ds-booklet' : '' %>" id="design-studio" data-initial="<%= initialType || 'student' %>"<%= (typeof explicitType !== 'undefined' && explicitType) ? ' data-explicit=1' : '' %><%= (typeof openOnLoad !== 'undefined' && openOnLoad) ? ' data-open=1' : '' %>>
   <div class="ds-launch" id="ds-launch">
     <div class="ds-launch-preview" id="ds-launch-preview"></div>
     <button type="button" class="primary-btn ds-launch-btn" id="ds-launch-btn"><svg class="icon"><use href="#icon-edit"/></svg> Open Designer</button>
@@ -32,7 +33,15 @@
             <button type="button" data-action="toggle-grid"><svg class="icon"><use href="#icon-grid"/></svg> <span>Show grid</span></button>
             <button type="button" data-action="toggle-snap"><svg class="icon"><use href="#icon-magnet"/></svg> <span>Snap to grid</span></button>
             <button type="button" data-action="copy-all" id="ds-copy-all"><svg class="icon"><use href="#icon-duplicate"/></svg> <span>Copy design to all name tags</span></button>
+            <% if (bookletMode) { %>
+              <button type="button" data-action="page-add"><svg class="icon"><use href="#icon-plus"/></svg> <span>Add a page after this one</span></button>
+              <button type="button" data-action="page-duplicate"><svg class="icon"><use href="#icon-duplicate"/></svg> <span>Duplicate this page</span></button>
+              <button type="button" data-action="page-earlier"><svg class="icon"><use href="#icon-arrow-up"/></svg> <span>Move page earlier</span></button>
+              <button type="button" data-action="page-later"><svg class="icon"><use href="#icon-arrow-down"/></svg> <span>Move page later</span></button>
+              <button type="button" data-action="page-delete"><svg class="icon"><use href="#icon-trash"/></svg> <span>Delete this page</span></button>
+            <% } else { %>
             <button type="button" data-action="reset"><svg class="icon"><use href="#icon-refresh"/></svg> <span>Reset to default design</span></button>
+            <% } %>
             <button type="button" data-action="shortcuts"><svg class="icon"><use href="#icon-help-circle"/></svg> <span>Keyboard shortcuts</span></button>
           </div>
         </div>

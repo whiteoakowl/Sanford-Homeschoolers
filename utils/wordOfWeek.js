@@ -94,7 +94,6 @@ function wordsOfTheWeek() {
   };
 }
 
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // "May 20, 2024" - the Sunday this week's words started on, shown next to
 // the widget's title (matches the reference screenshot's own date line).
