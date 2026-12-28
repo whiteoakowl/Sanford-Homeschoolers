@@ -171,11 +171,12 @@ async function applyCreditToCheckout(checkoutId, accountId, apply) {
     .get(JSON.stringify(next), cash, fee, use, row.id);
   if (!updated) return { status: 'closed' };
   if (cash === 0) {
-    const claimed = await db
-      .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text() WHERE id = ? AND status = 'pending' RETURNING *")
-      .get(row.id);
+    const claimed = await claimAndRecordCheckout(
+      (tx) => tx.prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text() WHERE id = ? AND status = 'pending' RETURNING *").get(row.id),
+      null
+    );
     if (!claimed) return { status: 'closed' };
-    await recordClaimedCheckout(claimed, null);
+    await afterCheckoutRecorded(claimed);
     return { status: 'paid' };
   }
   const descs = await db.prepare('SELECT id, description FROM payment_charges WHERE id = ANY(?)').all(next.map((i) => i.id));
@@ -202,30 +203,57 @@ async function completeCheckoutSession(session) {
   }
   if (!session || session.payment_status !== 'paid') return { recorded: false, reason: 'not_paid' };
   const checkoutId = parseInt((session.metadata && session.metadata.checkout_id) || session.client_reference_id, 10);
-  const claimed = await db
-    .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text(), payment_intent = ?, session_id = COALESCE(session_id, ?) WHERE id = ? AND status = 'pending' RETURNING *")
-    .get(session.payment_intent || null, session.id, checkoutId);
+  const claimed = await claimAndRecordCheckout(
+    (tx) => tx
+      .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text(), payment_intent = ?, session_id = COALESCE(session_id, ?) WHERE id = ? AND status = 'pending' RETURNING *")
+      .get(session.payment_intent || null, session.id, checkoutId),
+    session.payment_intent || null
+  );
   if (!claimed) return { recorded: false, reason: 'already_recorded' };
-  const items = await recordClaimedCheckout(claimed, session.payment_intent || null);
+  const items = await afterCheckoutRecorded(claimed);
   return { recorded: true, chargeIds: items.map((i) => i.id), amountCents: claimed.amount_cents };
 }
 
-// Everything a paid checkout records, once: account credit it applied
-// (a 'credit' adjustment on each charge and the matching use of the
-// account's credit), then the card payment for the rest.
-async function recordClaimedCheckout(claimed, paymentIntent) {
+// Everything a paid checkout records, once (DB-009, all or nothing): the
+// checkout is marked completed together with every money row it creates -
+// account credit applied (a 'credit' adjustment on each charge and the
+// matching use of the account's credit) and the card payment for the
+// rest - in ONE transaction. If anything fails, none of it is saved and
+// the checkout stays pending, so Stripe's retry (or the family's return
+// to the Payment Complete page) records it cleanly later. `claim` runs
+// the claiming UPDATE on the transaction and returns the claimed row.
+async function claimAndRecordCheckout(claim, paymentIntent) {
+  return db.withTransaction(async (tx) => {
+    const claimed = await claim(tx);
+    if (!claimed) return null;
+    for (const it of JSON.parse(claimed.charges_json)) {
+      if (it.credit > 0) {
+        await tx
+          .prepare("INSERT INTO payment_payments (charge_id, amount_cents, method, recorded_by_account_id, note, adjustment_type) VALUES (?, ?, 'manual', ?, 'Account credit applied at payment', 'credit')")
+          .run(it.id, -it.credit, claimed.account_id);
+        await tx
+          .prepare("INSERT INTO account_credits (member_id, amount_cents, note, charge_id, checkout_id, recorded_by_account_id) VALUES (?, ?, 'Applied at payment', ?, ?, ?)")
+          .run(claimed.member_id, -it.credit, it.id, claimed.id, claimed.account_id || null);
+      }
+      if (!(it.cents > 0)) continue;
+      const note = `Paid online by card (Stripe)${claimed.fee_cents ? ` - card fee ${payments.formatCents(claimed.fee_cents)} paid by family` : ''}`;
+      await tx
+        .prepare("INSERT INTO payment_payments (charge_id, amount_cents, method, recorded_by_account_id, note, adjustment_type, stripe_payment_intent) VALUES (?, ?, 'stripe', ?, ?, NULL, ?)")
+        .run(it.id, it.cents, claimed.account_id, note, paymentIntent);
+    }
+    return claimed;
+  });
+}
+
+// After the money is saved: each invoice's status (worked out from the
+// saved payments, so safe to redo), holds, ticket confirmations, emails.
+async function afterCheckoutRecorded(claimed) {
   const items = JSON.parse(claimed.charges_json);
   for (const it of items) {
-    if (it.credit > 0) {
-      await payments.recordPayment(it.id, -it.credit, 'manual', claimed.account_id, 'Account credit applied at payment', 'credit');
-      await payments.addAccountCredit({ memberId: claimed.member_id, amountCents: -it.credit, note: 'Applied at payment', chargeId: it.id, checkoutId: claimed.id, accountId: claimed.account_id });
-    }
-    if (!(it.cents > 0)) continue;
-    await payments.recordPayment(it.id, it.cents, 'stripe', claimed.account_id, `Paid online by card (Stripe)${claimed.fee_cents ? ` - card fee ${payments.formatCents(claimed.fee_cents)} paid by family` : ''}`, null);
-    if (paymentIntent) {
-      await db
-        .prepare("UPDATE payment_payments SET stripe_payment_intent = ? WHERE id = (SELECT MAX(id) FROM payment_payments WHERE charge_id = ? AND method = 'stripe')")
-        .run(paymentIntent, it.id);
+    try {
+      await payments.recalculateStatus(it.id);
+    } catch (err) {
+      require('./logger').logError(`Invoice status update after payment (charge ${it.id})`, err);
     }
   }
   await clearHolds(items.map((i) => i.id));
