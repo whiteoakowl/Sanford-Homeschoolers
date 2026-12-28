@@ -158,3 +158,11 @@ test('a manual refund entered by an admin needs its confirm box', async () => {
   await admin.post(`/main-admin/accounting/charges/${c}/payments`).type('form').send({ _csrf: csrfOf(page.text), direction: 'refund', adjustmentType: 'refund', amount: '50', confirmRefund: '1' });
   assert.equal(await payments.amountPaidForCharge(c), 0);
 });
+
+test("Stripe's Send test event (no matching checkout) is acknowledged with 200, not an error", async () => {
+  for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired', 'checkout.session.async_payment_failed']) {
+    const event = JSON.stringify({ type, data: { object: { id: 'cs_test_dashboard', status: 'complete', payment_status: 'paid', metadata: {} } } });
+    const res = await request(app).post('/stripe/webhook').set('Content-Type', 'application/json').set('Stripe-Signature', signed(event)).send(event);
+    assert.equal(res.status, 200, type);
+  }
+});

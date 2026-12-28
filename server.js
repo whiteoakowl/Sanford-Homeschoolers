@@ -582,6 +582,24 @@ app.use((req, res, next) => {
   if (isPortalSession) {
     if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(24).toString('hex');
     res.locals.csrfToken = req.session.csrfToken;
+    // First sign-in's "install the app" offer (public/js/pwa.js) - shown
+    // once, on the first page actually rendered for a browser navigation
+    // (which asks for text/html; a background fetch doesn't), then
+    // cleared. A redirect along the way doesn't use it up.
+    // public/js/background-save.js follows a form's redirect (e.g. the
+    // sign-in form's) with a fetch first, so a fetch - marked by its own
+    // X-Background-Save header or the browser's Sec-Fetch-Mode - is skipped.
+    // It also waits until a forced password change is done.
+    const fetchMode = req.get('Sec-Fetch-Mode');
+    const isNavigation = !req.get('X-Background-Save') && (!fetchMode || fetchMode === 'navigate');
+    if (req.session.offerAppInstall && !req.session.mustChangePassword && req.method === 'GET' && isNavigation && (req.get('Accept') || '').includes('text/html')) {
+      res.locals.offerAppInstall = true;
+      const render = res.render;
+      res.render = function (...args) {
+        delete req.session.offerAppInstall;
+        return render.apply(this, args);
+      };
+    }
   } else {
     res.locals.csrfToken = null;
   }

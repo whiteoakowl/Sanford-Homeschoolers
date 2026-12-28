@@ -15,7 +15,7 @@ module.exports = {
         { p: 'Open **Accounting** (**Accounts**). Each row shows the **Member**, **Balance** and what\'s **Past Due**.' },
         { list: [
           '**+ Invoice**, **+ Payment** and **+ Adjustment** start a new one.',
-          '**Email All Past Due Invoices** or **Email All Invoices** sends families their statements. The envelope icon emails one family.',
+          '**Email All Past Due Invoices** emails only families with an invoice past its due date (the Past Due column). **Email All Invoices** emails every family. The envelope icon emails one family.',
           'Select **View account** to open one family\'s account. From there: **+ Add Charge**, **Record Payment** on a charge, and **Print**. Choose **Current Year** or **All Years** under **Account Year**.',
         ] },
         { p: 'When an invoice marked **Auto-Lock/Unlock Family if/when Unpaid/Paid?** is unpaid past its due date, the family is locked: they show on **Members > Locked** and can only use their Accounting page to pay. Paying the invoice unlocks them.' },

@@ -103,6 +103,9 @@ router.post('/login', async (req, res) => {
       next,
     });
   }
+  // A real request: "Website should offer app download upon first sign
+  // in" - no last_login_at yet means this is the account's first sign-in.
+  const firstSignIn = !account.last_login_at;
   await db.prepare('UPDATE member_accounts SET last_login_at = now_text() WHERE id = ?').run(account.id);
   // Section Co-op Teacher Portal access is brought up to date at sign-in
   // (utils/sections.js - parents only), so it never waits for the daily run.
@@ -110,6 +113,7 @@ router.post('/login', async (req, res) => {
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
   req.session.portalSessionVersion = Number(account.session_version) || 0;
+  if (firstSignIn && account.status !== 'suspended') req.session.offerAppInstall = true;
   // Security audit: accounts an admin creates (and the first Main Admin)
   // start with the shared default password. Anyone signing in with it
   // must choose their own before going anywhere else (server.js's

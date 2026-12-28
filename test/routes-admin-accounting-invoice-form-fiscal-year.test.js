@@ -352,6 +352,7 @@ test('Accounts page toolbar: no more Past Due Only filter checkbox - two action 
     .type('form')
     .send({ direction: 'payment', amount: '15.00', _csrf: extractCsrf(memberPage.text) });
 
+  await db.prepare("UPDATE payment_charges SET due_date = '2020-01-01' WHERE member_id = ?").run(pastDueMemberId);
   const accountsPage = await request(app).get('/main-admin/accounting').set('Cookie', admin.cookie);
   assert.doesNotMatch(accountsPage.text, /Past Due Only/);
   assert.match(accountsPage.text, /Email All Past Due Invoices/);

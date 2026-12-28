@@ -198,7 +198,7 @@
     }
     // Follow any further server redirects first: a save can bounce
     // through another address and still land back on this same page.
-    const res = await fetch(target.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+    const res = await fetch(target.href, { credentials: 'same-origin', headers: { Accept: 'text/html', 'X-Background-Save': '1' } });
     if (res.url) target = new URL(res.url);
     if (target.origin !== window.location.origin || target.pathname !== window.location.pathname) {
       hardNavigate(target.href);

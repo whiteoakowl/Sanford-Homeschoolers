@@ -45,6 +45,10 @@
 <script src="/js/background-save.js" defer></script>
 <%# Every Description box becomes the document-style editor (public/js/rich-description.js). %>
 <script src="/js/rich-description.js" defer></script>
+<%# A real request: "Website should offer app download upon first sign
+    in" - set by routes/portal-auth.js on an account's first sign-in;
+    public/js/pwa.js shows the install popup when it sees this. %>
+<% if (locals.offerAppInstall) { %><meta name="offer-app-install" content="1" /><% } %>
 <script src="/js/pwa.js" defer></script>
 <script src="/js/csrf.js" defer></script>
 <%# Robot check for the public contact and membership forms (utils/spamGuard.js). %>

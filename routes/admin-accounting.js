@@ -213,20 +213,23 @@ router.get('/export.csv', async (req, res) => {
 // all past due invoices" - the old "Email All Invoices" button's own
 // behavior (only members who currently owe something), just renamed to
 // say what it actually does and no longer tied to a filter checkbox.
+// "Limit Email All Past Due Invoices to truly past due": only members
+// with a charge past its due date (the same Past Due column as the list),
+// not a new member whose invoice isn't due yet.
 router.post('/email-all-past-due-invoices', async (req, res) => {
-  const rows = (await accountRows('')).filter((m) => m.balanceCents > 0);
+  const rows = (await accountRows('')).filter((m) => m.pastDueCents > 0);
   const recipientAccountIds = await recipientAccountIdsForMembers(rows.map((m) => m.id));
   if (!recipientAccountIds.length) {
-    return res.redirect('/main-admin/accounting?notice=' + encodeURIComponent('No members currently have a balance due - nothing to send.'));
+    return res.redirect('/main-admin/accounting?notice=' + encodeURIComponent('No members are currently past due - nothing to send.'));
   }
   await emailComposer.createAndSend({
     subject: 'Accounting Statement - Balance Due',
-    bodyHtml: '<p>You have an outstanding balance on your account. Visit the Accounting page in your portal for a full breakdown of what’s owed.</p>',
+    bodyHtml: '<p>You have a past due balance on your account. Visit the Accounting page in your portal for a full breakdown of what’s owed.</p>',
     recipientAccountIds,
     sentByAccountId: req.portalAccount.id,
     sentByPortal: 'main_admin',
   });
-  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(`Sent a balance-due reminder to ${recipientAccountIds.length} account(s).`));
+  res.redirect('/main-admin/accounting?notice=' + encodeURIComponent(`Sent a past-due reminder to ${recipientAccountIds.length} account(s).`));
 });
 
 // A real request: "Email all invoices button will send all" - genuinely

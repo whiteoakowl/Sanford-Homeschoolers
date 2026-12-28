@@ -98,4 +98,15 @@ test('Accounts list: Past Due only once a charge is past its due date', async ()
       assert.equal(/>Past Due</.test(row), past, `${url} ${name} past due`);
     }
   }
+
+  const csrf = extractCsrf((await request(app).get('/main-admin/accounting').set('Cookie', admin.cookie)).text);
+  const res = await request(app).post('/main-admin/accounting/email-all-past-due-invoices').set('Cookie', admin.cookie).type('form').send({ _csrf: csrf });
+  assert.equal(res.status, 302);
+  const campaign = await db.prepare("SELECT * FROM email_campaigns WHERE subject = 'Accounting Statement - Balance Due' ORDER BY id DESC").get();
+  const recipients = JSON.parse(campaign.recipient_account_ids);
+  const acct = async (id) => (await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(id)).id;
+  assert.ok(recipients.includes(await acct(late)), 'past due gets the reminder');
+  assert.ok(recipients.includes(await acct(noDate)), 'no due date counts as due now');
+  assert.ok(!recipients.includes(await acct(notYet)), 'not yet due gets no past-due reminder');
+  assert.ok(!recipients.includes(await acct(dueToday)), 'due today is not past due yet');
 });

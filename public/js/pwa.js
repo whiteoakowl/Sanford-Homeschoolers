@@ -73,6 +73,58 @@
 
   wireInstallPanel();
 
+  // A real request: "Website should offer app download upon first sign
+  // in." The server adds <meta name="offer-app-install"> to the first page
+  // after an account's first sign-in. Offers the one-tap install when the
+  // browser has one; otherwise shows this device's own steps.
+  function offerInstallOnce() {
+    if (!document.querySelector('meta[name="offer-app-install"]') || isStandalone()) return;
+    if (typeof HTMLDialogElement === 'undefined') return;
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var steps = isIOS
+      ? 'Tap the <strong>Share</strong> icon, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.'
+      : 'Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+    var dialog = document.createElement('dialog');
+    dialog.className = 'confirm-dialog app-install-offer';
+    dialog.setAttribute('aria-labelledby', 'app-install-offer-title');
+    dialog.innerHTML =
+      '<div class="confirm-dialog-icon confirm-icon-safe" aria-hidden="true"><svg class="icon"><use href="#icon-smartphone"/></svg></div>' +
+      '<h2 id="app-install-offer-title" class="app-install-offer-title">Get the App</h2>' +
+      '<p class="confirm-dialog-message">Install the app on this device for quick, one-tap access.</p>' +
+      '<p class="app-install-offer-steps hint" data-install-steps>' + steps + '</p>' +
+      '<div class="notes-dialog-actions">' +
+      '<button type="button" class="btn-secondary" data-install-later>Not Now</button>' +
+      '<button type="button" class="primary-btn" data-install-now hidden>Install App</button>' +
+      '</div>' +
+      '<p class="app-install-offer-more"><a href="/portal/install-app">See all install steps</a></p>';
+    document.body.appendChild(dialog);
+    var installBtn = dialog.querySelector('[data-install-now]');
+    var stepsEl = dialog.querySelector('[data-install-steps]');
+    function refresh() {
+      var ready = !!window.__pwaDeferredPrompt;
+      installBtn.hidden = !ready;
+      stepsEl.hidden = ready;
+    }
+    refresh();
+    document.addEventListener('pwa-installable', refresh);
+    document.addEventListener('pwa-installed', function () { if (dialog.open) dialog.close(); });
+    dialog.querySelector('[data-install-later]').addEventListener('click', function () { dialog.close(); });
+    installBtn.addEventListener('click', function () {
+      var promptEvent = window.__pwaDeferredPrompt;
+      if (!promptEvent) return;
+      installBtn.disabled = true;
+      promptEvent.prompt();
+      promptEvent.userChoice.finally(function () {
+        window.__pwaDeferredPrompt = null;
+        dialog.close();
+      });
+    });
+    dialog.showModal();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', offerInstallOnce);
+  else offerInstallOnce();
+
   // A real bug report: "Every time I reopen the app I have to refresh the
   // page in order to click on any pages... Otherwise it sits frozen." A
   // page the phone kept in memory (or restored from the back/forward
