@@ -202,6 +202,9 @@ async function completeCheckoutSession(session) {
   }
   if (!session || session.payment_status !== 'paid') return { recorded: false, reason: 'not_paid' };
   const checkoutId = parseInt((session.metadata && session.metadata.checkout_id) || session.client_reference_id, 10);
+  // Not one of this site's checkouts (e.g. Stripe's "Send test event"):
+  // acknowledge it rather than erroring, so Stripe doesn't keep retrying.
+  if (!checkoutId) return { recorded: false, reason: 'unknown_checkout' };
   const claimed = await db
     .prepare("UPDATE stripe_checkouts SET status = 'completed', completed_at = now_text(), payment_intent = ?, session_id = COALESCE(session_id, ?) WHERE id = ? AND status = 'pending' RETURNING *")
     .get(session.payment_intent || null, session.id, checkoutId);
