@@ -58,7 +58,7 @@ async function resetPassword(token, newPassword) {
   const account = await accountForToken(token);
   if (!account) return { ok: false, error: 'This reset link is invalid or has expired. Please request a new one.' };
   if (String(newPassword || '').length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
-  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), account.id);
+  await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(newPassword), account.id);
   await db.prepare('UPDATE password_reset_tokens SET used_at = now_text() WHERE member_account_id = ? AND used_at IS NULL').run(account.id);
   return { ok: true, account };
 }

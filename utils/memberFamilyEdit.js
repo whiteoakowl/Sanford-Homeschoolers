@@ -137,7 +137,7 @@ async function applyAdditionalParents(req, familyId, address, createdByAccountId
       if (allowLogin && a.wantsLogin) {
         const status = statusByMemberId[existing.id];
         if (status && status.account) {
-          if (a.loginPassword) await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(a.loginPassword), status.account.id);
+          if (a.loginPassword) await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(a.loginPassword), status.account.id);
         } else if (email) {
           if (a.loginPassword && a.loginPassword.length < 8) return `${name}'s password must be at least 8 characters.`;
           await ensurePortalAccountForMember(existing.id, email, createdByAccountId, a.loginPassword || undefined);
@@ -219,7 +219,7 @@ async function applyChildren(req, familyId, createdByAccountId, allowLogin) {
         const status = statusByMemberId[existing.id];
         const loginEmail = (c.loginEmail || '').trim();
         if (status && status.account) {
-          if (c.loginPassword) await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(c.loginPassword), status.account.id);
+          if (c.loginPassword) await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(c.loginPassword), status.account.id);
         } else if (loginEmail) {
           if (c.loginPassword && c.loginPassword.length < 8) return `${name}'s password must be at least 8 characters.`;
           await ensurePortalAccountForMember(existing.id, loginEmail, createdByAccountId, c.loginPassword || undefined);

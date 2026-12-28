@@ -12,6 +12,14 @@ const { findAccountById, rolesForAccount, permissionsForAccount, masterAccountId
 // not that particular route requires login - lets public pages (the
 // homepage) still show "My Portal" instead of "Log In" for a
 // signed-in visitor without every route needing its own lookup.
+async function isArchivedAccount(account) {
+  const db = require('../db');
+  if (!account || !account.member_id) return false;
+  if (account.id === (await masterAccountId())) return false;
+  const row = await db.prepare('SELECT active, pending_approval FROM members WHERE id = ?').get(account.member_id);
+  return Boolean(row && Number(row.active) === 0 && !row.pending_approval);
+}
+
 async function loadPortalSession(req, res, next) {
   // Always defined, signed in or not - a template can reference
   // `portalAccount` directly (not every one remembers the `typeof
@@ -121,6 +129,20 @@ async function loadPortalSession(req, res, next) {
   // instead of being logged out here like 'pending' still is; requirePortalAuth
   // below is what actually confines a locked account to /accounting.
   if (!account || (account.status !== 'active' && account.status !== 'suspended')) {
+    req.session.portalAccountId = null;
+    return next();
+  }
+  // Security (ACC-019, deactivation): an archived member (someone who left
+  // the co-op) loses access on their very next click, even if they're
+  // signed in. Their records and history stay; unarchiving restores access.
+  // The master account can never lock itself out this way.
+  if (await isArchivedAccount(account)) {
+    req.session.portalAccountId = null;
+    return next();
+  }
+  // Security (ACC-023): the password was changed since this session signed
+  // in (routes/portal-auth.js keepThisSession) - sign it out.
+  if ((Number(account.session_version) || 0) !== (Number(req.session.portalSessionVersion) || 0)) {
     req.session.portalAccountId = null;
     return next();
   }
@@ -403,4 +425,4 @@ function blockTeacherOnlyAccounts(req, res, next) {
   next();
 }
 
-module.exports = { actingStudentFor, studentPortalMember, loadPortalSession, requirePortalAuth, requirePortal, requirePortalPermission, requireAnyPortalPermission, blockTeacherOnlyAccounts };
+module.exports = { isArchivedAccount, actingStudentFor, studentPortalMember, loadPortalSession, requirePortalAuth, requirePortal, requirePortalPermission, requireAnyPortalPermission, blockTeacherOnlyAccounts };

@@ -90,6 +90,11 @@ router.post('/login', async (req, res) => {
   }
   await emailLoginLimiter.recordSuccess(email);
 
+  // Security (ACC-019): someone whose member record was archived can't sign in.
+  if (await require('../middleware/portalAuth').isArchivedAccount(account)) {
+    return res.render('portal-login', { title: 'Member Login', error: 'This account is no longer active. Please contact the co-op if you think this is a mistake.', notice: null, next });
+  }
+
   if (account.status === 'pending') {
     return res.render('portal-login', {
       title: 'Member Login',
@@ -104,6 +109,7 @@ router.post('/login', async (req, res) => {
   if (account.member_id) await require('../utils/sections').syncSectionTeacherAccess({ memberId: account.member_id });
   await regenerateSession(req);
   req.session.portalAccountId = account.id;
+  req.session.portalSessionVersion = Number(account.session_version) || 0;
   // Security audit: accounts an admin creates (and the first Main Admin)
   // start with the shared default password. Anyone signing in with it
   // must choose their own before going anywhere else (server.js's
@@ -132,6 +138,14 @@ router.post('/login', async (req, res) => {
   res.redirect(account.status === 'suspended' ? '/accounting?locked=1' : next);
 });
 
+// Security (ACC-023): a password change signs out every OTHER session of
+// that account (member_accounts.session_version); the one making the
+// change stays signed in.
+async function keepThisSession(req, accountId) {
+  const row = await db.prepare('SELECT session_version FROM member_accounts WHERE id = ?').get(accountId);
+  if (row && req.session) req.session.portalSessionVersion = Number(row.session_version) || 0;
+}
+
 // --- Required password change (security audit). The shared default
 // password every admin-created account starts with can't stay in use.
 const DEFAULT_PASSWORDS = ['changeme123'];
@@ -152,7 +166,8 @@ router.post('/change-password', async (req, res) => {
   if (password.length < 8) return fail('Your new password must be at least 8 characters.');
   if (isDefaultPassword(password)) return fail('Please choose a password of your own, not the default one.');
   if (password !== String(req.body.confirmPassword || '')) return fail("The two passwords don't match.");
-  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(password), req.session.portalAccountId);
+  await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(password), req.session.portalAccountId);
+  await keepThisSession(req, req.session.portalAccountId);
   req.session.mustChangePassword = false;
   res.redirect(next);
 });
@@ -1398,7 +1413,8 @@ router.post('/portal/profile/edit', uploadIntakePhotos(() => '/portal/profile/ed
   if (member.member_type !== 'student') await setPrimaryParent(member.id, req.body.isPrimaryParent === '1');
 
   if (newPassword) {
-    await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), req.portalAccount.id);
+    await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(newPassword), req.portalAccount.id);
+    await keepThisSession(req, req.portalAccount.id);
   }
 
   // A real request: "Don't forget the check box questions. This should

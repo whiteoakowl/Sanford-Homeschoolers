@@ -302,7 +302,11 @@ router.post('/admin-login/password', requirePortalPermission('manage_website_set
   if (!(await verifyPassword(master, currentPassword))) return backToAdminLogin(res, { error: 'Current password is incorrect.' });
   if (!newPassword || newPassword.length < 8) return backToAdminLogin(res, { error: 'New password must be at least 8 characters.' });
   if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== newPassword) return backToAdminLogin(res, { error: "The new passwords don't match." });
-  await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), master.id);
+  await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(newPassword), master.id);
+  if (req.portalAccount && req.portalAccount.id === master.id) {
+    const row = await db.prepare('SELECT session_version FROM member_accounts WHERE id = ?').get(master.id);
+    req.session.portalSessionVersion = Number(row.session_version) || 0;
+  }
   backToAdminLogin(res, { notice: 'Admin login password updated.' });
 });
 

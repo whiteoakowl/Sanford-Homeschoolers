@@ -1868,7 +1868,12 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   await setPrimaryParent(id, f.isPrimaryParent);
 
   if (portalStatus.account) {
-    if (password) await db.prepare('UPDATE member_accounts SET password_hash = ? WHERE id = ?').run(hashPassword(password), portalStatus.account.id);
+    if (password) await db.prepare('UPDATE member_accounts SET password_hash = ?, session_version = session_version + 1 WHERE id = ?').run(hashPassword(password), portalStatus.account.id);
+    // Changing your own password here keeps you signed in (ACC-023).
+    if (password && portalStatus.account.id === req.portalAccount.id) {
+      const row = await db.prepare('SELECT session_version FROM member_accounts WHERE id = ?').get(req.portalAccount.id);
+      req.session.portalSessionVersion = Number(row.session_version) || 0;
+    }
   } else if (f.email) {
     // Automatic now, typed password or not - see this route's own
     // comment above. hashPassword(password || 'changeme123') is the

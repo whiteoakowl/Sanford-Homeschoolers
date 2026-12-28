@@ -90,6 +90,7 @@ router.get('/resume', async (req, res) => {
   if (!claimed) return toLogin();
   await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
   req.session.portalAccountId = account.id;
+  req.session.portalSessionVersion = Number(account.session_version) || 0;
   await new Promise((resolve) => req.session.save(() => resolve()));
   res.redirect(dest);
 });
