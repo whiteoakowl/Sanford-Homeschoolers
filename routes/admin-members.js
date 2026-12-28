@@ -46,6 +46,7 @@ const { isValidClassDay } = require('../utils/classDays');
 const { buildCardPairs } = require('../utils/cardPairs');
 const { buildDuplexPages, SCHEDULE_CARD_SAFE_INSET } = require('../utils/duplexPrint');
 const { paginate, parsePage, parsePageSize, DEFAULT_PAGE_SIZE, memberFamilyGroupKey } = require('../utils/pagination');
+const { canManageAdminPositions } = require('../utils/adminPositionGuard');
 const { listAdminPositions, adminPositionIdsForMember, syncMemberAdminPositions, adminPositionTitlesForMembers } = require('../utils/adminPositions');
 const { portalStatusForMembers, sectionIdsForMembers, setMemberRoles } = require('../utils/portalPermissions');
 const { familySectionNamesForMembers, setFamilySections } = require('../utils/sections');
@@ -859,6 +860,11 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
     id
   );
   await syncLoginEmail(id, f.email);
+  // Security (ACC-024): admin positions carry permissions, so only someone
+  // allowed to manage admins (Main Admin > Settings > Admins) can change
+  // them here - otherwise anyone who can edit members could give
+  // themselves any position. Everyone else's save leaves positions as is.
+  if (!canManageAdminPositions(req)) f.adminPositionIds = undefined;
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   await setMemberFamily(id, f.familyId);
@@ -895,7 +901,7 @@ router.post('/members/:id/edit', uploadIntakePhotos((req) => `/admin/members/${r
   const rolesFamilyIds = existing && existing.member_type === 'student' ? [id] : familyIds;
   for (const fmId of rolesFamilyIds) {
     const fmRoleIds = [].concat(req.body['roleIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberRoles(fmId, fmRoleIds, null);
+    await setMemberRoles(fmId, fmRoleIds, null, req);
   }
 
   // A real request: "Don't forget the check box questions. This should

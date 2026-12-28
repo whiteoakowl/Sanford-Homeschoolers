@@ -43,6 +43,7 @@ const path = require('path');
 const fs = require('fs');
 const { savePhotoFile, deletePhotoFile } = require('../utils/memberPhoto');
 const { allSetupTeams } = require('../utils/setup');
+const { canManageAdminPositions } = require('../utils/adminPositionGuard');
 const { listAdminPositions, adminPositionIdsForMember, syncMemberAdminPositions } = require('../utils/adminPositions');
 const { buildTemplateWorkbook, readRowsFromFile, sendCsv, toCsvRow } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
@@ -1183,7 +1184,7 @@ router.post('/bulk-add-roles', async (req, res) => {
   const roleIds = [...new Set(picked.map((id) => (id === 'family_school' ? parentRole && parentRole.id : parseInt(id, 10))).filter(Boolean))];
   let granted = 0;
   for (const memberId of memberIds) {
-    if (await addMemberRoles(memberId, roleIds, req.portalAccount.id)) granted++;
+    if (await addMemberRoles(memberId, roleIds, req.portalAccount.id, req)) granted++;
   }
   const skipped = memberIds.length - granted;
   res.redirect(
@@ -1855,6 +1856,11 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
     )
     .run(f.name, f.memberType, f.address, f.address2, f.city, f.state, f.zip, f.phone, f.email, photoPath, f.birthday, f.gradeLevel, f.medicalNotes, id);
   await syncLoginEmail(id, f.email);
+  // Security (ACC-024): admin positions carry permissions, so only someone
+  // allowed to manage admins (Main Admin > Settings > Admins) can change
+  // them here - otherwise anyone who can edit members could give
+  // themselves any position. Everyone else's save leaves positions as is.
+  if (!canManageAdminPositions(req)) f.adminPositionIds = undefined;
   await syncMemberAdminPositions(id, f.adminPositionIds);
   await clearVolunteerMembershipIfNotParent(id, f.memberType);
   const finalFamilyId = await resolveFamilyId(f);
@@ -1885,7 +1891,7 @@ router.post('/:id/edit', uploadIntakePhotos((req) => `/main-admin/members/${req.
   const rolesFamilyIds = existing && existing.member_type === 'student' ? [id] : [id, ...(await familyOf(id)).map((fm) => fm.id)];
   for (const fmId of rolesFamilyIds) {
     const fmRoleIds = [].concat(req.body['roleIds_' + fmId] || []).map((v) => parseInt(v, 10)).filter(Boolean);
-    await setMemberRoles(fmId, fmRoleIds, req.portalAccount.id);
+    await setMemberRoles(fmId, fmRoleIds, req.portalAccount.id, req);
   }
 
   // Sections - unlike Portal Roles, not gated behind having an account:

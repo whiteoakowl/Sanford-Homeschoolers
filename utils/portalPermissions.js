@@ -104,7 +104,39 @@ async function accountForRoleAssignment(memberId, roleIds, grantedByAccountId) {
   return db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(memberId);
 }
 
-async function setMemberRoles(memberId, roleIds, grantedByAccountId) {
+// Security (ACC-024, privilege escalation): portals that carry admin
+// powers - the Main Admin and Co-op Admin portals, and any role holding an
+// admin-portal permission - can only be given or taken away by someone
+// allowed to manage admins (manage_users) or the master account. Without
+// that, nobody can change their own portals at all. `actor` is the
+// request making the change; when it's left out (internal callers) the
+// change goes through unchanged.
+async function protectedRoleIds() {
+  const rows = await db
+    .prepare(
+      `SELECT r.id FROM roles r WHERE r.key IN ('main_admin', 'coop_admin')
+       UNION
+       SELECT rp.role_id FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE p.portal IN ('main_admin', 'coop_admin')`
+    )
+    .all();
+  return new Set(rows.map((r) => r.id));
+}
+
+async function allowedRoleIds(account, roleIds, actor) {
+  if (!actor) return roleIds;
+  const { canManageAdminPositions } = require('./adminPositionGuard');
+  if (canManageAdminPositions(actor)) return roleIds;
+  const current = account
+    ? (await db.prepare('SELECT role_id FROM member_account_roles WHERE member_account_id = ?').all(account.id)).map((r) => r.role_id)
+    : [];
+  if (account && actor.portalAccount && account.id === actor.portalAccount.id) return current;
+  const guarded = await protectedRoleIds();
+  return [...new Set([...roleIds.filter((id) => !guarded.has(id)), ...current.filter((id) => guarded.has(id))])];
+}
+
+async function setMemberRoles(memberId, requestedRoleIds, grantedByAccountId, actor = null) {
+  const existingAccount = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(memberId);
+  const roleIds = await allowedRoleIds(existingAccount, requestedRoleIds, actor);
   const account = await accountForRoleAssignment(memberId, roleIds, grantedByAccountId);
   if (!account) return false;
   await db.withTransaction(async (tx) => {
@@ -133,7 +165,9 @@ async function addMemberSections(memberId, sectionIds) {
 }
 
 // Same login-on-first-portal behavior as setMemberRoles above.
-async function addMemberRoles(memberId, roleIds, grantedByAccountId) {
+async function addMemberRoles(memberId, requestedRoleIds, grantedByAccountId, actor = null) {
+  const existingAccount = await db.prepare('SELECT id FROM member_accounts WHERE member_id = ?').get(memberId);
+  const roleIds = (await allowedRoleIds(existingAccount, requestedRoleIds, actor)).filter((id) => requestedRoleIds.includes(id));
   const account = await accountForRoleAssignment(memberId, roleIds, grantedByAccountId);
   if (!account) return false;
   for (const roleId of roleIds) {
