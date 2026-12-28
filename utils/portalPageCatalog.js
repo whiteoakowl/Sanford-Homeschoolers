@@ -189,7 +189,7 @@ const MAIN_ADMIN_PAGES = [
 // coop_admin role is granted every one by default (db/bootstrapPg.js's
 // DEFAULT_GRANT_PORTALS_BY_ROLE), so this is additive.
 const COOP_ADMIN_PAGES = [
-  { key: 'manage_coop_attendance', label: 'Attendance', match: [{ path: '/admin/rosters' }], subpages: [
+  { key: 'manage_coop_attendance', label: 'Attendance', match: [{ path: '/admin/rosters' }, { path: '/admin/roster' }], subpages: [
     { key: 'manage_coop_attendance_class_rosters', label: 'Class Rosters', match: [{ path: '/admin/rosters', tab: 'classes' }] },
     { key: 'manage_coop_attendance_playground', label: 'Playground Roster', match: [{ path: '/admin/rosters', tab: 'playground' }] },
     { key: 'manage_coop_attendance_guests', label: 'Guests', match: [{ path: '/admin/rosters', tab: 'guests' }] },
@@ -202,7 +202,7 @@ const COOP_ADMIN_PAGES = [
     { key: 'manage_coop_setup_teams', label: 'Setup/Cleanup Teams', match: [{ pattern: '^/admin/setup/[^/]+/manage(/|$)' }] },
     { key: 'manage_coop_setup_tasks', label: 'Task List', match: [{ pattern: '^/admin/setup/[^/]+/tasks(/|$)' }] },
   ] },
-  { key: 'manage_coop_classes', label: 'Classes', match: [{ path: '/admin/schedule' }, { path: '/admin/class-schedule' }, { path: '/admin/schedule-changes' }, { path: '/admin/coop-withdraw' }], subpages: [
+  { key: 'manage_coop_classes', label: 'Classes', match: [{ path: '/admin/schedule' }, { path: '/admin/class-schedule' }, { path: '/admin/class-registrations' }, { path: '/admin/schedule-changes' }, { path: '/admin/coop-withdraw' }], subpages: [
     { key: 'manage_coop_class_registration_log', label: 'Class Registration Log', match: [{ path: '/admin/schedule', tab: 'classregistrationlog' }] },
     { key: 'manage_coop_staff_registration_log', label: 'Teacher/Assistant Registration Log', match: [{ path: '/admin/schedule', tab: 'staffregistrationlog' }] },
     { key: 'manage_coop_member_schedules', label: 'Member Schedules', match: [{ path: '/admin/schedule', tab: 'members' }] },
@@ -244,7 +244,7 @@ const COOP_ADMIN_PAGES = [
     { key: 'manage_coop_library_catalog', label: 'Catalog', match: [{ path: '/admin/library', tab: 'titles' }] },
   ] },
   { key: 'manage_coop_documents', label: 'Documents', match: [{ path: '/admin/documents' }] },
-  { key: 'manage_coop_design', label: 'Design/Print', match: [{ path: '/admin/design' }], subpages: [
+  { key: 'manage_coop_design', label: 'Design/Print', match: [{ path: '/admin/design' }, { path: '/admin/name-tag' }], subpages: [
     { key: 'manage_coop_design_print', label: 'Print', match: [{ path: '/admin/design', tab: 'print' }] },
     { key: 'manage_coop_design_requests', label: 'Requests', match: [{ path: '/admin/design', tab: 'requests' }] },
   ] },
@@ -275,6 +275,12 @@ const COOP_ADMIN_PAGES = [
 // `/admin/schedule-changes`), or by `pattern` (regex), and a `tab` rule
 // also needs ?tab= to equal it. Used by middleware/coopAdminPermissions.js
 // (enforcement) and views/partials/admin-nav.ejs (hiding links).
+// Security (ACC-014/ACC-015): the older Name Tag page (prints allergy
+// notes), the roster CSV export (/admin/roster/...) and class
+// registration cancel live at their own addresses, so each is listed with
+// the page it belongs to above - without that, any Co-op Admin could open
+// them whatever their position allowed. test/coop-admin-page-coverage.test.js
+// checks no Co-op Admin address is left off this list.
 function ruleMatches(rule, pathname, tab) {
   if (rule.tab && rule.tab !== tab) return false;
   if (rule.pattern) return new RegExp(rule.pattern).test(pathname);
