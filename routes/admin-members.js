@@ -8,6 +8,7 @@ const db = require('../db');
 const { participatingMembers } = require('../utils/memberScheduleCards');
 const { loginEmailTaken, syncLoginEmail } = require('../utils/portalAuth');
 const requireFullAdmin = require('../middleware/requireFullAdmin');
+const { requirePortalPermission } = require('../middleware/portalAuth');
 const { sendCsv, toCsvRow } = require('../utils/spreadsheet');
 const { renderViewToPdf } = require('../utils/pdfRender');
 const { imageFileFilter } = require('../utils/uploads');
@@ -1127,7 +1128,7 @@ async function deleteMemberById(id) {
   return { ...result.member, archivedInstead: result.archived };
 }
 
-router.post('/members/:id/delete', async (req, res) => {
+router.post('/members/:id/delete', requirePortalPermission('delete_coop_members'), async (req, res) => {
   const member = await deleteMemberById(parseInt(req.params.id, 10));
   if (isFetch(req)) return res.json({ ok: true });
   res.redirect(
@@ -1177,7 +1178,7 @@ function membersRedirectUrl(req, fallbackQuery, extraParams) {
   return url.pathname + (query ? '?' + query : '');
 }
 
-router.post('/members/bulk-delete', async (req, res) => {
+router.post('/members/bulk-delete', requirePortalPermission('delete_coop_members'), async (req, res) => {
   const memberIds = memberIdsFromBody(req.body);
   if (memberIds.length === 0) {
     return res.redirect(membersRedirectUrl(req, '', { error: 'Select at least one member to delete.' }));

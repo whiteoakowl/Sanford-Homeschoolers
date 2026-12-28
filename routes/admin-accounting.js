@@ -729,7 +729,7 @@ router.post('/payments', requirePortalPermission('view_accounting_payments'), as
 // A real request: "add a trash button" (Payments), also reused by
 // Adjustments' own Refunds rows (`back` decides which subpage to return
 // to) - both read/write the same payment_payments table.
-router.post('/payments/:id/delete', requirePortalPermission('view_accounting_payments'), async (req, res) => {
+router.post('/payments/:id/delete', requirePortalPermission('view_accounting_payments'), requirePortalPermission('delete_accounting_records'), async (req, res) => {
   const payment = await payments.getPayment(req.params.id);
   if (!payment) return wantsJson(req) ? res.status(404).json({ ok: false }) : res.status(404).render('404', { title: 'Not Found' });
   const isRefund = payment.amount_cents < 0;
@@ -897,13 +897,13 @@ async function deleteAccountingLogRows(ids) {
   return removed;
 }
 
-router.post('/logs/:id/delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+router.post('/logs/:id/delete', requirePortalPermission('view_accounting_logs'), requirePortalPermission('delete_accounting_records'), async (req, res) => {
   const removed = await deleteAccountingLogRows([req.params.id]);
   if (wantsJson(req)) return removed ? res.json({ ok: true }) : res.status(404).json({ ok: false });
   res.redirect('/main-admin/accounting/logs');
 });
 
-router.post('/logs/bulk-delete', requirePortalPermission('view_accounting_logs'), async (req, res) => {
+router.post('/logs/bulk-delete', requirePortalPermission('view_accounting_logs'), requirePortalPermission('delete_accounting_records'), async (req, res) => {
   const ids = [].concat(req.body.ids || []);
   const removed = await deleteAccountingLogRows(ids);
   if (wantsJson(req)) return res.json({ ok: true, removed });
@@ -1231,7 +1231,7 @@ router.get('/transactions/:id/receipt/file', requirePortalPermission('view_accou
   res.send(buffer);
 });
 
-router.post('/transactions/:id/delete', requirePortalPermission('view_accounting_transactions'), async (req, res) => {
+router.post('/transactions/:id/delete', requirePortalPermission('view_accounting_transactions'), requirePortalPermission('delete_accounting_records'), async (req, res) => {
   const txn = await transactions.getTransaction(req.params.id);
   if (!txn) return res.status(404).render('404', { title: 'Not Found' });
   await transactions.deleteTransaction(txn.id);
@@ -1280,7 +1280,7 @@ router.post('/receipts/:id/link', requirePortalPermission('view_accounting_recei
   res.redirect('/main-admin/accounting/receipts?' + (ok ? 'notice=' + encodeURIComponent('Receipt linked.') : 'error=' + encodeURIComponent('Pick a transaction to link it to.')));
 });
 
-router.post('/receipts/:id/delete', requirePortalPermission('view_accounting_receipts'), async (req, res) => {
+router.post('/receipts/:id/delete', requirePortalPermission('view_accounting_receipts'), requirePortalPermission('delete_accounting_records'), async (req, res) => {
   const ok = await transactions.deleteUnlinkedReceipt(Number(req.params.id));
   if (wantsJson(req)) return ok ? res.json({ ok: true }) : res.status(404).json({ ok: false });
   res.redirect('/main-admin/accounting/receipts?notice=' + encodeURIComponent('Receipt deleted.'));

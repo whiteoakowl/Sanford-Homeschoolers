@@ -1122,7 +1122,7 @@ function membersRedirectUrl(req, extraParams) {
   return url.pathname + (query ? '?' + query : '');
 }
 
-router.post('/bulk-delete', async (req, res) => {
+router.post('/bulk-delete', requirePortalPermission('delete_members'), async (req, res) => {
   const memberIds = [].concat(req.body.memberIds || []).map((id) => parseInt(id, 10)).filter(Boolean);
   for (const id of memberIds) await deleteMemberById(id);
   res.redirect(membersRedirectUrl(req, { notice: `Deleted ${memberIds.length} member(s).` }));
@@ -1963,7 +1963,7 @@ async function deleteMemberById(id) {
   return { ...result.member, archivedInstead: result.archived };
 }
 
-router.post('/:id/delete', async (req, res) => {
+router.post('/:id/delete', requirePortalPermission('delete_members'), async (req, res) => {
   const member = await deleteMemberById(parseInt(req.params.id, 10));
   if (isFetch(req)) return res.json({ ok: true });
   res.redirect('/main-admin/members?notice=' + encodeURIComponent(!member ? 'Member deleted.' : member.archivedInstead ? `"${member.name}" has accounting history, so they were archived instead of deleted - their invoices and payments are kept.` : `Deleted "${member.name}".`));

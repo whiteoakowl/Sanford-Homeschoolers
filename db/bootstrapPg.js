@@ -360,6 +360,13 @@ const PORTAL_PERMISSIONS = [
   // their own - `splitFrom` copies every existing grant of that key
   // (roles and admin positions) the first time the new key is created,
   // so nobody loses access (see seedPortalPlatform below).
+  // Security (ACC-011, separate delete permission): deleting is its own
+  // permission, so a position can be allowed to edit without being allowed
+  // to delete. Each one starts with everyone who could already delete
+  // there (splitFrom), so nobody loses access; an admin can then untick it.
+  { key: 'delete_members', label: 'Manage Members: Delete Members', description: 'Permanently delete members from Main Admin Members (archiving needs only Manage Members).', portal: 'main_admin', splitFrom: 'manage_members' },
+  { key: 'delete_accounting_records', label: 'Manage Accounting: Delete Records', description: 'Delete payments, transactions, receipts and log entries on the Accounting page.', portal: 'main_admin', splitFrom: ['view_accounting_payments', 'view_accounting_transactions', 'view_accounting_receipts', 'view_accounting_logs'] },
+  { key: 'delete_coop_members', label: 'Manage Members: Delete Members', description: 'Permanently delete members from Co-op Admin Members.', portal: 'coop_admin', splitFrom: 'manage_coop_members' },
   { key: 'view_members_delete_requests', label: 'Manage Members: Member Delete Requests', description: 'Manage the Members page’s Member Delete Requests subpage.', portal: 'main_admin', splitFrom: 'manage_members' },
   // A real request: "Make sure this list is updated with permissions for
   // all pages, subpages and features." Same splitFrom treatment, so
@@ -490,8 +497,8 @@ async function seedPortalPlatform(db) {
     permissionIdByKey[perm.key] = info.lastInsertRowid;
     // Brand-new key split off an existing one: everyone (role or admin
     // position) who held the old key gets the new one too.
-    if (perm.splitFrom) {
-      const source = await db.prepare('SELECT id FROM permissions WHERE key = ?').get(perm.splitFrom);
+    for (const fromKey of [].concat(perm.splitFrom || [])) {
+      const source = await db.prepare('SELECT id FROM permissions WHERE key = ?').get(fromKey);
       if (source) {
         await db
           .prepare('INSERT INTO role_permissions (role_id, permission_id) SELECT role_id, ? FROM role_permissions WHERE permission_id = ? ON CONFLICT (role_id, permission_id) DO NOTHING')
