@@ -5,7 +5,7 @@
       like the page on the website. it looks like code" - see views/
       main-admin-members-print.ejs's own matching comment: this view was
       missing the <base> tag that resolves its relative /css/styles.css,
-      /img/logo.png URLs during the internal req.app.render() the
+      /img/logo.webp URLs during the internal req.app.render() the
       Download PDF route (utils/pdfRender.js's renderViewToPdf) uses. %>
   <% if (typeof pdfBaseUrl !== 'undefined' && pdfBaseUrl) { %><base href="<%= pdfBaseUrl %>/"><% } %>
   <%- include('partials/head', { title }) %>
@@ -20,7 +20,7 @@
     </div>
 
     <div class="print-header">
-      <img src="/img/logo.png" alt="" />
+      <img src="/img/logo.webp" alt="" />
       <div>
         <p class="print-header-title">Sanford Homeschoolers</p>
         <p class="print-header-sub">Grade Level Report</p>

@@ -92,7 +92,7 @@ var sealPick = function(n) { return view['seal' + n].key; };
               <input type="radio" name="seal<%= n %>" value="<%= s.key %>" <%= sealPick(n) === s.key ? 'checked' : '' %> />
               <span class="dip-seal-option-art">
                 <% if (s.key === 'none') { %><span class="dip-seal-none">None</span><% } else { %>
-                  <%- include('diploma-seal', { seal: { key: s.key, url: s.key === 'coop' ? '/img/logo.png' : s.key === 'school' ? familySettings.logoUrl : null }, schoolName: view.schoolName, uid: 'pick' + n + s.key + rec.child.id }) %>
+                  <%- include('diploma-seal', { seal: { key: s.key, url: s.key === 'coop' ? '/img/logo.webp' : s.key === 'school' ? familySettings.logoUrl : null }, schoolName: view.schoolName, uid: 'pick' + n + s.key + rec.child.id }) %>
                 <% } %>
               </span>
               <span class="dip-seal-option-label"><%= s.label %></span>

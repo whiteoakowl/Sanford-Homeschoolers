@@ -16,7 +16,14 @@
     just no-ops when this is blank. %>
 <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>" />
 <title><%= title %> · Sanford Homeschoolers</title>
-<link rel="icon" type="image/png" href="/img/logo.png" />
+<%# Search and sharing (Command Center ISS-0046/0047/0049): a short page
+    description when the page gives one, "keep out of search" for the
+    sign-in page, and each page's preferred address (canonicalUrl comes
+    from server.js - the address without any ?query). %>
+<% if (locals.metaDescription) { %><meta name="description" content="<%= metaDescription %>" /><% } %>
+<% if (locals.noindex) { %><meta name="robots" content="noindex, nofollow" /><% } %>
+<% if (locals.canonicalUrl && !(typeof pdfMode !== 'undefined' && pdfMode)) { %><link rel="canonical" href="<%= canonicalUrl %>" /><% } %>
+<link rel="icon" type="image/webp" href="/img/logo.webp" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />

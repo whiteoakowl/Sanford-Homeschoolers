@@ -409,7 +409,25 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Preferred address (ISS-0046): every page's canonical link is its own
+// address without any ?query, on the address the visitor used.
+app.use((req, res, next) => {
+  res.locals.canonicalUrl = `${req.protocol}://${req.get('host')}${req.path}`;
+  next();
+});
+// Caching (ISS-0045): pages link to versioned file addresses
+// (utils/assetVersion.js), so the files themselves can be kept a day.
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d' }));
+app.use((req, res, next) => {
+  const send = res.send;
+  res.send = function (body) {
+    if (typeof body === 'string' && /^\s*(<!doctype|<html)/i.test(body) && !/json/.test(res.get('Content-Type') || '')) {
+      body = require('./utils/assetVersion').versionAssetLinks(body);
+    }
+    return send.call(this, body);
+  };
+  next();
+});
 // Site Hits (Main Admin > Settings): people who opened the site, per day.
 app.use(require('./utils/siteHits').siteHitsMiddleware);
 // Toolbar markup for the document-style Description editor (public/js/

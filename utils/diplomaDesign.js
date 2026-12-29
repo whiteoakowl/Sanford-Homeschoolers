@@ -159,7 +159,7 @@ function diplomaView(diploma, member, familySettings, design) {
   const fs = familySettings || {};
   const key = normalizeDesign(design || d.template);
   const schoolLogoUrl = fs.logoUrl || null;
-  const sealUrl = (seal) => (seal === 'coop' ? '/img/logo.png' : seal === 'school' ? schoolLogoUrl : null);
+  const sealUrl = (seal) => (seal === 'coop' ? '/img/logo.webp' : seal === 'school' ? schoolLogoUrl : null);
   const resolveSeal = (seal) => {
     const s = seal === 'school' && !schoolLogoUrl ? 'gold' : seal;
     return { key: s, url: sealUrl(s) };

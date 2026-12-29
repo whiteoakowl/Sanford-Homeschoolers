@@ -14,6 +14,8 @@
   <meta property="og:url" content="<%= canonical %>" />
   <% if (description) { %><meta property="og:description" content="<%= description %>" /><% } %>
   <% if (ogImage) { %><meta property="og:image" content="<%= ogImage %>" /><% } %>
+  <meta name="twitter:card" content="summary" />
+  <% if (typeof structuredData !== 'undefined' && structuredData) { %><script type="application/ld+json"><%- structuredData %></script><% } %>
   <link rel="icon" href="<%= faviconUrl %>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

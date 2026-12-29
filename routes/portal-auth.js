@@ -71,6 +71,9 @@ function safeNext(value) {
 
 router.get('/login', (req, res) => {
   if (req.portalAccount) return res.redirect(safeNext(req.query.next));
+  // Keep the sign-in page out of search results (ISS-0049).
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  res.locals.noindex = true;
   res.render('portal-login', { title: 'Member Login', error: null, notice: req.query.notice || null, next: safeNext(req.query.next) });
 });
 

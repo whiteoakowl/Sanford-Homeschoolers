@@ -32,16 +32,31 @@ async function renderSitePage(req, res, { doc, page, preview }) {
   const ogId = seo.ogImageId || s.ogImageId;
   const og = ogId && media[ogId] ? media[ogId].url : null;
   const pagePath = page.isHome ? '/' : `/${page.slug}`;
+  const bodyHtml = R.renderPageBody(hydrated, page, ctx);
+  const base = absoluteBase(req);
+  // Page description (ISS-0047): the one written in the editor's SEO
+  // settings, else the site-wide one, else the opening words of the
+  // page's own text - so no public page goes without one.
+  const websiteSettings = await require('../utils/websiteSettings').getWebsiteSettings();
+  const where = [websiteSettings.city, websiteSettings.state].filter(Boolean).join(', ');
+  const fallback = `${orgName} is a homeschool community${where ? ` in ${where}` : ''}. Classes, field trips, events and support for homeschooling families.`;
+  let description = seo.description || '';
+  if (!description && page.isHome) description = s.seoDescription || fallback;
+  if (!description) description = textSummary(bodyHtml) || s.seoDescription || fallback;
+  // Sharing picture (ISS-0050): the one chosen in the editor, else the
+  // group's logo, so shared links always show a picture.
+  const ogImage = og ? (/^\//.test(og) ? base + og : og) : `${base}/img/icon-512.png`;
   res.render('public-home', {
     title,
-    description: seo.description || s.seoDescription || '',
-    canonical: absoluteBase(req) + pagePath,
-    ogImage: og && /^\//.test(og) ? absoluteBase(req) + og : og,
-    faviconUrl: s.faviconId && media[s.faviconId] ? media[s.faviconId].url : '/img/logo.png',
+    description,
+    canonical: base + pagePath,
+    ogImage,
+    structuredData: page.isHome ? organizationJsonLd({ orgName, base, description, logo: `${base}/img/icon-512.png`, social: hydrated.footer, settings: websiteSettings }) : null,
+    faviconUrl: s.faviconId && media[s.faviconId] ? media[s.faviconId].url : '/img/logo.webp',
     noindex: preview || seo.noindex || s.allowIndexing === false,
     fontsHref: R.googleFontsHref(hydrated),
     siteCss: R.designCss(hydrated) + '\n' + R.pageCss(page, hydrated),
-    bodyHtml: R.renderPageBody(hydrated, page, ctx),
+    bodyHtml,
     headerSticky: !!(hydrated.header && hydrated.header.sticky),
     analyticsId: preview ? '' : s.analyticsId,
     cookieBanner: s.cookieBanner && s.cookieBanner.enabled && !preview ? s.cookieBanner : null,
@@ -73,7 +88,9 @@ router.get('/robots.txt', async (req, res) => {
   else {
     // The app behind the public site is all signed-in portals - only the
     // published site pages are meant to be crawled.
-    for (const p of ['/admin', '/main-admin', '/portal', '/parent', '/student', '/teacher', '/kiosk', '/login']) lines.push(`Disallow: ${p}`);
+    // /login isn't listed: search engines must be able to read its
+    // "noindex" rule to keep it out of results (ISS-0049).
+    for (const p of ['/admin', '/main-admin', '/portal', '/parent', '/student', '/teacher', '/kiosk']) lines.push(`Disallow: ${p}`);
     for (const p of doc.pages.filter((x) => x.access === 'members')) lines.push(`Disallow: /${p.slug}`);
   }
   if (s.sitemap !== false && s.allowIndexing !== false) lines.push(`Sitemap: ${absoluteBase(req)}/sitemap.xml`);
@@ -98,3 +115,39 @@ module.exports.renderSitePage = renderSitePage;
 function withoutBlanks(obj) {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v));
 }
+
+// The opening words of a page's visible text, for its description.
+function textSummary(html, max = 155) {
+  const text = String(html || '')
+    .replace(/<(script|style|nav|header|footer|form)[\s\S]*?<\/\1>/gi, ' ')
+    // Announcement banners and hidden duplicates aren't the page's text.
+    .replace(/<span[^>]*(aria-hidden="true"|wx-sr-only|wx-ann-)[^>]*>[^<]*<\/span>/gi, ' ')
+    .replace(/<div class="wx-announcement"[^>]*>[^<]*<\/div>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&[a-z#0-9]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length < 40) return '';
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.!?-]+$/, '') + '…';
+}
+
+// Structured data (ISS-0051): describes the group to search engines with
+// schema.org's EducationalOrganization. Only public facts: name, address
+// city/state from Website Settings, logo, and social links.
+function organizationJsonLd({ orgName, base, description, logo, social, settings }) {
+  const sameAs = Object.values(social || {}).filter((v) => typeof v === 'string' && /^https?:\/\//.test(v));
+  const data = { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: orgName, url: `${base}/`, logo, description };
+  if (settings && (settings.city || settings.state)) {
+    data.address = { '@type': 'PostalAddress', ...(settings.city ? { addressLocality: settings.city } : {}), ...(settings.state ? { addressRegion: settings.state } : {}), addressCountry: 'US' };
+  }
+  if (sameAs.length) data.sameAs = sameAs;
+  // Safe inside <script>: no "</" can end the tag early.
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+module.exports.textSummary = textSummary;

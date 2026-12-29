@@ -26,7 +26,7 @@
       const fsHeaderMetaStyle = familySettings && familySettings.color_text ? `color: ${familySettings.color_text};` : '';
     %>
     <div class="fs-school-header no-print"<% if (fsHeaderStyle) { %> style="<%= fsHeaderStyle %>"<% } %>>
-      <img src="<%= (familySettings && familySettings.logoUrl) || '/img/logo.png' %>" alt="" />
+      <img src="<%= (familySettings && familySettings.logoUrl) || '/img/logo.webp' %>" alt="" />
       <div>
         <p class="fs-school-header-name"<% if (familySettings && familySettings.color_primary) { %> style="color: <%= familySettings.color_primary %>;"<% } %>><%= (familySettings && familySettings.school_name) || 'Family School Management' %></p>
         <% if (familySettings && familySettings.nc_homeschool_id) { %><p class="hint fs-school-header-meta"<% if (fsHeaderMetaStyle) { %> style="<%= fsHeaderMetaStyle %>"<% } %>>NC Homeschool ID: <%= familySettings.nc_homeschool_id %></p><% } %>

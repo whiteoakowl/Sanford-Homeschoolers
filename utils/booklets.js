@@ -18,7 +18,7 @@ const SIZES = {
   full: { key: 'full', label: 'Full page booklet (8.5 × 11 in)', short: 'Full page', width: 816, height: 1056, widthIn: 8.5, heightIn: 11 },
 };
 const GROUP_NAME = 'Sanford Homeschoolers';
-const LOGO = '/img/logo.png';
+const LOGO = '/img/logo.webp';
 const THEME = { navy: '#1c2a44', blue: '#4f86c6', orange: '#e6a977', cream: '#fff8ef', ink: '#1c2530', soft: '#eef4fb' };
 
 function sizeOf(key) {

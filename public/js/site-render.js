@@ -641,7 +641,7 @@
       }
       case 'logo': {
         const info = mediaInfo(ctx, p.mediaId);
-        const src = info ? info.url : ctx.logoUrl || '/img/logo.png';
+        const src = info ? info.url : ctx.logoUrl || '/img/logo.webp';
         const name = (ctx.site && ctx.site.orgName) || 'Home';
         return `<a class="wx-logo-link" href="/" aria-label="${esc(name)} - home"><img class="wx-img" src="${esc(src)}" alt="" style="object-fit:contain" /></a>`;
       }
@@ -956,7 +956,7 @@
     if (f.show === false) return '';
     const site = doc.site || {};
     const orgName = site.orgName || '';
-    const logo = f.imageUrl || (doc.header && doc.header.logoUrl) || '/img/logo.png';
+    const logo = f.imageUrl || (doc.header && doc.header.logoUrl) || '/img/logo.webp';
     const style = [];
     if (cssColor(f.bg)) style.push(`--pf-bg:${cssColor(f.bg)}`);
     if (cssColor(f.color)) style.push(`--pf-ink:${cssColor(f.color)}`);

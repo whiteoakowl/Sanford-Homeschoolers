@@ -24,7 +24,7 @@
   # package versions in package-lock.json - the ones the tests passed
   # with - instead of whatever newer versions `npm install` may pick up,
   # and fails the deploy if the lockfile is out of step.
-  command = "npm ci"
+  command = "npm ci && node scripts/build-asset-versions.js"
   publish = "public"
 
 [build.environment]
@@ -93,7 +93,7 @@
   #   tables/columns by itself. Without this they were never deployed and
   #   every new column (e.g. semesters.fees_due_date) had to be added by
   #   hand in the Supabase SQL Editor.
-  included_files = ["views/**", "utils/spreadsheetWorker.js", "supabase/migrations/**"]
+  included_files = ["views/**", "utils/spreadsheetWorker.js", "supabase/migrations/**", "asset-versions.json"]
 
 # Once a day: sends Co-op Enrollment Fee invoices to families who signed
 # up for their first class of a semester (utils/coopEnrollmentFees.js).
@@ -124,6 +124,27 @@
 # function-served alike - belt-and-suspenders alongside whatever the
 # Express app itself already sets per-response (see server.js's own
 # X-Content-Type-Options header and middleware/csrfProtection.js).
+# Caching (ISS-0045): the site's own scripts, styles and pictures are kept
+# by browsers for a day (and reused while a fresh copy loads for a week).
+# Pages link to them with a fingerprint of the file (?v=..., utils/
+# assetVersion.js), so a changed file gets a new address at once.
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
 [[headers]]
   for = "/*"
   [headers.values]

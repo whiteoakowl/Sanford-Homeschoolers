@@ -6,7 +6,7 @@
       missing the <base> tag utils/pdfRender.js's own renderViewToPdf
       sets pdfBaseUrl for (see that file's own comment): without it,
       Chromium has no "current page URL" to resolve this page's relative
-      /css/styles.css, /img/logo.png against during the internal
+      /css/styles.css, /img/logo.webp against during the internal
       req.app.render() the Download PDF button uses, so the PDF rendered
       with none of this app's own styling at all - same fix every other
       *-print.ejs view already carries (e.g. views/admin-schedule-
@@ -46,7 +46,7 @@
     </div>
 
     <div class="print-header">
-      <img src="/img/logo.png" alt="" />
+      <img src="/img/logo.webp" alt="" />
       <div>
         <p class="print-header-title">Sanford Homeschoolers</p>
         <p class="print-header-sub"><%= typeof showArchived !== 'undefined' && showArchived ? 'Archived Members' : 'Members' %></p>

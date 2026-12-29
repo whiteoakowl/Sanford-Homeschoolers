@@ -93,7 +93,7 @@ async function renderHtmlToPdf(html) {
 }
 
 // The real, deployed origin to resolve this page's own relative asset
-// URLs (/css/styles.css, /img/logo.png) against - req.app.render()'s
+// URLs (/css/styles.css, /img/logo.webp) against - req.app.render()'s
 // output never goes through a real HTTP request, so Chromium has no
 // "current page URL" of its own to resolve them against (see the
 // pdfBaseUrl/<base> handling each *-print.ejs view adds for this exact

@@ -139,7 +139,7 @@ function addIcon(type, preset) {
   if (type === 'button' || type === 'login') return `<span class="wxe-add-btn is-${preset || 'solid'}">Button</span>`;
   if (type === 'shape') return `<span class="wxe-add-shape is-${preset || 'box'}"></span>`;
   if (type === 'line') return `<span class="wxe-add-line is-${preset || 'h'}"></span>`;
-  if (type === 'logo') return '<img src="/img/logo.png" alt="" width="26" height="26" />';
+  if (type === 'logo') return '<img src="/img/logo.webp" alt="" width="26" height="26" />';
   if (type === 'sitename') return '<span class="wxe-add-text is-subheading">Name</span>';
   const map = { image: ICON.image, gallery: ICON.grid, slideshow: ICON.media, video: ICON.play, social: R.iconSvg('instagram'), accordion: ICON.down, tabs: ICON.sections, menu: ICON.tl, map: R.iconSvg('map-pin'), embed: '<b>&lt;/&gt;</b>', form: ICON.pages, classes: R.iconSvg('book'), events: R.iconSvg('calendar'), announcements: R.iconSvg('chat'), faq: ICON.help };
   return map[type] || ICON.add;

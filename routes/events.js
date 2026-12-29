@@ -135,6 +135,7 @@ router.get('/', async (req, res) => {
   // clicked from instead of guessing from their full role list.
   const portalParam = req.query.portal === 'student' || req.query.portal === 'parent' ? req.query.portal : null;
   res.render('events-list', {
+    metaDescription: 'Upcoming field trips, park days, classes and family events from Sanford Homeschoolers, a homeschool co-op. See dates, details and how to sign up.',
     title: 'Events',
     settings,
     view,

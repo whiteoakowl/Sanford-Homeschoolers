@@ -56,7 +56,7 @@
       var ph = document.createElement('div');
       ph.className = 'print-header';
       var img = document.createElement('img');
-      img.src = '/img/logo.png';
+      img.src = '/img/logo.webp';
       img.alt = '';
       var txt = document.createElement('div');
       var t1 = document.createElement('p');
