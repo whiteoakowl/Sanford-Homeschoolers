@@ -11,8 +11,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const MANIFEST = path.join(__dirname, '..', 'asset-versions.json');
+// On Netlify this file is bundled into netlify/functions/app.js, so
+// __dirname isn't the project folder there; LAMBDA_TASK_ROOT is where
+// netlify.toml's included_files are copied (same as server.js's views/).
+const ROOT = process.env.LAMBDA_TASK_ROOT || path.join(__dirname, '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const MANIFEST = path.join(ROOT, 'asset-versions.json');
 const ASSET_PATH = /^\/(js|css|img|images|vendor|fonts)\//;
 
 let manifest = null;

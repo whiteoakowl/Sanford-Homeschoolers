@@ -74,3 +74,17 @@ test('a site page with no description of its own gets one from its text, without
   assert.ok(!text.includes('free trial'));
   assert.ok(text.length <= 156);
 });
+
+test('on Netlify the fingerprints are read from the build file in the function folder', () => {
+  // Netlify bundles the code into one file, so the build file is found
+  // through LAMBDA_TASK_ROOT, like views/ (server.js).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lambda-root-'));
+  fs.writeFileSync(path.join(root, 'asset-versions.json'), JSON.stringify({ '/js/csrf.js': 'abc123def0' }));
+  const { execFileSync } = require('child_process');
+  const out = execFileSync(process.execPath, ['-e', "console.log(require('./utils/assetVersion').versionAssetLinks('<script src=\"/js/csrf.js\"></script>'))"], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, LAMBDA_TASK_ROOT: root },
+  }).toString().trim();
+  fs.rmSync(root, { recursive: true, force: true });
+  assert.equal(out, '<script src="/js/csrf.js?v=abc123def0"></script>');
+});
