@@ -105,6 +105,12 @@
 [functions."scheduled-sends"]
   schedule = "*/5 * * * *"
 
+# Every 5 minutes: the site's own daily backup (from 3 AM Eastern) and the
+# monthly practice restore, about 20 seconds of work per run until done
+# (utils/siteBackup.js).
+[functions."site-backup"]
+  schedule = "*/5 * * * *"
+
 # Every path not matched by an actual file in `public/` falls through to
 # the one function - this has to be the last/only redirect rule (a 200
 # status here means "rewrite", not "redirect": the browser's URL bar

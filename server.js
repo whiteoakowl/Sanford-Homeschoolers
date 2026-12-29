@@ -690,6 +690,7 @@ app.use('/', require('./routes/signed-files'));
 // re-checks main_admin+manage_events itself.
 app.use('/main-admin/events', adminEventsRouter);
 app.use('/main-admin/setup-check', require('./routes/main-admin-setup-check'));
+app.use('/main-admin/settings/backups', require('./routes/main-admin-backups'));
 app.use('/main-admin', mainAdminRouter);
 app.use('/main-admin', mainAdminFamilySchoolRouter);
 app.use('/main-admin/website', adminWebsiteRouter);

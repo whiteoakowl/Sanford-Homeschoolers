@@ -73,6 +73,14 @@
         </a>
       </div>
 <% } %>
+<% if (isMasterAccount) { %>
+      <div class="team-col">
+        <a class="team-info-card" href="/main-admin/settings/backups">
+          <span class="team-info-icon"><svg class="icon"><use href="#icon-shield"/></svg></span>
+          <h3 class="team-info-title">Backups</h3>
+        </a>
+      </div>
+<% } %>
 <% if (canManage('manage_website')) { %>
       <div class="team-col">
         <a class="team-info-card" href="/main-admin/website">

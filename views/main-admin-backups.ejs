@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { title }) %>
+</head>
+<body>
+  <%- include('partials/portal-nav', { portalTitle: 'Main Admin' }) %>
+  <main id="main-content" tabindex="-1" class="admin-main">
+    <p class="subtitle no-print"><a href="/main-admin/settings">&larr; Back to Settings</a></p>
+    <h1>Backups</h1>
+    <%# The site's own daily backups - utils/siteBackup.js. Owner account only. %>
+    <p class="hint">The website saves a full copy of its information every day after 3 AM and checks every file before calling it done. Once a month it practices a restore to prove the copy works. Only the owner account can see this page.</p>
+    <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <% if (!storageReady) { %><div class="alert alert-error">Backups can't run: the Supabase storage settings are missing on Netlify.</div><% } %>
+
+    <% if (files) { %>
+      <h2>Download the newest backup</h2>
+      <p class="hint">Each link works for 10 minutes. Save every file into one folder.</p>
+      <ul><% files.forEach(function (f) { %><li><a href="<%= f.url %>" rel="noopener"><%= f.name %></a></li><% }) %></ul>
+    <% } else { %>
+      <div class="form-actions">
+        <a class="btn-primary" href="/main-admin/settings/backups/download">Download Newest Backup</a>
+        <form method="POST" action="/main-admin/settings/backups/start" class="inline-form">
+          <input type="hidden" name="kind" value="backup">
+          <button type="submit" class="btn-secondary">Start a Backup Now</button>
+        </form>
+        <form method="POST" action="/main-admin/settings/backups/start" class="inline-form">
+          <input type="hidden" name="kind" value="restore_test">
+          <button type="submit" class="btn-secondary">Start a Practice Restore Now</button>
+        </form>
+      </div>
+      <p class="hint">Please download a copy once a month and keep it somewhere other than Supabase (your computer or a cloud drive). The backups live in the same Supabase account as the website, so losing that account would lose both.</p>
+
+      <h2>Storage used</h2>
+      <p>Database backups kept: <strong><%= (used.databaseBytes / 1048576).toFixed(1) %> MB</strong>. Copies of uploaded files: <strong><%= used.fileCount %></strong> files, <strong><%= (used.filesBytes / 1048576).toFixed(1) %> MB</strong>. The Supabase free plan includes 1 GB of file storage in total, shared with the website's own uploads.</p>
+
+      <h2>History</h2>
+      <% if (!runs.length) { %>
+        <p class="empty-state">No backups yet. The first one runs after 3 AM.</p>
+      <% } else { %>
+        <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Started</th><th>Finished</th><th>Result</th><th>Tables checked</th><th>Rows</th><th>Size</th><th>Files copied</th><th>Command Center</th></tr></thead>
+          <tbody>
+          <% runs.forEach(function (r) { %>
+            <tr>
+              <td><%= r.kind === 'restore_test' ? 'Practice restore' : 'Daily backup' %></td>
+              <td><%= formatTimestamp(r.started_at) %></td>
+              <td><%= r.finished_at ? formatTimestamp(r.finished_at) : '' %></td>
+              <td><%= r.status === 'running' ? 'Running (' + r.phase + ')' : r.status === 'passed' ? 'Passed' : r.status === 'deleted' ? 'Deleted (older than kept)' : 'Failed' %><% if (r.error) { %><br><small><%= r.error %></small><% } %><% JSON.parse(r.failures_json || '[]').slice(0, 5).forEach(function (f) { %><br><small><%= f %></small><% }) %></td>
+              <td><%= r.tables_passed %> passed<% if (r.tables_failed) { %>, <%= r.tables_failed %> failed<% } %> of <%= r.table_count %></td>
+              <td><%= Number(r.row_count).toLocaleString() %></td>
+              <td><%= r.kind === 'backup' ? (Number(r.size_bytes) / 1048576).toFixed(1) + ' MB' : '' %></td>
+              <td><%= r.kind === 'backup' ? r.files_copied : '' %></td>
+              <td><%= r.report_status === 'accepted' ? 'Accepted' : (r.report_status || '') %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+        </div>
+      <% } %>
+
+      <h2>What is left out of backups</h2>
+      <p class="hint">Saved keys and secrets are never copied. After a restore, people would use "Forgot password" to sign in again.</p>
+      <ul>
+        <li>Saved passwords (members and admins), password-reset and email-confirm codes, private document share codes - any column named with "password", "secret" or "token".</li>
+        <li>Browser push-notification keys (push_subscriptions: p256dh, auth).</li>
+        <li>The Class Check-In PIN and QR secret (saved settings).</li>
+        <% Object.keys(leftOut.tables).forEach(function (t) { %><li><%= t %> - <%= leftOut.tables[t] %></li><% }) %>
+        <li>Sign-in accounts themselves (email address and roles) ARE backed up, without their passwords.</li>
+      </ul>
+    <% } %>
+  </main>
+</body>
+</html>
