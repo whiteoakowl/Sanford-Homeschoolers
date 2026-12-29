@@ -198,7 +198,7 @@ test('Volunteer Hours: one toolbar row has Filter, Export/Print/PDF icons, and A
 
   const page = await request(app).get('/parent/family-school/volunteer-hours').set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<script src="\/js\/filter-details-dismiss\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/filter-details-dismiss\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 
   const toolbarMatch = /<div class="roster-btn-row roster-btn-row-fit-text fs-toolbar-row-spaced no-print">[\s\S]*?<\/div>/.exec(page.text);
   assert.ok(toolbarMatch, 'expected one single toolbar row');

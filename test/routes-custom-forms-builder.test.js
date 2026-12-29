@@ -403,7 +403,7 @@ test('the Design tab form fields and the themed preview carry the data attribute
   const formId = await createForm(admin, 'Live Preview Markup Form');
   const designHtml = await request(app).get(`/main-admin/forms/${formId}/builder?tab=design`).set('Cookie', admin.cookie);
   assert.equal(designHtml.status, 200);
-  assert.match(designHtml.text, /<script src="\/js\/custom-form-live-preview\.js"><\/script>/);
+  assert.match(designHtml.text, /<script src="\/js\/custom-form-live-preview\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 
   const designFormMatch = /<form method="POST" action="\/main-admin\/forms\/\d+" class="cfe-layout cfe-layout-design" data-cf-settings-form data-cfe-design-form>([\s\S]*?)<\/form>\s*<% /.exec(designHtml.text) || /data-cfe-design-form>([\s\S]*)<dialog id="title-dialog"/.exec(designHtml.text);
   assert.ok(designFormMatch, 'expected to find the Design form');
@@ -685,7 +685,7 @@ test('Image uploads and stores a picture, shown on the fill-out page and never s
   await publish(admin, formId);
   const parent = await createParentAccount();
   const fillPage = await request(app).get(`/forms/${formId}`).set('Cookie', parent.cookie);
-  assert.match(fillPage.text, /<img src="[^"]*\/uploads\/custom-forms\/[^"]*\.png" alt="Co-op logo" class="cf-image-block"/);
+  assert.match(fillPage.text, /<img src="[^"]*\/uploads\/custom-forms\/[^"]*\.png(?:\?v=[0-9a-f]+)?" alt="Co-op logo" class="cf-image-block"/);
 });
 
 test('Input Table/Matrix stores {row: column}, required blocks submission until every row has an answer, and CSV/detail pages render it readably', async () => {
@@ -787,7 +787,7 @@ test('picking a theme saves it and shows its header picture on the fill-out page
   const fillPage = await request(app).get(`/forms/${formId}`).set('Cookie', parent.cookie);
   // The Halloween header picture (one of the owner's exact banner
   // templates) sits across the top, with the title over it.
-  assert.match(fillPage.text, /<div class="cf-hero has-banner" data-cf-hero data-theme="halloween">\s*<img class="cf-hero-img" data-cf-hero-img alt="" src="\/img\/themes\/halloween\.jpg" width="\d+" height="\d+" \/>\s*<h1 class="cf-title" data-cf-preview-title><span data-cf-preview-title-text>Themed Form<\/span><\/h1>/);
+  assert.match(fillPage.text, /<div class="cf-hero has-banner" data-cf-hero data-theme="halloween">\s*<img class="cf-hero-img" data-cf-hero-img alt="" src="\/img\/themes\/halloween\.jpg(?:\?v=[0-9a-f]+)?" width="\d+" height="\d+" \/>\s*<h1 class="cf-title" data-cf-preview-title><span data-cf-preview-title-text>Themed Form<\/span><\/h1>/);
 
   // An unthemed form (the default "none" preset) has no header picture.
   const plainFormId = await createForm(admin, 'Plain Form');

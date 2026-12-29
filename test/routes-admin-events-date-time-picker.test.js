@@ -67,7 +67,7 @@ test('Details tab: Starts/Ends render as a calendar date input plus a time-of-da
   assert.match(page.text, /<option value="20:30" selected>8:30pm<\/option>/);
   assert.match(page.text, /<input type="hidden" name="endsAt" data-date-time-hidden="ends" value="2027-09-01T20:30" \/>/);
 
-  assert.match(page.text, /<script src="\/js\/event-date-time-picker\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/event-date-time-picker\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 test('a legacy event with an off-grid minute (not on a 15-minute boundary) still gets its exact time as a selectable, selected option', async () => {

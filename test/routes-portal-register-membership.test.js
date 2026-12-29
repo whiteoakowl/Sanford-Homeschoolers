@@ -111,7 +111,7 @@ test('GET /register shows a phone field, an unchecked SMS opt-in checkbox, and a
   assert.match(res.text, /href="\/privacy-policy"/);
   assert.match(res.text, /Reply STOP/);
   assert.match(res.text, /<input type="tel" id="register-phone-input" name="phone"/);
-  assert.match(res.text, /<script src="\/js\/portal-register-form\.js">/);
+  assert.match(res.text, /<script src="\/js\/portal-register-form\.js(?:\?v=[0-9a-f]+)?">/);
 });
 
 // A later real request trimmed the SMS paragraph and gave Privacy

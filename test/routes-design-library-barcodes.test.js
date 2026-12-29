@@ -99,7 +99,7 @@ test('Design/Print: Library Barcodes panel + print', async (t) => {
     // covering every physical-page-sized print sheet in the app.
     // .avery-label-sheet-page (this page's own sheet class) is now one
     // of its targets too, same as the badge/member print sheets.
-    assert.match(res.text, /<script src="\/js\/print-auto\.js">/);
+    assert.match(res.text, /<script src="\/js\/print-auto\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('printing with nothing selected redirects with an error', async () => {

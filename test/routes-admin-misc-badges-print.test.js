@@ -67,8 +67,8 @@ test('printing a real Setup/Cleanup badge loads the barcode scripts and carries 
   assert.equal(res.status, 200);
   // The actual regression: these two script tags were missing, so the
   // barcode svg's data-barcode-value never got drawn into real bars.
-  assert.match(res.text, /<script src="\/js\/vendor\/jsbarcode\.min\.js"><\/script>/);
-  assert.match(res.text, /<script src="\/js\/name-tag-render\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/vendor\/jsbarcode\.min\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/name-tag-render\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   assert.match(res.text, /data-type="barcode" data-barcode-value="/);
   assert.match(res.text, new RegExp(`data-barcode-value="${badge.barcode}"`));
 });

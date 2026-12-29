@@ -107,6 +107,6 @@ test('Assign Training page: members are sorted by last name, and the filter/sele
   });
 
   await t.test('training-assign-picker.js is loaded', () => {
-    assert.match(res.text, /<script src="\/js\/training-assign-picker\.js"><\/script>/);
+    assert.match(res.text, /<script src="\/js\/training-assign-picker\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   });
 });

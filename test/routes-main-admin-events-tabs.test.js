@@ -182,7 +182,7 @@ test('Events builder: Finance tab saves Accounting Category without touching Det
   assert.match(detailsPage.text, /id="tab-unsaved-dialog"/);
   assert.match(detailsPage.text, /you must save your changes on this page before going to the next/i);
   assert.match(detailsPage.text, /data-tab-guard-continue/);
-  assert.match(detailsPage.text, /<script src="\/js\/event-builder-tab-guard\.js"><\/script>/);
+  assert.match(detailsPage.text, /<script src="\/js\/event-builder-tab-guard\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 
   const financePage = await request(app).get(`/main-admin/events/${eventId}/builder?tab=finance`).set('Cookie', admin.cookie);
   assert.equal(financePage.status, 200);

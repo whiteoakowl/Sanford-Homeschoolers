@@ -309,5 +309,5 @@ test('the events-detail-register.js script is included on the page', async () =>
   const parent = await createParentAccount();
 
   const page = await request(app).get(`/events/${eventId}`).set('Cookie', parent.cookie);
-  assert.match(page.text, /<script src="\/js\/events-detail-register\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/events-detail-register\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });

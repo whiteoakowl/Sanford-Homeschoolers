@@ -693,5 +693,5 @@ test('a member cannot sign up for two classes in the same time column', async ()
   assert.equal(viaFetch.status, 400);
   assert.match(viaFetch.body.error, /already signed up for a class this hour/);
   const page = await request(app).get('/parent/classes?day=monday&popup=1&error=x').set('Cookie', parent.cookie);
-  assert.match(page.text, /<script src="\/js\/popup-error\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/popup-error\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });

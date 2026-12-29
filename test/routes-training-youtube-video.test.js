@@ -57,7 +57,7 @@ test('a YouTube video lesson renders the YouTube embed, not a plain <video> elem
   assert.match(res.text, /id="training-youtube-player"/);
   assert.match(res.text, /data-video-id="dQw4w9WgXcQ"/);
   assert.doesNotMatch(res.text, /id="training-video"/, 'the native <video> element should not also be rendered');
-  assert.match(res.text, /<script src="\/js\/training-player\.js"><\/script>/, 'training-player.js (which loads the YouTube IFrame API) must still be included');
+  assert.match(res.text, /<script src="\/js\/training-player\.js(?:\?v=[0-9a-f]+)?"><\/script>/, 'training-player.js (which loads the YouTube IFrame API) must still be included');
 });
 
 test('a direct video file URL still renders the plain <video> element, unchanged', async () => {

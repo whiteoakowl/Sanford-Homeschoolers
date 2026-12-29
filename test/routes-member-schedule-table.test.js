@@ -63,7 +63,7 @@ function assertPrintPreview(res) {
   // print-auto.js convention: a preview page with its own Print button,
   // never an automatic window.print() on load.
   assert.match(res.text, /<button type="button" class="roster-action-btn print-action-btn" onclick="window.print\(\)">Print<\/button>/);
-  assert.match(res.text, /<script src="\/js\/print-auto\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/print-auto\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   assert.match(res.text, /class="member-schedule-table"/);
 }
 
@@ -413,7 +413,7 @@ test('Member Schedules: each member\'s Schedule Card shows Monday\'s panel befor
   assert.ok(monTitle > 0 && wedTitle > monTitle, 'Monday panel, then Wednesday panel');
   assert.ok(card.indexOf('Day Title Mon Class') > monTitle && card.indexOf('Day Title Mon Class') < wedTitle, "Monday's class sits under Monday");
   assert.ok(card.indexOf('Day Title Wed Class') > wedTitle, "Wednesday's class sits under Wednesday");
-  assert.match(res.text, /<script src="\/js\/schedule-card-fit\.js"><\/script>/, 'cards shrink to fit a phone');
+  assert.match(res.text, /<script src="\/js\/schedule-card-fit\.js(?:\?v=[0-9a-f]+)?"><\/script>/, 'cards shrink to fit a phone');
 });
 
 test('teaching, assisting and floater rows share one schedule table in time order', async () => {

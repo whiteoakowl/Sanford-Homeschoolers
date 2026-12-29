@@ -72,12 +72,12 @@ test('barcode-only print sheet loads the shrink-to-fit script, not the generic a
   assert.equal(res.status, 200);
 
   await t.test('the barcode+shrink script is included', () => {
-    assert.match(res.text, /<script src="\/js\/barcode-print-shrink-name\.js">/);
+    assert.match(res.text, /<script src="\/js\/barcode-print-shrink-name\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('print-auto.js (mobile viewport shrink-to-fit) is included; the shared name-tag-render.js is deliberately not', () => {
-    assert.match(res.text, /<script src="\/js\/print-auto\.js">/);
-    assert.doesNotMatch(res.text, /<script src="\/js\/name-tag-render\.js">/);
+    assert.match(res.text, /<script src="\/js\/print-auto\.js(?:\?v=[0-9a-f]+)?">/);
+    assert.doesNotMatch(res.text, /<script src="\/js\/name-tag-render\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('the barcode svg is not badge-el-barcode (the shared renderer\'s selector) - this page renders its own', () => {

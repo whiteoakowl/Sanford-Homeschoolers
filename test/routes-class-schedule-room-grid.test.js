@@ -228,7 +228,7 @@ test('class titles and room names try to stay on one line via JS shrink, with no
   assert.equal(res.status, 200);
   assert.match(res.text, /<span class="class-schedule-room-name" title="A Fairly Long Room Name">A Fairly Long Room Name<\/span>/, 'room name should be wrapped in its own shrinkable span, with a native-tooltip fallback for the rare clipped case');
   assert.match(res.text, /<h3 title="Super Duper Extra Long Class Title">Super Duper Extra Long Class Title<\/h3>/, 'the full title should still render, unclamped/untruncated in markup, with a native-tooltip fallback too');
-  assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js">/);
+  assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js(?:\?v=[0-9a-f]+)?">/);
 
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'styles.css'), 'utf8');
   const titleRule = /\.class-card-header h3\s*\{([^}]*)\}/.exec(css);

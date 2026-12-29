@@ -43,7 +43,7 @@ test.after(() => {
 test('Public homepage loads the shared shrink-to-fit helper and its own Log In button is one of its targets', async () => {
   const res = await request(app).get('/');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js" defer><\/script>/);
+  assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js(?:\?v=[0-9a-f]+)?" defer><\/script>/);
   // The default (never-customized) header always includes the Log In
   // button as its own .wx-el-login element (utils/siteBuilder.js's own
   // legacyHeaderStrip).

@@ -156,7 +156,7 @@ test('Grade Level Report: grouping, ages, bar graph, Ungraded, Print button, non
     // A real request: "the download should be a pdf of exactly how it
     // would also look when printing" - Download PDF sits right beside Print.
     assert.match(res.text, /<a class="icon-btn" href="\/main-admin\/members\/grade-level-report\/download\.pdf[^"]*" aria-label="Download PDF"/);
-    assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js"><\/script>/);
+    assert.match(res.text, /<script src="\/js\/shrink-title-to-fit\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
     assert.match(res.text, /data-shrink-to-fit-on-print/);
   });
 

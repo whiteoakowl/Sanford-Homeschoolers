@@ -122,7 +122,7 @@ test('kiosk home: mobile grid/action bar and desktop/tablet top menu/columns bot
   });
 
   await t.test('the new owl crest logo is used, not the old logo file', () => {
-    assert.match(res.text, /<img class="landing-logo-sm" src="\/img\/logo-owl\.png"/);
+    assert.match(res.text, /<img class="landing-logo-sm" src="\/img\/logo-owl\.png(?:\?v=[0-9a-f]+)?"/);
   });
 
   // A real bug report: "exiting full screen on kiosk should ask for an

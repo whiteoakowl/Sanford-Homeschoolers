@@ -182,7 +182,7 @@ test('a parent designs a diploma: design choice, school details, seals, three si
   assert.match(print.text, /@page \{ size: letter landscape/);
   assert.match(print.text, /Sanford Classical Academy/);
   assert.match(print.text, /Having completed all requirements\./);
-  assert.match(print.text, /src="\/img\/logo\.png"/, 'the second seal is the co-op logo');
+  assert.match(print.text, /src="\/img\/logo\.webp(?:\?v=[0-9a-f]+)?"/, 'the second seal is the co-op logo');
   assert.match(print.text, /<span class="dip-sig-role">Teacher<\/span>/);
 
   // Print saves first, then opens the print page.

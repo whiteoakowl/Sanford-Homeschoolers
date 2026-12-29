@@ -77,7 +77,7 @@ test('saving a theme shows a themed banner on the event page; Plain removes it',
   assert.match(settings.text, /<option value="serif" selected>Serif<\/option>/);
 
   const themed = await request(app).get(`/events/${eventId}`).set('Cookie', admin.cookie);
-  assert.match(themed.text, /class="cf-hero has-banner event-theme-banner cf-font-serif"[^>]*data-event-theme="halloween">\s*<img class="cf-hero-img" src="\/img\/themes\/halloween\.jpg"/);
+  assert.match(themed.text, /class="cf-hero has-banner event-theme-banner cf-font-serif"[^>]*data-event-theme="halloween">\s*<img class="cf-hero-img" src="\/img\/themes\/halloween\.jpg(?:\?v=[0-9a-f]+)?"/);
   assert.match(themed.text, /<h1 class="cf-title">Spooky Party<\/h1>/);
   // One title on the page - the one over the picture.
   assert.equal((themed.text.match(/<h1[ >]/g) || []).length, 1);

@@ -59,7 +59,7 @@ test('Floater Teams: 4 hour cards, rank/remove start locked, hour title is edita
 
   await t.test('the hour-title input starts disabled and edit-toggle.js is loaded', () => {
     assert.match(res.text, /<input type="text" name="label" class="team-info-title team-info-title-input"[^>]*disabled/);
-    assert.match(res.text, /<script src="\/js\/edit-toggle\.js">/);
+    assert.match(res.text, /<script src="\/js\/edit-toggle\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('the rank select and the remove-member trash icon both start locked', () => {

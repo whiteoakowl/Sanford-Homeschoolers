@@ -161,7 +161,7 @@ test('Co-op Attendance view loads the roster accordion script so its toggle butt
   const page = await request(app).get('/student/co-op/attendance').set('Cookie', student.cookie);
   assert.equal(page.status, 200);
   assert.match(page.text, /<h1>Co-op Attendance/);
-  assert.match(page.text, /<script src="\/js\/member-attendance-accordion\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/member-attendance-accordion\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 test('Family Homeschool Attendance view (the default) never loads the roster accordion script it has no use for', async () => {

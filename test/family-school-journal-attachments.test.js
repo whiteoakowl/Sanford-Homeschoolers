@@ -82,7 +82,7 @@ test('Daily Learning Log includes forum-editor.js, so typed text actually syncs 
   const parent = await createPortalMember({ name: 'Journal Editor Script Parent', familyId, memberType: 'parent', roleKey: 'parent' });
   const page = await request(app).get('/parent/family-school/journal').set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<script src="\/js\/forum-editor\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/forum-editor\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 test('a parent can attach an image and a document to a new journal entry, and both show up on the log', async () => {
@@ -105,7 +105,7 @@ test('a parent can attach an image and a document to a new journal entry, and bo
 
   const page = await request(app).get(`/parent/family-school/journal?studentId=${student.memberId}`).set('Cookie', parent.cookie);
   assert.equal(page.status, 200);
-  assert.match(page.text, /<img src="[^"]+" alt="artwork\.png" class="fs-journal-attachment-image"/);
+  assert.match(page.text, /<img src="[^"]+" alt="artwork\.png(?:\?v=[0-9a-f]+)?" class="fs-journal-attachment-image"/);
   assert.match(page.text, /worksheet\.pdf/);
 
   const entry = await db.prepare('SELECT id FROM family_school_journal_entries WHERE student_id = ?').get(student.memberId);

@@ -68,7 +68,7 @@ test('List view renders a Bulk Edit toggle, a per-class checkbox, and the bulk-e
   // checkbox's own change handler) was never included on this page, so
   // Select All checked nothing and a 2nd Bulk Edit click always saw zero
   // selected classes and silently cancelled instead of opening the dialog.
-  assert.match(page.text, /<script src="\/js\/archive-select-toggle\.js">/);
+  assert.match(page.text, /<script src="\/js\/archive-select-toggle\.js(?:\?v=[0-9a-f]+)?">/);
 });
 
 // A real request: "when clicking bulk edit for classes, check boxes should

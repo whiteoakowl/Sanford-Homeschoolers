@@ -43,6 +43,6 @@ for (const [label, url] of [
     const stepScanMatch = /<div id="step-scan" class="kiosk-panel">([\s\S]*?)<\/div>\s*<!--/.exec(res.text);
     assert.ok(stepScanMatch, 'expected a #step-scan panel');
     assert.match(stepScanMatch[1], /<button id="done-btn" type="button" class="kiosk-done-btn">Done<\/button>/);
-    assert.match(res.text, /<script src="\/js\/kiosk-common\.js">/, 'sanity: this is the real kiosk scan page, not a stub');
+    assert.match(res.text, /<script src="\/js\/kiosk-common\.js(?:\?v=[0-9a-f]+)?">/, 'sanity: this is the real kiosk scan page, not a stub');
   });
 }

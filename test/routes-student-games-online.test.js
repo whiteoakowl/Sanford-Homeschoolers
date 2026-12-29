@@ -75,9 +75,9 @@ test('Games page shows the online panel and every Student Portal page loads the 
   assert.match(games.text, /id="game-lobby-panel"/);
   assert.match(games.text, /Show me online for game invites/);
   assert.match(games.text, /Chess \(play together online\)/);
-  assert.match(games.text, /src="\/js\/game-lobby.js"/);
+  assert.match(games.text, /src="\/js\/game-lobby.js(?:\?v=[0-9a-f]+)?"/);
   const home = await s.agent.get('/student');
-  assert.match(home.text, /src="\/js\/game-lobby.js"/);
+  assert.match(home.text, /src="\/js\/game-lobby.js(?:\?v=[0-9a-f]+)?"/);
   const play = await s.agent.get('/student/games/play/chess');
   assert.match(play.text, /id="game-lobby-panel"[^>]*data-game="chess"/);
   assert.doesNotMatch(play.text, /game-online.js/);

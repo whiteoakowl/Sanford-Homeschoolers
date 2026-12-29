@@ -37,7 +37,7 @@ test('Submit an Event opens inside Parent Portal with a Back to Event Calendar l
   assert.match(page.text, /<a href="\/events\?view=calendar&amp;portal=parent" data-leave-warning>&larr; Back to Event Calendar<\/a>/);
   assert.match(page.text, /data-unsaved-form/);
   assert.match(page.text, /<input type="hidden" name="portal" value="parent" \/>/);
-  assert.match(page.text, /src="\/js\/unsaved-leave-warning\.js"/);
+  assert.match(page.text, /src="\/js\/unsaved-leave-warning\.js(?:\?v=[0-9a-f]+)?"/);
 });
 
 // A real request: "All parent portal subpages should have back buttons."
@@ -45,9 +45,9 @@ test('Parent Portal pages load the Back link script (it adds "Back" on every sub
   const agent = request.agent(app);
   await agent.post('/login').type('form').send({ email: 'sub@example.com', password: 'testpassword123' });
   const docs = await agent.get('/parent/documents');
-  assert.match(docs.text, /<script src="\/js\/portal-back-link\.js" data-home="\/parent" defer><\/script>/);
+  assert.match(docs.text, /<script src="\/js\/portal-back-link\.js(?:\?v=[0-9a-f]+)?" data-home="\/parent" defer><\/script>/);
   const fs2 = await agent.get('/parent/family-school');
-  assert.match(fs2.text, /portal-back-link\.js" data-home="\/parent\/family-school"/);
+  assert.match(fs2.text, /portal-back-link\.js(?:\?v=[0-9a-f]+)?" data-home="\/parent\/family-school"/);
 });
 
 // A real request: "Students should not have an add event button on the

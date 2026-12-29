@@ -148,5 +148,5 @@ test('the grid renders drag handles and dropzones wired for public/js/weekly-pla
   assert.match(page.text, new RegExp(`data-week-date-id="${dateA.id}"`));
   assert.match(page.text, new RegExp(`data-assignment-id="${assignmentId}"`));
   assert.match(page.text, /data-assignment-drag-handle/);
-  assert.match(page.text, /<script src="\/js\/weekly-planner-dragdrop\.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/weekly-planner-dragdrop\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });

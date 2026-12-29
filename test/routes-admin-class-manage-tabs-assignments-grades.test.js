@@ -83,7 +83,7 @@ test('Class Schedules grid: a class card links straight to its own full Manage p
   const cls = await createClass(admin, { className: 'Grid Click Class' });
   const page = await request(app).get('/admin/schedule?tab=monday').set('Cookie', admin.cookie);
   assert.match(page.text, new RegExp(`data-view-class="${cls.id}"`));
-  assert.match(page.text, /src="\/js\/class-schedule-view\.js"/);
+  assert.match(page.text, /src="\/js\/class-schedule-view\.js(?:\?v=[0-9a-f]+)?"/);
 });
 
 test('Class Manage page: renders Details/Staff & Roster/Assignments/Grades tabs, defaulting to Details', async () => {

@@ -60,7 +60,7 @@ test('Co-op Admin pages (partials/admin-nav.ejs) load the fullscreenNavigate fal
   // confirming this is a real, live consumer page.
   const res = await request(app).get('/admin/rosters').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /<script src="\/js\/fullscreen-navigate-shim\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/fullscreen-navigate-shim\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   assert.match(res.text, /onchange="window\.fullscreenNavigate\(this\.value\)"/);
 });
 
@@ -75,7 +75,7 @@ test('Main Admin / portal pages (partials/portal-nav.ejs) load the fullscreenNav
   // still uses it, confirming this is a real, live consumer page.
   const res = await request(app).get('/main-admin/name-tags?tab=requests').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /<script src="\/js\/fullscreen-navigate-shim\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/fullscreen-navigate-shim\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   assert.match(res.text, /onchange="window\.fullscreenNavigate\(/);
 });
 

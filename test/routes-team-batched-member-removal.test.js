@@ -67,7 +67,7 @@ test('Floater Teams card markup: the trash icon is a plain button wired to a hid
   const res = await request(app).get('/admin/volunteers/monday/teams').set('Cookie', cookie);
   assert.match(res.text, new RegExp(`<input type="checkbox" name="removeMemberIds" value="${memberId}" form="hour-edit-form-${section.id}" hidden data-member-remove-checkbox`));
   assert.doesNotMatch(res.text, new RegExp(`action="/admin/volunteers/monday/teams/${section.id}/members/${memberId}/remove"`));
-  assert.match(res.text, /<script src="\/js\/team-member-remove-toggle\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/team-member-remove-toggle\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 test('Floater Teams: removing 2 of 3 members in one Save request removes exactly those 2, and the removal survives a later sync', async (t) => {

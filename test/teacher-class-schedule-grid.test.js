@@ -60,7 +60,7 @@ test('Grid view renders each class as a real clickable <button> carrying data-vi
   assert.equal(res.status, 200);
   assert.match(res.text, new RegExp(`<button type="button" class="teacher-schedule-grid-card"[^>]*data-view-class="${classId}"`));
   assert.match(res.text, /<dialog id="teacher-class-dialog" class="parent-class-dialog"><\/dialog>/);
-  assert.match(res.text, /<script src="\/js\/teacher-class-view\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/teacher-class-view\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 test('GET /teacher/classes/:id/fragment shows the class name, description, teacher, and student count for ANY class, not just one this teacher is staffed on', async () => {

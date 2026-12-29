@@ -71,7 +71,7 @@ test('text added above and below the Events live content shows on /events for vi
   const iAbove = main.indexOf('Welcome to our events!');
   const iBelow = main.indexOf('Questions? Contact us.');
   assert.ok(iAbove > -1 && iBelow > iAbove, 'above and below, in order');
-  assert.match(page.text, /<link rel="stylesheet" href="\/css\/site\.css" \/>/);
+  assert.match(page.text, /<link rel="stylesheet" href="\/css\/site\.css(?:\?v=[0-9a-f]+)?" \/>/);
   assert.doesNotMatch(main, /wx-app-slot/, 'the gray placeholder is only in the editor');
 
   // A signed-in parent sees Events inside Parent Portal, without them.

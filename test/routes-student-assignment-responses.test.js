@@ -62,7 +62,7 @@ test('Upload assignment: a student types a rich response, then adds a Word file;
   assert.match(page.text, /name="responseBody" data-forum-body-input/);
   assert.match(page.text, /Or upload your assignment/);
   assert.match(page.text, /accept="[^"]*\.docx[^"]*\.pdf/);
-  assert.match(page.text, /<script src="\/js\/forum-editor.js"><\/script>/);
+  assert.match(page.text, /<script src="\/js\/forum-editor.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   const csrf = csrfOf(page.text);
 
   const empty = await student.agent.post(`/student/content/${itemId}/submit?_csrf=${encodeURIComponent(csrf)}`).field('responseBody', '');

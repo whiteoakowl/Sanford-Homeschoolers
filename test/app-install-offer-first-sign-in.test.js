@@ -63,7 +63,7 @@ test('first sign-in offers the app once; later pages and sign-ins do not', async
   const first = await request(app).get('/parent').set('Cookie', cookie).set('Accept', 'text/html').set('Sec-Fetch-Mode', 'navigate');
   assert.equal(first.status, 200);
   assert.match(first.text, OFFER);
-  assert.match(first.text, /src="\/js\/pwa\.js"/);
+  assert.match(first.text, /src="\/js\/pwa\.js(?:\?v=[0-9a-f]+)?"/);
   const second = await request(app).get('/parent').set('Cookie', cookie).set('Accept', 'text/html');
   assert.doesNotMatch(second.text, OFFER);
 

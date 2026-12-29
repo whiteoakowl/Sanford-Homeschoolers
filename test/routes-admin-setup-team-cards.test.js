@@ -56,7 +56,7 @@ test('Setup/Cleanup team card: inline edit-in-place markup, no popup dialog', as
   await t.test('the card is one edit-toggle .edit-section, not a popup dialog', () => {
     assert.match(res.text, /class="team-col edit-section"/);
     assert.doesNotMatch(res.text, /id="edit-team-dialog-/, 'the old per-team Edit popup dialog should be gone');
-    assert.match(res.text, /<script src="\/js\/edit-toggle\.js">/);
+    assert.match(res.text, /<script src="\/js\/edit-toggle\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('title/description/leader fields start disabled', () => {

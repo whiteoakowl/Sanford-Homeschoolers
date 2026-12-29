@@ -89,10 +89,10 @@ test('PDF: print page shows the PDF as page images with a Print button', async (
   const res = await request(app).get(`/documents/${pdfDoc.public_token}/print`);
   assert.equal(res.status, 200);
   assert.match(res.text, new RegExp(`data-pdf-pages data-src="/documents/${pdfDoc.public_token}/file"`));
-  assert.match(res.text, /src="\/js\/pdf-pages\.js"/);
+  assert.match(res.text, /src="\/js\/pdf-pages\.js(?:\?v=[0-9a-f]+)?"/);
   assert.match(res.text, /data-document-print/);
-  assert.match(res.text, /src="\/js\/document-print\.js"/);
-  assert.match(res.text, /src="\/js\/print-auto\.js"/);
+  assert.match(res.text, /src="\/js\/document-print\.js(?:\?v=[0-9a-f]+)?"/);
+  assert.match(res.text, /src="\/js\/print-auto\.js(?:\?v=[0-9a-f]+)?"/);
 });
 
 test('PDF: the view page keeps the iframe and shows Print + PDF icons', async () => {

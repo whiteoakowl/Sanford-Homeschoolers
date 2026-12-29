@@ -51,7 +51,7 @@ test('page-tabs.js is loaded on every page that has subpages-bearing sections, s
   const cookie = await loginAsMainAdmin();
   const res = await request(app).get('/main-admin/members').set('Cookie', cookie);
   assert.equal(res.status, 200);
-  assert.match(res.text, /<script src="\/js\/page-tabs\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/page-tabs\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   // The dialog it will attach the new trigger to is present in the
   // shared nav shell on every page, per-section, not just this one.
   assert.match(res.text, /<dialog class="view-tabs page-tabs-dialog no-print" id="mobile-subpages-members">/);

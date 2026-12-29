@@ -76,8 +76,8 @@ test('printing renders one page per day, 4 QR cells each, encoding every hour\'s
     }
   }
 
-  assert.match(res.text, /<script src="\/js\/vendor\/qrcode\.min\.js"><\/script>/);
-  assert.match(res.text, /<script src="\/js\/classcheckin-qr-print\.js"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/vendor\/qrcode\.min\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
+  assert.match(res.text, /<script src="\/js\/classcheckin-qr-print\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
 });
 
 // A real request: "the download should be a pdf of exactly how it would

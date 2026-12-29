@@ -61,7 +61,7 @@ test('Setup/Cleanup Teams manage page: one-team-per-page print wrapper + shrink 
   });
 
   await t.test('print-shrink-to-fit.js is loaded on this page', () => {
-    assert.match(res.text, /<script src="\/js\/print-shrink-to-fit\.js">/);
+    assert.match(res.text, /<script src="\/js\/print-shrink-to-fit\.js(?:\?v=[0-9a-f]+)?">/);
   });
 
   await t.test('a team with a leader, time, and location renders all three in the print-only meta row', () => {

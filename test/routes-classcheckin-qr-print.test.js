@@ -156,8 +156,8 @@ test('the print sheet groups classes into one page per (day, room), sorted by ho
   });
 
   await t.test('the QR rendering script and vendored library are both loaded', async () => {
-    assert.match(res.text, /<script src="\/js\/vendor\/qrcode\.min\.js"><\/script>/);
-    assert.match(res.text, /<script src="\/js\/classcheckin-qr-print\.js"><\/script>/);
+    assert.match(res.text, /<script src="\/js\/vendor\/qrcode\.min\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
+    assert.match(res.text, /<script src="\/js\/classcheckin-qr-print\.js(?:\?v=[0-9a-f]+)?"><\/script>/);
   });
 
   // A real bug report: "The print preview shows 4 nice class cards on one
